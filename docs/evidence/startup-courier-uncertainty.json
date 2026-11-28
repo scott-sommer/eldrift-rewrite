@@ -1,0 +1,24 @@
+{
+  "issue": "ED-29",
+  "scope": "Clean native unknown-bank-transfer settlement and configured1000 capture/ordinary-pipeline regression after sharing exact hauling task progress. Private future unknown withdrawal/delivery/clipped banking and deferred cancelled-task recovery have integration-unit evidence. These runs do not execute the complete private future dispatch/financial calendar.",
+  "native": [
+    {
+      "scenario": "courier-uncertainty-banking-gap",
+      "nativeSource": "27ea8f899cfcb7f981d1c3af38082d4f999b5210",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-courier-uncertainty-banking-gap.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "271eee1244fac1eeb2756d4eb06eb7acd625fca5c13f4665ac662071095c4d59",
+      "uncompressedSha256": "6e0f2ec7a5ca83ec11ac2fa130d225f23ce17bcb429310d2b19cede82e73b343"
+    },
+    {
+      "scenario": "courier-uncertainty-capture-supported1000",
+      "nativeSource": "27ea8f899cfcb7f981d1c3af38082d4f999b5210",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-courier-uncertainty-capture-supported1000.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a7dd661e9fd2597e7627016450b98d8eaa0e5d6964ad3707550e8802534bbb95",
+      "uncompressedSha256": "9d77350cd2edea653840edf2f9ffa503ed47029c059701bff6d6cc153d905608"
+    }
+  ]
+}

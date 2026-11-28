@@ -77,3 +77,13 @@ Three whole-home cases use explicit other-home roster deaths to trigger the reus
 All retain the initial132 material total. An aged checkpoint with a changed request key rejects restore. Removing the recovery controller retains unknown-opening refusal. Canceled cleanup does not recruit in the same task-completion frame. Pickup, native ambiguous initial capture, unretained owner history, damage/multi-resource transitions and broader native financial/calendar gates remain outside this qualification.
 
 Final affected units:74 tests/15 files,995ms. Fixed smoke remains76 tests/15 files,561ms. Typecheck, lint, architecture boundaries, Lizard (1225 production/992 test files, zero violations), packaged CommonJS/no-Node-globals build and whitespace checks pass. Full units and closure CI were not run for this incremental change. Clean native mechanism/capture regressions are recorded separately when executed; the private complete future financial/dispatch calendar remains unqualified.
+
+
+### Clean native uncertainty/capture regression
+
+Both focused native checks pass without reported errors on clean published source `27ea8f899cfcb7f981d1c3af38082d4f999b5210`:
+
+- `--remote-banking-gap`, `engine-N8hwKX`:160 ticks,20 confirmed energy and28 retained in exactly one uncertainty incident; final cargo/tasks/banking claims zero. Existing native assertions preserve distinct observed and uncertain physical effects, global-reset confirmation, canceled/finished requests, scope sentinels and physical-stock reconciliation. This is native banking mechanism evidence, not a claim that uncertain withdrawal amounts are home income.
+- `--remote-pipeline-configured --external-pipeline-telemetry`, `engine-exA53I`:supported1000 ticks and1000 ordinary pipeline rows, with all existing receipt/route/control assertions enabled. This checks native capture/observation and ordinary pipeline regression after extracting the shared progress reader. The telemetry flag records only local fixture memory/files. It does not execute the newly composed private whole-home future financial dispatcher.
+
+Exact source, deterministic complete reports and hashes: `evidence/startup-courier-uncertainty.json`. Full units, exact-source closure CI, broader current-world/initial-capture/generation/birth/household transitions and all remaining financial/CPU/parity/RC gates remain open. No live deployment.
