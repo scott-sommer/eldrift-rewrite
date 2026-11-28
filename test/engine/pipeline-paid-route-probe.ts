@@ -8,8 +8,9 @@ interface RouteFixtureMemory extends Memory { pipelineRouteFixture?: { records: 
 /** Shadow-only activation against actual facts. No physical routing or live owner mutation. */
 export function probePaidRouteActivation(actual: StatePort,config: Readonly<RuntimeConfig>,context: PaidUnitContext,compiled: PaidCourierContinuation) {
   const root = (Memory as RouteFixtureMemory).pipelineRouteFixture ??= { records: {},writes: 0 },key = 'remoteStartupRoutes/'+context.cohort.home;
-  const state: StatePort = { read: target => target === key ? root.records[target] : actual.read(target),write(target,value) {
-    if (target !== key) throw new Error('Route probe attempted foreign owner write');
+  const owned = new Set([key,'remoteRecoveryLineage/'+context.cohort.home]);
+  const state: StatePort = { read: target => owned.has(target) ? root.records[target] : actual.read(target),write(target,value) {
+    if (!owned.has(target)) throw new Error('Route probe attempted foreign owner write');
     root.records[target] = value; root.writes++;
   } };
   const control = createNativePaidCourierRouteControl(state,{ follow() { throw new Error('Shadow route probe attempted movement'); } },() => config);

@@ -15,7 +15,7 @@ function verifyPaidContinuations(memory,evidence) {
       assert.equal(activation.phase,value.initial.phase); assert.equal(activation.readyAt,value.basis.continuation.readyAt);
       assert.equal(activation.cursor,value.initial.remainingSpawnTicks > 0 ? null : 0);
       assert.equal(activation.routeVersion,value.routeVersion); assert.equal(activation.topologyVersion,value.topologyVersion);
-      assert.deepEqual(activation.writeKeys,['remoteStartupRoutes/W0N1']);
+      assert.deepEqual(activation.writeKeys,['remoteStartupRoutes/W0N1','remoteRecoveryLineage/W0N1']);
       assert.equal(value.observedAt,row.tick);
       assert.equal(value.source,item.source);
       assert.equal(value.initial.id,value.basis.observed.name);
