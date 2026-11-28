@@ -1,3 +1,5 @@
+import { discoverHomeRecovery } from '../../../src/app/remotes/startup/home-observation/recovery';
+import { createPaidCourierRouteStore } from '../../../src/features/remotes/startup/routes/store';
 import { afterEach,expect,test,vi } from 'vitest';
 import { paidRouteControlFixture as fixture } from '../../fixtures/paid-route-control';
 afterEach(() => vi.unstubAllGlobals());
@@ -8,7 +10,7 @@ test('activation is non-spending and records a move request before shared dispat
   f.at(101,13); const current = f.control.observe(f.context);
   expect(current).toMatchObject({ status: 'ready',route: { cursor: { index: 1,observedAt: 101 },program: { activatedAt: 100 } } });
   const records = (f.root as { eldrift: { records: object } }).eldrift.records;
-  expect(Object.keys(records)).toEqual(['remoteStartupRoutes/W0N1']);
+  expect(Object.keys(records)).toEqual(['remoteStartupRoutes/W0N1','remoteRecoveryLineage/W0N1']);
 });
 test('stale activation, changed generation/topology, missing budget and unrequested drift defer without writes',() => {
   const f = fixture(); f.at(101,14);
@@ -23,4 +25,17 @@ test('stale activation, changed generation/topology, missing budget and unreques
   const saved = f.state.read('remoteStartupRoutes/W0N1') as { data: unknown };
   f.state.write('remoteStartupRoutes/W0N1',{ owner: 'remotes',version: 3,data: saved.data }); const future = JSON.stringify(f.root);
   expect(f.control.current(f.context)).toMatchObject({ reason: 'route-state' }); expect(JSON.stringify(f.root)).toBe(future);
+});
+
+test('released productive route remains discoverable for its original live native body',() => {
+  const f = fixture();
+  expect(f.control.activate(f.context,f.compiled,0).status).toBe('ready');
+  const store = createPaidCourierRouteStore(f.state,'W0N1');
+  expect(store.release(f.context.paid.request,f.creep.id,101,store.read().revision)).toBe(true);
+  vi.stubGlobal('Game',{ time: 101,creeps: { [f.context.paid.request]: f.creep } });
+  const request = { home: 'W0N1',endpoint: 'bank',groups: [],requireActivated: true };
+  const resolved = discoverHomeRecovery(f.state,request);
+  expect(resolved.retainedRecovery).toMatchObject([{ historical: { program: { unit: f.creep.id },observedAt: 100 } }]);
+  Game.creeps[f.context.paid.request] = { ...f.creep,id: 'replacement' } as unknown as Creep;
+  expect(discoverHomeRecovery(f.state,request).retainedRecovery).toEqual([]);
 });

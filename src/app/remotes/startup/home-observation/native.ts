@@ -6,7 +6,7 @@ import { createReadOnlyStateSnapshot } from '../../../../persistence/read-snapsh
 import { copyPlain } from '../../../../core/plain-data';
 import { paidHomeAssets } from './assets';
 import { observePaidHomeSource } from './sources';
-import { observeHomeRecovery } from './recovery';
+import { discoverHomeRecovery,observeHomeRecovery } from './recovery';
 import { paidHomeClaims } from './claims';
 import type { StatePort } from '../../../../persistence/versioned-state';
 import type { StartupStructures } from '../model';
@@ -15,7 +15,12 @@ import type { PaidHomeObservationRequest,PaidHomeObservationResult } from './mod
 export function createNativePaidHomeObservation(state: StatePort,structures: StartupStructures) {
   return (request: PaidHomeObservationRequest,guard: () => boolean = () => true): PaidHomeObservationResult => {
     if (!validRequest(request) || !guard()) return { status: 'deferred',reason: 'home-observation-scope' };
-    try { return observe(createReadOnlyStateSnapshot(state),structures,request,guard); } catch { return { status: 'deferred',reason: 'home-observation-state' }; }
+    try {
+      const snapshot = createReadOnlyStateSnapshot(state);
+      const resolved = discoverHomeRecovery(snapshot,request);
+      if (!validRequest(resolved) || !hasWorkers(resolved)) return { status: 'deferred',reason: 'home-observation-scope' };
+      return observe(snapshot,structures,resolved,guard);
+    } catch { return { status: 'deferred',reason: 'home-observation-state' }; }
   };
 }
 function observe(state: StatePort,structures: StartupStructures,request: PaidHomeObservationRequest,guard: () => boolean): PaidHomeObservationResult {
@@ -44,9 +49,13 @@ function validRequest(request: PaidHomeObservationRequest): boolean {
   const sources = request.groups.map(group => JSON.stringify([group.cohort.room,group.cohort.source]));
   const names = request.groups.flatMap(group => group.cohort.workers.map(worker => worker.request));
   names.push(...recoveryNames(request));
-  return names.length > 0 && new Set(sources).size === sources.length && names.length <= 64 && new Set(names).size === names.length;
+  return new Set(sources).size === sources.length && names.length <= 64 && new Set(names).size === names.length;
 }
 
 function recoveryNames(request: PaidHomeObservationRequest): string[] {
   return (request.retainedRecovery ?? []).map(lineage => lineage.context.paid.request);
+}
+
+function hasWorkers(request: PaidHomeObservationRequest): boolean {
+  return request.groups.some(group => group.cohort.workers.length > 0) || recoveryNames(request).length > 0;
 }

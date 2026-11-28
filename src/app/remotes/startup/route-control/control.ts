@@ -1,3 +1,4 @@
+import { retainedCourierRoutes } from './retained';
 import { observedPaidRoute } from './observation';
 import { createPaidCourierRouteStore } from '../../../../features/remotes/startup/routes/store';
 import { requestPaidCourierRoute } from '../../../../features/remotes/startup/routes/progress';
@@ -17,7 +18,9 @@ export function createPaidCourierRouteControl(state: StatePort,movement: Pick<Re
     if (!guard()) return deferred('budget');
     const store = createPaidCourierRouteStore(state,context.cohort.home);
     try { if (!store.activate(program,expected)) return deferred('route-revision'); } catch { return deferred('route-activation-state'); }
-    return current(context);
+    const active = current(context);
+    retainObservedRoute(state,context,active);
+    return active;
   }
   function current(context: PaidUnitContext): PaidRouteControlResult {
     try {
@@ -36,7 +39,10 @@ export function createPaidCourierRouteControl(state: StatePort,movement: Pick<Re
     if (!route) return deferred('route-physical-deviation');
     if (!guard()) return deferred('budget');
     const store = createPaidCourierRouteStore(state,context.cohort.home);
-    return store.progress(program.name,route,Game.time,before.revision) ? current(context) : deferred('route-revision');
+    if (!store.progress(program.name,route,Game.time,before.revision)) return deferred('route-revision');
+    const active = current(context);
+    if (!before.route.cursor) retainObservedRoute(state,context,active);
+    return active;
   }
   function follow(context: PaidUnitContext,creep: Creep,command: MovementCommand) {
     const before = current(context); if (before.status === 'deferred') return blocked(before.reason);
@@ -52,3 +58,7 @@ export function createPaidCourierRouteControl(state: StatePort,movement: Pick<Re
 }
 function deferred(reason: string): PaidRouteControlResult { return { status: 'deferred',reason }; }
 function blocked(reason: string) { return { status: 'blocked' as const,reason,retryAt: Game.time+1 }; }
+
+function retainObservedRoute(state: StatePort,context: PaidUnitContext,active: PaidRouteControlResult): void {
+  if (active.status === 'ready' && active.route.cursor) retainedCourierRoutes(state,context.cohort.home).retain({ context,historical: active.route },Game.time);
+}
