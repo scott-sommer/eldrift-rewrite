@@ -1,0 +1,15 @@
+{
+  "issue": "ED-29",
+  "scope": "Native recovery snapshot through first whole-home settlement and pre-frame JSON replay",
+  "native": [
+    {
+      "scenario": "configured1000-recovery-home-settlement",
+      "nativeSource": "707c9b7170dea68adda71889d782241b1582fd96",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-native-recovery-world.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d0543847d630d8c0dc8cb6291d49fd14ddfb491cc22d4493b0c4b3b9c42ea108",
+      "uncompressedSha256": "929350e8f4b706f2507edbca67b4eb9d9620e842fb82269d52dd12b8a4781a4c"
+    }
+  ]
+}
