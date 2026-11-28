@@ -1,0 +1,15 @@
+{
+  "issue": "ED-29",
+  "scope": "Native loaded banking snapshot replay across explicit one-step movement, transfer and confirmation with per-frame JSON restore",
+  "native": [
+    {
+      "scenario": "configured1000-recovery-dispatch",
+      "nativeSource": "114f40b7a016e8a36ef86ed80a1d57d9a19dfe60",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-native-recovery-dispatch.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e0ccc89c21e5f1616b1a140c47db4c790df0f3f4c5f5afad57d695af63756090",
+      "uncompressedSha256": "bac9d74a62e03ec845eb47343a7191822ef24f7693891174484ec58abc0dc44c"
+    }
+  ]
+}
