@@ -13,7 +13,7 @@ export function paidTransportBindings(home: string,sources: readonly PaidTranspo
       bindings.set(paid.request,{ source,paid });
     }
   }
-  if (home !== seed.home || bindings.size !== seed.workers.length) throw new Error('Incomplete paid transport bindings');
+  if (home !== seed.home || bindings.size !== seed.workers.filter(worker => worker.mode === 'productive').length) throw new Error('Incomplete paid transport bindings');
   return bindings;
 }
 function sourceMatches(home: string,source: PaidTransportSource,tick: number): boolean {

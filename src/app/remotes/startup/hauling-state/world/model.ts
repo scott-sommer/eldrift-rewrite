@@ -20,8 +20,12 @@ import type { PaidHomePhysicalInput } from '../inventory';
 import type { PaidHaulingForecastWorker } from '../service';
 import type { ForecastCourierPhysical } from '../observation';
 import type { PaidMovementExternalFrame } from '../movement/model';
+import type { PaidRecoveryCapture } from '../../recovery-observation/native';
+import type { PaidCourierActiveRoute } from '../../../../../features/remotes/startup/routes/model';
+export interface HomeRecoveryCourier { capture: PaidRecoveryCapture; historical: PaidCourierActiveRoute }
 export interface HomeHaulingInput extends PaidHomePhysicalInput {
   home: string;
+  recovery?: readonly HomeRecoveryCourier[];
   ecology?: EnergyEcology;
   control?: PaidHomeControl;
   sources: readonly Pick<PaidHomeSourceObservation,'plan' | 'demand' | 'miners' | 'couriers'>[];

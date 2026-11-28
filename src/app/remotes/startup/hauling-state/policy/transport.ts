@@ -15,6 +15,7 @@ export function createPaidHomeTransportPolicy(home: string,sources: readonly Pai
   const bindings = paidTransportBindings(home,sources,seed);
   function binding(worker: PaidHaulingForecastWorker) { const value = bindings.get(worker.name); if (!value) throw new Error('Unknown paid transport worker'); return value; }
   function authority(worker: PaidHaulingForecastWorker): RemoteTransportDemand | undefined {
+    if (worker.mode === 'recovery') return undefined;
     const expected = binding(worker),tick = ports.inventory.tick(),current = ports.authority(worker,tick);
     if (!current || !sameTransportAuthority(expected.source.demand,current,tick)) return undefined;
     if (tick < expected.paid.activeAt || tick >= expected.paid.retireAt || ports.physical(worker).spawning) return undefined;

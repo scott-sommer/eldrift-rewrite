@@ -7,8 +7,8 @@ import { withinRange } from '../../src/capabilities/movement/path-model';
 import { logisticsPool } from '../../src/capabilities/logistics/request';
 import type { HomeWorldShared,HomeWorldEnvironment } from '../../src/app/remotes/startup/hauling-state/world/model';
 /** Scheduled production courier control with explicit current recovery environment and physical paths. */
-interface Options { capacity?: number; life?: number; retireAt?: number; leaseExpiresAt?: number; rejoin?: boolean; pauseAt?: number; retirementCount?: number; name?: string }
-export function paidCourierBankingFixture({ capacity = 100,life,retireAt = 101,leaseExpiresAt = 1400,rejoin = true,pauseAt,retirementCount = 21,name = 'paid-courier' }: Options = {}) {
+interface Options { initialRecovery?: boolean; capacity?: number; life?: number; retireAt?: number; leaseExpiresAt?: number; rejoin?: boolean; pauseAt?: number; retirementCount?: number; name?: string }
+export function paidCourierBankingFixture({ initialRecovery,capacity = 100,life,retireAt = 101,leaseExpiresAt = 1400,rejoin = true,pauseAt,retirementCount = 21,name = 'paid-courier' }: Options = {}) {
   const f = paidHaulingPhysicalFixture(leaseExpiresAt),input = f.world.checkpoint().input;
   const courier = input.sources[0]!.couriers[0]!; courier.paid.retireAt = retireAt; courier.opening.observed.retireAt = retireAt; courier.route!.program.retireAt = retireAt;
   courier.paid.request = name; courier.opening.observed.name = name; courier.route!.program.name = name;
@@ -49,6 +49,13 @@ export function paidCourierBankingFixture({ capacity = 100,life,retireAt = 101,l
     } };
     return environment;
   };
+  if (initialRecovery) {
+    const source = input.sources[0]!,courier = source.couriers[0]!,worker = input.workers[0]!,route = courier.route!;
+    input.recovery = [{ historical: route,capture: { observedAt: input.observedAt,name: worker.name,unit: route.program.unit,
+      position: worker.position,fatigue: worker.fatigue,energy: worker.energy,capacity: courier.paid.capacity,expiresAt: courier.paid.expiresAt,
+      context: { plan: source.plan,paid: courier.paid,cohort: { home: input.home,room: source.plan.room,source: source.plan.source,generation: source.demand.generation,endpoint: source.plan.endpoint.id } } } }];
+    input.sources = [];
+  }
   const world = createHomeHaulingWorld(input,configure,{ minimumBatch: 1,requestLifetime: 100 });
   const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const },...(life === undefined || tick < input.observedAt+life ? [{ kind: 'paid' as const,name,work: true }] : [])],
     outside: { plans: [],states: [],requestedUnits: [],occupants: [] },settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id),postprocessOrder: (operations: readonly { key: string }[]) => operations.map(operation => operation.key) });

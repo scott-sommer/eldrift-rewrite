@@ -6,7 +6,8 @@ import { seedHomeWorldControl } from './control';
 import { createActionArbiter } from '../../../../../core/execution/action-arbiter';
 import { createQuantityReservations } from '../../../../../persistence/quantities/store';
 import { createPaidHomePhysicalInventory } from '../inventory';
-import { createPaidHaulingForecastState } from '../seed';
+import { seedHomeCouriers } from './courier-seed';
+import { paidRecoveryMovementOpening } from '../../recovery-observation/movement';
 import { createPaidHaulingMovement } from '../movement/frame';
 import { createForecastHaulingTransfer } from '../transfer';
 import { createPaidHomeTransportPolicy } from '../policy/transport';
@@ -26,15 +27,16 @@ export function homeWorldContext(input: HomeHaulingInput,configure: (shared: Hom
   const home = homeWorldInput(input),initialInventory = createPaidHomePhysicalInventory(home,home.ecology);
   const inventory = checkpoint ? restoreHomeInventory(home,checkpoint.inventory) : initialInventory;
   const nextTick = checkpoint?.inventory.nextTick ?? home.observedAt;
-  const seed = createPaidHaulingForecastState(home.home,home.observedAt,home.sources.flatMap(source => source.couriers.map(courier =>
-    ({ source: source.plan.source,room: source.plan.room,opening: courier.opening }))),[...home.claims.owned,...home.claims.external],checkpoint?.state);
+  const seed = seedHomeCouriers(home,checkpoint?.state);
   seedHomeWorldControl(home,seed.state,checkpoint !== undefined,nextTick);
   const bodies = new HomeWorldBodies(home,new Set(seed.workers.map(worker => worker.unit)));
   if (checkpoint) { bodies.restore(checkpoint.bodies,checkpoint.inventory.ecology); validateHomeContinuation(checkpoint,seed); }
   const arbiter = createActionArbiter(inventory.tick),quantities = createQuantityReservations(seed.state);
   const shared: HomeWorldShared = { state: seed.state,inventory: homeWorldInventoryPorts(inventory,bodies),quantities,arbiter,body: unit => bodies.get(unit),
     recoverCourier: (name,command,path) => movement.recover(name,command,path) };
-  const environment = configure(shared),movement = createPaidHaulingMovement(home.home,home.observedAt,homeWorldRoutes(home),arbiter,environment,checkpoint?.movement,deadHomeBodies(checkpoint?.inventory.ecology));
+  const environment = configure(shared),movement = createPaidHaulingMovement(home.home,home.observedAt,[...homeWorldRoutes(home),...(home.recovery ?? []).map(value => value.historical)],arbiter,environment,checkpoint?.movement,deadHomeBodies(checkpoint?.inventory.ecology),
+    (home.recovery ?? []).map(value => paidRecoveryMovementOpening(value.capture,value.historical)));
+  if (home.recovery?.length && !environment.courierBanking) throw new Error('Missing initial courier recovery control');
   const miners = environment.mining ? createHomeMiningActors(home,shared,environment.mining) : undefined;
   function endpoint(worker: PaidHaulingForecastWorker,phase: 'collect' | 'deliver') {
     const target = environment.endpoint(worker,phase,inventory.tick());

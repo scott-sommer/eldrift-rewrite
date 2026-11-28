@@ -47,3 +47,17 @@ test('a final recovery deposit confirms after natural expiry, prunes the recover
   expect(f.world.step(f.frame(107)).deliveries).toEqual([]); expect(resumed.step(fresh.frame(107)).deliveries).toEqual([]);
   expect(resumed.checkpoint()).toEqual(f.world.checkpoint());
 });
+
+test('whole home opens with a recovery-only courier and banks cargo through the shared frame',() => {
+  const f = paidCourierBankingFixture({ initialRecovery: true });
+  const resumed = resumeHomeHaulingWorld(JSON.parse(JSON.stringify(f.world.checkpoint())),f.configure);
+  const deliveries = [];
+  for (let tick = 100; tick <= 112; tick++) {
+    const result = f.world.step(f.frame(tick));
+    expect(resumed.step(f.frame(tick))).toEqual(result);
+    deliveries.push(...result.deliveries);
+  }
+  expect(deliveries.map(receipt => receipt.energy)).toEqual([32]);
+  expect(f.world.snapshot().inventories.find(store => store.id === 'container')!.energy).toBe(100);
+  expect(resumed.checkpoint()).toEqual(f.world.checkpoint());
+});
