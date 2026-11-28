@@ -61,3 +61,14 @@ test('whole home opens with a recovery-only courier and banks cargo through the 
   expect(f.world.snapshot().inventories.find(store => store.id === 'container')!.energy).toBe(100);
   expect(resumed.checkpoint()).toEqual(f.world.checkpoint());
 });
+
+test('a configured recovery search retries incomplete paths without issuing partial moves',() => {
+  const f = paidCourierBankingFixture({ initialRecovery: true,searchPath: true });
+  const deliveries = [];
+  for (let tick = 100; tick <= 114; tick++) {
+    const result = f.world.step(f.frame(tick));
+    if (tick < 102) expect(result.transit.resolution.accepted).toEqual([]);
+    deliveries.push(...result.deliveries);
+  }
+  expect(deliveries.map(receipt => receipt.energy)).toEqual([32]);
+});

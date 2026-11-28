@@ -1,3 +1,4 @@
+import { recoveryPathPort } from './recovery-path';
 import { createHomeCourierRecovery } from './courier-recovery';
 import { createHomeLifecycle } from './lifecycle';
 import { deadHomeBodies } from './lifetimes';
@@ -33,9 +34,10 @@ export function homeWorldContext(input: HomeHaulingInput,configure: (shared: Hom
   if (checkpoint) { bodies.restore(checkpoint.bodies,checkpoint.inventory.ecology); validateHomeContinuation(checkpoint,seed); }
   const arbiter = createActionArbiter(inventory.tick),quantities = createQuantityReservations(seed.state);
   const shared: HomeWorldShared = { state: seed.state,inventory: homeWorldInventoryPorts(inventory,bodies),quantities,arbiter,body: unit => bodies.get(unit),
-    recoverCourier: (name,command,path) => movement.recover(name,command,path) };
+    recoverCourier: (name,command,path) => recoverCourier(name,command,path) };
   const environment = configure(shared),movement = createPaidHaulingMovement(home.home,home.observedAt,[...homeWorldRoutes(home),...(home.recovery ?? []).map(value => value.historical)],arbiter,environment,checkpoint?.movement,deadHomeBodies(checkpoint?.inventory.ecology),
     (home.recovery ?? []).map(value => paidRecoveryMovementOpening(value.capture,value.historical)));
+  const recoverCourier = recoveryPathPort(seed,shared,environment,movement);
   if (home.recovery?.length && !environment.courierBanking) throw new Error('Missing initial courier recovery control');
   const miners = environment.mining ? createHomeMiningActors(home,shared,environment.mining) : undefined;
   function endpoint(worker: PaidHaulingForecastWorker,phase: 'collect' | 'deliver') {

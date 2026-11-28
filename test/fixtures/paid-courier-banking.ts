@@ -7,8 +7,8 @@ import { withinRange } from '../../src/capabilities/movement/path-model';
 import { logisticsPool } from '../../src/capabilities/logistics/request';
 import type { HomeWorldShared,HomeWorldEnvironment } from '../../src/app/remotes/startup/hauling-state/world/model';
 /** Scheduled production courier control with explicit current recovery environment and physical paths. */
-interface Options { initialRecovery?: boolean; capacity?: number; life?: number; retireAt?: number; leaseExpiresAt?: number; rejoin?: boolean; pauseAt?: number; retirementCount?: number; name?: string }
-export function paidCourierBankingFixture({ initialRecovery,capacity = 100,life,retireAt = 101,leaseExpiresAt = 1400,rejoin = true,pauseAt,retirementCount = 21,name = 'paid-courier' }: Options = {}) {
+interface Options { searchPath?: boolean; initialRecovery?: boolean; capacity?: number; life?: number; retireAt?: number; leaseExpiresAt?: number; rejoin?: boolean; pauseAt?: number; retirementCount?: number; name?: string }
+export function paidCourierBankingFixture({ searchPath,initialRecovery,capacity = 100,life,retireAt = 101,leaseExpiresAt = 1400,rejoin = true,pauseAt,retirementCount = 21,name = 'paid-courier' }: Options = {}) {
   const f = paidHaulingPhysicalFixture(leaseExpiresAt),input = f.world.checkpoint().input;
   const courier = input.sources[0]!.couriers[0]!; courier.paid.retireAt = retireAt; courier.opening.observed.retireAt = retireAt; courier.route!.program.retireAt = retireAt;
   courier.paid.request = name; courier.opening.observed.name = name; courier.route!.program.name = name;
@@ -29,12 +29,15 @@ export function paidCourierBankingFixture({ initialRecovery,capacity = 100,life,
     const environment = f.configure(ports),currentAuthority = environment.authority;
     environment.authority = (worker,tick) => authorized ? currentAuthority(worker,tick) : undefined;
     function move(actor: ForecastHaulingUnit,command: PlannedMovementCommand) {
-      const origin = ports.body(actor.unit).position,x = command.destination.x;
-      const path = Array.from({ length: Math.abs(origin.x-x) },(_,index) => fPoint(origin.x+Math.sign(x-origin.x)*(index+1)));
+      const path = searchPath ? undefined : straightPath(ports.body(actor.unit).position.x,command.destination.x);
       return ports.recoverCourier(actor.name,command,path);
     }
     environment.lifecycleRoster = () => [...input.bodies.filter(body => ports.inventory.observe(body.unit)).map(body => ({ name: body.name,id: body.unit })),...(pauseAt !== undefined && ports.inventory.tick() < pauseAt ? foreign : [])];
-    environment.courierBanking = { ...(rejoin ? { rejoin: move } : {}),policy: { terminalReserve: 0 },environment: {
+    environment.courierBanking = { ...(rejoin ? { rejoin: move } : {}),policy: { terminalReserve: 0 },
+      ...(searchPath ? { path: (_worker,position,command,tick) => ({
+        status: tick < 102 ? 'incomplete' as const : 'complete' as const,
+        path: straightPath(position.x,command.destination.x),cost: 0,operations: 1,
+      }) } : {}),environment: {
       eligible: () => true,homeReady: () => true,routeReady: () => true,
       retire: () => ({ status: 'done' }),acceptsEnergy: () => true,acceptsSink: (_worker,sink) => sink.id !== 'bank' || bankAccepted,
       destinations: () => ['bank','spare'].map(id => ({ id,room: input.home,kind: 'storage',owned: true,active: true })),
@@ -63,3 +66,5 @@ export function paidCourierBankingFixture({ initialRecovery,capacity = 100,life,
     authority(value: boolean) { authorized = value; },acceptBank(value: boolean) { bankAccepted = value; },renew: f.renew };
 }
 function fPoint(x: number) { return { room: 'W0N1',x,y: 25 }; }
+
+function straightPath(from: number,to: number) { return Array.from({ length: Math.abs(from-to) },(_,index) => fPoint(from+Math.sign(to-from)*(index+1))); }

@@ -1,3 +1,4 @@
+import type { PathResult } from '../../../../../capabilities/movement/path-model';
 import type { ForecastBankingEnvironment } from '../../banking-state/model';
 import type { Outcome } from '../../../../../core/execution/model';
 import type { UnitIdentity } from '../../../../../persistence/units/schema';
@@ -42,6 +43,8 @@ export interface HomeWorldEnvironment extends TransitFramePorts {
   mining?: HomeMiningEnvironment;
   courierBanking?: {
     environment: Omit<ForecastBankingEnvironment,'eventsVisible'>; policy: { terminalReserve: number };
+    /** Search uses current modeled position and policy. Only complete results may issue movement. */
+    path?(worker: { name: string; unit: string },position: Position,command: PlannedMovementCommand,tick: number): PathResult;
     /** Current explicit path back to the productive corridor when banking ended elsewhere. */
     rejoin?(worker: PaidHaulingForecastWorker,command: PlannedMovementCommand): Outcome;
   };
