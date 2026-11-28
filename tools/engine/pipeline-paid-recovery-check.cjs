@@ -18,6 +18,7 @@ function verifyPaidRecoverySnapshots(memory,evidence) {
     }
     if (capture.journal?.attempt && !capture.journal.acknowledged && journal?.result?.status === 'observed' && journal.result.amount > 0) {
       assert.ok(row.world,'actual native snapshot reaches the whole-home forecast');
+      assert.ok(row.world.discovered.includes(capture.unit));
       assert.equal(row.world.sameReplay,true);
       assert.deepEqual(row.world.deliveries,[]);
       assert.deepEqual(row.world.effects,[]);
