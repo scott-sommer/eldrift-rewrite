@@ -1,4 +1,4 @@
-import { probeRecoveryHomeSettlement } from './pipeline-paid-recovery-world';
+import { probeRecoveryHomeDispatch,probeRecoveryHomeSettlement } from './pipeline-paid-recovery-world';
 import type { PaidHomeObservationResult } from '../../src/app/remotes/startup/home-observation/model';
 import { createNativePaidRecoveryObservation } from '../../src/app/remotes/startup/recovery-observation/native';
 import { createPaidRecoveryForecastState } from '../../src/app/remotes/startup/recovery-observation/seed';
@@ -28,5 +28,7 @@ function captureFrame(state: StatePort,contexts: PaidCourierContext[],initial?: 
   const seed = createPaidRecoveryForecastState('W0N1',Game.time,captures,claims);
   const reflected = captures.find(capture => capture.witness?.events?.some(event => event.source === capture.unit && event.target === capture.task?.request.sink && event.amount > 0));
   const world = reflected && initial?.status === 'ready' ? probeRecoveryHomeSettlement(readOnly,initial.observation,reflected) : null;
-  return { world,tick: Game.time,results,claims,seed: seed.state.checkpoint() };
+  const loaded = Game.time === 811 ? captures.find(capture => capture.task && capture.energy > 0) : undefined;
+  const dispatch = loaded && initial?.status === 'ready' ? probeRecoveryHomeDispatch(readOnly,initial.observation,loaded) : null;
+  return { world,dispatch,tick: Game.time,results,claims,seed: seed.state.checkpoint() };
 }

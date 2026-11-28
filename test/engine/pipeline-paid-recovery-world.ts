@@ -4,17 +4,13 @@ import { createTransferJournal } from '../../src/features/logistics/transfer-jou
 import { createTransitPlan,initialTransitState } from '../../src/capabilities/movement/transit/plan';
 import type { PaidRecoveryCapture } from '../../src/app/remotes/startup/recovery-observation/native';
 import type { PaidHomeObservation } from '../../src/app/remotes/startup/home-observation/model';
-import type { HomeWorldEnvironment } from '../../src/app/remotes/startup/hauling-state/world/model';
+import { withinRange } from '../../src/capabilities/movement/path-model';
+import { movementPosition } from '../../src/adapters/screeps/movement-traffic';
+import type { HomeWorldShared,HomeWorldEnvironment } from '../../src/app/remotes/startup/hauling-state/world/model';
 import type { StatePort } from '../../src/persistence/versioned-state';
 
 export function probeRecoveryHomeSettlement(state: StatePort,initial: PaidHomeObservation,capture: PaidRecoveryCapture) {
-  const result = createNativePaidHomeObservation(state,{ availableEnergy: (_home,energy) => energy })({
-    home: initial.home,endpoint: initial.endpoint.id,groups: [],requireActivated: true,
-  });
-  if (result.status !== 'ready') throw new Error(result.reason);
-  const home = result.observation;
-  const discovered = home.recovery?.map(worker => worker.capture.unit) ?? [];
-  if (!discovered.includes(capture.unit)) throw new Error('Automatic discovery omitted the native banking courier');
+  const { home,discovered } = recoveryHome(state,initial,capture);
   const configure = (): HomeWorldEnvironment => settlementEnvironment(home);
   const world = createHomeHaulingWorld(home,configure,{ minimumBatch: 1,requestLifetime: 100 });
   const resumed = resumeHomeHaulingWorld(JSON.parse(JSON.stringify(world.checkpoint())),configure);
@@ -47,4 +43,50 @@ function settlementEnvironment(home: PaidHomeObservation): HomeWorldEnvironment 
       acceptsSink: invalidDispatch,destinations: invalidDispatch,target: invalidDispatch,approach: invalidDispatch,
       capacityPool: invalidDispatch,
     } } };
+}
+
+function recoveryHome(state: StatePort,initial: PaidHomeObservation,capture: PaidRecoveryCapture) {
+  const result = createNativePaidHomeObservation(state,{ availableEnergy: (_home,energy) => energy })({
+    home: initial.home,endpoint: initial.endpoint.id,groups: [],requireActivated: true,
+  });
+  if (result.status !== 'ready') throw new Error(result.reason);
+  const home = result.observation;
+  const discovered = home.recovery?.map(worker => worker.capture.unit) ?? [];
+  if (!discovered.includes(capture.unit)) throw new Error('Automatic discovery omitted the native banking courier');
+  return { home,discovered };
+}
+
+export function probeRecoveryHomeDispatch(state: StatePort,initial: PaidHomeObservation,capture: PaidRecoveryCapture) {
+  const { home,discovered } = recoveryHome(state,initial,capture);
+  const sink = Game.getObjectById(capture.task!.request.sink as Id<StructureStorage>);
+  if (!sink) throw new Error('Missing native banking sink');
+  const target = movementPosition(sink.pos),approach = { ...capture.position,x: capture.position.x-1 };
+  if (!withinRange(approach,target,1) || withinRange(capture.position,target,1)) throw new Error('Unexpected recovery fixture geometry');
+  const configure = (shared: HomeWorldShared) => dispatchEnvironment(home,shared,target,approach);
+  const world = createHomeHaulingWorld(home,configure,{ minimumBatch: 1,requestLifetime: 100 });
+  const baseline = settlementFrame(home,new Set(discovered));
+  const rows = [];
+  for (let offset = 0; offset < 3; offset++) {
+    const frame = { ...baseline,tick: home.observedAt+offset,operations: [
+      ...baseline.operations,{ kind: 'paid' as const,name: capture.name,work: true },
+    ] };
+    const restored = resumeHomeHaulingWorld(JSON.parse(JSON.stringify(world.checkpoint())),configure);
+    const step = world.step(frame),replay = restored.step(frame);
+    rows.push({ tick: step.tick,sameReplay: JSON.stringify(step) === JSON.stringify(replay),deliveries: step.deliveries,effects: step.effects,
+      position: world.snapshot().bodies.find(body => body.unit === capture.unit)!.position,
+      energy: world.snapshot().inventories.find(store => store.id === capture.unit)!.energy });
+  }
+  return { unit: capture.unit,rows };
+}
+
+function dispatchEnvironment(home: PaidHomeObservation,shared: HomeWorldShared,target: PaidRecoveryCapture['position'],approach: PaidRecoveryCapture['position']): HomeWorldEnvironment {
+  const environment = settlementEnvironment(home),bank = environment.courierBanking!.environment;
+  Object.assign(bank,{
+    eligible: () => true,homeReady: () => true,routeReady: () => true,retire: () => ({ status: 'done' }),acceptsEnergy: () => true,
+    acceptsSink: () => true,destinations: () => [],
+    capacityPool: (id: string) => home.inventories.find(store => store.id === id)!.capacityPool,
+  });
+  bank.target = (worker,_request,phase) => ({ status: 'visible',inRange: phase === 'deliver' && withinRange(shared.body(worker.unit).position,target,1),accepting: true });
+  bank.approach = (worker,binding) => shared.recoverCourier(worker.name,{ owner: binding.scope,destination: approach,range: 0,policy: { allowedRooms: [home.home],blockedRooms: [] } },[approach]);
+  return environment;
 }

@@ -31,7 +31,23 @@ function verifyPaidRecoverySnapshots(memory,evidence) {
       assert.equal(journal.acknowledged,false,'capture leaves settlement acknowledgement to the owner');
     }
   }
+  verifyDispatch(rows);
   assert.ok(banking > 0,'capture real native retained paid banking tasks');
   assert.ok(witnessed > 0,'seed a real reflected native bank delivery before owner dispatch');
 }
 module.exports = { verifyPaidRecoverySnapshots };
+
+function verifyDispatch(rows) {
+  const dispatch = rows.find(row => row.tick === 811).dispatch;
+  assert.ok(dispatch);
+  assert.deepEqual(dispatch.rows.map(row => row.tick),[811,812,813]);
+  for (const row of dispatch.rows) assert.equal(row.sameReplay,true);
+  for (const row of dispatch.rows.slice(0,2)) {
+    const actual = rows.find(next => next.tick === row.tick+1).results.find(result => result.capture?.unit === dispatch.unit).capture;
+    assert.deepEqual(row.position,actual.position);
+    assert.equal(row.energy,actual.energy);
+  }
+  assert.deepEqual(dispatch.rows.flatMap(row => row.effects.map(effect => effect.amount)),[56]);
+  assert.deepEqual(dispatch.rows.flatMap(row => row.deliveries.map(delivery => delivery.energy)),[56]);
+  assert.equal(dispatch.rows[2].deliveries[0].tick,813);
+}
