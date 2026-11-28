@@ -69,5 +69,5 @@ export function createPaidHomeTransportPolicy(home: string,sources: readonly Pai
 function service(binding: PaidTransportBinding) { const plan = binding.source.plan; return { station: plan.station,collection: plan.collection,deposit: plan.endpoint.deposit,endpoint: plan.endpoint.id }; }
 function requestValid(home: string,worker: PaidHaulingForecastWorker,payload: HaulingTaskPayload,current: RemoteTransportDemand): boolean {
   const request = payload.request;
-  return payload.home === home && payload.unitId === worker.unit && request.resource === 'energy' && request.owner === remoteTransportOwner(current,worker.opening.observed.owner);
+  return payload.home === home && payload.unitId === worker.unit && request.resource === 'energy' && request.owner === remoteTransportOwner(current,worker.identity.owner);
 }

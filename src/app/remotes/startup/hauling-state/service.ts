@@ -13,9 +13,10 @@ import { settleHaulingTask } from '../../../settle-hauling-task';
 import { submitHaulingTask } from '../../../submit-hauling-task';
 import type { NewHaulingTask } from '../../../submit-hauling-task';
 import { remoteTransportTasks } from '../../transport-tasks';
-import type { createPaidHaulingForecastState } from './seed';
-export type PaidHaulingForecastSeed = ReturnType<typeof createPaidHaulingForecastState>;
-export type PaidHaulingForecastWorker = PaidHaulingForecastSeed['workers'][number];
+import type { privateHaulingState } from './private-state';
+import type { PaidHaulingForecastWorker } from './worker';
+export type { PaidHaulingForecastWorker } from './worker';
+export interface PaidHaulingForecastSeed { home: string; tick: number; state: ReturnType<typeof privateHaulingState>; workers: readonly PaidHaulingForecastWorker[] }
 export type PaidHaulingAdmission = Omit<NewHaulingTask, 'home' | 'name' | 'unitId' | 'tick'>;
 export interface PaidHaulingBanking {
   owns(task: Readonly<TaskRecord>): boolean;

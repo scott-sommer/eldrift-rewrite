@@ -1,3 +1,4 @@
+import { forecastPaidIdentity } from '../hauling-state/worker';
 import { validateHaulingBinding } from '../../../settle-hauling-transfer';
 import { copyPlain } from '../../../../core/plain-data';
 import { stateKey } from '../../../../persistence/state-key';
@@ -27,7 +28,8 @@ export function createPaidRecoveryForecastState(home: string,tick: number,raw: r
     validateTask(capture,observeRecoveryTask(state,home,capture.name,capture.unit,tick));
     normalizeJournal(state,home,tick,capture);
   }
-  return { home,tick,state,workers: captures.map(capture => ({ name: capture.name,unit: capture.unit,capture })) };
+  return { home,tick,state,workers: captures.map(capture => ({ name: capture.name,unit: capture.unit,source: capture.context.cohort.source,mode: 'recovery' as const,
+    identity: forecastPaidIdentity({ ...capture.context.paid,observedAt: tick }),capture })) };
 }
 function validateBoundary(home: string,tick: number,captures: readonly PaidRecoveryCapture[]): void {
   if (!home || !Number.isSafeInteger(tick) || tick < 0 || captures.length > 64) throw new Error('Recovery seed boundary');

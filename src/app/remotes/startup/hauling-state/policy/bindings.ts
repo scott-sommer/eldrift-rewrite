@@ -21,8 +21,8 @@ function sourceMatches(home: string,source: PaidTransportSource,tick: number): b
     && Number.isSafeInteger(source.demand.expiresAt) && source.demand.expiresAt > tick && Number.isSafeInteger(source.demand.generation) && source.demand.generation > 0;
 }
 function workerMatches(worker: PaidHaulingForecastWorker,source: PaidTransportSource,paid: StartupPaidWorker): boolean {
-  return worker.source === source.demand.source && worker.opening.observed.owner === paid.owner
-    && (['activeAt','retireAt','expiresAt'] as const).every(key => worker.opening.observed[key] === paid[key]);
+  return worker.mode === 'productive' && worker.source === source.demand.source && worker.identity.owner === paid.owner
+    && (['activeAt','retireAt','expiresAt'] as const).every(key => worker.identity[key] === paid[key]);
 }
 export function sameTransportAuthority(expected: RemoteTransportDemand,current: RemoteTransportDemand,tick: number): boolean {
   return current.kind === 'mine' && Number.isSafeInteger(current.expiresAt) && current.expiresAt > tick && ['id','assignment','generation','home','room','source'].every(key => expected[key as keyof RemoteTransportDemand] === current[key as keyof RemoteTransportDemand]);

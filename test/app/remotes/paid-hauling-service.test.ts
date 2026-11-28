@@ -18,9 +18,9 @@ function fixture(f = paidHaulingStateFixture()) {
     available: { sourceStock,sinkFree,sinkPool: logisticsPool('capacity','bank'),minimumCollection: 30 } });
   const recruit = vi.fn(candidate), refused = vi.fn(), prepare = vi.fn(() => true);
   const service = createPaidHaulingForecastService(seed,{
-    view: worker => ({ tick,cargo: worker.opening.observed.energy,freeCargo: 100-worker.opening.observed.energy,sourceStock,sinkFree,sinkPool: logisticsPool('capacity','bank') }),
+    view: () => ({ tick,cargo: f.opening.observed.energy,freeCargo: 100-f.opening.observed.energy,sourceStock,sinkFree,sinkPool: logisticsPool('capacity','bank') }),
     execution: () => ({ execute }),
-    observe: worker => ({ tick,cargo: worker.opening.observed.energy,events: [] }),
+    observe: () => ({ tick,cargo: f.opening.observed.energy,events: [] }),
     recruit,refused,prepare,authorized: () => allowed,
   });
   return { f,seed,service,execute,recruit,refused,prepare,at(frame: number) { tick = frame; },stock(value: number) { sourceStock = value; },capacity(value: number) { sinkFree = value; },deny() { allowed = false; },

@@ -1,3 +1,4 @@
+import { forecastPaidIdentity } from './worker';
 import { copyPlain } from '../../../../core/plain-data';
 import { stateKey } from '../../../../persistence/state-key';
 import { quantitySchema } from '../../../../persistence/quantities/schema';
@@ -17,14 +18,14 @@ export function createPaidHaulingForecastState(home: string, tick: number, couri
   validateInput(home, tick, couriers);
   const state = privateHaulingState(checkpoint), records = new Map<string, LogisticsRecord>();
   const workers = couriers.map(courier => {
-    const observed = courier.opening.observed;
-    if (checkpoint) return { source: courier.source,name: observed.name,unit: observed.unit,opening: copyPlain(courier.opening) };
+    const observed = courier.opening.observed,identity = forecastPaidIdentity(observed),mode = 'productive' as const;
+    if (checkpoint) return { source: courier.source,name: observed.name,unit: observed.unit,identity,mode,opening: copyPlain(courier.opening) };
     const normalized = normalizeHaulingOpening(home, courier.room, courier.opening);
     if (normalized.request) addRequest(records, normalized.request);
     if (normalized.journal) seedHaulingRecord(state,stateKey('logistics-attempts',observed.unit),journalSchema,normalized.journal);
     seedHaulingRecord(state,stateKey('tasks',observed.name),taskSchema(observed.name,haulingDefinitions),
       { unit: observed.name,queue: normalized.task ? [normalized.task] : [] });
-    return { source: courier.source,name: observed.name,unit: observed.unit,opening: copyPlain(courier.opening) };
+    return { source: courier.source,name: observed.name,unit: observed.unit,identity,mode,opening: copyPlain(courier.opening) };
   });
   if (checkpoint) { validateRestoredState(state,home,workers); return { home,tick,state,workers }; }
   seedHaulingRecord(state,stateKey('logistics-requests',home),logisticsQueueSchema,{ records: [...records.values()] });

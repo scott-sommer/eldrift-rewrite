@@ -19,14 +19,14 @@ export interface ForecastCourierControl { recovering?: boolean; recoverUnconfirm
 export function readPaidHaulingForecastOpening(home: string,state: StatePort,inventory: EnergyInventoryFrame,worker: PaidHaulingForecastWorker,
   physical: ForecastCourierPhysical,observe: (attempt: TransferAttempt) => TransferObservation,control: ForecastCourierControl = {}) {
   const recovering = control.recovering ?? false;
-  const futureCleanup = !!control.recoverUnconfirmed && inventory.tick() > worker.opening.observed.observedAt;
+  const futureCleanup = !!control.recoverUnconfirmed && (worker.mode === 'recovery' || inventory.tick() > worker.identity.observedAt);
   const progress = readForecastCourierTask(state,home,worker,inventory.tick(),futureCleanup),task = progress.task,cancelled = progress.cancelled ?? false,orphaned = progress.orphaned,journal = readJournal(state,worker.unit), unit = inventory.observe(worker.unit);
   if (!unit) throw new Error('Forecast courier physical unavailable');
   if (cancelled && !control.recoverUnconfirmed) throw new Error('Forecast cancelled task requires cleanup control');
   const stage = paidCourierStage(physical.spawning,unit.energy,task,journal?.acknowledged === false || journal?.result?.status === 'unknown')
     ?? recoveryStage(home,recovering,physical,unit.energy,task,journal,cancelled || !!orphaned);
   if (!stage) throw new Error('Forecast courier stage unavailable');
-  const lifetime = worker.opening.observed;
+  const lifetime = worker.identity;
   const opening: PaidCourierObservation = { observedAt: inventory.tick(),name: worker.name,unit: worker.unit,owner: lifetime.owner,
     position: physical.position,fatigue: physical.fatigue,energy: unit.energy,stage,
     activeAt: lifetime.activeAt,retireAt: lifetime.retireAt,expiresAt: lifetime.expiresAt,...(task ? { task } : {}),...(journal ? { journal } : {}) };

@@ -1,3 +1,5 @@
+import { readPaidHaulingForecastOpening } from '../../../src/app/remotes/startup/hauling-state/observation';
+import { createEnergyInventoryFrame } from '../../../src/capabilities/resources/energy-inventory/frame';
 import { createPaidRecoveryForecastState } from '../../../src/app/remotes/startup/recovery-observation/seed';
 import { createLogisticsRequests } from '../../../src/features/logistics/request-store';
 import { settleHaulingTransfer } from '../../../src/app/settle-hauling-transfer';
@@ -128,4 +130,28 @@ test('private seed rejects duplicate bodies, mismatched snapshots and conflictin
   expect(() => createPaidRecoveryForecastState('W0N1',101,[f.capture],[])).toThrow('clock');
   f.capture.task!.record!.receipts.push({ id: 'past',amount: 8 });
   expect(() => createPaidRecoveryForecastState('W0N1',100,[f.capture],[])).toThrow('receipt identity conflict');
+});
+
+test('recovery-only worker observes unknown opening at its initial frame without a fabricated productive opening',() => {
+  const f = pendingCapture(); delete f.capture.witness!.events;
+  const seed = createPaidRecoveryForecastState('W0N1',100,[f.capture],[]),worker = seed.workers[0]!;
+  const inventory = createEnergyInventoryFrame(100,[{ id: worker.unit,energy: 32,capacity: 100,usedCapacity: 32,freeEnergyCapacity: 68 }]); inventory.begin(100);
+  expect(worker).not.toHaveProperty('opening'); expect(worker.mode).toBe('recovery');
+  const physical = { position: f.capture.position,fatigue: f.capture.fatigue,spawning: false };
+  const opening = readPaidHaulingForecastOpening('W0N1',seed.state,inventory,worker,physical,() => ({ tick: 100,cargo: 32 }),{ recovering: true,recoverUnconfirmed: true });
+  expect(opening).toMatchObject({ continuation: { stage: 'unconfirmed' },observed: { owner: f.context.paid.owner,activeAt: 5,retireAt: 90,expiresAt: 1504 } });
+  expect(opening.reflectedEffect).toBeUndefined();
+  expect(() => readPaidHaulingForecastOpening('W0N1',seed.state,inventory,{ ...worker,mode: 'productive' },physical,() => ({ tick: 100,cargo: 32 }),{ recovering: true,recoverUnconfirmed: true })).toThrow();
+});
+test('recovery-only initial frame retains opaque expired task history while productive initial qualification stays strict',() => {
+  const f = fixture(); f.game.time = 111; f.creep.ticksToLive -= 11;
+  f.state.write('logistics-requests/W0N1',{ owner: 'logistics',version: 2,data: { records: [] } });
+  const result = f.read(f.context); if (result.status !== 'captured') throw new Error(result.reason);
+  const seed = createPaidRecoveryForecastState('W0N1',111,[result.capture],[]),worker = seed.workers[0]!;
+  const inventory = createEnergyInventoryFrame(111,[{ id: worker.unit,energy: 32,capacity: 100,usedCapacity: 32,freeEnergyCapacity: 68 }]); inventory.begin(111);
+  const physical = { position: result.capture.position,fatigue: result.capture.fatigue,spawning: false };
+  const opening = readPaidHaulingForecastOpening('W0N1',seed.state,inventory,worker,physical,() => ({ tick: 111,cargo: 32 }),{ recovering: true,recoverUnconfirmed: true });
+  expect(opening).toMatchObject({ continuation: { stage: 'orphaned',requestRemaining: null },physicalStage: 'deliver' });
+  expect(opening.observed.task).toBeUndefined();
+  expect(() => readPaidHaulingForecastOpening('W0N1',seed.state,inventory,worker,physical,() => ({ tick: 111,cargo: 32 }))).toThrow();
 });
