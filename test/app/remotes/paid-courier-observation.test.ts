@@ -1,3 +1,4 @@
+import { stateKey } from '../../../src/persistence/state-key';
 import { createLogisticsRequests } from '../../../src/features/logistics/request-store';
 import { afterEach,expect,test,vi } from 'vitest';
 import { startupFixture,startupPosition } from '../../fixtures/remote-startup';
@@ -70,5 +71,19 @@ test('foreign state envelopes and budget denial defer without repairs or initial
   const f = fixture(); f.state.write('tasks/courier',{ owner: 'foreign',version: 2,data: {} }); const before = JSON.stringify(f.root);
   expect(f.read(f.context)).toMatchObject({ reason: 'paid-courier-state' });
   expect(f.read(f.context,() => false)).toMatchObject({ reason: 'budget' });
+  expect(JSON.stringify(f.root)).toBe(before);
+});
+
+test('encoded actor names observe the canonical owned queue without initializing a raw-name namespace',() => {
+  const f = fixture(),name = 'courier/operator:α';
+  const task = f.state.read('tasks/courier') as { owner: string; version: number; data: { unit: string } };
+  task.data.unit = name;
+  f.creep.name = name; f.context.paid.request = name;
+  delete f.game.creeps.courier;
+  f.game.creeps[name] = f.creep as unknown as Creep;
+  f.state.write(stateKey('tasks',name),task);
+  const before = JSON.stringify(f.root);
+  const result = f.read(f.context);
+  expect(result).toMatchObject({ status: 'ready',observation: { name,stage: 'collect',task: { remaining: 100 } } });
   expect(JSON.stringify(f.root)).toBe(before);
 });

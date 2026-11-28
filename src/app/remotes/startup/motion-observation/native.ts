@@ -3,6 +3,7 @@ import { copyPlain } from '../../../../core/plain-data';
 import { movementPosition } from '../../../../adapters/screeps/movement-traffic';
 import { peekState } from '../../../../persistence/versioned-state';
 import type { StatePort } from '../../../../persistence/versioned-state';
+import { stateKey } from '../../../../persistence/state-key';
 import { taskSchema } from '../../../../persistence/tasks/schema';
 import { validHaulingPayload } from '../../../hauling-task';
 import { createTransferJournal } from '../../../../features/logistics/transfer-journal';
@@ -24,7 +25,7 @@ export function createNativePaidCourierObservation(state: StatePort) {
 function observe(state: StatePort,context: PaidCourierContext,creep: Creep,guard: () => boolean): PaidCourierResult {
   const lease = createRemoteAssignmentStore(state).owner(context.cohort.room,Game.time);
   if (!lease || lease.home !== context.cohort.home || lease.generation !== context.cohort.generation || !lease.plan.sources.includes(context.cohort.source)) return { status: 'deferred',reason: 'paid-courier-authority' };
-  const queue = peekState(state,'tasks/'+creep.name,taskSchema(creep.name,definitions))?.queue ?? [];
+  const queue = peekState(state,stateKey('tasks',creep.name),taskSchema(creep.name,definitions))?.queue ?? [];
   if (queue.length > 1) return { status: 'deferred',reason: 'paid-courier-backlog' };
   const task = queue[0] && observePaidCourierTask(state,context,creep,queue[0]);
   if (queue.length && !task) return { status: 'deferred',reason: 'paid-courier-task' };
