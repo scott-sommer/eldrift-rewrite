@@ -18,6 +18,7 @@ function verifyPaidCourierObservations(memory,evidence) {
   verifyPaidContinuations(memory,evidence);
   verifyPaidRouteExecution(memory,evidence);
   verifyPaidHomeSnapshots(memory,evidence);
+  require('./pipeline-paid-recovery-check.cjs').verifyPaidRecoverySnapshots(memory,evidence);
   assert.ok(rows.some(row => row.probe.paidCouriers.some(item => item.result.observation.stage === 'pending')),'real pending native effects must remain explicit');
 }
 module.exports = { verifyPaidCourierObservations };

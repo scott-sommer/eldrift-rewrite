@@ -1,3 +1,4 @@
+import { snapshotPipelinePaidRecovery } from './pipeline-paid-recovery-probe';
 import { probePaidHaulingSeed } from './pipeline-paid-hauling-probe';
 import type { PaidHaulingSeedProbe } from './pipeline-paid-hauling-probe';
 import { createNativePaidHomeObservation } from '../../src/app/remotes/startup/home-observation/native';
@@ -8,6 +9,7 @@ import type { PaidHomeObservationResult } from '../../src/app/remotes/startup/ho
 interface HomeMemory extends Memory { pipelinePaidHomeSnapshots?: { tick: number; result: PaidHomeObservationResult; seed: PaidHaulingSeedProbe | null }[] }
 /** After activated-route observation, before any actor/clearance dispatch. */
 export function snapshotPipelinePaidHome(state: StatePort,config: Readonly<RuntimeConfig>): void {
+  snapshotPipelinePaidRecovery(state,config);
   if (Game.time < 150 || Game.time > 155) return;
   const readOnly: StatePort = { read: key => state.read(key),write() { throw new Error('Home snapshot wrote owner state'); } };
   const groups = pipelinePaidContexts(readOnly,config,() => true); if (!groups) throw new Error('Home snapshot missing qualified paid groups');
