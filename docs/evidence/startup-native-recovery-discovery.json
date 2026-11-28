@@ -1,0 +1,15 @@
+{
+  "issue": "ED-29",
+  "scope": "Automatic retained courier discovery and first settlement replay on configured native pipeline",
+  "native": [
+    {
+      "scenario": "configured1000-automatic-recovery-discovery",
+      "nativeSource": "672b12f48f96cae634c4c0b06af6a8164301b731",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-native-recovery-discovery.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "498445f838d637b2bb285891f330f58abda1a5554055300c9f1bc5704dad62a1",
+      "uncompressedSha256": "08a6b0e2ea61057dc84e27387605cc7b2e8e7aeacd0785eaa538fbacdfda7abe"
+    }
+  ]
+}
