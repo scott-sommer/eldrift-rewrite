@@ -62,9 +62,9 @@ export function createPaidHaulingMovement(home: string, openingTick: number, ini
     retirements.set(name,route); return outcome;
   }
   return {
-    begin(frame: number, observations: readonly PaidCourierRouteObservation[]): void {
+    begin(frame: number, observations: readonly PaidCourierRouteObservation[],handoffs: ReadonlySet<string> = new Set()): void {
       usable(); if (open || frame !== tick+1) throw new Error('Invalid paid movement frame order');
-      try { ({ routes,retirements } = observePaidMovementFrame(routes,retirements,observations,frame,expected)); }
+      try { ({ routes,retirements } = observePaidMovementFrame(routes,retirements,observations,frame,expected,handoffs)); }
       catch (error) { failed = true; throw error; }
       tick = frame; open = true; requests.clear(); attempted.clear();
     },

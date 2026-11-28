@@ -5,14 +5,15 @@ import { observePaidMovement } from './input';
 import { holdPaidRetirement,observePaidRetirement,validatePaidRetirement } from './retirement';
 import type { PaidRetirementRoute } from './retirement';
 export function observePaidMovementFrame(routes: ReadonlyMap<string,PaidCourierActiveRoute>,retirements: ReadonlyMap<string,PaidRetirementRoute>,
-  observations: readonly PaidCourierRouteObservation[],tick: number,expected: ReadonlyMap<string,TransitState>) {
+  observations: readonly PaidCourierRouteObservation[],tick: number,expected: ReadonlyMap<string,TransitState>,handoffs: ReadonlySet<string> = new Set()) {
   if (observations.length !== routes.size || new Set(observations.map(value => value.name)).size !== routes.size) throw new Error('Invalid paid movement roster');
+  if ([...handoffs].some(name => !routes.has(name))) throw new Error('Unknown movement handoff');
   const next = new Map(retirements),ordinary: PaidCourierRouteObservation[] = [];
   for (const value of observations) {
     const original = validateObservation(routes.get(value.name),value,tick,expected.get(value.unit));
     const retired = next.get(value.name);
     if (retired) next.set(value.name,observePaidRetirement(retired,value));
-    else if (tick >= original.program.retireAt) next.set(value.name,holdPaidRetirement(original.program,value));
+    else if (tick >= original.program.retireAt || handoffs.has(value.name)) next.set(value.name,holdPaidRetirement(original.program,value));
     else ordinary.push(value);
     const current = next.get(value.name); if (current) validatePaidRetirement(current,original.program,tick);
   }
