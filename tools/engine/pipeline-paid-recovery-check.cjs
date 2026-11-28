@@ -17,6 +17,12 @@ function verifyPaidRecoverySnapshots(memory,evidence) {
       assert.ok(row.tick > memory.pipelineStopped,'native recovery task follows fixture withdrawal');
     }
     if (capture.journal?.attempt && !capture.journal.acknowledged && journal?.result?.status === 'observed' && journal.result.amount > 0) {
+      assert.ok(row.world,'actual native snapshot reaches the whole-home forecast');
+      assert.equal(row.world.sameReplay,true);
+      assert.deepEqual(row.world.deliveries,[]);
+      assert.deepEqual(row.world.effects,[]);
+      assert.equal(row.world.openingBank,row.world.closingBank);
+      assert.equal(row.world.journal.acknowledged,true);
       witnessed++; const attempt = capture.journal.attempt;
       const records = row.seed.find(record => record.key === 'logistics-requests/W0N1').value.data.records;
       const request = records.find(record => record.request.owner === capture.task.request.owner && record.request.id === capture.task.request.id);
