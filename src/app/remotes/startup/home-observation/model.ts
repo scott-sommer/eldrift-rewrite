@@ -13,8 +13,12 @@ import type { PaidCourierOpening } from '../motion-observation/opening-model';
 import type { PaidCourierActiveRoute } from '../../../../features/remotes/startup/routes/model';
 import type { NativeStartupFacts,StartupWorkerFacts } from '../facts-model';
 import type { QuantityClaimPartition } from '../../../../persistence/quantities/partition';
+import type { PaidCourierContext } from '../motion-observation/model';
+import type { PaidRecoveryCapture } from '../recovery-observation/native';
+export interface RetainedCourierLineage { context: PaidCourierContext; historical: PaidCourierActiveRoute }
+export interface HomeRecoveryCourier { capture: PaidRecoveryCapture; historical: PaidCourierActiveRoute }
 export interface PaidHomeGroup { cohort: StartupPaidCohort; plan: StartupTravelPlan }
-export interface PaidHomeObservationRequest { home: string; endpoint: string; groups: readonly PaidHomeGroup[]; requireActivated: boolean }
+export interface PaidHomeObservationRequest { home: string; endpoint: string; groups: readonly PaidHomeGroup[]; requireActivated: boolean; retainedRecovery?: readonly RetainedCourierLineage[] }
 export interface PaidHomeSourceObservation {
   cohort: StartupPaidCohort; plan: StartupTravelPlan; demand: RemoteTransportDemand;
   observation: Omit<PaidSourceObservation,'quantityClaims'>; claimIds: string[];
@@ -25,6 +29,7 @@ export interface PaidHomeInventory { capacityPool: string; id: string; room: str
 export interface PaidHomeBody { name: string; unit: string; repair?: RepairProfile; build?: BuildProfile; harvestPower?: number; expiry?: ReturnType<typeof nativeExpiryProfile>; inventory: PaidHomeInventory }
 export interface PaidHomeControl { assignments: RemoteAssignmentState | null; reservations: Reservations | null; units?: UnitRoster | null }
 export interface PaidHomeObservation {
+  recovery?: HomeRecoveryCourier[];
   observedAt: number; home: string; endpoint: NativeStartupFacts['endpoint']; stock: NativeStartupFacts['stock']; spawns: NativeStartupFacts['spawns'];
   control: PaidHomeControl; ecology: EnergyEcology; inventories: PaidHomeInventory[]; bodies: PaidHomeBody[]; workers: StartupWorkerFacts[]; sources: PaidHomeSourceObservation[]; claims: QuantityClaimPartition;
 }

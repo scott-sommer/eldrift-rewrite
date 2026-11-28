@@ -2,12 +2,16 @@ import { partitionQuantityClaims } from '../../../../persistence/quantities/part
 import { taskScope } from '../../../../persistence/tasks/scope';
 import { logisticsPool } from '../../../../capabilities/logistics/request';
 import type { QuantityClaim } from '../../../../persistence/quantities/schema';
-import type { PaidHomeSourceObservation } from './model';
-export function paidHomeClaims(claims: readonly QuantityClaim[],homePools: readonly string[],sources: readonly PaidHomeSourceObservation[]) {
+import type { HomeRecoveryCourier,PaidHomeSourceObservation } from './model';
+export function paidHomeClaims(claims: readonly QuantityClaim[],homePools: readonly string[],sources: readonly PaidHomeSourceObservation[],recovery: readonly HomeRecoveryCourier[] = []) {
   const participants = sources.flatMap(source => source.couriers.flatMap(courier => {
     const task = courier.opening.observed.task;
     return task ? [{ owner: task.request.owner,holder: courier.paid.request,scope: taskScope(courier.paid.request,task.id) }] : [];
   }));
+  for (const { capture } of recovery) {
+    const task = capture.task;
+    if (task) participants.push({ owner: task.request.owner,holder: capture.name,scope: taskScope(capture.name,task.task.id) });
+  }
   const stationPools = sources.flatMap(source => {
     const station = source.observation.station.facts;
     return station.status === 'ready' ? [logisticsPool('stock',station.id,'energy'),logisticsPool('capacity',station.id)] : [];

@@ -6,6 +6,7 @@ import { createReadOnlyStateSnapshot } from '../../../../persistence/read-snapsh
 import { copyPlain } from '../../../../core/plain-data';
 import { paidHomeAssets } from './assets';
 import { observePaidHomeSource } from './sources';
+import { observeHomeRecovery } from './recovery';
 import { paidHomeClaims } from './claims';
 import type { StatePort } from '../../../../persistence/versioned-state';
 import type { StartupStructures } from '../model';
@@ -26,20 +27,26 @@ function observe(state: StatePort,structures: StartupStructures,request: PaidHom
     if (!source) return { status: 'deferred',reason: 'home-observation-source-or-route' };
     sources.push(source);
   }
+  const recovery = observeHomeRecovery(state,request,guard);
   const control = observePaidHomeControl(state,tick);
   const joined = joinPaidHomeInventories(assets.inventories,sources);
   let capture: ReturnType<typeof observePaidHomeEcology>;
   try { capture = observePaidHomeEcology(request.home,sources,assets.workers,joined,guard); }
   catch { return { status: 'deferred',reason: 'home-observation-ecology' }; }
   const { inventories,ecology } = capture;
-  const claims = paidHomeClaims(assets.claims,[...assets.pools,...inventories.flatMap(store => [store.capacityPool,logisticsPool('stock',store.id,'energy')])],sources);
+  const claims = paidHomeClaims(assets.claims,[...assets.pools,...inventories.flatMap(store => [store.capacityPool,logisticsPool('stock',store.id,'energy')])],sources,recovery);
   if (!guard() || tick !== Game.time) return { status: 'deferred',reason: 'home-observation-frame' };
-  return { status: 'ready',observation: copyPlain({ observedAt: tick,home: request.home,endpoint: assets.endpoint,stock: assets.stock,spawns: assets.spawns,control,ecology,inventories,bodies: assets.bodies,workers: assets.workers,sources,claims }) };
+  return { status: 'ready',observation: copyPlain({ observedAt: tick,home: request.home,endpoint: assets.endpoint,stock: assets.stock,spawns: assets.spawns,control,ecology,inventories,bodies: assets.bodies,workers: assets.workers,sources,claims,...(recovery.length ? { recovery } : {}) }) };
 }
 function validRequest(request: PaidHomeObservationRequest): boolean {
-  if (!request.home || !request.endpoint || !request.groups.length || request.groups.length > 8) return false;
+  if (!request.home || !request.endpoint || request.groups.length > 8) return false;
   if (request.groups.some(group => group.cohort.home !== request.home || group.cohort.endpoint !== request.endpoint)) return false;
   const sources = request.groups.map(group => JSON.stringify([group.cohort.room,group.cohort.source]));
   const names = request.groups.flatMap(group => group.cohort.workers.map(worker => worker.request));
-  return new Set(sources).size === sources.length && names.length <= 64 && new Set(names).size === names.length;
+  names.push(...recoveryNames(request));
+  return names.length > 0 && new Set(sources).size === sources.length && names.length <= 64 && new Set(names).size === names.length;
+}
+
+function recoveryNames(request: PaidHomeObservationRequest): string[] {
+  return (request.retainedRecovery ?? []).map(lineage => lineage.context.paid.request);
 }
