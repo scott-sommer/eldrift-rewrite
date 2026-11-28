@@ -66,12 +66,14 @@ export function probeRecoveryHomeDispatch(state: StatePort,initial: PaidHomeObse
   const world = createHomeHaulingWorld(home,configure,{ minimumBatch: 1,requestLifetime: 100 });
   const baseline = settlementFrame(home,new Set(discovered));
   const rows = [];
+  let outside = baseline.outside;
   for (let offset = 0; offset < 3; offset++) {
-    const frame = { ...baseline,tick: home.observedAt+offset,operations: [
+    const frame = { ...baseline,outside,tick: home.observedAt+offset,operations: [
       ...baseline.operations,{ kind: 'paid' as const,name: capture.name,work: true },
     ] };
     const restored = resumeHomeHaulingWorld(JSON.parse(JSON.stringify(world.checkpoint())),configure);
     const step = world.step(frame),replay = restored.step(frame);
+    outside = { ...outside,states: step.transit.states.filter(state => !discovered.includes(state.unit)) };
     rows.push({ tick: step.tick,sameReplay: JSON.stringify(step) === JSON.stringify(replay),deliveries: step.deliveries,effects: step.effects,
       position: world.snapshot().bodies.find(body => body.unit === capture.unit)!.position,
       energy: world.snapshot().inventories.find(store => store.id === capture.unit)!.energy });
