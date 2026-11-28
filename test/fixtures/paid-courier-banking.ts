@@ -7,16 +7,21 @@ import { withinRange } from '../../src/capabilities/movement/path-model';
 import { logisticsPool } from '../../src/capabilities/logistics/request';
 import type { HomeWorldShared,HomeWorldEnvironment } from '../../src/app/remotes/startup/hauling-state/world/model';
 /** Scheduled production courier control with explicit current recovery environment and physical paths. */
-interface Options { capacity?: number; life?: number; retireAt?: number; leaseExpiresAt?: number; rejoin?: boolean; pauseAt?: number }
-export function paidCourierBankingFixture({ capacity = 100,life,retireAt = 101,leaseExpiresAt = 1400,rejoin = true,pauseAt }: Options = {}) {
+interface Options { capacity?: number; life?: number; retireAt?: number; leaseExpiresAt?: number; rejoin?: boolean; pauseAt?: number; retirementCount?: number; name?: string }
+export function paidCourierBankingFixture({ capacity = 100,life,retireAt = 101,leaseExpiresAt = 1400,rejoin = true,pauseAt,retirementCount = 21,name = 'paid-courier' }: Options = {}) {
   const f = paidHaulingPhysicalFixture(leaseExpiresAt),input = f.world.checkpoint().input;
   const courier = input.sources[0]!.couriers[0]!; courier.paid.retireAt = retireAt; courier.opening.observed.retireAt = retireAt; courier.route!.program.retireAt = retireAt;
+  courier.paid.request = name; courier.opening.observed.name = name; courier.route!.program.name = name;
+  input.bodies[0]!.name = name; input.workers[0]!.name = name;
+  for (const plan of [courier.route!.program.opening.plan,courier.route!.program.empty,courier.route!.program.loaded]) {
+    plan.unit = name; if (plan.order !== undefined) plan.order = name;
+  }
   const bank = input.inventories.find(store => store.id === 'bank')!; bank.capacity = capacity; bank.freeEnergyCapacity = capacity;
   input.endpoint.capacity = capacity; input.endpoint.freeCapacity = capacity;
   input.inventories.push({ ...bank,id: 'spare',capacity: 100,freeEnergyCapacity: 100,capacityPool: logisticsPool('capacity','spare') });
   if (life !== undefined) { input.workers[0]!.ticksToLive = life; enableHomeExpiry(input); }
   // Explicit other-home deaths exercise native global maintenance admission without inventing home material effects.
-  const foreign = Array.from({ length: pauseAt === undefined ? 0 : 21 },(_,index) => ({ name: 'foreign-'+index,id: 'foreign-id-'+index }));
+  const foreign = Array.from({ length: pauseAt === undefined ? 0 : retirementCount },(_,index) => ({ name: 'foreign-'+index,id: 'foreign-id-'+index }));
   if (pauseAt !== undefined) { enableHomeExpiry(input); input.control!.units!.units.push(...foreign); }
   let shared!: HomeWorldShared,authorized = true,bankAccepted = true;
   const configure = (ports: HomeWorldShared): HomeWorldEnvironment => {
@@ -45,7 +50,7 @@ export function paidCourierBankingFixture({ capacity = 100,life,retireAt = 101,l
     return environment;
   };
   const world = createHomeHaulingWorld(input,configure,{ minimumBatch: 1,requestLifetime: 100 });
-  const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const },...(life === undefined || tick < input.observedAt+life ? [{ kind: 'paid' as const,name: 'paid-courier',work: true }] : [])],
+  const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const },...(life === undefined || tick < input.observedAt+life ? [{ kind: 'paid' as const,name,work: true }] : [])],
     outside: { plans: [],states: [],requestedUnits: [],occupants: [] },settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id),postprocessOrder: (operations: readonly { key: string }[]) => operations.map(operation => operation.key) });
   return { input,world,configure,frame,get shared() { return shared; },
     authority(value: boolean) { authorized = value; },acceptBank(value: boolean) { bankAccepted = value; },renew: f.renew };

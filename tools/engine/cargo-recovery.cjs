@@ -27,6 +27,9 @@ function verifyCargoRecovery(memory, expired = false, missed = false) {
   assert.deepEqual(records.at(-1).receipts.map(receipt => receipt.amount), [30]);
   assert.deepEqual(memory.eldrift.records['tasks/hauler'].data.queue, []);
   assert.deepEqual(memory.eldrift.records['quantity-reservations/empire'].data.claims, []);
+  return { expired,missed,rows: memory.cargoRecovery,records,tasks: memory.eldrift.records['tasks/hauler'].data.queue,
+    claims: memory.eldrift.records['quantity-reservations/empire'].data.claims,
+    incidents: Object.entries(memory.eldrift.records).filter(([key]) => key.startsWith('logistics-uncertainty/')).map(([key,value]) => ({ key,...value.data })) };
 }
 module.exports = { cargoRecoveryWorld, verifyCargoRecovery };
 

@@ -29,7 +29,7 @@ function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy
       const observed = opening.observed,stage = opening.physicalStage ?? opening.continuation.stage;
       return { tick,name: observed.name,unit: observed.unit,position: observed.position,energy: observed.energy,fatigue: observed.fatigue,
         phase: stage === 'spawning' ? 'spawning' : stage === 'deliver' ? 'deliver' : 'collect',readyAt: opening.continuation.readyAt };
-    }),new Set(openings.filter(opening => opening.unconfirmed || opening.cancelledTask).map(opening => opening.observed.name)));
+    }),new Set(openings.filter(opening => opening.unconfirmed || opening.cancelledTask || opening.orphanedTask).map(opening => opening.observed.name)));
     service.begin(tick); return { openings,maintenance };
   }
   function dispatch(frame: HomeHaulingFrame,admitted: boolean,deliveries: HomeConfirmedDelivery[],visits: PaidHaulingServiceResult[]): void {

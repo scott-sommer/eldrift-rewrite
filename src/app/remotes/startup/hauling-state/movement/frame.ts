@@ -76,7 +76,11 @@ export function createPaidHaulingMovement(home: string, openingTick: number, ini
       const rejoined = rejoinPaidService(original,recovery,tick); if (!rejoined) return false;
       routes.set(name,rejoined); retirements.delete(name); return true;
     },
-    handoff(name: string): void { retirementRoute(name); },
+    handoff(name: string): void {
+      const route = retirementRoute(name);
+      // Movement handoff drops the old task's wait; the active runner still owns work admission.
+      retirements.set(name,{ ...route,readyAt: tick });
+    },
     recovering(name: string): boolean { usable(); return retirements.has(name); },
     finish(external: PaidMovementExternalFrame) {
       requireOpen();

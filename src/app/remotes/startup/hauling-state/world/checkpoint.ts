@@ -46,7 +46,7 @@ export function restoreHomeInventory(input: HomeHaulingInput,checkpoint: EnergyI
 export function validateHomeContinuation(checkpoint: HomeHaulingCheckpoint,seed: PaidHaulingForecastSeed): void {
   validateBodyContinuation(checkpoint); validateHomeRetirementArchive(seed.state,checkpoint.inventory.nextTick);
   validateHomeTransferIncidents(checkpoint.input,seed.state,checkpoint.inventory.nextTick);
-  validateHomeCourierBindings(seed);
+  validateHomeCourierBindings(seed,checkpoint.inventory.nextTick);
   if (checkpoint.inventory.nextTick === checkpoint.input.observedAt) return;
   for (const worker of seed.workers) validatePendingInventoryUnit(checkpoint.inventory.effects,seed.state,worker.unit,checkpoint.inventory.nextTick);
   validateHomeBankingContinuation(checkpoint.input,checkpoint.inventory.effects,seed.state,checkpoint.inventory.nextTick);

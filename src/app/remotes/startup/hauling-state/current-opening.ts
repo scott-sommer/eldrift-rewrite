@@ -1,3 +1,4 @@
+import type { ExpiredCourierTask } from './task-control';
 import { validateHaulingBinding } from '../../../settle-hauling-transfer';
 import { copyPlain } from '../../../../core/plain-data';
 import { confirmTransfer } from '../../../../capabilities/logistics/confirmation';
@@ -8,11 +9,12 @@ import { resolvePaidCourierOpening,resolvePaidCourierBankingOpening } from '../m
 import { remoteBankingTask } from '../../banking-task';
 export interface ForecastCourierOpening {
   observed: PaidCourierObservation;
-  continuation: Omit<PaidCourierOpening['continuation'],'stage'> & { stage: PaidCourierOpening['continuation']['stage'] | 'unconfirmed' | 'cancelled' };
+  continuation: Omit<PaidCourierOpening['continuation'],'stage'> & { stage: PaidCourierOpening['continuation']['stage'] | 'unconfirmed' | 'cancelled' | 'orphaned' };
   physicalStage?: 'collect' | 'deliver';
   reflectedEffect?: PaidCourierOpening['reflectedEffect'];
   unconfirmed?: { id: string; issuedAt: number };
   cancelledTask?: true;
+  orphanedTask?: ExpiredCourierTask;
 }
 /** Future physical observations can require native settlement without qualifying a priced native opening. */
 export function resolveForecastCourierOpening(home: string,observed: PaidCourierObservation,witness: TransferObservation | undefined,

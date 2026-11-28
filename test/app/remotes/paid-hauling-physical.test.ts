@@ -28,7 +28,10 @@ test('productive forecasting stops at unrenewed authority and rejects a differen
 
 test('an explicit lease renewal does not extend an existing request deadline', () => {
   const f = paidHaulingPhysicalFixture(101); f.step(); f.renew(1400);
-  expect(() => f.step()).toThrow('authority invalidated');
+  const result = f.step();
+  expect(result.visits).toMatchObject([{ outcome: { status: 'failed',reason: 'expired' } }]);
+  expect(result.deliveries).toEqual([]); expect(result.effects).toEqual([]);
+  expect(f.seed.state.read('logistics-requests/W0N1')).toMatchObject({ data: { records: [{ request: { expiresAt: 101 } }] } });
 });
 
 
