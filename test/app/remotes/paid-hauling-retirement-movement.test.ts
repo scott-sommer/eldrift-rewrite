@@ -1,3 +1,4 @@
+import { paidRecoveryMovementOpening } from '../../../src/app/remotes/startup/recovery-observation/movement';
 import { expect,test } from 'vitest';
 import { paidRouteFixture } from '../../fixtures/paid-route';
 import { createPaidHaulingMovement } from '../../../src/app/remotes/startup/hauling-state/movement/frame';
@@ -65,4 +66,58 @@ test('recovery respects room policy, one movement per body and the natural lifet
   expect(f.movement.finish(empty()).states[0]!.position.x).toBe(14);
   for (let tick = 103; tick < 140; tick++) { f.at(tick); f.movement.begin(tick,[f.observation(14)]); f.movement.finish(empty()); }
   f.at(140); expect(() => f.movement.begin(140,[f.observation(14)])).toThrow('Retirement observation binding');
+});
+
+function initialRecoveryFixture() {
+  const f = paidRouteFixture(); f.program.retireAt = 101; f.program.expiresAt = 140;
+  const historical = activatePaidCourierRoute(f.program);
+  f.context.paid.retireAt = 101; f.context.paid.expiresAt = 140;
+  const capture = { observedAt: 110,context: f.context,name: f.program.name,unit: f.program.unit,position: f.point(5),energy: 32,capacity: 50,fatigue: 4,expiresAt: 140 };
+  const recovery = paidRecoveryMovementOpening(capture,historical);
+  let tick = 110;
+  const create = (checkpoint?: PaidMovementCheckpoint) => createPaidHaulingMovement('W0N1',110,[historical],createActionArbiter(() => tick),
+    { legal: () => true,terrain: () => 2 },checkpoint,new Set(),[recovery]);
+  const observation = (x: number,fatigue: number) => ({ tick,name: f.program.name,unit: f.program.unit,position: f.point(x),energy: 32,fatigue,phase: 'deliver' as const,readyAt: tick });
+  const command = { owner: 'initial-recovery',destination: f.point(8),range: 0,policy: { blockedRooms: [],allowedRooms: ['W0N1'] } };
+  return { ...f,historical,recovery,capture,create,observation,command,at(value: number) { tick = value; } };
+}
+test('initial recovery moves from actual off-corridor pose, preserves historical program and restores before first frame',() => {
+  const f = initialRecoveryFixture(),movement = f.create();
+  const historical = JSON.stringify(f.historical),initial = JSON.parse(JSON.stringify(movement.checkpoint())),resumed = f.create(initial);
+  expect(initial.tick).toBe(109); expect(initial.retirements[0].observedAt).toBe(110);
+  let x = 5,fatigue = 4;
+  for (let tick = 110; tick <= 117; tick++) {
+    f.at(tick); const results = [];
+    for (const owner of [movement,resumed]) {
+      owner.begin(tick,[f.observation(x,fatigue)]);
+      expect(owner.request(f.program.name,f.command)).toMatchObject({ reason: 'productive-route-retired' });
+      owner.recover(f.program.name,f.command,tick === 110 ? [6,7,8].map(f.point) : undefined);
+      results.push(owner.finish(empty()));
+    }
+    expect(results[1]).toEqual(results[0]); expect(resumed.checkpoint()).toEqual(movement.checkpoint());
+    x = results[0]!.states[0]!.position.x; fatigue = results[0]!.states[0]!.fatigue;
+  }
+  expect(x).toBe(8); expect(JSON.stringify(movement.current(f.program.name))).toBe(historical);
+});
+test('historical initial movement requires unique current recovery binding and rejects changed native mobility or lifespan',() => {
+  const f = initialRecoveryFixture();
+  expect(() => createPaidHaulingMovement('W0N1',110,[f.historical],createActionArbiter(() => 110),{ legal: () => true,terrain: () => 2 })).toThrow('seed');
+  for (const field of ['clock','unit','mobility','expiry','pending','duplicate']) {
+    const bad = structuredClone(f.recovery);
+    if (field === 'clock') bad.observedAt--;
+    if (field === 'unit') bad.unit = 'replacement';
+    if (field === 'mobility') bad.plan.recovery++;
+    if (field === 'expiry') bad.expiresAt++;
+    if (field === 'pending') bad.cursor.requestedAt = 110;
+    const seeds = field === 'duplicate' ? [bad,bad] : [bad];
+    expect(() => createPaidHaulingMovement('W0N1',110,[f.historical],createActionArbiter(() => 110),{ legal: () => true,terrain: () => 2 },undefined,new Set(),seeds),field).toThrow();
+  }
+});
+
+test('capture movement bridge rejects mismatched paid lineage and physical lifetime without altering the historical route',() => {
+  const f = initialRecoveryFixture(),before = JSON.stringify(f.historical);
+  expect(() => paidRecoveryMovementOpening({ ...f.capture,expiresAt: 141 },f.historical)).toThrow('physical binding');
+  const other = structuredClone(f.capture); other.context.cohort.generation++;
+  expect(() => paidRecoveryMovementOpening(other,f.historical)).toThrow('program scope');
+  expect(JSON.stringify(f.historical)).toBe(before);
 });

@@ -1,3 +1,5 @@
+import { validatePaidRetirement } from './retirement';
+import type { PaidRetirementRoute } from './retirement';
 import { copyPlain } from '../../../../../core/plain-data';
 import { withinRange } from '../../../../../capabilities/movement/path-model';
 import { paidCourierRoutePlan,observePaidCourierRoute } from '../../../../../features/remotes/startup/routes/progress';
@@ -24,4 +26,17 @@ export function paidMovementTransit(route: PaidCourierActiveRoute, owner: string
   const state: TransitState = { unit: plan.unit,position: { ...cursor.position },index: cursor.index,fatigue: route.fatigue,readyAt: route.readyAt,
     ...(cursor.index === plan.path.length ? { arrivedAt: Math.max(route.readyAt,route.observedAt) } : {}) };
   return { plan,state };
+}
+
+/** Historical productive routes are lineage only; every exception needs a current physical recovery seed. */
+export function seedPaidRecoveryMovement(home: string,tick: number,initial: readonly PaidCourierActiveRoute[],raw: readonly PaidRetirementRoute[]) {
+  const recovery = copyPlain([...raw]),retirements = new Map(recovery.map(route => [route.name,route]));
+  if (retirements.size !== recovery.length) throw new Error('Duplicate initial recovery route');
+  const routes = seedPaidMovement(home,tick,initial,new Set(retirements.keys()));
+  for (const [name,route] of retirements) {
+    const original = routes.get(name);
+    if (!original?.cursor || route.observedAt !== tick || route.cursor.requestedAt !== null) throw new Error('Initial recovery route binding');
+    validatePaidRetirement(route,original.program,tick);
+  }
+  return { routes,retirements };
 }

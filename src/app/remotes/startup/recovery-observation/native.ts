@@ -29,7 +29,7 @@ function observe(state: StatePort,context: PaidCourierContext,creep: Creep,tick:
   const witness = recoveryWitness(context.cohort.home,creep.id,tick,journal,task);
   const capacity = creep.store.getCapacity('energy');
   validateCapacity(capacity,context.paid.capacity,creep.store.energy);
-  return { observedAt: tick,context,name: creep.name,unit: creep.id,position: movementPosition(creep.pos),
+  return { observedAt: tick,context,name: creep.name,unit: String(creep.id),position: movementPosition(creep.pos),
     energy: creep.store.energy,capacity,fatigue: creep.fatigue,expiresAt: tick+creep.ticksToLive!,
     ...(task ? { task } : {}),...(journal ? { journal } : {}),...(witness ? { witness } : {}) };
 }

@@ -16,15 +16,15 @@ import type { TransitState } from '../../../../../capabilities/movement/transit/
 import type { TrafficRequest } from '../../../../../capabilities/movement/traffic/model';
 import { paidCourierRoutePlan,requestPaidCourierRoute } from '../../../../../features/remotes/startup/routes/progress';
 import type { PaidCourierActiveRoute,PaidCourierRouteObservation } from '../../../../../features/remotes/startup/routes/model';
-import { seedPaidMovement,paidMovementTransit } from './input';
+import { seedPaidRecoveryMovement,paidMovementTransit } from './input';
 import { restorePaidMovement } from './checkpoint';
 import type { PaidMovementCheckpoint } from './model';
 import type { PaidMovementExternalFrame } from './model';
 /** Private physical movement. Actual service requests and explicit outside movers share one traffic frame. */
 export function createPaidHaulingMovement(home: string, openingTick: number, initial: readonly PaidCourierActiveRoute[],
-  arbiter: Pick<ReturnType<typeof createActionArbiter>,'issue'>, ports: TransitFramePorts, checkpoint?: PaidMovementCheckpoint,retired: ReadonlySet<string> = new Set()) {
-  let routes = seedPaidMovement(home,openingTick,initial), tick = openingTick-1, open = false, failed = false;
-  let retirements = new Map<string,PaidRetirementRoute>();
+  arbiter: Pick<ReturnType<typeof createActionArbiter>,'issue'>, ports: TransitFramePorts, checkpoint?: PaidMovementCheckpoint,retired: ReadonlySet<string> = new Set(),initialRecovery: readonly PaidRetirementRoute[] = []) {
+  let { routes,retirements } = seedPaidRecoveryMovement(home,openingTick,initial,initialRecovery);
+  let tick = openingTick-1, open = false, failed = false;
   let expected = new Map<string,TransitState>();
   if (checkpoint) ({ routes,retirements,tick,expected } = restorePaidMovement(home,openingTick,initial,checkpoint,retired));
   const requests = new Map<string,TrafficRequest>(), attempted = new Set<string>();

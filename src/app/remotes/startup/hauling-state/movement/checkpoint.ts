@@ -15,7 +15,7 @@ export function restorePaidMovement(home: string,openingTick: number,initial: re
   for (const [name,route] of retirements) {
     const original = routes.get(name); if (!original) throw new Error('Unknown retirement route');
     validatePaidRetirement(route,original.program,clock);
-    if (route.observedAt !== checkpoint.tick) throw new Error('Retirement checkpoint clock');
+    if (route.observedAt !== Math.max(openingTick,checkpoint.tick)) throw new Error('Retirement checkpoint clock');
   }
   const active = [...routes.values()].filter(route => route.cursor !== null);
   const expected = new Map(checkpoint.expected.map(state => [state.unit,state]));
