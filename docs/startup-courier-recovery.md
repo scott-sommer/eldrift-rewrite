@@ -115,3 +115,13 @@ The existing unknown-delivery case now also uses41 declared other-home deaths fo
 Final affected selection83 tests/17 files,1.24s; unchanged smoke76/15,534ms. Typecheck, lint, boundaries, Lizard (1227 production/993 test files, zero violations), packaged CommonJS/no-Node-globals build, native reporting syntax and whitespace checks pass. Existing suite-report contract check passes (one test,198ms). Full units and exact-source closure CI were not run for this incremental change. Native recovery reporting now retains its verified material rows, request records, task/claim cleanup and incidents for direct audit; focused clean-source native results follow when executed.
 
 This qualifies cleanup from an intact expired task payload and genuinely pruned request history in the modeled future world, not arbitrary active-history repair, native initial opaque opening capture or the complete financial/native dispatch calendar. All remaining milestone/CPU/parity/RC gates remain open.
+
+
+### Clean native expired/unknown recovery traces
+
+Both focused checks pass without reported errors on clean published source `05eb6c543b2a065f639b747131261f7ee5c3821a`. The existing verifier assertions remain unchanged; the report now additionally exports their actual rows, request receipts, task/claim cleanup and uncertainty entries.
+
+- `--expiry-recovery`, `engine-UCS9TB`, four ticks: rows (source, cargo, original sink, recovery bank) are `[[30,0,0,0],[0,30,0,0],[0,30,0,0],[0,0,0,30]]`. The original expired request has been pruned; only the new recovery request remains, with one30 receipt and no task/quantity claims.
+- `--unknown-recovery`, `engine-wYHnws`, five ticks: an actual skipped confirmation window preserves30 cargo, archives exactly one uncertainty incident, leaves the original canceled request without receipts and confirms one30 receipt under the new recovery request. Final tasks and quantity claims are empty.
+
+Complete reports, exact source and hashes: `evidence/startup-courier-pruned.json`. The native checks prove the reused expiry/request-pruning/uncertainty/recovery mechanisms. They do not claim the native fixture retains the old task beyond pruning exactly as the private deferred-actor cases do; that schedule, encoded-name persistence, shortened-lease policy and JSON continuation are covered by the integration cases above. Full units/closure CI and the complete future financial/native actor calendar remain open. No deployment.

@@ -1,0 +1,24 @@
+{
+  "issue": "ED-29",
+  "scope": "Clean native expiry/pruning and unknown-withdrawal recovery mechanism traces, preserving all existing assertions. Cached deferred-task cleanup after owner-record pruning, pending expired journals, readiness handoff and private lease/task-expiry alignment have targeted integration evidence. Not the complete private native financial/dispatch calendar.",
+  "native": [
+    {
+      "scenario": "courier-pruned-expiry",
+      "nativeSource": "05eb6c543b2a065f639b747131261f7ee5c3821a",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-courier-pruned-expiry.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "78d43fb4b358c9ae179a5519440168be61bad8a6ef63331029acf4147755f068",
+      "uncompressedSha256": "ad385b9a8f1e55be086b524c43214a98355a476bce0396cfcae9ba022169537d"
+    },
+    {
+      "scenario": "courier-pruned-unknown",
+      "nativeSource": "05eb6c543b2a065f639b747131261f7ee5c3821a",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-courier-pruned-unknown.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d45c6aa0c42985d86109a032acdb75ce60d4d73ae6a8624216bf6142080a6e73",
+      "uncompressedSha256": "01a86a44cdd30b8121fbb57224bfe32f538713c7ea09803a98a893cf66d69707"
+    }
+  ]
+}
