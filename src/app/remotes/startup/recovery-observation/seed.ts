@@ -1,3 +1,5 @@
+import { schema as uncertaintySchema } from '../../../../features/logistics/uncertainty';
+import { validateTransferIncidents } from './incidents';
 import { forecastPaidIdentity } from '../hauling-state/worker';
 import { validateHaulingBinding } from '../../../settle-hauling-transfer';
 import { copyPlain } from '../../../../core/plain-data';
@@ -26,6 +28,7 @@ export function createPaidRecoveryForecastState(home: string,tick: number,raw: r
       { unit: capture.name,queue: capture.task ? [capture.task.task] : [] });
     if (capture.journal) seedHaulingRecord(state,stateKey('logistics-attempts',capture.unit),journalSchema,capture.journal);
     validateTask(capture,observeRecoveryTask(state,home,capture.name,capture.unit,tick));
+    seedIncidents(state,home,tick,capture);
     normalizeJournal(state,home,tick,capture);
   }
   return { home,tick,state,workers: captures.map(capture => ({ name: capture.name,unit: capture.unit,source: capture.context.cohort.source,mode: 'recovery' as const,
@@ -64,4 +67,10 @@ function openingResult(journal: Journal,capture: PaidRecoveryCapture,tick: numbe
   const witness = capture.witness;
   if (!witness || witness.tick !== tick) throw new Error('Missing recovery opening witness');
   return confirmTransfer(journal.attempt!,witness);
+}
+
+function seedIncidents(state: ReturnType<typeof privateHaulingState>,home: string,tick: number,capture: PaidRecoveryCapture): void {
+  if (!capture.incidents) return;
+  seedHaulingRecord(state,stateKey('logistics-uncertainty',capture.unit),uncertaintySchema,capture.incidents);
+  validateTransferIncidents(capture.incidents,capture.unit,tick,home);
 }

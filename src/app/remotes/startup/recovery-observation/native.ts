@@ -1,3 +1,7 @@
+import { stateKey } from '../../../../persistence/state-key';
+import { peekState } from '../../../../persistence/versioned-state';
+import { schema as uncertaintySchema } from '../../../../features/logistics/uncertainty';
+import { validateTransferIncidents } from './incidents';
 import { copyPlain } from '../../../../core/plain-data';
 import { createReadOnlyStateSnapshot } from '../../../../persistence/read-snapshot';
 import type { StatePort } from '../../../../persistence/versioned-state';
@@ -27,11 +31,13 @@ function observe(state: StatePort,context: PaidCourierContext,creep: Creep,tick:
   const home = context.cohort.home,task = observeRecoveryTask(state,home,creep.name,creep.id,tick);
   const journal = createTransferJournal(state,creep.id).peek();
   const witness = recoveryWitness(context.cohort.home,creep.id,tick,journal,task);
+  const incidents = peekState(state,stateKey('logistics-uncertainty',creep.id),uncertaintySchema);
+  validateTransferIncidents(incidents,creep.id,tick,home);
   const capacity = creep.store.getCapacity('energy');
   validateCapacity(capacity,context.paid.capacity,creep.store.energy);
   return { observedAt: tick,context,name: creep.name,unit: String(creep.id),position: movementPosition(creep.pos),
     energy: creep.store.energy,capacity,fatigue: creep.fatigue,expiresAt: tick+creep.ticksToLive!,
-    ...(task ? { task } : {}),...(journal ? { journal } : {}),...(witness ? { witness } : {}) };
+    ...archiveCapture(incidents),...(task ? { task } : {}),...(journal ? { journal } : {}),...(witness ? { witness } : {}) };
 }
 export type PaidRecoveryCapture = ReturnType<typeof observe>;
 export type PaidRecoveryObservationResult = { status: 'captured'; capture: PaidRecoveryCapture } | { status: 'deferred'; reason: string };
@@ -46,4 +52,8 @@ function recoveryWitness(home: string,unit: string,tick: number,journal: Journal
 }
 function validateCapacity(capacity: number,paid: number,energy: number): void {
   if (!Number.isSafeInteger(capacity) || capacity !== paid || energy < 0 || energy > capacity) throw new Error('Recovery capacity');
+}
+
+function archiveCapture(incidents: ReturnType<typeof uncertaintySchema.initial> | undefined) {
+  return incidents ? { incidents } : {};
 }

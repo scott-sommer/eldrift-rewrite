@@ -34,7 +34,7 @@ function mergeRecoveryState(seed: ReturnType<typeof createPaidHaulingForecastSta
   const records = [seed.state,recovery.state].flatMap(state => peekState(state,key,logisticsQueueSchema)!.records);
   seedHaulingRecord(seed.state,key,logisticsQueueSchema,{ records });
   for (const { key,value } of recovery.state.checkpoint()) {
-    if (key.startsWith('tasks/') || key.startsWith('logistics-attempts/')) seed.state.write(key,value);
+    if (key !== stateKey('logistics-requests',seed.home) && key !== 'quantity-reservations/empire') seed.state.write(key,value);
   }
 }
 

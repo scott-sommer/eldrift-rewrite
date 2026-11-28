@@ -155,3 +155,20 @@ test('recovery-only initial frame retains opaque expired task history while prod
   expect(opening.observed.task).toBeUndefined();
   expect(() => readPaidHaulingForecastOpening('W0N1',seed.state,inventory,worker,physical,() => ({ tick: 111,cargo: 32 }))).toThrow();
 });
+
+test('recovery seeds preserve detached uncertainty history and refuse future incident records',() => {
+  const f = fixture(false);
+  const key = stateKey('logistics-uncertainty',f.creep.id);
+  const archive = { discarded: 2,entries: [{ home: 'W0N1',scope: 'past-bank',tick: 99,cargo: 32,request: f.request,
+    attempt: { id: 'historical',requestKey: logisticsPool('request-binding','W0N1',f.request.owner,'bank'),
+      unit: f.creep.id,target: 'bank',room: 'W0N1',resource: 'energy',kind: 'transfer',tick: 98,amount: 32,cargoBefore: 32 } }] };
+  f.state.write(key,{ owner: 'logistics',version: 1,data: archive });
+  const result = f.read(f.context);
+  if (result.status !== 'captured') throw new Error(result.reason);
+  expect(result.capture.incidents).toEqual(archive);
+  const seed = createPaidRecoveryForecastState('W0N1',100,[result.capture],[]);
+  expect(seed.state.read(key)).toMatchObject({ data: archive });
+  result.capture.incidents!.entries[0]!.tick = 100;
+  expect(() => createPaidRecoveryForecastState('W0N1',100,[result.capture],[])).toThrow('uncertainty clock');
+  expect(f.state.read(key)).toMatchObject({ data: archive });
+});
