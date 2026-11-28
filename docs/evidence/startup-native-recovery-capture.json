@@ -1,0 +1,15 @@
+{
+  "issue": "ED-29",
+  "scope": "Clean configured1000 native pipeline with read-only retained paid courier recovery capture at ticks800-830. Actual post-withdrawal bank task and reflected56 delivery seeded privately. Does not execute initial whole-home recovery movement/dispatch or the complete future financial calendar.",
+  "native": [
+    {
+      "scenario": "native-paid-recovery-capture-supported1000",
+      "nativeSource": "a6db66cc419b3356d17e59d571e95ccea0950720",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-native-recovery-capture.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a01486306b4928c23aec29eb5b732e2d9b3c6c07a64d4ff851581f497a590981",
+      "uncompressedSha256": "241875944bae394dbbbfcbba409c7874e27252e56129f2157d281242bfc5a32e"
+    }
+  ]
+}
