@@ -1,3 +1,6 @@
+import { createPaidRecoveryForecastState } from '../../../src/app/remotes/startup/recovery-observation/seed';
+import { createLogisticsRequests } from '../../../src/features/logistics/request-store';
+import { settleHaulingTransfer } from '../../../src/app/settle-hauling-transfer';
 import { afterEach,expect,test,vi } from 'vitest';
 import { startupFixture,startupPosition } from '../../fixtures/remote-startup';
 import { startupTravelPlan } from '../../fixtures/startup-travel';
@@ -80,4 +83,49 @@ test('pending journals require the exact bank task and issuing window even when 
   const other = fixture();
   other.journal.begin({ id: 'wrong',requestKey: 'different-request',unit: other.creep.id,target: 'bank',room: 'W0N1',resource: 'energy',kind: 'transfer',tick: 99,amount: 32,cargoBefore: 32 });
   expect(other.read(other.context)).toMatchObject({ reason: 'recovery-state' });
+});
+
+function pendingCapture(events?: { source: string; target: string; resource: string; amount: number }[]) {
+  const f = fixture(); vi.stubGlobal('EVENT_TRANSFER',1);
+  f.game.rooms.W0N1 = { controller: { my: true },getEventLog: () => events?.map(event => ({ event: 1,objectId: event.source,data: { targetId: event.target,resourceType: event.resource,amount: event.amount } })) ?? [] };
+  f.journal.begin({ id: 'past',requestKey: logisticsPool('request-binding','W0N1',f.request.owner,'bank'),unit: f.creep.id,target: 'bank',room: 'W0N1',resource: 'energy',kind: 'transfer',tick: 99,amount: 32,cargoBefore: 32 });
+  const result = f.read(f.context); if (result.status !== 'captured') throw new Error(result.reason);
+  return { ...f,capture: result.capture };
+}
+test('private seed preposts only witnessed past bank receipt and native settlement cannot book it twice',() => {
+  const f = pendingCapture([{ source: 'paid-body',target: 'bank',resource: 'energy',amount: 16 }]);
+  const before = JSON.stringify(f.root),raw = JSON.stringify(f.capture);
+  const seed = createPaidRecoveryForecastState('W0N1',100,[f.capture],[]);
+  expect(createTransferJournal(seed.state,f.creep.id).peek()).toMatchObject({ acknowledged: false,result: { status: 'observed',amount: 16 } });
+  expect(createLogisticsRequests(seed.state,'W0N1').findPending(f.request.owner,'bank',100)?.quantity).toBe(16);
+  const copiedBefore = seed.state.read('logistics-requests/W0N1');
+  let settled = 0;
+  const binding = { home: 'W0N1',unit: f.creep.id,request: f.request };
+  settleHaulingTransfer(seed.state,binding,{ tick: 100 },() => { settled++; });
+  settleHaulingTransfer(seed.state,binding,{ tick: 101 },() => { settled++; });
+  expect(settled).toBe(1);
+  expect(seed.state.read('logistics-requests/W0N1')).toEqual(copiedBefore);
+  expect(JSON.stringify(f.root)).toBe(before); expect(JSON.stringify(f.capture)).toBe(raw);
+});
+test('unknown opening witness stays unknown and never creates a private receipt',() => {
+  const f = pendingCapture(); delete f.capture.witness!.events;
+  const seed = createPaidRecoveryForecastState('W0N1',100,[f.capture],[]);
+  expect(createTransferJournal(seed.state,f.creep.id).peek()).toMatchObject({ acknowledged: false,result: { status: 'unknown' } });
+  expect(createLogisticsRequests(seed.state,'W0N1').findPending(f.request.owner,'bank',100)?.quantity).toBe(32);
+});
+test('cancelled and pruned history cannot acquire a receipt from a reflected delivery',() => {
+  const f = pendingCapture([{ source: 'paid-body',target: 'bank',resource: 'energy',amount: 16 }]);
+  f.capture.task!.record!.cancelled = true;
+  const cancelled = createPaidRecoveryForecastState('W0N1',100,[f.capture],[]);
+  expect(cancelled.state.read('logistics-requests/W0N1')).toMatchObject({ data: { records: [{ cancelled: true,receipts: [] }] } });
+  f.capture.task!.record = null; f.capture.observedAt = 111; f.capture.witness!.tick = 111;
+  const pruned = createPaidRecoveryForecastState('W0N1',111,[f.capture],[]);
+  expect(pruned.state.read('logistics-requests/W0N1')).toMatchObject({ data: { records: [] } });
+});
+test('private seed rejects duplicate bodies, mismatched snapshots and conflicting posted receipt quantities',() => {
+  const f = pendingCapture([{ source: 'paid-body',target: 'bank',resource: 'energy',amount: 16 }]);
+  expect(() => createPaidRecoveryForecastState('W0N1',100,[f.capture,f.capture],[])).toThrow('Duplicate');
+  expect(() => createPaidRecoveryForecastState('W0N1',101,[f.capture],[])).toThrow('clock');
+  f.capture.task!.record!.receipts.push({ id: 'past',amount: 8 });
+  expect(() => createPaidRecoveryForecastState('W0N1',100,[f.capture],[])).toThrow('receipt identity conflict');
 });
