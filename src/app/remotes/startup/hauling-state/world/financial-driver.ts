@@ -62,7 +62,7 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
           return { born: activating,frame: placeActivatedBirths(frame(absoluteTick,births,copyPlain(activating)),activating),debits };
         });
         const receipts = homeStartupCashReceipts(physical,scope);
-        settleCarrierLosses(timeline,tick,physical.expiredCargo,input.cashCarriers ?? []);
+        settleCarrierLosses(timeline,tick,physical.expiredCargo,input.cashCarriers,cashIds);
         postHomeRefills(timeline,physical.effects,refillSources);
         const flows = settleHomeAmbient(world,timeline,receipts,input.spawning.funding.energyLayout?.regeneration !== undefined);
         reconcileClosedCash(world,timeline,cashIds,scope,physical.effects);

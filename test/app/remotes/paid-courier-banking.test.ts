@@ -251,7 +251,12 @@ test('joint spawn admission waits through native maintenance and charges once af
   expect(restoredExpired.checkpoint()).toEqual(expired);
 });
 
-test('natural expiry books only carried treasury energy as loss and keeps salvage physical',() => {
+test.each([
+  { capacity: 0,scoped: false,loss: 10 },
+  { capacity: 6,scoped: false,loss: 10 },
+  { capacity: 6,scoped: true,loss: 4 },
+  { capacity: 10,scoped: true,loss: 0 },
+])('cash carrier expiry with $capacity interception and scoped=$scoped books $loss',({ capacity,scoped,loss }) => {
   const position = { room: 'W0N1',x: 8,y: 25 };
   const f = paidHaulingPhysicalFixture(1400,input => {
     input.workers.push({ ...input.workers[0]!,name: 'local-refiller',owner: 'distribution',position,energy: 10,usedCapacity: 10,ticksToLive: 1 });
@@ -259,18 +264,23 @@ test('natural expiry books only carried treasury energy as loss and keeps salvag
       room: 'W0N1',active: true,energy: 10,capacity: 50,usedCapacity: 10,freeEnergyCapacity: 40 } });
     enableHomeExpiry(input);
     input.bodies[1]!.expiry!.salvageEnergy = 7;
+    if (capacity) {
+      input.ecology!.containers.push({ id: 'intercept',position });
+      input.inventories.push({ id: 'intercept',capacityPool: logisticsPool('capacity','intercept'),room: 'W0N1',
+        active: true,energy: 0,capacity,usedCapacity: 0,freeEnergyCapacity: capacity });
+    }
   });
   const initial = f.world.checkpoint(),spawning = startupDeliveryInput().project.spawning;
   spawning.requests = []; spawning.cash.flows = []; spawning.cash.homeEnergy = 10; spawning.funding.initialEnergy = 0;
-  const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: ['source'],cashStores: ['bank'],cashCarriers: ['refiller'] });
+  const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: ['source'],cashStores: scoped ? ['bank','intercept'] : ['bank'],cashCarriers: ['refiller'] });
   const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const }],outside: {
     plans: [],states: [],requestedUnits: [],occupants: tick === 100 ? [{ unit: 'refiller',position }] : [],
   },settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id),
   postprocessOrder: (objects: readonly { key: string }[]) => objects.map(object => object.key) });
-  expect(joint.step(frame).flows).toMatchObject([{ kind: 'upkeep',energy: 10 }]);
+  expect(joint.step(frame).flows).toMatchObject(loss ? [{ kind: 'upkeep',energy: loss }] : []);
   const saved = joint.checkpoint();
-  expect(saved.financial.funding.bank).toBe(0);
-  expect(saved.physical.inventory.ecology?.tombstones).toMatchObject([{ body: 'refiller',energy: 17 }]);
+  expect(saved.financial.funding.bank).toBe(10-loss);
+  expect(saved.physical.inventory.ecology?.tombstones).toMatchObject([{ body: 'refiller',energy: 17-capacity }]);
   const restored = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(saved)),f.configure);
   expect(restored.step(frame)).toEqual(joint.step(frame));
   expect(restored.checkpoint()).toEqual(joint.checkpoint());
