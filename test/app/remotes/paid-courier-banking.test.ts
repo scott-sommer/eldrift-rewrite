@@ -111,8 +111,8 @@ test('only newly confirmed productive delivery to the selected endpoint becomes 
 test('joint forecast advances physical and cash clocks together across checkpoint restore',() => {
   const f = paidHaulingPhysicalFixture(),initial = f.world.checkpoint();
   const spawning = startupDeliveryInput().project.spawning;
-  spawning.requests = []; spawning.cash.flows = [];
-  const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: ['source'] });
+  spawning.requests = []; spawning.cash.flows = []; spawning.cash.homeEnergy = 0; spawning.funding.initialEnergy = 0;
+  const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: ['source'],cashStores: ['bank'] });
   const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const },{ kind: 'paid' as const,name: 'paid-courier',work: true }],
     outside: { plans: [],states: [],requestedUnits: [],occupants: [] },settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id) });
   for (let tick = 0; tick < 5; tick++) expect(joint.step(frame).receipts).toEqual([]);
@@ -124,6 +124,12 @@ test('joint forecast advances physical and cash clocks together across checkpoin
   expect(restored.step(frame)).toEqual(settlement);
   expect(settlement.receipts).toMatchObject([{ tick: 5,energy: 32 }]);
   expect(restored.checkpoint()).toEqual(joint.checkpoint());
+  expect(() => joint.step(tick => {
+    const current = frame(tick);
+    return { ...current,operations: [...current.operations,{ kind: 'external' as const,id: 'untracked-debit',run(shared: HomeWorldShared) {
+      shared.inventory.queue({ id: 'leak',kind: 'transfer',source: 'bank',target: 'container',amount: 1 });
+    } }] };
+  })).toThrow('Closed cash differs');
 });
 
 test('joint spawn admission debits before dispatch and posts a physical refill before passive regeneration',() => {

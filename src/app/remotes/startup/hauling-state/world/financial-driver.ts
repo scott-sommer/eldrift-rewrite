@@ -1,3 +1,4 @@
+import { reconcileClosedCash } from './closed-cash';
 import { validateOpeningCash } from './opening-cash';
 import { placeActivatedBirths,qualifiedBirthPlacements } from './birth-placement';
 import type { QualifiedBirthPlacement } from './birth-placement';
@@ -44,6 +45,7 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
   let tick = world.snapshot().tick-scope.epoch,failed = false;
   if (tick !== timeline.checkpoint().tick) throw new Error('Home financial checkpoint clock mismatch');
   const placements = qualifiedBirthPlacements(input.spawning.requests,saved?.births ?? [],scope.epoch);
+  if (saved && input.cashStores) reconcileClosedCash(world,timeline,input.cashStores,scope,world.checkpoint().inventory.effects);
   function usable(): void { if (failed) throw new Error('Cannot resume failed home financial forecast'); }
   return {
     step(frame: (absoluteTick: number,births: readonly StartupScheduledBirth[],activating: readonly QualifiedBirthPlacement[]) => HomeHaulingFrame) {
@@ -61,6 +63,7 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
         const receipts = homeStartupCashReceipts(physical,scope);
         postHomeRefills(timeline,physical.effects,refillSources);
         const flows = settleHomeAmbient(world,timeline,receipts,input.spawning.funding.energyLayout?.regeneration !== undefined);
+        reconcileClosedCash(world,timeline,input.cashStores,scope,physical.effects);
         tick++;
         return { physical,births,receipts,flows };
       } catch (error) { failed = true; throw error; }

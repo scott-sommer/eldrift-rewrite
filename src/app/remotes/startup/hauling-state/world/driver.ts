@@ -76,6 +76,7 @@ function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy
   return {
     step: (frame: HomeHaulingFrame) => stepWithAdmission(() => ({ frame,debits: [] })),
     stepWithAdmission,
+    pendingDeliveries() { usable(); return copyPlain(receipts.capture()); },
     postAmbient(credits: readonly EnergyAmbientCredit[]): void { usable(); inventory.postAmbient(credits); },
     checkpoint(): HomeHaulingCheckpoint {
       usable();

@@ -11,7 +11,7 @@ import type { PaidHaulingForecastWorker } from '../service';
 import type { PaidHaulingForecastSeed } from '../service';
 import { haulingDefinitions } from '../opening';
 import type { HomeConfirmedDelivery } from './model';
-interface Candidate { kind: HomeConfirmedDelivery['kind']; worker: PaidHaulingForecastWorker; attempt: TransferAttempt; request: LogisticsRequest }
+export interface Candidate { kind: HomeConfirmedDelivery['kind']; worker: PaidHaulingForecastWorker; attempt: TransferAttempt; request: LogisticsRequest }
 export function homeWorldReceiptCollector(seed: PaidHaulingForecastSeed) {
   const records = () => peekState(seed.state,stateKey('logistics-requests',seed.home),logisticsQueueSchema)?.records ?? [];
   return {
