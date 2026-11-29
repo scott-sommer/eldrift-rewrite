@@ -1,3 +1,4 @@
+import type { PaidHomeInventory } from '../../home-observation/model';
 import type { EnergyAmbientCredit } from '../../../../../capabilities/resources/energy-inventory/credits';
 import type { EnergyAdmissionDebit } from '../../../../../capabilities/resources/energy-inventory/debits';
 import { deadHomeBodies } from './lifetimes';
@@ -14,11 +15,11 @@ export function createHomeHaulingWorld(input: HomeHaulingInput,configure: (share
   policy: { minimumBatch: number; requestLifetime: number }) {
   return runHomeHaulingWorld(homeWorldContext(input,configure,policy),copyPlain(policy));
 }
-export function resumeHomeHaulingWorld(raw: HomeHaulingCheckpoint,configure: (shared: HomeWorldShared) => HomeWorldEnvironment) {
+export function resumeHomeHaulingWorld(raw: HomeHaulingCheckpoint,configure: (shared: HomeWorldShared) => HomeWorldEnvironment,born: readonly PaidHomeInventory[] = []) {
   const checkpoint = readHomeHaulingCheckpoint(raw);
-  return runHomeHaulingWorld(homeWorldContext(checkpoint.input,configure,checkpoint.policy,checkpoint),checkpoint.policy);
+  return runHomeHaulingWorld(homeWorldContext(checkpoint.input,configure,checkpoint.policy,checkpoint,born),checkpoint.policy);
 }
-type AdmissionFrame = (admitted: boolean) => { frame: HomeHaulingFrame; debits: readonly EnergyAdmissionDebit[] };
+type AdmissionFrame = (admitted: boolean) => { frame: HomeHaulingFrame; debits: readonly EnergyAdmissionDebit[]; born?: readonly PaidHomeInventory[] };
 function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy: HomeHaulingCheckpoint['policy']) {
   const { home,inventory,seed,bodies,movement,transfer,service,receipts } = context;
   const names = new Set(seed.workers.map(worker => worker.name));
@@ -45,15 +46,20 @@ function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy
       else operation.run(context.shared);
     }
   }
+  function applyAdmission(prepare: AdmissionFrame,admitted: boolean): HomeHaulingFrame {
+    const { frame,debits,born } = prepare(admitted);
+    bodies.activate(tick,inventory.activateBody,frame.outside);
+    if (debits.length && !admitted) throw new Error('Spawn debit during maintenance pause');
+    inventory.admit(debits);
+    for (const store of born ?? []) inventory.insertBody(store);
+    return frame;
+  }
   function stepWithAdmission(prepare: AdmissionFrame) {
     usable();
     try {
       inventory.begin(tick);
       const maintenance = context.lifecycle?.run() ?? { admitted: true,retired: [],deliveries: [],owned: new Set<string>() };
-      const { frame,debits } = prepare(maintenance.admitted);
-      bodies.activate(tick,inventory.activateBody,frame.outside);
-      if (debits.length && !maintenance.admitted) throw new Error('Spawn debit during maintenance pause');
-      inventory.admit(debits);
+      const frame = applyAdmission(prepare,maintenance.admitted);
       const openings = begin(frame),deliveries: HomeConfirmedDelivery[] = [...maintenance.deliveries],visits: PaidHaulingServiceResult[] = [];
       dispatch(frame,maintenance.admitted,deliveries,visits);
       service.finish();

@@ -1,3 +1,4 @@
+import { logisticsPool } from '../../../../../capabilities/logistics/request';
 import { framedIdentity } from '../../../../../core/framed-identity';
 import { spawnedActiveTicks } from '../../../../../capabilities/spawning/lifetime';
 import { withinRange } from '../../../../../capabilities/movement/path-model';
@@ -13,7 +14,7 @@ export function qualifiedBirthPlacements(requests: readonly SpawnRequest[],birth
     if (request.placement.spawn !== birth.spawn) throw new Error('Forecast birth placement spawn mismatch');
     const activeAt = epoch+birth.activeAt;
     return [{ unit: 'forecast:'+framedIdentity(['birth',request.room,request.id,String(epoch+birth.startAt)]),
-      name: request.name,position: request.placement.exit,activeAt,expiresAt: activeAt+spawnedActiveTicks(request.body) }];
+      name: request.name,capacity: request.body.filter(part => part === 'carry').length*50,position: request.placement.exit,activeAt,expiresAt: activeAt+spawnedActiveTicks(request.body) }];
   });
 }
 
@@ -30,4 +31,9 @@ export function placeActivatedBirths(frame: HomeHaulingFrame,placements: readonl
     if (!actor) occupants.push({ unit: placement.unit,position: placement.position });
   }
   return { ...frame,outside: { ...frame.outside,occupants } };
+}
+
+export function birthInventory(body: QualifiedBirthPlacement) {
+  return { id: body.unit,capacityPool: logisticsPool('capacity',body.unit),room: body.position.room,active: true,
+    energy: 0,capacity: body.capacity,usedCapacity: 0,freeEnergyCapacity: body.capacity };
 }

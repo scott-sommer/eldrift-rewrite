@@ -1,3 +1,4 @@
+import type { PaidHomeInventory } from '../../home-observation/model';
 import { recoveryPathPort } from './recovery-path';
 import { createHomeCourierRecovery } from './courier-recovery';
 import { createHomeLifecycle } from './lifecycle';
@@ -24,9 +25,9 @@ import type { HomeHaulingCheckpoint } from './checkpoint';
 import { homeWorldReceiptCollector } from './receipts';
 /** Composition owns private mechanisms; outside actor policy is supplied through explicit ports. */
 export function homeWorldContext(input: HomeHaulingInput,configure: (shared: HomeWorldShared) => HomeWorldEnvironment,
-  policy: { minimumBatch: number; requestLifetime: number }, checkpoint?: HomeHaulingCheckpoint) {
+  policy: { minimumBatch: number; requestLifetime: number }, checkpoint?: HomeHaulingCheckpoint,born: readonly PaidHomeInventory[] = []) {
   const home = homeWorldInput(input),initialInventory = createPaidHomePhysicalInventory(home,home.ecology);
-  const inventory = checkpoint ? restoreHomeInventory(home,checkpoint.inventory) : initialInventory;
+  const inventory = checkpoint ? restoreHomeInventory(home,checkpoint.inventory,born) : initialInventory;
   const nextTick = checkpoint?.inventory.nextTick ?? home.observedAt;
   const seed = seedHomeCouriers(home,checkpoint?.state);
   seedHomeWorldControl(home,seed.state,checkpoint !== undefined,nextTick);

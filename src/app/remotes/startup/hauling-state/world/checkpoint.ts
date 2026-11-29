@@ -29,12 +29,12 @@ export function readHomeHaulingCheckpoint(raw: HomeHaulingCheckpoint): HomeHauli
   return value;
 }
 /** Material metadata is immutable in this version; body pose is separately owned and restored. */
-export function restoreHomeInventory(input: HomeHaulingInput,checkpoint: EnergyInventoryCheckpoint<PaidHomeInventory>) {
+export function restoreHomeInventory(input: HomeHaulingInput,checkpoint: EnergyInventoryCheckpoint<PaidHomeInventory>,born: readonly PaidHomeInventory[] = []) {
   input = expandHomeConstruction(input,checkpoint.ecology);
   validateEcologyMetadata(input.ecology,checkpoint.ecology);
   const dead = new Set([...destroyedHomeStores(checkpoint.ecology),...deadHomeBodies(checkpoint.ecology)]);
-  const original = [...input.inventories,...input.bodies.map(body => body.inventory)].filter(store => !dead.has(store.id));
-  if (original.length !== checkpoint.stores.length) throw new Error('Home checkpoint inventory roster mismatch');
+  const original = [...input.inventories,...input.bodies.map(body => body.inventory),...born].filter(store => !dead.has(store.id));
+  if (new Set(original.map(store => store.id)).size !== original.length || original.length !== checkpoint.stores.length) throw new Error('Home checkpoint inventory roster mismatch');
   const activated = new Set(input.sources.flatMap(source => source.couriers).filter(courier =>
     courier.opening.observed.stage === 'spawning' && courier.paid.activeAt < checkpoint.nextTick).map(courier => courier.opening.observed.unit));
   for (const store of checkpoint.stores) {

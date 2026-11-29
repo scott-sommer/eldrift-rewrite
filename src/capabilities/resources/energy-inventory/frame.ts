@@ -28,6 +28,12 @@ export function createEnergyInventoryFrame<T extends EnergyInventory>(openingTic
       if (open || !Number.isSafeInteger(frame) || frame < 0 || frame >= Number.MAX_SAFE_INTEGER || frame !== tick+1) throw new Error('Invalid energy inventory frame order');
       tick = frame; open = true; intents.clear();
     },
+    insertBody(store: EnergyBornInventory): void {
+      requireOpen();
+      if (intents.size || stores.has(store.id) || stores.size >= 256) throw new Error('Invalid forecast birth inventory insertion');
+      validateEnergyInventories([store]);
+      stores.set(store.id,copyPlain(store));
+    },
     activateBody(id: string): void {
       requireOpen();
       const store = stores.get(id);

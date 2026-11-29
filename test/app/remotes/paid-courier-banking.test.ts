@@ -163,7 +163,7 @@ test('joint spawn admission waits through native maintenance and charges once af
   const f = paidCourierBankingFixture({ pauseAt: 100,initialRecovery: true });
   const initial = f.world.checkpoint(),spawning = startupDeliveryInput().project.spawning;
   spawning.room = 'W0N1'; spawning.spawns = [{ id: 'spawn',room: 'W0N1',availableAt: 0 }];
-  spawning.requests = [{ ...spawning.requests[0]!,room: 'W0N1',body: ['move'],placement: { spawn: 'spawn',exit: { room: 'W0N1',x: 10,y: 25 } } }];
+  spawning.requests = [{ ...spawning.requests[0]!,room: 'W0N1',body: ['carry'],placement: { spawn: 'spawn',exit: { room: 'W0N1',x: 10,y: 25 } } }];
   spawning.funding = { capacity: 300,initialEnergy: 50,refills: [],energyLayout: {
     structures: [{ id: 'spawn',kind: 'spawn',energy: 50,capacity: 300 }],
     orders: [{ spawn: 'spawn',structures: ['spawn'] }],
@@ -192,9 +192,15 @@ test('joint spawn admission waits through native maintenance and charges once af
   const observed: unknown[] = [];
   for (const driver of [joint,activation]) driver.step((tick,_births,bodies) => {
     observed.push(bodies);
-    return f.frame(tick);
+    const frame = f.frame(tick),body = bodies[0]!;
+    return { ...frame,operations: [...frame.operations,{ kind: 'external' as const,id: 'load-born',run(shared: HomeWorldShared) {
+      expect(shared.inventory.observe(body.unit)).toMatchObject({ energy: 0,capacity: 50 });
+      shared.inventory.queue({ id: 'birth-load',kind: 'withdraw',source: 'container',target: body.unit,amount: 10 });
+    } }] };
   });
   expect(observed[0]).toMatchObject([{ unit: expect.stringMatching(/^forecast:/),activeAt: 104,expiresAt: 1603,position: { x: 10,y: 25 } }]);
   expect(observed[1]).toEqual(observed[0]);
   expect(activation.checkpoint()).toEqual(joint.checkpoint());
+  const continued = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(joint.checkpoint())),f.configure);
+  expect(continued.checkpoint().physical.inventory.stores.find(store => store.id.startsWith('forecast:'))).toMatchObject({ capacity: 50,energy: 10 });
 });

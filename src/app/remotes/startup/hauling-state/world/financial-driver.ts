@@ -1,4 +1,4 @@
-import { placeActivatedBirths,qualifiedBirthPlacements } from './birth-placement';
+import { birthInventory,placeActivatedBirths,qualifiedBirthPlacements } from './birth-placement';
 import type { QualifiedBirthPlacement } from './birth-placement';
 import { homeRefillSources,postHomeRefills } from './refills';
 import { settleHomeAmbient } from './ambient';
@@ -31,7 +31,9 @@ export function createHomeFinancialForecast(home: HomeHaulingInput,configure: Co
 export function resumeHomeFinancialForecast(raw: FinancialCheckpoint,configure: Configure) {
   const saved = copyPlain(raw);
   if (saved.format !== 1) throw new Error('Invalid home financial checkpoint format');
-  return compose(resumeHomeHaulingWorld(saved.physical,configure),saved.input,saved.physical.input,saved.financial);
+  const placements = qualifiedBirthPlacements(saved.input.spawning.requests,saved.financial.births,saved.physical.input.observedAt);
+  const born = placements.filter(body => body.activeAt < saved.physical.inventory.nextTick).map(birthInventory);
+  return compose(resumeHomeHaulingWorld(saved.physical,configure,born),saved.input,saved.physical.input,saved.financial);
 }
 
 function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,saved?: FinancialCheckpoint['financial']) {
@@ -53,7 +55,8 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
           const debits = spawnAdmissionDebits(before,timeline.structureBalances(),births);
           placements.push(...qualifiedBirthPlacements(input.spawning.requests,births,scope.epoch));
           const absoluteTick = scope.epoch+tick,activating = placements.filter(body => body.activeAt === absoluteTick);
-          return { frame: placeActivatedBirths(frame(absoluteTick,births,copyPlain(activating)),activating),debits };
+          if (placements.some(body => body.expiresAt <= absoluteTick)) throw new Error('Prospective body expiry requires modeled lifecycle');
+          return { born: activating.map(birthInventory),frame: placeActivatedBirths(frame(absoluteTick,births,copyPlain(activating)),activating),debits };
         });
         const receipts = homeStartupCashReceipts(physical,scope);
         postHomeRefills(timeline,physical.effects,refillSources);
