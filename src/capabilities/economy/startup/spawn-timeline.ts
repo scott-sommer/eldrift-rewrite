@@ -63,7 +63,7 @@ class StartupSpawnTimeline {
     if (this.open) throw new Error('Cannot checkpoint an open startup spawn frame');
     return copyPlain({ tick: this.tick,slots: this.slots,births: this.births,receiptCount: this.receiptCount,receiptIds: [...this.receiptIds],funding: this.funding.checkpoint(),...(this.energy ? { energy: this.energy.checkpoint() } : {}),accounting: this.accounting.checkpoint() });
   }
-  begin(tick: number): StartupScheduledBirth[] {
+  begin(tick: number,admitted = true): StartupScheduledBirth[] {
     if (this.open || tick !== this.tick || tick > this.input.cash.horizon) throw new Error('Startup spawn frame order');
     const frame = this.external(tick), expenses = startupExpenseTotals(frame);
     this.validateExpenses(expenses);
@@ -71,9 +71,9 @@ class StartupSpawnTimeline {
     if (expenses.outside) this.funding.spendOutside(expenses.outside);
     this.funding.spend(expenses.unlocated);
     const slots = this.slots.map(spawn => ({ id: spawn.id,room: spawn.room,busy: spawn.availableAt > tick }));
-    const allocated = admitStartupSpawns({ ...this.input,requests: [...this.pending.values()] },slots,tick,{
+    const allocated = admitted ? admitStartupSpawns({ ...this.input,requests: [...this.pending.values()] },slots,tick,{
       available: () => this.funding.available(this.input.cash.protectedEnergy),charge: allocation => this.charge(allocation,tick),
-    });
+    }) : [];
     const births = allocated.map(allocation => this.commit(allocation,tick)); this.open = true;
     return births;
   }

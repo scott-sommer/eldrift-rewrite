@@ -158,3 +158,26 @@ test('joint spawn admission debits before dispatch and posts a physical refill b
   expect(restored.step(frame)).toEqual(joint.step(frame));
   expect(restored.checkpoint()).toEqual(joint.checkpoint());
 });
+
+test('joint spawn admission waits through native maintenance and charges once after it clears',() => {
+  const f = paidCourierBankingFixture({ pauseAt: 100,initialRecovery: true });
+  const initial = f.world.checkpoint(),spawning = startupDeliveryInput().project.spawning;
+  spawning.requests = [{ ...spawning.requests[0]!,body: ['move'] }];
+  spawning.funding = { capacity: 300,initialEnergy: 50,refills: [],energyLayout: {
+    structures: [{ id: 'spawn',kind: 'spawn',energy: 50,capacity: 300 }],
+    orders: [{ spawn: 'spawn',structures: ['spawn'] }],
+  } };
+  initial.input.inventories.push({ id: 'spawn',capacityPool: logisticsPool('capacity','spawn'),room: 'W0N1',
+    active: true,capacity: 300,energy: 50,usedCapacity: 50,freeEnergyCapacity: 250 });
+  const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: [] });
+  const paused = joint.step(f.frame);
+  expect(paused.physical.lifecycle?.admitted).toBe(false);
+  expect(paused.births).toEqual([]);
+  expect(joint.checkpoint().physical.inventory.stores.find(store => store.id === 'spawn')?.energy).toBe(50);
+  const resumed = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(joint.checkpoint())),f.configure);
+  const active = joint.step(f.frame);
+  expect(active.physical.lifecycle?.admitted).toBe(true);
+  expect(active.births).toMatchObject([{ cost: 50,startAt: 1 }]);
+  expect(resumed.step(f.frame)).toEqual(active);
+  expect(joint.checkpoint().physical.inventory.stores.find(store => store.id === 'spawn')?.energy).toBe(0);
+});

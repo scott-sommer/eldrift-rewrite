@@ -46,10 +46,13 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
     step(frame: (absoluteTick: number,births: readonly StartupScheduledBirth[]) => HomeHaulingFrame) {
       usable();
       try {
-        const before = timeline.structureBalances();
-        const births = timeline.begin(tick);
-        const debits = spawnAdmissionDebits(before,timeline.structureBalances(),births);
-        const physical = world.step(frame(scope.epoch+tick,births),debits);
+        let births: StartupScheduledBirth[] = [];
+        const physical = world.stepWithAdmission(admitted => {
+          const before = timeline.structureBalances();
+          births = timeline.begin(tick,admitted);
+          const debits = spawnAdmissionDebits(before,timeline.structureBalances(),births);
+          return { frame: frame(scope.epoch+tick,births),debits };
+        });
         const receipts = homeStartupCashReceipts(physical,scope);
         postHomeRefills(timeline,physical.effects,refillSources);
         const flows = settleHomeAmbient(world,timeline,receipts,input.spawning.funding.energyLayout?.regeneration !== undefined);

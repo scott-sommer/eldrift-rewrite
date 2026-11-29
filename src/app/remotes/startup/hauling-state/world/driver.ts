@@ -18,21 +18,21 @@ export function resumeHomeHaulingWorld(raw: HomeHaulingCheckpoint,configure: (sh
   const checkpoint = readHomeHaulingCheckpoint(raw);
   return runHomeHaulingWorld(homeWorldContext(checkpoint.input,configure,checkpoint.policy,checkpoint),checkpoint.policy);
 }
+type AdmissionFrame = (admitted: boolean) => { frame: HomeHaulingFrame; debits: readonly EnergyAdmissionDebit[] };
 function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy: HomeHaulingCheckpoint['policy']) {
   const { home,inventory,seed,bodies,movement,transfer,service,receipts } = context;
   const names = new Set(seed.workers.map(worker => worker.name));
   let tick = context.nextTick,failed = false;
   function usable(): void { if (failed) throw new Error('Cannot resume failed home world'); }
-  function begin(frame: HomeHaulingFrame,debits: readonly EnergyAdmissionDebit[]) {
-    validateHomeWorldFrame(frame,tick,bodies.liveNames(names),context.miners && bodies.liveNames(context.miners.names)); bodies.validate(frame.outside,tick); inventory.begin(tick,debits);
-    const maintenance = context.lifecycle?.run() ?? { admitted: true,retired: [],deliveries: [],owned: new Set<string>() };
+  function begin(frame: HomeHaulingFrame) {
+    validateHomeWorldFrame(frame,tick,bodies.liveNames(names),context.miners && bodies.liveNames(context.miners.names)); bodies.validate(frame.outside,tick);
     const openings = seed.workers.filter(worker => bodies.isAlive(worker.unit)).map(worker => readPaidHaulingForecastOpening(home.home,seed.state,inventory,worker,bodies.get(worker.unit),attempt => transfer.observe(worker,attempt),{ recovering: movement.recovering(worker.name) || !!context.banking,recoverUnconfirmed: !!context.banking }));
     movement.begin(tick,openings.map(opening => {
       const observed = opening.observed,stage = opening.physicalStage ?? opening.continuation.stage;
       return { tick,name: observed.name,unit: observed.unit,position: observed.position,energy: observed.energy,fatigue: observed.fatigue,
         phase: stage === 'spawning' ? 'spawning' : stage === 'deliver' ? 'deliver' : 'collect',readyAt: opening.continuation.readyAt };
     }),new Set(openings.filter(opening => opening.unconfirmed || opening.cancelledTask || opening.orphanedTask).map(opening => opening.observed.name)));
-    service.begin(tick); return { openings,maintenance };
+    service.begin(tick); return openings;
   }
   function dispatch(frame: HomeHaulingFrame,admitted: boolean,deliveries: HomeConfirmedDelivery[],visits: PaidHaulingServiceResult[]): void {
     if (!admitted) service.deferSettlement();
@@ -45,19 +45,26 @@ function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy
       else operation.run(context.shared);
     }
   }
+  function stepWithAdmission(prepare: AdmissionFrame) {
+    usable();
+    try {
+      inventory.begin(tick);
+      const maintenance = context.lifecycle?.run() ?? { admitted: true,retired: [],deliveries: [],owned: new Set<string>() };
+      const { frame,debits } = prepare(maintenance.admitted);
+      if (debits.length && !maintenance.admitted) throw new Error('Spawn debit during maintenance pause');
+      inventory.admit(debits);
+      const openings = begin(frame),deliveries: HomeConfirmedDelivery[] = [...maintenance.deliveries],visits: PaidHaulingServiceResult[] = [];
+      dispatch(frame,maintenance.admitted,deliveries,visits);
+      service.finish();
+      const outside = maintenance.admitted ? frame.outside : { ...frame.outside,requestedUnits: frame.outside.requestedUnits.filter(unit => !maintenance.owned.has(unit)) };
+      const transit = movement.finish(outside),effects = inventory.finish(frame.settlementOrder(inventory.pending()),frame.postprocessOrder,bodies.finalPositions(transit.states));
+      const ecology = inventory.ecologySnapshot(); bodies.commit(transit.states,ecology); movement.retire(deadHomeBodies(ecology)); tick++;
+      return { tick: frame.tick,openings,deliveries,visits,effects,transit,...(context.lifecycle ? { lifecycle: { admitted: maintenance.admitted,retired: maintenance.retired } } : {}) };
+    } catch (error) { failed = true; throw error; }
+  }
   return {
-    step(frame: HomeHaulingFrame,debits: readonly EnergyAdmissionDebit[] = []) {
-      usable();
-      try {
-        const { openings,maintenance } = begin(frame,debits),deliveries: HomeConfirmedDelivery[] = [...maintenance.deliveries],visits: PaidHaulingServiceResult[] = [];
-        dispatch(frame,maintenance.admitted,deliveries,visits);
-        service.finish();
-        const outside = maintenance.admitted ? frame.outside : { ...frame.outside,requestedUnits: frame.outside.requestedUnits.filter(unit => !maintenance.owned.has(unit)) };
-        const transit = movement.finish(outside),effects = inventory.finish(frame.settlementOrder(inventory.pending()),frame.postprocessOrder,bodies.finalPositions(transit.states));
-        const ecology = inventory.ecologySnapshot(); bodies.commit(transit.states,ecology); movement.retire(deadHomeBodies(ecology)); tick++;
-        return { tick: frame.tick,openings,deliveries,visits,effects,transit,...(context.lifecycle ? { lifecycle: { admitted: maintenance.admitted,retired: maintenance.retired } } : {}) };
-      } catch (error) { failed = true; throw error; }
-    },
+    step: (frame: HomeHaulingFrame) => stepWithAdmission(() => ({ frame,debits: [] })),
+    stepWithAdmission,
     postAmbient(credits: readonly EnergyAmbientCredit[]): void { usable(); inventory.postAmbient(credits); },
     checkpoint(): HomeHaulingCheckpoint {
       usable();
