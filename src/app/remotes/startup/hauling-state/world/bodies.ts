@@ -12,7 +12,7 @@ export class HomeWorldBodies {
   private readonly bodies = new Map<string,ForecastCourierPhysical>();
   private readonly dead = new Set<string>();
   private readonly names = new Map<string,string>();
-  private readonly profiled: ReadonlySet<string>;
+  private readonly profiled: Set<string>;
   private readonly activations = new Map<string,{ tick: number; exit: ForecastCourierPhysical['position']; expiresAt: number }>();
   private readonly expires = new Map<string,number>();
   constructor(home: HomeHaulingInput,private readonly paid: ReadonlySet<string>) {
@@ -56,6 +56,7 @@ export class HomeWorldBodies {
     this.bodies.set(birth.unit,{ position: copyPlain(birth.position),fatigue: 0,spawning: false });
     this.names.set(birth.name,birth.unit);
     this.expires.set(birth.unit,birth.expiresAt);
+    this.profiled.add(birth.unit);
   }
   restore(rows: readonly (ForecastCourierPhysical & { unit: string })[],ecology: EnergyEcology | undefined,nextTick: number): void {
     this.activate(nextTick-1,() => {});

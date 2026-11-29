@@ -10,7 +10,7 @@ import { validateEnergyIntent } from './operations';
 import { copyPlain } from '../../../core/plain-data';
 import { validateEnergyEcology } from './ecology';
 import { validateEnergyEffects } from './checkpoint';
-import type { EnergyInventory,EnergyEffect,EnergyIntent,EnergyEcology,EnergyPostprocessOrder,EnergyBornInventory,EnergyBodyPosition } from './model';
+import type { EnergyInventory,EnergyEffect,EnergyIntent,EnergyEcology,EnergyPostprocessOrder,EnergyBornInventory,EnergyBody,EnergyBodyPosition } from './model';
 import { validateEnergyInventories } from './validation';
 /** Shared physical energy only. Actor observations stay frozen until all queued intents settle. */
 export function createEnergyInventoryFrame<T extends EnergyInventory>(openingTick: number, input: readonly T[], previousEffects: readonly EnergyEffect[] = [], initialEcology?: EnergyEcology) {
@@ -28,11 +28,13 @@ export function createEnergyInventoryFrame<T extends EnergyInventory>(openingTic
       if (open || !Number.isSafeInteger(frame) || frame < 0 || frame >= Number.MAX_SAFE_INTEGER || frame !== tick+1) throw new Error('Invalid energy inventory frame order');
       tick = frame; open = true; intents.clear();
     },
-    insertBody(store: EnergyBornInventory): void {
+    insertBody(store: EnergyBornInventory,life: EnergyBody): void {
       requireOpen();
       if (intents.size || stores.has(store.id) || stores.size >= 256) throw new Error('Invalid forecast birth inventory insertion');
       validateEnergyInventories([store]);
+      if (life.id !== store.id || life.expiresAt <= tick) throw new Error('Invalid forecast birth lifetime');
       stores.set(store.id,copyPlain(store));
+      (ecology.bodies ??= []).push(copyPlain(life));
     },
     activateBody(id: string): void {
       requireOpen();

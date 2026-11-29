@@ -8,7 +8,7 @@ import { expandHomeConstruction } from './construction-state';
 import { destroyedHomeStores,validateHomeContainerMetadata } from './container-state';
 import { withinRange } from '../../../../../capabilities/movement/path-model';
 import type { PaidHaulingForecastSeed } from '../service';
-import type { EnergySource,EnergyRepairTarget } from '../../../../../capabilities/resources/energy-inventory/model';
+import type { EnergyBody,EnergySource,EnergyRepairTarget } from '../../../../../capabilities/resources/energy-inventory/model';
 import { copyPlain } from '../../../../../core/plain-data';
 import type { EnergyInventoryCheckpoint } from '../../../../../capabilities/resources/energy-inventory/model';
 import { createEnergyInventoryFrame } from '../../../../../capabilities/resources/energy-inventory/frame';
@@ -29,9 +29,10 @@ export function readHomeHaulingCheckpoint(raw: HomeHaulingCheckpoint): HomeHauli
   return value;
 }
 /** Material metadata is immutable in this version; body pose is separately owned and restored. */
-export function restoreHomeInventory(input: HomeHaulingInput,checkpoint: EnergyInventoryCheckpoint<PaidHomeInventory>,born: readonly PaidHomeInventory[] = []) {
+export function restoreHomeInventory(input: HomeHaulingInput,checkpoint: EnergyInventoryCheckpoint<PaidHomeInventory>,born: readonly PaidHomeInventory[] = [],lifetimes: readonly EnergyBody[] = []) {
   input = expandHomeConstruction(input,checkpoint.ecology);
-  validateEcologyMetadata(input.ecology,checkpoint.ecology);
+  const originalEcology = lifetimes.length ? withBirthLifetimes(input.ecology,lifetimes) : input.ecology;
+  validateEcologyMetadata(originalEcology,checkpoint.ecology);
   const dead = new Set([...destroyedHomeStores(checkpoint.ecology),...deadHomeBodies(checkpoint.ecology)]);
   const original = [...input.inventories,...input.bodies.map(body => body.inventory),...born].filter(store => !dead.has(store.id));
   if (new Set(original.map(store => store.id)).size !== original.length || original.length !== checkpoint.stores.length) throw new Error('Home checkpoint inventory roster mismatch');
@@ -86,4 +87,9 @@ function validateStructureMetadata(opening: readonly EnergyRepairTarget[],curren
 
 function validateHealthMetadata(opening: NonNullable<HomeHaulingInput['ecology']>,current: NonNullable<HomeHaulingInput['ecology']>): void {
   validateStructureMetadata(opening.structures ?? [],current.structures ?? []);
+}
+
+function withBirthLifetimes(ecology: HomeHaulingInput['ecology'],lifetimes: readonly EnergyBody[]) {
+  const original = ecology ?? { sources: [],ground: [],containers: [],decayDivisor: 1000 };
+  return { ...original,bodies: [...(original.bodies ?? []),...lifetimes] };
 }

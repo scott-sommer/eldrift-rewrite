@@ -55,7 +55,6 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
           const debits = spawnAdmissionDebits(before,timeline.structureBalances(),births);
           placements.push(...qualifiedBirthPlacements(input.spawning.requests,births,scope.epoch));
           const absoluteTick = scope.epoch+tick,activating = placements.filter(body => body.activeAt === absoluteTick);
-          if (placements.some(body => body.expiresAt <= absoluteTick)) throw new Error('Prospective body expiry requires modeled lifecycle');
           return { born: activating,frame: placeActivatedBirths(frame(absoluteTick,births,copyPlain(activating)),activating),debits };
         });
         const receipts = homeStartupCashReceipts(physical,scope);

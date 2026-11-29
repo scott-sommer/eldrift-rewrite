@@ -162,6 +162,7 @@ test('joint spawn admission debits before dispatch and posts a physical refill b
 test('joint spawn admission waits through native maintenance and charges once after it clears',() => {
   const f = paidCourierBankingFixture({ pauseAt: 100,initialRecovery: true });
   const initial = f.world.checkpoint(),spawning = startupDeliveryInput().project.spawning;
+  spawning.cash.horizon = 1600;
   spawning.room = 'W0N1'; spawning.spawns = [{ id: 'spawn',room: 'W0N1',availableAt: 0 }];
   spawning.requests = [{ ...spawning.requests[0]!,room: 'W0N1',body: ['carry'],placement: { spawn: 'spawn',exit: { room: 'W0N1',x: 10,y: 25 } } }];
   spawning.funding = { capacity: 300,initialEnergy: 50,refills: [],energyLayout: {
@@ -170,6 +171,7 @@ test('joint spawn admission waits through native maintenance and charges once af
   } };
   initial.input.inventories.push({ id: 'spawn',capacityPool: logisticsPool('capacity','spawn'),room: 'W0N1',
     active: true,capacity: 300,energy: 50,usedCapacity: 50,freeEnergyCapacity: 250 });
+  const birthFrame = (tick: number) => ({ ...f.frame(tick),postprocessOrder: (objects: readonly { key: string }[]) => objects.map(object => object.key) });
   const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: [] });
   const paused = joint.step(f.frame);
   expect(paused.physical.lifecycle?.admitted).toBe(false);
@@ -185,14 +187,14 @@ test('joint spawn admission waits through native maintenance and charges once af
   const saved = JSON.parse(JSON.stringify(joint.checkpoint()));
   const blocking = resumeHomeFinancialForecast(saved,f.configure);
   expect(() => blocking.step((tick,_births,activating) => {
-    const frame = f.frame(tick);
+    const frame = birthFrame(tick);
     return { ...frame,outside: { ...frame.outside,occupants: [{ unit: 'blocker',position: activating[0]!.position }] } };
   })).toThrow('birth exit occupied');
   const activation = resumeHomeFinancialForecast(saved,f.configure);
   const observed: unknown[] = [];
   for (const driver of [joint,activation]) driver.step((tick,_births,bodies) => {
     observed.push(bodies);
-    const frame = f.frame(tick),body = bodies[0]!;
+    const frame = birthFrame(tick),body = bodies[0]!;
     return { ...frame,operations: [...frame.operations,{ kind: 'external' as const,id: 'load-born',run(shared: HomeWorldShared) {
       expect(shared.inventory.observe(body.unit)).toMatchObject({ energy: 0,capacity: 50 });
       shared.inventory.queue({ id: 'birth-load',kind: 'withdraw',source: 'container',target: body.unit,amount: 10 });
@@ -211,9 +213,20 @@ test('joint spawn admission waits through native maintenance and charges once af
   const omitted = resumeHomeFinancialForecast(savedActive,f.configure);
   expect(() => omitted.step(f.frame)).toThrow('Missing or changed outside world body');
   const next = (tick: number) => {
-    const frame = f.frame(tick);
+    const frame = birthFrame(tick);
     return { ...frame,outside: { ...frame.outside,occupants: [{ unit: born.id,position: { room: 'W0N1',x: 10,y: 25 } }] } };
   };
   expect(continued.step(next)).toEqual(joint.step(next));
   expect(continued.checkpoint()).toEqual(joint.checkpoint());
+  const lifetimeFrame = (tick: number) => {
+    const frame = next(tick);
+    return { ...frame,operations: frame.operations.filter(operation => operation.kind === 'settle') };
+  };
+  for (let tick = 106; tick < 1603; tick++) joint.step(lifetimeFrame);
+  const expired = joint.checkpoint();
+  expect(expired.physical.bodies.some(body => body.unit === born.id)).toBe(false);
+  expect(expired.physical.inventory.stores.some(store => store.id === born.id)).toBe(false);
+  expect(expired.physical.inventory.ecology?.tombstones).toContainEqual(expect.objectContaining({ body: born.id,createdAt: 1603,energy: 10 }));
+  const restoredExpired = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(expired)),f.configure);
+  expect(restoredExpired.checkpoint()).toEqual(expired);
 });

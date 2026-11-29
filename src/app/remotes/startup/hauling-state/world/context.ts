@@ -1,4 +1,4 @@
-import { birthInventory } from './birth-placement';
+import { birthInventory,birthLifetime } from './birth-placement';
 import type { QualifiedBirthPlacement } from './birth-placement';
 import { recoveryPathPort } from './recovery-path';
 import { createHomeCourierRecovery } from './courier-recovery';
@@ -28,7 +28,7 @@ import { homeWorldReceiptCollector } from './receipts';
 export function homeWorldContext(input: HomeHaulingInput,configure: (shared: HomeWorldShared) => HomeWorldEnvironment,
   policy: { minimumBatch: number; requestLifetime: number }, checkpoint?: HomeHaulingCheckpoint,born: readonly QualifiedBirthPlacement[] = []) {
   const home = homeWorldInput(input),initialInventory = createPaidHomePhysicalInventory(home,home.ecology);
-  const inventory = checkpoint ? restoreHomeInventory(home,checkpoint.inventory,born.map(birthInventory)) : initialInventory;
+  const inventory = checkpoint ? restoreHomeInventory(home,checkpoint.inventory,born.map(birthInventory),born.map(birthLifetime)) : initialInventory;
   const nextTick = checkpoint?.inventory.nextTick ?? home.observedAt;
   const seed = seedHomeCouriers(home,checkpoint?.state);
   seedHomeWorldControl(home,seed.state,checkpoint !== undefined,nextTick);

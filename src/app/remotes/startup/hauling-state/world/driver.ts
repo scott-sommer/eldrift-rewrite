@@ -1,4 +1,4 @@
-import { birthInventory } from './birth-placement';
+import { birthInventory,birthLifetime } from './birth-placement';
 import type { QualifiedBirthPlacement } from './birth-placement';
 import type { EnergyAmbientCredit } from '../../../../../capabilities/resources/energy-inventory/credits';
 import type { EnergyAdmissionDebit } from '../../../../../capabilities/resources/energy-inventory/debits';
@@ -54,7 +54,7 @@ function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy
     inventory.admit(debits);
     for (const birth of born ?? []) {
       bodies.insertBorn(birth);
-      inventory.insertBody(birthInventory(birth));
+      inventory.insertBody(birthInventory(birth),birthLifetime(birth));
     }
     return frame;
   }

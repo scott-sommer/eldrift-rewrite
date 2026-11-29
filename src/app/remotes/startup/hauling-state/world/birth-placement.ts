@@ -1,4 +1,7 @@
 import { logisticsPool } from '../../../../../capabilities/logistics/request';
+import { corpseSalvage } from '../../../../../capabilities/resources/body-remains';
+import { partCosts } from '../../../../../capabilities/spawning/body';
+import type { BodyPart } from '../../../../../capabilities/spawning/body';
 import { framedIdentity } from '../../../../../core/framed-identity';
 import { spawnedActiveTicks } from '../../../../../capabilities/spawning/lifetime';
 import { withinRange } from '../../../../../capabilities/movement/path-model';
@@ -14,7 +17,7 @@ export function qualifiedBirthPlacements(requests: readonly SpawnRequest[],birth
     if (request.placement.spawn !== birth.spawn) throw new Error('Forecast birth placement spawn mismatch');
     const activeAt = epoch+birth.activeAt;
     return [{ unit: 'forecast:'+framedIdentity(['birth',request.room,request.id,String(epoch+birth.startAt)]),
-      name: request.name,capacity: request.body.filter(part => part === 'carry').length*50,position: request.placement.exit,activeAt,expiresAt: activeAt+spawnedActiveTicks(request.body) }];
+      name: request.name,expiry: birthExpiry(request.body),capacity: request.body.filter(part => part === 'carry').length*50,position: request.placement.exit,activeAt,expiresAt: activeAt+spawnedActiveTicks(request.body) }];
   });
 }
 
@@ -36,4 +39,17 @@ export function placeActivatedBirths(frame: HomeHaulingFrame,placements: readonl
 export function birthInventory(body: QualifiedBirthPlacement) {
   return { id: body.unit,capacityPool: logisticsPool('capacity',body.unit),room: body.position.room,active: true,
     energy: 0,capacity: body.capacity,usedCapacity: 0,freeEnergyCapacity: body.capacity };
+}
+
+export function birthLifetime(body: QualifiedBirthPlacement) {
+  return { id: body.unit,position: body.position,expiresAt: body.expiresAt,
+    tombstoneId: 'forecast:'+framedIdentity(['expiry',body.unit]),...body.expiry };
+}
+
+function birthExpiry(body: readonly BodyPart[]) {
+  // Pinned processor constants for natural, unboosted expiry with one tick left.
+  const salvage = corpseSalvage(body.map(part => ({ cost: partCosts[part] })),{
+    dropRate: 0.2,ticksToLive: 1,lifetime: spawnedActiveTicks(body)+1,maximumPartEnergy: 125,boostEnergy: 0,boostMineral: 0,
+  });
+  return { salvageEnergy: salvage.energy!,tombstoneDecay: body.length*5 };
 }
