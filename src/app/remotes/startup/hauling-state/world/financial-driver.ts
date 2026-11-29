@@ -1,3 +1,4 @@
+import { settleHomeAmbient } from './ambient';
 import { spawnAdmissionDebits } from './spawn-debits';
 import { copyPlain } from '../../../../../core/plain-data';
 import { createStartupSpawnTimeline } from '../../../../../capabilities/economy/startup/spawn-timeline';
@@ -46,7 +47,7 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
         const debits = spawnAdmissionDebits(before,timeline.structureBalances(),births);
         const physical = world.step(frame(scope.epoch+tick,births),debits);
         const receipts = homeStartupCashReceipts(physical,scope);
-        const flows = timeline.finish(receipts);
+        const flows = settleHomeAmbient(world,timeline,receipts,input.spawning.funding.energyLayout?.regeneration !== undefined);
         tick++;
         return { physical,births,receipts,flows };
       } catch (error) { failed = true; throw error; }

@@ -1,3 +1,5 @@
+import { creditAmbient } from './credits';
+import type { EnergyAmbientCredit } from './credits';
 import { debitAdmission } from './debits';
 import type { EnergyAdmissionDebit } from './debits';
 import { validateEnergyLifetimeClocks } from './lifetime-validation';
@@ -45,6 +47,10 @@ export function createEnergyInventoryFrame<T extends EnergyInventory>(openingTic
         stores = next.stores; ecology = next.ecology; effects = new Map(next.effects.map(effect => [effect.id,effect])); open = false;
         return copyPlain(next.effects);
       } finally { settling = false; }
+    },
+    postAmbient(credits: readonly EnergyAmbientCredit[]): void {
+      if (open || settling || tick < openingTick) throw new Error('Ambient energy requires a settled frame');
+      creditAmbient(stores,credits);
     },
     site(id: string) { requireOpen(); const site = ecology.sites?.find(site => site.id === id && site.completedAt === undefined); return site && copyPlain(site); },
     bodyLife(id: string) { requireOpen(); const body = ecology.bodies?.find(body => body.id === id); return body && copyPlain(body); },

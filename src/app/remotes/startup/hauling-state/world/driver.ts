@@ -1,3 +1,4 @@
+import type { EnergyAmbientCredit } from '../../../../../capabilities/resources/energy-inventory/credits';
 import type { EnergyAdmissionDebit } from '../../../../../capabilities/resources/energy-inventory/debits';
 import { deadHomeBodies } from './lifetimes';
 import { copyPlain } from '../../../../../core/plain-data';
@@ -57,6 +58,7 @@ function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy
         return { tick: frame.tick,openings,deliveries,visits,effects,transit,...(context.lifecycle ? { lifecycle: { admitted: maintenance.admitted,retired: maintenance.retired } } : {}) };
       } catch (error) { failed = true; throw error; }
     },
+    postAmbient(credits: readonly EnergyAmbientCredit[]): void { usable(); inventory.postAmbient(credits); },
     checkpoint(): HomeHaulingCheckpoint {
       usable();
       return copyPlain({ format: 1,input: home,policy,inventory: inventory.checkpoint(),state: seed.state.checkpoint(),movement: movement.checkpoint(),bodies: bodies.snapshot() });

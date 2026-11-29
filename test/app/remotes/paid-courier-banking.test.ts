@@ -126,12 +126,13 @@ test('joint forecast advances physical and cash clocks together across checkpoin
   expect(restored.checkpoint()).toEqual(joint.checkpoint());
 });
 
-test('joint spawn admission debits its actual structures before actors observe stock',() => {
+test('joint spawn admission debits before dispatch and posts passive regeneration afterward',() => {
   const f = paidHaulingPhysicalFixture(),initial = f.world.checkpoint();
   const spawning = startupDeliveryInput().project.spawning;
   spawning.requests = [{ ...spawning.requests[0]!,body: ['move'] }];
-  spawning.funding = { capacity: 100,initialEnergy: 70,refills: [],energyLayout: {
-    structures: [{ id: 'spawn',kind: 'spawn',energy: 20,capacity: 50 },{ id: 'extension',kind: 'extension',energy: 50,capacity: 50 }],
+  spawning.funding = { capacity: 350,initialEnergy: 70,refills: [],energyLayout: {
+    regeneration: { eligibleSpawns: ['spawn'],otherRoomEnergy: 0 },
+    structures: [{ id: 'spawn',kind: 'spawn',energy: 20,capacity: 300 },{ id: 'extension',kind: 'extension',energy: 50,capacity: 50 }],
     orders: [{ spawn: 'spawn',structures: ['spawn','extension'] }],
   } };
   const bank = initial.input.inventories.find(store => store.id === 'bank')!;
@@ -141,11 +142,13 @@ test('joint spawn admission debits its actual structures before actors observe s
   })));
   const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: ['source'] });
   const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const },{ kind: 'external' as const,id: 'check-spawn-stock',run(shared: HomeWorldShared) {
-    expect(shared.inventory.observe('spawn')?.energy).toBe(0);
+    expect(shared.inventory.observe('spawn')?.energy).toBe(tick-100);
     expect(shared.inventory.observe('extension')?.energy).toBe(20);
   } }],outside: { plans: [],states: [],requestedUnits: [],occupants: [] },
     settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id) });
   expect(joint.step(frame).births).toMatchObject([{ cost: 50 }]);
+  expect(joint.checkpoint().physical.inventory.stores.find(point => point.id === 'spawn')).toMatchObject({ energy: 1,usedCapacity: 1,freeEnergyCapacity: 299 });
+  expect(joint.checkpoint().financial.energy?.points.find(point => point.id === 'spawn')?.energy).toBe(1);
   const restored = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(joint.checkpoint())),f.configure);
   expect(restored.step(frame)).toEqual(joint.step(frame));
   expect(restored.checkpoint()).toEqual(joint.checkpoint());
