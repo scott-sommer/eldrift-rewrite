@@ -1,3 +1,4 @@
+import { spawnAdmissionDebits } from './spawn-debits';
 import { copyPlain } from '../../../../../core/plain-data';
 import { createStartupSpawnTimeline } from '../../../../../capabilities/economy/startup/spawn-timeline';
 import type { StartupScheduledBirth,StartupSpawnInput } from '../../../../../capabilities/economy/startup/spawn-model';
@@ -18,7 +19,7 @@ interface FinancialCheckpoint {
   financial: ReturnType<Timeline['checkpoint']>;
 }
 
-/** Physical operations are supplied by the caller, including any material effects of scheduled births. */
+/** Physical operations are supplied by the caller, including the placement and lifecycle of scheduled bodies. */
 export function createHomeFinancialForecast(home: HomeHaulingInput,configure: Configure,policy: HomeHaulingCheckpoint['policy'],input: FinancialInput) {
   return compose(createHomeHaulingWorld(home,configure,policy),encodeInput(input),home);
 }
@@ -40,8 +41,10 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
     step(frame: (absoluteTick: number,births: readonly StartupScheduledBirth[]) => HomeHaulingFrame) {
       usable();
       try {
+        const before = timeline.structureBalances();
         const births = timeline.begin(tick);
-        const physical = world.step(frame(scope.epoch+tick,births));
+        const debits = spawnAdmissionDebits(before,timeline.structureBalances(),births);
+        const physical = world.step(frame(scope.epoch+tick,births),debits);
         const receipts = homeStartupCashReceipts(physical,scope);
         const flows = timeline.finish(receipts);
         tick++;

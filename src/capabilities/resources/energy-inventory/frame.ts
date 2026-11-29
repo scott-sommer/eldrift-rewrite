@@ -1,3 +1,5 @@
+import { debitAdmission } from './debits';
+import type { EnergyAdmissionDebit } from './debits';
 import { validateEnergyLifetimeClocks } from './lifetime-validation';
 import { validateBuildClocks } from './construction';
 import { settleEnergyFrame } from './settlement';
@@ -20,8 +22,9 @@ export function createEnergyInventoryFrame<T extends EnergyInventory>(openingTic
   const intents = new Map<string,EnergyIntent>();
   function requireOpen(): void { if (!open || settling) throw new Error('Energy inventory frame is closed'); }
   return {
-    begin(frame: number): void {
+    begin(frame: number,debits: readonly EnergyAdmissionDebit[] = []): void {
       if (open || !Number.isSafeInteger(frame) || frame < 0 || frame >= Number.MAX_SAFE_INTEGER || frame !== tick+1) throw new Error('Invalid energy inventory frame order');
+      debitAdmission(stores,debits);
       tick = frame; open = true; intents.clear();
     },
     tick(): number { requireOpen(); return tick; },

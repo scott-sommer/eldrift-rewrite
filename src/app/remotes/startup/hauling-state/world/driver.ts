@@ -1,3 +1,4 @@
+import type { EnergyAdmissionDebit } from '../../../../../capabilities/resources/energy-inventory/debits';
 import { deadHomeBodies } from './lifetimes';
 import { copyPlain } from '../../../../../core/plain-data';
 import { readHomeHaulingCheckpoint } from './checkpoint';
@@ -21,8 +22,8 @@ function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy
   const names = new Set(seed.workers.map(worker => worker.name));
   let tick = context.nextTick,failed = false;
   function usable(): void { if (failed) throw new Error('Cannot resume failed home world'); }
-  function begin(frame: HomeHaulingFrame) {
-    validateHomeWorldFrame(frame,tick,bodies.liveNames(names),context.miners && bodies.liveNames(context.miners.names)); bodies.validate(frame.outside,tick); inventory.begin(tick);
+  function begin(frame: HomeHaulingFrame,debits: readonly EnergyAdmissionDebit[]) {
+    validateHomeWorldFrame(frame,tick,bodies.liveNames(names),context.miners && bodies.liveNames(context.miners.names)); bodies.validate(frame.outside,tick); inventory.begin(tick,debits);
     const maintenance = context.lifecycle?.run() ?? { admitted: true,retired: [],deliveries: [],owned: new Set<string>() };
     const openings = seed.workers.filter(worker => bodies.isAlive(worker.unit)).map(worker => readPaidHaulingForecastOpening(home.home,seed.state,inventory,worker,bodies.get(worker.unit),attempt => transfer.observe(worker,attempt),{ recovering: movement.recovering(worker.name) || !!context.banking,recoverUnconfirmed: !!context.banking }));
     movement.begin(tick,openings.map(opening => {
@@ -44,10 +45,10 @@ function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy
     }
   }
   return {
-    step(frame: HomeHaulingFrame) {
+    step(frame: HomeHaulingFrame,debits: readonly EnergyAdmissionDebit[] = []) {
       usable();
       try {
-        const { openings,maintenance } = begin(frame),deliveries: HomeConfirmedDelivery[] = [...maintenance.deliveries],visits: PaidHaulingServiceResult[] = [];
+        const { openings,maintenance } = begin(frame,debits),deliveries: HomeConfirmedDelivery[] = [...maintenance.deliveries],visits: PaidHaulingServiceResult[] = [];
         dispatch(frame,maintenance.admitted,deliveries,visits);
         service.finish();
         const outside = maintenance.admitted ? frame.outside : { ...frame.outside,requestedUnits: frame.outside.requestedUnits.filter(unit => !maintenance.owned.has(unit)) };

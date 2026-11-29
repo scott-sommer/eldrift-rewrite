@@ -1,3 +1,5 @@
+import type { HomeWorldShared } from '../../../src/app/remotes/startup/hauling-state/world/model';
+import { logisticsPool } from '../../../src/capabilities/logistics/request';
 import { createHomeFinancialForecast,resumeHomeFinancialForecast } from '../../../src/app/remotes/startup/hauling-state/world/financial-driver';
 import { createStartupSpawnTimeline } from '../../../src/capabilities/economy/startup/spawn-timeline';
 import { startupDeliveryInput } from '../../fixtures/startup-delivery';
@@ -121,5 +123,30 @@ test('joint forecast advances physical and cash clocks together across checkpoin
   const settlement = joint.step(frame);
   expect(restored.step(frame)).toEqual(settlement);
   expect(settlement.receipts).toMatchObject([{ tick: 5,energy: 32 }]);
+  expect(restored.checkpoint()).toEqual(joint.checkpoint());
+});
+
+test('joint spawn admission debits its actual structures before actors observe stock',() => {
+  const f = paidHaulingPhysicalFixture(),initial = f.world.checkpoint();
+  const spawning = startupDeliveryInput().project.spawning;
+  spawning.requests = [{ ...spawning.requests[0]!,body: ['move'] }];
+  spawning.funding = { capacity: 100,initialEnergy: 70,refills: [],energyLayout: {
+    structures: [{ id: 'spawn',kind: 'spawn',energy: 20,capacity: 50 },{ id: 'extension',kind: 'extension',energy: 50,capacity: 50 }],
+    orders: [{ spawn: 'spawn',structures: ['spawn','extension'] }],
+  } };
+  const bank = initial.input.inventories.find(store => store.id === 'bank')!;
+  initial.input.inventories.push(...spawning.funding.energyLayout!.structures.map(point => ({
+    ...bank,id: point.id,capacityPool: logisticsPool('capacity',point.id),capacity: point.capacity,energy: point.energy,
+    usedCapacity: point.energy,freeEnergyCapacity: point.capacity-point.energy,
+  })));
+  const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: ['source'] });
+  const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const },{ kind: 'external' as const,id: 'check-spawn-stock',run(shared: HomeWorldShared) {
+    expect(shared.inventory.observe('spawn')?.energy).toBe(0);
+    expect(shared.inventory.observe('extension')?.energy).toBe(20);
+  } }],outside: { plans: [],states: [],requestedUnits: [],occupants: [] },
+    settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id) });
+  expect(joint.step(frame).births).toMatchObject([{ cost: 50 }]);
+  const restored = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(joint.checkpoint())),f.configure);
+  expect(restored.step(frame)).toEqual(joint.step(frame));
   expect(restored.checkpoint()).toEqual(joint.checkpoint());
 });

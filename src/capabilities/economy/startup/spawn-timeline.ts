@@ -90,6 +90,7 @@ class StartupSpawnTimeline {
   }
   frameOutsideExpense(): number { return this.outsideExpense; }
   frameAmbientEnergy(): number { return this.ambientEnergy; }
+  structureBalances() { return this.energy?.balances(); }
   fundingState() { return this.funding.checkpoint(); }
   transferHousehold(energy: number, destination?: string, holder?: string): number {
     if (!this.open) throw new Error('Household transfer outside action frame');

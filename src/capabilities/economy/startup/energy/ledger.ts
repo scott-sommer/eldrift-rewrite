@@ -21,6 +21,9 @@ class EnergyLedger {
     this.orders = new Map(input.orders.map(order => [order.spawn,[...order.structures]]));
     if (checkpoint !== undefined) this.restore(copyPlain(checkpoint));
   }
+  balances(): EnergyDebit[] {
+    return [...this.points.values()].map(point => ({ id: point.id,energy: point.energy }));
+  }
   stock(): number { return [...this.points.values()].reduce((sum,point) => sum+point.energy,0); }
   available(): number { return [...this.points.values()].reduce((sum,point) => sum+point.energy-(point.reservedEnergy ?? 0),0); }
   charge(spawn: string, energy: number, tick: number, holder: string): boolean {
