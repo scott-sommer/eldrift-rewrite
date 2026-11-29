@@ -1,3 +1,4 @@
+import { enableHomeExpiry } from '../../fixtures/home-expiry';
 import { resumeHomeHaulingWorld } from '../../../src/app/remotes/startup/hauling-state/world/driver';
 import { activatePaidCourierRoute } from '../../../src/features/remotes/startup/routes/progress';
 import { logisticsPool } from '../../../src/capabilities/logistics/request';
@@ -76,10 +77,13 @@ test('qualified spawning courier activates on its recorded exit and survives che
     worker.spawning = true; worker.ticksToLive = null; worker.energy = 0; worker.usedCapacity = 0;
     worker.position = input.sources[0]!.plan.spawn.position;
     store.active = false; store.energy = 0; store.usedCapacity = 0; store.freeEnergyCapacity = store.capacity;
-    courier.paid.activeAt = 102; program.activeAt = 102;
+    Object.assign(courier.paid,{ activeAt: 102,retireAt: 104,expiresAt: 105 });
+    Object.assign(program,{ activeAt: 102,retireAt: 104,expiresAt: 105 });
+    enableHomeExpiry(input);
+    input.bodies[0]!.expiry!.salvageEnergy = 7;
     program.opening.plan = { ...program.opening.plan,origin: input.sources[0]!.plan.spawn.exit,path: [{ ...program.loaded.origin,x: 11 },program.loaded.origin] };
     Object.assign(program.opening,{ spawning: true,phase: 'collect',energy: 0,readyAt: 102 });
-    Object.assign(courier.opening.observed,{ stage: 'spawning',energy: 0,position: worker.position,activeAt: 102 });
+    Object.assign(courier.opening.observed,{ stage: 'spawning',energy: 0,position: worker.position,activeAt: 102,retireAt: 104,expiresAt: 105 });
     delete courier.opening.observed.task;
     courier.opening.continuation = { stage: 'spawning',readyAt: 102,requestRemaining: null };
     courier.route = activatePaidCourierRoute(program);
@@ -88,11 +92,16 @@ test('qualified spawning courier activates on its recorded exit and survives che
   expect(f.step().openings[0]?.observed.stage).toBe('spawning');
   const before = resumeHomeHaulingWorld(JSON.parse(JSON.stringify(f.world.checkpoint())),f.configure);
   const frame = { tick: 102,operations: [{ kind: 'settle' as const }],outside: { plans: [],states: [],requestedUnits: [],occupants: [] },
-    settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id) };
+    settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id),
+    postprocessOrder: (objects: readonly { key: string }[]) => objects.map(object => object.key) };
   const activated = f.world.step(frame);
   expect(activated.openings[0]?.observed).toMatchObject({ stage: 'idle',position: { x: 10,y: 25 } });
   expect(before.step(frame)).toEqual(activated);
   const after = resumeHomeHaulingWorld(JSON.parse(JSON.stringify(f.world.checkpoint())),f.configure);
   expect(after.checkpoint()).toEqual(f.world.checkpoint());
   expect(after.snapshot().inventories.find(store => store.id === 'native-id')?.active).toBe(true);
+  for (const tick of [103,104,105]) expect(after.step({ ...frame,tick })).toEqual(f.world.step({ ...frame,tick }));
+  expect(after.snapshot().inventories.some(store => store.id === 'native-id')).toBe(false);
+  expect(after.checkpoint().inventory.ecology?.tombstones).toMatchObject([{ body: 'native-id',position: { x: 10,y: 25 },createdAt: 105,energy: 7 }]);
+  expect(after.checkpoint()).toEqual(f.world.checkpoint());
 });

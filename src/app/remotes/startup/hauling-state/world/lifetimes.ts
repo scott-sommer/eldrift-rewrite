@@ -9,9 +9,9 @@ export function bindHomeLifetimes(home: HomeHaulingInput): HomeHaulingInput {
     if (!body.expiry) return [];
     const worker = home.workers.find(worker => worker.name === body.name);
     if (!worker) throw new Error('Missing home expiry body');
-    if (worker.spawning) return [];
-    if (worker.ticksToLive === null || worker.ticksToLive < 1) throw new Error('Missing home expiry clock');
-    return [{ id: body.unit,position: worker.position,expiresAt: home.observedAt+worker.ticksToLive,...body.expiry,tombstoneId: 'forecast:'+framedIdentity(['expiry',body.unit]) }];
+    const expiresAt = worker.spawning ? paidSpawningExpiry(home,body.unit) : observedExpiry(home.observedAt,worker.ticksToLive);
+    if (expiresAt === undefined) return [];
+    return [{ id: body.unit,position: worker.position,expiresAt,...body.expiry,tombstoneId: 'forecast:'+framedIdentity(['expiry',body.unit]) }];
   });
   if (!bodies.length && !home.ecology?.bodies?.length) return home;
   if (!home.ecology || !home.control?.units) throw new Error('Missing home lifetime ecology/control');
@@ -39,4 +39,15 @@ export function validateHomeLifetimeMetadata(opening: EnergyEcology,current: Ene
 }
 function metadata(body: EnergyBody) {
   return { id: body.id,expiresAt: body.expiresAt,salvageEnergy: body.salvageEnergy,tombstoneId: body.tombstoneId,tombstoneDecay: body.tombstoneDecay };
+}
+
+function observedExpiry(tick: number,remaining: number | null): number {
+  if (remaining === null || remaining < 1) throw new Error('Missing home expiry clock');
+  return tick+remaining;
+}
+
+function paidSpawningExpiry(home: HomeHaulingInput,unit: string): number | undefined {
+  const courier = home.sources.flatMap(source => source.couriers).find(courier => courier.opening.observed.unit === unit);
+  if (courier?.opening.observed.stage !== 'spawning' || !courier.route?.program.opening.spawning) return undefined;
+  return courier.route.program.expiresAt;
 }
