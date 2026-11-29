@@ -148,25 +148,34 @@ test('joint spawn admission debits before dispatch and posts a physical refill b
     ...bank,id: point.id,capacityPool: logisticsPool('capacity',point.id),capacity: point.capacity,energy: point.energy,
     usedCapacity: point.energy,freeEnergyCapacity: point.capacity-point.energy,
   })));
-  const options = { spawning,sources: ['source'],refillSources: ['bank'],cashStores: ['bank','spawn','extension'] };
+  const position = { room: 'W0N1',x: 8,y: 25 };
+  initial.input.workers.push({ ...initial.input.workers[0]!,name: 'local-refiller',owner: 'distribution',position,energy: 0,usedCapacity: 0 });
+  initial.input.bodies.push({ name: 'local-refiller',unit: 'refiller',inventory: {
+    id: 'refiller',capacityPool: logisticsPool('capacity','refiller'),room: 'W0N1',active: true,energy: 0,capacity: 50,usedCapacity: 0,freeEnergyCapacity: 50,
+  } });
+  const options = { spawning,sources: ['source'],refillSources: ['refiller'],cashCarriers: ['refiller'],cashStores: ['bank','spawn','extension'] };
   expect(() => createHomeFinancialForecast(initial.input,f.configure,initial.policy,options)).toThrow('Opening cash differs');
   spawning.cash.homeEnergy = 110;
   expect(() => createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ ...options,cashStores: ['bank','native-id'] })).toThrow('Invalid opening cash stores');
+  expect(() => createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ ...options,cashCarriers: ['native-id'] })).toThrow('Invalid cash carrier');
   const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,options);
   const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const },{ kind: 'external' as const,id: 'check-spawn-stock',run(shared: HomeWorldShared) {
-    expect(shared.inventory.observe('spawn')?.energy).toBe(tick === 100 ? 0 : 11);
+    expect(shared.inventory.observe('spawn')?.energy).toBe(tick === 100 ? 0 : 1);
     expect(shared.inventory.observe('extension')?.energy).toBe(20);
-    if (tick === 100) shared.inventory.queue({ id: 'local-refill',kind: 'transfer',source: 'bank',target: 'spawn',amount: 10 });
-  } }],outside: { plans: [],states: [],requestedUnits: [],occupants: [] },
+    if (tick === 100) shared.inventory.queue({ id: 'local-pickup',kind: 'withdraw',source: 'bank',target: 'refiller',amount: 10 });
+    else shared.inventory.queue({ id: 'local-refill',kind: 'transfer',source: 'refiller',target: 'spawn',amount: 10 });
+  } }],outside: { plans: [],states: [],requestedUnits: [],occupants: [{ unit: 'refiller',position }] },
     settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id) });
   expect(joint.step(frame).births).toMatchObject([{ cost: 50 }]);
-  expect(joint.checkpoint().physical.inventory.stores.find(point => point.id === 'spawn')).toMatchObject({ energy: 11,usedCapacity: 11,freeEnergyCapacity: 289 });
-  expect(joint.checkpoint().financial.energy?.points.find(point => point.id === 'spawn')?.energy).toBe(11);
+  expect(joint.checkpoint().physical.inventory.stores.find(point => point.id === 'spawn')).toMatchObject({ energy: 1,usedCapacity: 1,freeEnergyCapacity: 299 });
+  expect(joint.checkpoint().financial.energy?.points.find(point => point.id === 'spawn')?.energy).toBe(1);
   expect(joint.checkpoint().physical.inventory.stores.find(point => point.id === 'bank')?.energy).toBe(30);
-  expect(joint.checkpoint().financial.funding).toMatchObject({ bank: 61,accessible: 31,refilledEnergy: 10 });
+  expect(joint.checkpoint().financial.funding).toMatchObject({ bank: 61,accessible: 21,refilledEnergy: 0 });
   const restored = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(joint.checkpoint())),f.configure);
   expect(restored.step(frame)).toEqual(joint.step(frame));
   expect(restored.checkpoint()).toEqual(joint.checkpoint());
+  expect(restored.checkpoint().financial.funding).toMatchObject({ bank: 62,accessible: 32,refilledEnergy: 10 });
+  expect(restored.checkpoint().physical.inventory.stores.find(store => store.id === 'refiller')?.energy).toBe(0);
 });
 
 test('joint spawn admission waits through native maintenance and charges once after it clears',() => {

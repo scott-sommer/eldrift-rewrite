@@ -16,8 +16,8 @@ import type { HomeHaulingFrame,HomeHaulingInput,HomeWorldEnvironment,HomeWorldSh
 type Configure = (shared: HomeWorldShared) => HomeWorldEnvironment;
 type World = ReturnType<typeof createHomeHaulingWorld>;
 type Timeline = ReturnType<typeof createStartupSpawnTimeline>;
-interface FinancialInput { spawning: StartupSpawnInput; sources: readonly string[]; refillSources?: readonly string[]; cashStores?: readonly string[] }
-type SavedFinancialInput = { spawning: Omit<StartupSpawnInput,'liveNames'> & { liveNames: string[] }; sources: readonly string[]; refillSources?: readonly string[]; cashStores?: readonly string[] };
+interface FinancialInput { spawning: StartupSpawnInput; sources: readonly string[]; refillSources?: readonly string[]; cashStores?: readonly string[]; cashCarriers?: readonly string[] }
+type SavedFinancialInput = { spawning: Omit<StartupSpawnInput,'liveNames'> & { liveNames: string[] }; sources: readonly string[]; refillSources?: readonly string[]; cashStores?: readonly string[]; cashCarriers?: readonly string[] };
 interface FinancialCheckpoint {
   format: 1;
   input: SavedFinancialInput;
@@ -40,12 +40,12 @@ export function resumeHomeFinancialForecast(raw: FinancialCheckpoint,configure: 
 
 function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,saved?: FinancialCheckpoint['financial']) {
   const input = copyPlain(raw),scope = receiptScope(home,input.sources);
-  const refillSources = validateFinancialInput(home,input);
+  const { refillSources,cashIds } = validateFinancialInput(home,input);
   const timeline = createStartupSpawnTimeline({ ...input.spawning,liveNames: new Set(input.spawning.liveNames) },saved);
   let tick = world.snapshot().tick-scope.epoch,failed = false;
   if (tick !== timeline.checkpoint().tick) throw new Error('Home financial checkpoint clock mismatch');
   const placements = qualifiedBirthPlacements(input.spawning.requests,saved?.births ?? [],scope.epoch);
-  if (saved && input.cashStores) reconcileClosedCash(world,timeline,input.cashStores,scope,world.checkpoint().inventory.effects);
+  if (saved && cashIds) reconcileClosedCash(world,timeline,cashIds,scope,world.checkpoint().inventory.effects);
   function usable(): void { if (failed) throw new Error('Cannot resume failed home financial forecast'); }
   return {
     step(frame: (absoluteTick: number,births: readonly StartupScheduledBirth[],activating: readonly QualifiedBirthPlacement[]) => HomeHaulingFrame) {
@@ -63,7 +63,7 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
         const receipts = homeStartupCashReceipts(physical,scope);
         postHomeRefills(timeline,physical.effects,refillSources);
         const flows = settleHomeAmbient(world,timeline,receipts,input.spawning.funding.energyLayout?.regeneration !== undefined);
-        reconcileClosedCash(world,timeline,input.cashStores,scope,physical.effects);
+        reconcileClosedCash(world,timeline,cashIds,scope,physical.effects);
         tick++;
         return { physical,births,receipts,flows };
       } catch (error) { failed = true; throw error; }
@@ -88,11 +88,11 @@ function encodeInput(input: FinancialInput): SavedFinancialInput {
   return copyPlain({ ...input,spawning: { ...input.spawning,liveNames: [...input.spawning.liveNames] } });
 }
 
-function validateFinancialInput(home: HomeHaulingInput,input: SavedFinancialInput): ReadonlySet<string> {
+function validateFinancialInput(home: HomeHaulingInput,input: SavedFinancialInput) {
   if (input.spawning.cash.flows.some(flow => flow.kind === 'delivery')) throw new Error('Joint forecast requires physical delivery receipts');
-  validateOpeningCash(home,input.spawning,input.cashStores);
+  const cashIds = validateOpeningCash(home,input.spawning,input.cashStores,input.cashCarriers ?? []);
   const refillSources = homeRefillSources(home,input.refillSources ?? []);
   if (input.refillSources?.length && !input.spawning.funding.energyLayout) throw new Error('Physical refills require a structure energy layout');
   if (input.spawning.funding.refills.length) throw new Error('Joint forecast requires physical refills');
-  return refillSources;
+  return { refillSources,cashIds };
 }
