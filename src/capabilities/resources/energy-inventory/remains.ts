@@ -2,7 +2,8 @@ import { withinRange } from '../../movement/path-model';
 import { addGroundEnergy } from './ground';
 import type { EnergyEcology,EnergyInventory } from './model';
 /** Creep/tombstone object ticks run after actor effects in the explicitly supplied native object order. */
-export function expireBody(stores: Map<string,EnergyInventory>,ecology: EnergyEcology,id: string,tick: number): void {
+export interface ExpiredCargo { unit: string; cargo: number; captured: number }
+export function expireBody(stores: Map<string,EnergyInventory>,ecology: EnergyEcology,id: string,tick: number): ExpiredCargo | undefined {
   const body = ecology.bodies!.find(body => body.id === id)!;
   if (tick < body.expiresAt-1) return;
   const unit = stores.get(id)!;
@@ -11,6 +12,7 @@ export function expireBody(stores: Map<string,EnergyInventory>,ecology: EnergyEc
   const energy = material-captureContainer(stores,ecology,body.position,material);
   stores.delete(id); body.diedAt = tick+1;
   (ecology.tombstones ??= []).push({ id: body.tombstoneId,body: id,position: { ...body.position },energy,remaining: body.tombstoneDecay-1,createdAt: tick+1 });
+  return { unit: id,cargo: unit.energy,captured: material-energy };
 }
 export function decayTombstone(stores: Map<string,EnergyInventory>,ecology: EnergyEcology,id: string,tick: number): void {
   const tombstone = ecology.tombstones!.find(tombstone => tombstone.id === id)!;

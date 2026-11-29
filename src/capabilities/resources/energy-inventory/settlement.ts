@@ -13,7 +13,7 @@ export function settleEnergyFrame<T extends EnergyInventory>(stores: ReadonlyMap
   const next = new Map<string,T | EnergyBornInventory>([...stores].map(([id,store]) => [id,copyPlain(store)])),nextEcology = copyPlain(ecology);
   positionEnergyBodies(nextEcology,positions);
   const effects = order.map(id => settleEnergyIntent(next,nextEcology,intents.get(id)!,tick));
-  postprocessEnergy(next,nextEcology,tick,postprocess);
+  const expiredCargo = postprocessEnergy(next,nextEcology,tick,postprocess);
   validateEnergyEcology(nextEcology,[...next.values()]); validateContainerClocks(nextEcology,tick+1); validateBuildClocks(nextEcology,tick+1); validateEnergyLifetimeClocks(nextEcology,tick+1); validateEnergyInventories([...next.values()]);
-  return { stores: next,ecology: nextEcology,effects };
+  return { stores: next,ecology: nextEcology,effects,expiredCargo };
 }

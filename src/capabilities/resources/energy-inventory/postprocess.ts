@@ -1,3 +1,4 @@
+import type { ExpiredCargo } from './remains';
 import { expireBody,decayTombstone } from './remains';
 import { copyPlain } from '../../../core/plain-data';
 import { tileKey } from '../../movement/traffic/model';
@@ -5,10 +6,13 @@ import { advanceEnergySource } from '../../mining/source-regeneration';
 import { decayContainer } from './container';
 import { decayGroundEnergy } from './ground';
 import type { EnergyEcology,EnergyInventory,EnergyPostprocess,EnergyPostprocessOrder } from './model';
-export function postprocessEnergy(stores: Map<string,EnergyInventory>,ecology: EnergyEcology,tick: number,order?: EnergyPostprocessOrder): void {
+export function postprocessEnergy(stores: Map<string,EnergyInventory>,ecology: EnergyEcology,tick: number,order?: EnergyPostprocessOrder): ExpiredCargo[] {
   const operations = energyObjectOperations(ecology),selected = selectOperations(operations,order);
   const byKey = new Map(operations.map(operation => [operation.key,operation]));
-  for (const key of selected) applyOperation(stores,ecology,byKey.get(key)!,tick);
+  return selected.flatMap(key => {
+    const expired = applyOperation(stores,ecology,byKey.get(key)!,tick);
+    return expired ? [expired] : [];
+  });
 }
 function energyObjectOperations(ecology: EnergyEcology): EnergyPostprocess[] {
   const bodies = ecology.bodies ?? [],tombs = ecology.tombstones ?? [];
@@ -26,11 +30,12 @@ function selectOperations(operations: readonly EnergyPostprocess[],order?: Energ
   if (selected.length !== operations.length || new Set(selected).size !== selected.length || selected.some(key => !keys.has(key))) throw new Error('Invalid energy object-processing order');
   return selected;
 }
-function applyOperation(stores: Map<string,EnergyInventory>,ecology: EnergyEcology,item: EnergyPostprocess,tick: number): void {
+function applyOperation(stores: Map<string,EnergyInventory>,ecology: EnergyEcology,item: EnergyPostprocess,tick: number): ExpiredCargo | undefined {
   if (item.kind === 'source') advanceEnergySource(ecology.sources.find(source => source.id === item.id)!,1);
   else if (item.kind === 'ground') decayGroundEnergy(ecology,item.id);
-  else if (item.kind === 'body') expireBody(stores,ecology,item.id,tick);
+  else if (item.kind === 'body') return expireBody(stores,ecology,item.id,tick);
   else if (item.kind === 'tombstone') decayTombstone(stores,ecology,item.id,tick);
   else decayContainer(stores,ecology,item.id,tick);
+  return undefined;
 }
 function operation(kind: EnergyPostprocess['kind'],id: string): EnergyPostprocess { return { key: JSON.stringify([kind,id]),kind,id }; }

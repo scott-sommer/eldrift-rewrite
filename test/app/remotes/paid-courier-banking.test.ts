@@ -1,3 +1,4 @@
+import { enableHomeExpiry } from '../../fixtures/home-expiry';
 import type { HomeWorldShared } from '../../../src/app/remotes/startup/hauling-state/world/model';
 import { logisticsPool } from '../../../src/capabilities/logistics/request';
 import { createHomeFinancialForecast,resumeHomeFinancialForecast } from '../../../src/app/remotes/startup/hauling-state/world/financial-driver';
@@ -248,4 +249,29 @@ test('joint spawn admission waits through native maintenance and charges once af
   expect(expired.physical.inventory.ecology?.tombstones).toContainEqual(expect.objectContaining({ body: born.id,createdAt: 1603,energy: 10 }));
   const restoredExpired = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(expired)),f.configure);
   expect(restoredExpired.checkpoint()).toEqual(expired);
+});
+
+test('natural expiry books only carried treasury energy as loss and keeps salvage physical',() => {
+  const position = { room: 'W0N1',x: 8,y: 25 };
+  const f = paidHaulingPhysicalFixture(1400,input => {
+    input.workers.push({ ...input.workers[0]!,name: 'local-refiller',owner: 'distribution',position,energy: 10,usedCapacity: 10,ticksToLive: 1 });
+    input.bodies.push({ name: 'local-refiller',unit: 'refiller',inventory: { id: 'refiller',capacityPool: logisticsPool('capacity','refiller'),
+      room: 'W0N1',active: true,energy: 10,capacity: 50,usedCapacity: 10,freeEnergyCapacity: 40 } });
+    enableHomeExpiry(input);
+    input.bodies[1]!.expiry!.salvageEnergy = 7;
+  });
+  const initial = f.world.checkpoint(),spawning = startupDeliveryInput().project.spawning;
+  spawning.requests = []; spawning.cash.flows = []; spawning.cash.homeEnergy = 10; spawning.funding.initialEnergy = 0;
+  const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: ['source'],cashStores: ['bank'],cashCarriers: ['refiller'] });
+  const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const }],outside: {
+    plans: [],states: [],requestedUnits: [],occupants: tick === 100 ? [{ unit: 'refiller',position }] : [],
+  },settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id),
+  postprocessOrder: (objects: readonly { key: string }[]) => objects.map(object => object.key) });
+  expect(joint.step(frame).flows).toMatchObject([{ kind: 'upkeep',energy: 10 }]);
+  const saved = joint.checkpoint();
+  expect(saved.financial.funding.bank).toBe(0);
+  expect(saved.physical.inventory.ecology?.tombstones).toMatchObject([{ body: 'refiller',energy: 17 }]);
+  const restored = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(saved)),f.configure);
+  expect(restored.step(frame)).toEqual(joint.step(frame));
+  expect(restored.checkpoint()).toEqual(joint.checkpoint());
 });

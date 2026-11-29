@@ -1,3 +1,4 @@
+import { settleCarrierLosses } from './carrier-losses';
 import { reconcileClosedCash } from './closed-cash';
 import { validateOpeningCash } from './opening-cash';
 import { placeActivatedBirths,qualifiedBirthPlacements } from './birth-placement';
@@ -61,6 +62,7 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
           return { born: activating,frame: placeActivatedBirths(frame(absoluteTick,births,copyPlain(activating)),activating),debits };
         });
         const receipts = homeStartupCashReceipts(physical,scope);
+        settleCarrierLosses(timeline,tick,physical.expiredCargo,input.cashCarriers ?? []);
         postHomeRefills(timeline,physical.effects,refillSources);
         const flows = settleHomeAmbient(world,timeline,receipts,input.spawning.funding.energyLayout?.regeneration !== undefined);
         reconcileClosedCash(world,timeline,cashIds,scope,physical.effects);

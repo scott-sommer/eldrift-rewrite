@@ -9,8 +9,10 @@ export function reconcileClosedCash(world: ReturnType<typeof createHomeHaulingWo
   ids: readonly string[] | undefined,scope: ReceiptScope,effects: readonly EnergyEffect[]): void {
   if (!ids) return;
   const snapshot = world.snapshot(),stores = new Map(snapshot.inventories.map(store => [store.id,store.energy]));
+  const dead = world.expiredBodies();
   const stock = ids.reduce((sum,id) => {
     const energy = stores.get(id);
+    if (energy === undefined && dead.has(id)) return sum;
     if (energy === undefined) throw new Error('Scoped cash store disappeared');
     return sum+energy;
   },0);

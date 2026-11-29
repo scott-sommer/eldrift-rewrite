@@ -1,3 +1,4 @@
+import type { ExpiredCargo } from './remains';
 import { creditAmbient } from './credits';
 import type { EnergyAmbientCredit } from './credits';
 import { debitAdmission } from './debits';
@@ -17,6 +18,7 @@ export function createEnergyInventoryFrame<T extends EnergyInventory>(openingTic
   if (!Number.isSafeInteger(openingTick) || openingTick < 0) throw new Error('Invalid energy inventory clock');
   const initial: EnergyEcology = initialEcology ?? { sources: [],ground: [],containers: [],decayDivisor: 1000 };
   validateEnergyInventories(input); validateEnergyEcology(initial,input); validateEnergyEffects(openingTick,previousEffects,input,initial); validateContainerClocks(initial,openingTick); validateBuildClocks(initial,openingTick); validateEnergyLifetimeClocks(initial,openingTick);
+  let expiredCargo: ExpiredCargo[] = [];
   let stores = new Map<string,T | EnergyBornInventory>(copyPlain([...input]).map(store => [store.id,store]));
   let ecology = copyPlain(initial);
   let tick = openingTick-1, open = false,settling = false;
@@ -62,6 +64,7 @@ export function createEnergyInventoryFrame<T extends EnergyInventory>(openingTic
       requireOpen(); settling = true;
       try {
         const next = settleEnergyFrame(stores,ecology,intents,order,tick,postprocess,positions);
+        expiredCargo = next.expiredCargo;
         stores = next.stores; ecology = next.ecology; effects = new Map(next.effects.map(effect => [effect.id,effect])); open = false;
         return copyPlain(next.effects);
       } finally { settling = false; }
@@ -70,6 +73,7 @@ export function createEnergyInventoryFrame<T extends EnergyInventory>(openingTic
       if (open || settling || tick < openingTick) throw new Error('Ambient energy requires a settled frame');
       creditAmbient(stores,credits);
     },
+    expiredCargo() { return copyPlain(expiredCargo); },
     site(id: string) { requireOpen(); const site = ecology.sites?.find(site => site.id === id && site.completedAt === undefined); return site && copyPlain(site); },
     bodyLife(id: string) { requireOpen(); const body = ecology.bodies?.find(body => body.id === id); return body && copyPlain(body); },
     tombstone(id: string) { requireOpen(); const tomb = ecology.tombstones?.find(tomb => tomb.id === id && tomb.expiredAt === undefined); return tomb && copyPlain(tomb); },
