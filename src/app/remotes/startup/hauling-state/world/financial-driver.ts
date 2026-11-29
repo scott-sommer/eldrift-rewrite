@@ -1,4 +1,4 @@
-import { birthInventory,placeActivatedBirths,qualifiedBirthPlacements } from './birth-placement';
+import { placeActivatedBirths,qualifiedBirthPlacements } from './birth-placement';
 import type { QualifiedBirthPlacement } from './birth-placement';
 import { homeRefillSources,postHomeRefills } from './refills';
 import { settleHomeAmbient } from './ambient';
@@ -32,7 +32,7 @@ export function resumeHomeFinancialForecast(raw: FinancialCheckpoint,configure: 
   const saved = copyPlain(raw);
   if (saved.format !== 1) throw new Error('Invalid home financial checkpoint format');
   const placements = qualifiedBirthPlacements(saved.input.spawning.requests,saved.financial.births,saved.physical.input.observedAt);
-  const born = placements.filter(body => body.activeAt < saved.physical.inventory.nextTick).map(birthInventory);
+  const born = placements.filter(body => body.activeAt < saved.physical.inventory.nextTick);
   return compose(resumeHomeHaulingWorld(saved.physical,configure,born),saved.input,saved.physical.input,saved.financial);
 }
 
@@ -56,7 +56,7 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
           placements.push(...qualifiedBirthPlacements(input.spawning.requests,births,scope.epoch));
           const absoluteTick = scope.epoch+tick,activating = placements.filter(body => body.activeAt === absoluteTick);
           if (placements.some(body => body.expiresAt <= absoluteTick)) throw new Error('Prospective body expiry requires modeled lifecycle');
-          return { born: activating.map(birthInventory),frame: placeActivatedBirths(frame(absoluteTick,births,copyPlain(activating)),activating),debits };
+          return { born: activating,frame: placeActivatedBirths(frame(absoluteTick,births,copyPlain(activating)),activating),debits };
         });
         const receipts = homeStartupCashReceipts(physical,scope);
         postHomeRefills(timeline,physical.effects,refillSources);

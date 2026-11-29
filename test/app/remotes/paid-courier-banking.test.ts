@@ -201,6 +201,19 @@ test('joint spawn admission waits through native maintenance and charges once af
   expect(observed[0]).toMatchObject([{ unit: expect.stringMatching(/^forecast:/),activeAt: 104,expiresAt: 1603,position: { x: 10,y: 25 } }]);
   expect(observed[1]).toEqual(observed[0]);
   expect(activation.checkpoint()).toEqual(joint.checkpoint());
-  const continued = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(joint.checkpoint())),f.configure);
-  expect(continued.checkpoint().physical.inventory.stores.find(store => store.id.startsWith('forecast:'))).toMatchObject({ capacity: 50,energy: 10 });
+  const savedActive = JSON.parse(JSON.stringify(joint.checkpoint()));
+  const continued = resumeHomeFinancialForecast(savedActive,f.configure);
+  const born = continued.checkpoint().physical.inventory.stores.find(store => store.id.startsWith('forecast:'))!;
+  expect(born).toMatchObject({ capacity: 50,energy: 10 });
+  expect(continued.checkpoint().physical.bodies).toContainEqual({
+    unit: born.id,position: { room: 'W0N1',x: 10,y: 25 },fatigue: 0,spawning: false,
+  });
+  const omitted = resumeHomeFinancialForecast(savedActive,f.configure);
+  expect(() => omitted.step(f.frame)).toThrow('Missing or changed outside world body');
+  const next = (tick: number) => {
+    const frame = f.frame(tick);
+    return { ...frame,outside: { ...frame.outside,occupants: [{ unit: born.id,position: { room: 'W0N1',x: 10,y: 25 } }] } };
+  };
+  expect(continued.step(next)).toEqual(joint.step(next));
+  expect(continued.checkpoint()).toEqual(joint.checkpoint());
 });

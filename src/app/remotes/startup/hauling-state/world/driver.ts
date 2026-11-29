@@ -1,4 +1,5 @@
-import type { PaidHomeInventory } from '../../home-observation/model';
+import { birthInventory } from './birth-placement';
+import type { QualifiedBirthPlacement } from './birth-placement';
 import type { EnergyAmbientCredit } from '../../../../../capabilities/resources/energy-inventory/credits';
 import type { EnergyAdmissionDebit } from '../../../../../capabilities/resources/energy-inventory/debits';
 import { deadHomeBodies } from './lifetimes';
@@ -15,11 +16,11 @@ export function createHomeHaulingWorld(input: HomeHaulingInput,configure: (share
   policy: { minimumBatch: number; requestLifetime: number }) {
   return runHomeHaulingWorld(homeWorldContext(input,configure,policy),copyPlain(policy));
 }
-export function resumeHomeHaulingWorld(raw: HomeHaulingCheckpoint,configure: (shared: HomeWorldShared) => HomeWorldEnvironment,born: readonly PaidHomeInventory[] = []) {
+export function resumeHomeHaulingWorld(raw: HomeHaulingCheckpoint,configure: (shared: HomeWorldShared) => HomeWorldEnvironment,born: readonly QualifiedBirthPlacement[] = []) {
   const checkpoint = readHomeHaulingCheckpoint(raw);
   return runHomeHaulingWorld(homeWorldContext(checkpoint.input,configure,checkpoint.policy,checkpoint,born),checkpoint.policy);
 }
-type AdmissionFrame = (admitted: boolean) => { frame: HomeHaulingFrame; debits: readonly EnergyAdmissionDebit[]; born?: readonly PaidHomeInventory[] };
+type AdmissionFrame = (admitted: boolean) => { frame: HomeHaulingFrame; debits: readonly EnergyAdmissionDebit[]; born?: readonly QualifiedBirthPlacement[] };
 function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy: HomeHaulingCheckpoint['policy']) {
   const { home,inventory,seed,bodies,movement,transfer,service,receipts } = context;
   const names = new Set(seed.workers.map(worker => worker.name));
@@ -51,7 +52,10 @@ function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy
     bodies.activate(tick,inventory.activateBody,frame.outside);
     if (debits.length && !admitted) throw new Error('Spawn debit during maintenance pause');
     inventory.admit(debits);
-    for (const store of born ?? []) inventory.insertBody(store);
+    for (const birth of born ?? []) {
+      bodies.insertBorn(birth);
+      inventory.insertBody(birthInventory(birth));
+    }
     return frame;
   }
   function stepWithAdmission(prepare: AdmissionFrame) {

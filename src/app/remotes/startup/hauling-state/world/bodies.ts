@@ -1,3 +1,4 @@
+import type { QualifiedBirthPlacement } from './birth-placement';
 import { deadHomeBodies } from './lifetimes';
 import type { EnergyEcology,EnergyBodyPosition } from '../../../../../capabilities/resources/energy-inventory/model';
 import { tileKey } from '../../../../../capabilities/movement/traffic/model';
@@ -49,6 +50,12 @@ export class HomeWorldBodies {
     if (occupied.some(body => body.unit !== unit && withinRange(body.position,position,0))) {
       throw new Error('Qualified forecast spawn exit occupied');
     }
+  }
+  insertBorn(birth: QualifiedBirthPlacement): void {
+    if (this.bodies.size >= 128 || this.bodies.has(birth.unit) || this.names.has(birth.name)) throw new Error('Duplicate or excessive forecast birth body');
+    this.bodies.set(birth.unit,{ position: copyPlain(birth.position),fatigue: 0,spawning: false });
+    this.names.set(birth.name,birth.unit);
+    this.expires.set(birth.unit,birth.expiresAt);
   }
   restore(rows: readonly (ForecastCourierPhysical & { unit: string })[],ecology: EnergyEcology | undefined,nextTick: number): void {
     this.activate(nextTick-1,() => {});

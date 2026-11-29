@@ -1,4 +1,5 @@
-import type { PaidHomeInventory } from '../../home-observation/model';
+import { birthInventory } from './birth-placement';
+import type { QualifiedBirthPlacement } from './birth-placement';
 import { recoveryPathPort } from './recovery-path';
 import { createHomeCourierRecovery } from './courier-recovery';
 import { createHomeLifecycle } from './lifecycle';
@@ -25,13 +26,14 @@ import type { HomeHaulingCheckpoint } from './checkpoint';
 import { homeWorldReceiptCollector } from './receipts';
 /** Composition owns private mechanisms; outside actor policy is supplied through explicit ports. */
 export function homeWorldContext(input: HomeHaulingInput,configure: (shared: HomeWorldShared) => HomeWorldEnvironment,
-  policy: { minimumBatch: number; requestLifetime: number }, checkpoint?: HomeHaulingCheckpoint,born: readonly PaidHomeInventory[] = []) {
+  policy: { minimumBatch: number; requestLifetime: number }, checkpoint?: HomeHaulingCheckpoint,born: readonly QualifiedBirthPlacement[] = []) {
   const home = homeWorldInput(input),initialInventory = createPaidHomePhysicalInventory(home,home.ecology);
-  const inventory = checkpoint ? restoreHomeInventory(home,checkpoint.inventory,born) : initialInventory;
+  const inventory = checkpoint ? restoreHomeInventory(home,checkpoint.inventory,born.map(birthInventory)) : initialInventory;
   const nextTick = checkpoint?.inventory.nextTick ?? home.observedAt;
   const seed = seedHomeCouriers(home,checkpoint?.state);
   seedHomeWorldControl(home,seed.state,checkpoint !== undefined,nextTick);
   const bodies = new HomeWorldBodies(home,new Set(seed.workers.map(worker => worker.unit)));
+  for (const body of born) bodies.insertBorn(body);
   if (checkpoint) { bodies.restore(checkpoint.bodies,checkpoint.inventory.ecology,nextTick); validateHomeContinuation(checkpoint,seed); }
   const arbiter = createActionArbiter(inventory.tick),quantities = createQuantityReservations(seed.state);
   const shared: HomeWorldShared = { state: seed.state,inventory: homeWorldInventoryPorts(inventory,bodies),quantities,arbiter,body: unit => bodies.get(unit),
