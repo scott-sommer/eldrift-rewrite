@@ -1,3 +1,4 @@
+import { createHomeFinancialForecast,resumeHomeFinancialForecast } from '../../../src/app/remotes/startup/hauling-state/world/financial-driver';
 import { createStartupSpawnTimeline } from '../../../src/capabilities/economy/startup/spawn-timeline';
 import { startupDeliveryInput } from '../../fixtures/startup-delivery';
 import { homeStartupCashReceipts } from '../../../src/app/remotes/startup/hauling-state/world/cash-receipts';
@@ -103,4 +104,22 @@ test('only newly confirmed productive delivery to the selected endpoint becomes 
     delivered.push(...result.deliveries);
   }
   expect(delivered).toMatchObject([{ kind: 'recovery',sink: 'bank',energy: 32 }]);
+});
+
+test('joint forecast advances physical and cash clocks together across checkpoint restore',() => {
+  const f = paidHaulingPhysicalFixture(),initial = f.world.checkpoint();
+  const spawning = startupDeliveryInput().project.spawning;
+  spawning.requests = []; spawning.cash.flows = [];
+  const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: ['source'] });
+  const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const },{ kind: 'paid' as const,name: 'paid-courier',work: true }],
+    outside: { plans: [],states: [],requestedUnits: [],occupants: [] },settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id) });
+  for (let tick = 0; tick < 5; tick++) expect(joint.step(frame).receipts).toEqual([]);
+  const saved = JSON.parse(JSON.stringify(joint.checkpoint()));
+  const wrongClock = structuredClone(saved); wrongClock.financial.tick--;
+  expect(() => resumeHomeFinancialForecast(wrongClock,f.configure)).toThrow();
+  const restored = resumeHomeFinancialForecast(saved,f.configure);
+  const settlement = joint.step(frame);
+  expect(restored.step(frame)).toEqual(settlement);
+  expect(settlement.receipts).toMatchObject([{ tick: 5,energy: 32 }]);
+  expect(restored.checkpoint()).toEqual(joint.checkpoint());
 });

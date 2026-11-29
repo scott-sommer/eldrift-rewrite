@@ -1,0 +1,69 @@
+import { copyPlain } from '../../../../../core/plain-data';
+import { createStartupSpawnTimeline } from '../../../../../capabilities/economy/startup/spawn-timeline';
+import type { StartupScheduledBirth,StartupSpawnInput } from '../../../../../capabilities/economy/startup/spawn-model';
+import { createHomeHaulingWorld,resumeHomeHaulingWorld } from './driver';
+import { homeStartupCashReceipts } from './cash-receipts';
+import type { HomeHaulingCheckpoint } from './checkpoint';
+import type { HomeHaulingFrame,HomeHaulingInput,HomeWorldEnvironment,HomeWorldShared } from './model';
+
+type Configure = (shared: HomeWorldShared) => HomeWorldEnvironment;
+type World = ReturnType<typeof createHomeHaulingWorld>;
+type Timeline = ReturnType<typeof createStartupSpawnTimeline>;
+interface FinancialInput { spawning: StartupSpawnInput; sources: readonly string[] }
+type SavedFinancialInput = { spawning: Omit<StartupSpawnInput,'liveNames'> & { liveNames: string[] }; sources: readonly string[] };
+interface FinancialCheckpoint {
+  format: 1;
+  input: SavedFinancialInput;
+  physical: HomeHaulingCheckpoint;
+  financial: ReturnType<Timeline['checkpoint']>;
+}
+
+/** Physical operations are supplied by the caller, including any material effects of scheduled births. */
+export function createHomeFinancialForecast(home: HomeHaulingInput,configure: Configure,policy: HomeHaulingCheckpoint['policy'],input: FinancialInput) {
+  return compose(createHomeHaulingWorld(home,configure,policy),encodeInput(input),home);
+}
+
+export function resumeHomeFinancialForecast(raw: FinancialCheckpoint,configure: Configure) {
+  const saved = copyPlain(raw);
+  if (saved.format !== 1) throw new Error('Invalid home financial checkpoint format');
+  return compose(resumeHomeHaulingWorld(saved.physical,configure),saved.input,saved.physical.input,saved.financial);
+}
+
+function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,saved?: FinancialCheckpoint['financial']) {
+  const input = copyPlain(raw),scope = receiptScope(home,input.sources);
+  if (input.spawning.cash.flows.some(flow => flow.kind === 'delivery')) throw new Error('Joint forecast requires physical delivery receipts');
+  const timeline = createStartupSpawnTimeline({ ...input.spawning,liveNames: new Set(input.spawning.liveNames) },saved);
+  let tick = world.snapshot().tick-scope.epoch,failed = false;
+  if (tick !== timeline.checkpoint().tick) throw new Error('Home financial checkpoint clock mismatch');
+  function usable(): void { if (failed) throw new Error('Cannot resume failed home financial forecast'); }
+  return {
+    step(frame: (absoluteTick: number,births: readonly StartupScheduledBirth[]) => HomeHaulingFrame) {
+      usable();
+      try {
+        const births = timeline.begin(tick);
+        const physical = world.step(frame(scope.epoch+tick,births));
+        const receipts = homeStartupCashReceipts(physical,scope);
+        const flows = timeline.finish(receipts);
+        tick++;
+        return { physical,births,receipts,flows };
+      } catch (error) { failed = true; throw error; }
+    },
+    checkpoint(): FinancialCheckpoint {
+      usable();
+      return copyPlain({ format: 1,input,physical: world.checkpoint(),financial: timeline.checkpoint() });
+    },
+    result() { usable(); return timeline.result(); },
+  };
+}
+
+function receiptScope(home: HomeHaulingInput,selected: readonly string[]) {
+  const sources = new Set(selected);
+  if (sources.size !== selected.length || selected.some(id => !home.sources.some(source => source.plan.source === id))) {
+    throw new Error('Invalid home financial source scope');
+  }
+  return { epoch: home.observedAt,endpoint: home.endpoint.id,sources };
+}
+
+function encodeInput(input: FinancialInput): SavedFinancialInput {
+  return copyPlain({ ...input,spawning: { ...input.spawning,liveNames: [...input.spawning.liveNames] } });
+}
