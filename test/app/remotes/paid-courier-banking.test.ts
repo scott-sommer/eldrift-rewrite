@@ -126,7 +126,7 @@ test('joint forecast advances physical and cash clocks together across checkpoin
   expect(restored.checkpoint()).toEqual(joint.checkpoint());
 });
 
-test('joint spawn admission debits before dispatch and posts passive regeneration afterward',() => {
+test('joint spawn admission debits before dispatch and posts a physical refill before passive regeneration',() => {
   const f = paidHaulingPhysicalFixture(),initial = f.world.checkpoint();
   const spawning = startupDeliveryInput().project.spawning;
   spawning.requests = [{ ...spawning.requests[0]!,body: ['move'] }];
@@ -136,19 +136,24 @@ test('joint spawn admission debits before dispatch and posts passive regeneratio
     orders: [{ spawn: 'spawn',structures: ['spawn','extension'] }],
   } };
   const bank = initial.input.inventories.find(store => store.id === 'bank')!;
+  bank.energy = 40; bank.usedCapacity = 40; bank.freeEnergyCapacity = 60;
+  initial.input.endpoint.energy = 40; initial.input.endpoint.freeCapacity = 60;
   initial.input.inventories.push(...spawning.funding.energyLayout!.structures.map(point => ({
     ...bank,id: point.id,capacityPool: logisticsPool('capacity',point.id),capacity: point.capacity,energy: point.energy,
     usedCapacity: point.energy,freeEnergyCapacity: point.capacity-point.energy,
   })));
-  const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: ['source'] });
+  const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: ['source'],refillSources: ['bank'] });
   const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const },{ kind: 'external' as const,id: 'check-spawn-stock',run(shared: HomeWorldShared) {
-    expect(shared.inventory.observe('spawn')?.energy).toBe(tick-100);
+    expect(shared.inventory.observe('spawn')?.energy).toBe(tick === 100 ? 0 : 11);
     expect(shared.inventory.observe('extension')?.energy).toBe(20);
+    if (tick === 100) shared.inventory.queue({ id: 'local-refill',kind: 'transfer',source: 'bank',target: 'spawn',amount: 10 });
   } }],outside: { plans: [],states: [],requestedUnits: [],occupants: [] },
     settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id) });
   expect(joint.step(frame).births).toMatchObject([{ cost: 50 }]);
-  expect(joint.checkpoint().physical.inventory.stores.find(point => point.id === 'spawn')).toMatchObject({ energy: 1,usedCapacity: 1,freeEnergyCapacity: 299 });
-  expect(joint.checkpoint().financial.energy?.points.find(point => point.id === 'spawn')?.energy).toBe(1);
+  expect(joint.checkpoint().physical.inventory.stores.find(point => point.id === 'spawn')).toMatchObject({ energy: 11,usedCapacity: 11,freeEnergyCapacity: 289 });
+  expect(joint.checkpoint().financial.energy?.points.find(point => point.id === 'spawn')?.energy).toBe(11);
+  expect(joint.checkpoint().physical.inventory.stores.find(point => point.id === 'bank')?.energy).toBe(30);
+  expect(joint.checkpoint().financial.funding).toMatchObject({ bank: 251,accessible: 31,refilledEnergy: 10 });
   const restored = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(joint.checkpoint())),f.configure);
   expect(restored.step(frame)).toEqual(joint.step(frame));
   expect(restored.checkpoint()).toEqual(joint.checkpoint());

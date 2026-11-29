@@ -1,3 +1,4 @@
+import { homeRefillSources,postHomeRefills } from './refills';
 import { settleHomeAmbient } from './ambient';
 import { spawnAdmissionDebits } from './spawn-debits';
 import { copyPlain } from '../../../../../core/plain-data';
@@ -11,8 +12,8 @@ import type { HomeHaulingFrame,HomeHaulingInput,HomeWorldEnvironment,HomeWorldSh
 type Configure = (shared: HomeWorldShared) => HomeWorldEnvironment;
 type World = ReturnType<typeof createHomeHaulingWorld>;
 type Timeline = ReturnType<typeof createStartupSpawnTimeline>;
-interface FinancialInput { spawning: StartupSpawnInput; sources: readonly string[] }
-type SavedFinancialInput = { spawning: Omit<StartupSpawnInput,'liveNames'> & { liveNames: string[] }; sources: readonly string[] };
+interface FinancialInput { spawning: StartupSpawnInput; sources: readonly string[]; refillSources?: readonly string[] }
+type SavedFinancialInput = { spawning: Omit<StartupSpawnInput,'liveNames'> & { liveNames: string[] }; sources: readonly string[]; refillSources?: readonly string[] };
 interface FinancialCheckpoint {
   format: 1;
   input: SavedFinancialInput;
@@ -34,6 +35,9 @@ export function resumeHomeFinancialForecast(raw: FinancialCheckpoint,configure: 
 function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,saved?: FinancialCheckpoint['financial']) {
   const input = copyPlain(raw),scope = receiptScope(home,input.sources);
   if (input.spawning.cash.flows.some(flow => flow.kind === 'delivery')) throw new Error('Joint forecast requires physical delivery receipts');
+  const refillSources = homeRefillSources(home,input.refillSources ?? []);
+  if (input.refillSources?.length && !input.spawning.funding.energyLayout) throw new Error('Physical refills require a structure energy layout');
+  if (input.spawning.funding.refills.length) throw new Error('Joint forecast requires physical refills');
   const timeline = createStartupSpawnTimeline({ ...input.spawning,liveNames: new Set(input.spawning.liveNames) },saved);
   let tick = world.snapshot().tick-scope.epoch,failed = false;
   if (tick !== timeline.checkpoint().tick) throw new Error('Home financial checkpoint clock mismatch');
@@ -47,6 +51,7 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
         const debits = spawnAdmissionDebits(before,timeline.structureBalances(),births);
         const physical = world.step(frame(scope.epoch+tick,births),debits);
         const receipts = homeStartupCashReceipts(physical,scope);
+        postHomeRefills(timeline,physical.effects,refillSources);
         const flows = settleHomeAmbient(world,timeline,receipts,input.spawning.funding.energyLayout?.regeneration !== undefined);
         tick++;
         return { physical,births,receipts,flows };
