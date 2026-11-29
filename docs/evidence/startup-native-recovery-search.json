@@ -1,0 +1,15 @@
+{
+  "issue": "ED-29",
+  "scope": "Native recovery search with observed unit avoidance, exact movement and cargo, and single confirmed receipt over three forecast frames",
+  "native": [
+    {
+      "scenario": "configured1000-recovery-native-search",
+      "nativeSource": "d54ca745cd0b98911c09bc8034b996963f585572",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-native-recovery-search.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "78c46b8d0130893f80c69136c712d39110444402f5933ed83d1f5e45795aa60b",
+      "uncompressedSha256": "9a29db77a5ac7a381fe9ef333c652874a671f52b7c0d2c1f224d200a585bb14d"
+    }
+  ]
+}
