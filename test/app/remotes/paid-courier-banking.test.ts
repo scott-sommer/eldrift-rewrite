@@ -162,7 +162,8 @@ test('joint spawn admission debits before dispatch and posts a physical refill b
 test('joint spawn admission waits through native maintenance and charges once after it clears',() => {
   const f = paidCourierBankingFixture({ pauseAt: 100,initialRecovery: true });
   const initial = f.world.checkpoint(),spawning = startupDeliveryInput().project.spawning;
-  spawning.requests = [{ ...spawning.requests[0]!,body: ['move'] }];
+  spawning.room = 'W0N1'; spawning.spawns = [{ id: 'spawn',room: 'W0N1',availableAt: 0 }];
+  spawning.requests = [{ ...spawning.requests[0]!,room: 'W0N1',body: ['move'],placement: { spawn: 'spawn',exit: { room: 'W0N1',x: 10,y: 25 } } }];
   spawning.funding = { capacity: 300,initialEnergy: 50,refills: [],energyLayout: {
     structures: [{ id: 'spawn',kind: 'spawn',energy: 50,capacity: 300 }],
     orders: [{ spawn: 'spawn',structures: ['spawn'] }],
@@ -180,4 +181,20 @@ test('joint spawn admission waits through native maintenance and charges once af
   expect(active.births).toMatchObject([{ cost: 50,startAt: 1 }]);
   expect(resumed.step(f.frame)).toEqual(active);
   expect(joint.checkpoint().physical.inventory.stores.find(store => store.id === 'spawn')?.energy).toBe(0);
+  for (let tick = 102; tick < 104; tick++) joint.step(f.frame);
+  const saved = JSON.parse(JSON.stringify(joint.checkpoint()));
+  const blocking = resumeHomeFinancialForecast(saved,f.configure);
+  expect(() => blocking.step((tick,_births,activating) => {
+    const frame = f.frame(tick);
+    return { ...frame,outside: { ...frame.outside,occupants: [{ unit: 'blocker',position: activating[0]!.position }] } };
+  })).toThrow('birth exit occupied');
+  const activation = resumeHomeFinancialForecast(saved,f.configure);
+  const observed: unknown[] = [];
+  for (const driver of [joint,activation]) driver.step((tick,_births,bodies) => {
+    observed.push(bodies);
+    return f.frame(tick);
+  });
+  expect(observed[0]).toMatchObject([{ unit: expect.stringMatching(/^forecast:/),activeAt: 104,expiresAt: 1603,position: { x: 10,y: 25 } }]);
+  expect(observed[1]).toEqual(observed[0]);
+  expect(activation.checkpoint()).toEqual(joint.checkpoint());
 });

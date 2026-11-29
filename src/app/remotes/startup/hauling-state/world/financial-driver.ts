@@ -1,3 +1,5 @@
+import { placeActivatedBirths,qualifiedBirthPlacements } from './birth-placement';
+import type { QualifiedBirthPlacement } from './birth-placement';
 import { homeRefillSources,postHomeRefills } from './refills';
 import { settleHomeAmbient } from './ambient';
 import { spawnAdmissionDebits } from './spawn-debits';
@@ -21,7 +23,7 @@ interface FinancialCheckpoint {
   financial: ReturnType<Timeline['checkpoint']>;
 }
 
-/** Physical operations are supplied by the caller, including the placement and lifecycle of scheduled bodies. */
+/** The caller supplies physical operations and ongoing state for newly activated actors. */
 export function createHomeFinancialForecast(home: HomeHaulingInput,configure: Configure,policy: HomeHaulingCheckpoint['policy'],input: FinancialInput) {
   return compose(createHomeHaulingWorld(home,configure,policy),encodeInput(input),home);
 }
@@ -34,16 +36,14 @@ export function resumeHomeFinancialForecast(raw: FinancialCheckpoint,configure: 
 
 function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,saved?: FinancialCheckpoint['financial']) {
   const input = copyPlain(raw),scope = receiptScope(home,input.sources);
-  if (input.spawning.cash.flows.some(flow => flow.kind === 'delivery')) throw new Error('Joint forecast requires physical delivery receipts');
-  const refillSources = homeRefillSources(home,input.refillSources ?? []);
-  if (input.refillSources?.length && !input.spawning.funding.energyLayout) throw new Error('Physical refills require a structure energy layout');
-  if (input.spawning.funding.refills.length) throw new Error('Joint forecast requires physical refills');
+  const refillSources = validateFinancialInput(home,input);
   const timeline = createStartupSpawnTimeline({ ...input.spawning,liveNames: new Set(input.spawning.liveNames) },saved);
   let tick = world.snapshot().tick-scope.epoch,failed = false;
   if (tick !== timeline.checkpoint().tick) throw new Error('Home financial checkpoint clock mismatch');
+  const placements = qualifiedBirthPlacements(input.spawning.requests,saved?.births ?? [],scope.epoch);
   function usable(): void { if (failed) throw new Error('Cannot resume failed home financial forecast'); }
   return {
-    step(frame: (absoluteTick: number,births: readonly StartupScheduledBirth[]) => HomeHaulingFrame) {
+    step(frame: (absoluteTick: number,births: readonly StartupScheduledBirth[],activating: readonly QualifiedBirthPlacement[]) => HomeHaulingFrame) {
       usable();
       try {
         let births: StartupScheduledBirth[] = [];
@@ -51,7 +51,9 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
           const before = timeline.structureBalances();
           births = timeline.begin(tick,admitted);
           const debits = spawnAdmissionDebits(before,timeline.structureBalances(),births);
-          return { frame: frame(scope.epoch+tick,births),debits };
+          placements.push(...qualifiedBirthPlacements(input.spawning.requests,births,scope.epoch));
+          const absoluteTick = scope.epoch+tick,activating = placements.filter(body => body.activeAt === absoluteTick);
+          return { frame: placeActivatedBirths(frame(absoluteTick,births,copyPlain(activating)),activating),debits };
         });
         const receipts = homeStartupCashReceipts(physical,scope);
         postHomeRefills(timeline,physical.effects,refillSources);
@@ -78,4 +80,12 @@ function receiptScope(home: HomeHaulingInput,selected: readonly string[]) {
 
 function encodeInput(input: FinancialInput): SavedFinancialInput {
   return copyPlain({ ...input,spawning: { ...input.spawning,liveNames: [...input.spawning.liveNames] } });
+}
+
+function validateFinancialInput(home: HomeHaulingInput,input: SavedFinancialInput): ReadonlySet<string> {
+  if (input.spawning.cash.flows.some(flow => flow.kind === 'delivery')) throw new Error('Joint forecast requires physical delivery receipts');
+  const refillSources = homeRefillSources(home,input.refillSources ?? []);
+  if (input.refillSources?.length && !input.spawning.funding.energyLayout) throw new Error('Physical refills require a structure energy layout');
+  if (input.spawning.funding.refills.length) throw new Error('Joint forecast requires physical refills');
+  return refillSources;
 }
