@@ -108,7 +108,7 @@ function nativeRecoverySearch(shared: HomeWorldShared): NonNullable<NonNullable<
     const creep = Game.creeps[worker.name];
     if (creep?.id !== worker.unit) return { status: 'no-route',reason: 'missing-native-body' };
     const request = preparation.prepare(creep,{ tick,position,destination: command.destination,range: command.range,
-      fatigue: shared.body(worker.unit).fatigue,allowPartial: false },false,
+      fatigue: shared.body(worker.unit).fatigue,allowPartial: false },true,
       { ...command.policy,version: 'fixture-recovery',costs: {},maximumRooms: 1 });
     return paths.find(request);
   };
