@@ -33,14 +33,21 @@ export class HomeWorldBodies {
       this.activations.set(opening.observed.unit,{ tick: route.program.activeAt,exit: route.program.opening.plan.origin,expiresAt: route.program.expiresAt });
     }
   }
-  activate(tick: number,enable: (unit: string) => void): void {
+  activate(tick: number,enable: (unit: string) => void,outside?: PaidMovementExternalFrame): void {
     for (const [unit,activation] of this.activations) {
       const body = this.bodies.get(unit);
       if (!body?.spawning || tick < activation.tick) continue;
+      if (outside) this.validateExit(unit,activation.exit,outside);
       body.position = copyPlain(activation.exit);
       body.spawning = false;
       this.expires.set(unit,activation.expiresAt);
       enable(unit);
+    }
+  }
+  private validateExit(unit: string,position: ForecastCourierPhysical['position'],outside: PaidMovementExternalFrame): void {
+    const occupied = [...outside.occupants,...outside.states,...this.snapshot()];
+    if (occupied.some(body => body.unit !== unit && withinRange(body.position,position,0))) {
+      throw new Error('Qualified forecast spawn exit occupied');
     }
   }
   restore(rows: readonly (ForecastCourierPhysical & { unit: string })[],ecology: EnergyEcology | undefined,nextTick: number): void {

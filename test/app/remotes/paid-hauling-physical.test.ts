@@ -94,6 +94,10 @@ test('qualified spawning courier activates on its recorded exit and survives che
   const frame = { tick: 102,operations: [{ kind: 'settle' as const }],outside: { plans: [],states: [],requestedUnits: [],occupants: [] },
     settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id),
     postprocessOrder: (objects: readonly { key: string }[]) => objects.map(object => object.key) };
+  const blocked = resumeHomeHaulingWorld(JSON.parse(JSON.stringify(f.world.checkpoint())),f.configure);
+  const exit = f.world.checkpoint().input.sources[0]!.plan.spawn.exit;
+  expect(() => blocked.step({ ...frame,outside: { ...frame.outside,occupants: [{ unit: 'blocking-creep',position: exit }] } }))
+    .toThrow('spawn exit occupied');
   const activated = f.world.step(frame);
   expect(activated.openings[0]?.observed).toMatchObject({ stage: 'idle',position: { x: 10,y: 25 } });
   expect(before.step(frame)).toEqual(activated);
