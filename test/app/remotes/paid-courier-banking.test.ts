@@ -142,7 +142,11 @@ test('joint spawn admission debits before dispatch and posts a physical refill b
     ...bank,id: point.id,capacityPool: logisticsPool('capacity',point.id),capacity: point.capacity,energy: point.energy,
     usedCapacity: point.energy,freeEnergyCapacity: point.capacity-point.energy,
   })));
-  const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: ['source'],refillSources: ['bank'] });
+  const options = { spawning,sources: ['source'],refillSources: ['bank'],cashStores: ['bank','spawn','extension'] };
+  expect(() => createHomeFinancialForecast(initial.input,f.configure,initial.policy,options)).toThrow('Opening cash differs');
+  spawning.cash.homeEnergy = 110;
+  expect(() => createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ ...options,cashStores: ['bank','native-id'] })).toThrow('Invalid opening cash stores');
+  const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,options);
   const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const },{ kind: 'external' as const,id: 'check-spawn-stock',run(shared: HomeWorldShared) {
     expect(shared.inventory.observe('spawn')?.energy).toBe(tick === 100 ? 0 : 11);
     expect(shared.inventory.observe('extension')?.energy).toBe(20);
@@ -153,7 +157,7 @@ test('joint spawn admission debits before dispatch and posts a physical refill b
   expect(joint.checkpoint().physical.inventory.stores.find(point => point.id === 'spawn')).toMatchObject({ energy: 11,usedCapacity: 11,freeEnergyCapacity: 289 });
   expect(joint.checkpoint().financial.energy?.points.find(point => point.id === 'spawn')?.energy).toBe(11);
   expect(joint.checkpoint().physical.inventory.stores.find(point => point.id === 'bank')?.energy).toBe(30);
-  expect(joint.checkpoint().financial.funding).toMatchObject({ bank: 251,accessible: 31,refilledEnergy: 10 });
+  expect(joint.checkpoint().financial.funding).toMatchObject({ bank: 61,accessible: 31,refilledEnergy: 10 });
   const restored = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(joint.checkpoint())),f.configure);
   expect(restored.step(frame)).toEqual(joint.step(frame));
   expect(restored.checkpoint()).toEqual(joint.checkpoint());

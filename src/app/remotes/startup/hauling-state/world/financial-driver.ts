@@ -1,3 +1,4 @@
+import { validateOpeningCash } from './opening-cash';
 import { placeActivatedBirths,qualifiedBirthPlacements } from './birth-placement';
 import type { QualifiedBirthPlacement } from './birth-placement';
 import { homeRefillSources,postHomeRefills } from './refills';
@@ -14,8 +15,8 @@ import type { HomeHaulingFrame,HomeHaulingInput,HomeWorldEnvironment,HomeWorldSh
 type Configure = (shared: HomeWorldShared) => HomeWorldEnvironment;
 type World = ReturnType<typeof createHomeHaulingWorld>;
 type Timeline = ReturnType<typeof createStartupSpawnTimeline>;
-interface FinancialInput { spawning: StartupSpawnInput; sources: readonly string[]; refillSources?: readonly string[] }
-type SavedFinancialInput = { spawning: Omit<StartupSpawnInput,'liveNames'> & { liveNames: string[] }; sources: readonly string[]; refillSources?: readonly string[] };
+interface FinancialInput { spawning: StartupSpawnInput; sources: readonly string[]; refillSources?: readonly string[]; cashStores?: readonly string[] }
+type SavedFinancialInput = { spawning: Omit<StartupSpawnInput,'liveNames'> & { liveNames: string[] }; sources: readonly string[]; refillSources?: readonly string[]; cashStores?: readonly string[] };
 interface FinancialCheckpoint {
   format: 1;
   input: SavedFinancialInput;
@@ -86,6 +87,7 @@ function encodeInput(input: FinancialInput): SavedFinancialInput {
 
 function validateFinancialInput(home: HomeHaulingInput,input: SavedFinancialInput): ReadonlySet<string> {
   if (input.spawning.cash.flows.some(flow => flow.kind === 'delivery')) throw new Error('Joint forecast requires physical delivery receipts');
+  validateOpeningCash(home,input.spawning,input.cashStores);
   const refillSources = homeRefillSources(home,input.refillSources ?? []);
   if (input.refillSources?.length && !input.spawning.funding.energyLayout) throw new Error('Physical refills require a structure energy layout');
   if (input.spawning.funding.refills.length) throw new Error('Joint forecast requires physical refills');
