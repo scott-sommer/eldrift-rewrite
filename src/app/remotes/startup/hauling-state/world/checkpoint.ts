@@ -35,9 +35,11 @@ export function restoreHomeInventory(input: HomeHaulingInput,checkpoint: EnergyI
   const dead = new Set([...destroyedHomeStores(checkpoint.ecology),...deadHomeBodies(checkpoint.ecology)]);
   const original = [...input.inventories,...input.bodies.map(body => body.inventory)].filter(store => !dead.has(store.id));
   if (original.length !== checkpoint.stores.length) throw new Error('Home checkpoint inventory roster mismatch');
+  const activated = new Set(input.sources.flatMap(source => source.couriers).filter(courier =>
+    courier.opening.observed.stage === 'spawning' && courier.paid.activeAt < checkpoint.nextTick).map(courier => courier.opening.observed.unit));
   for (const store of checkpoint.stores) {
     const opening = original.find(value => value.id === store.id);
-    if (!opening || ['capacityPool','room','capacity','active'].some(key => opening[key as keyof PaidHomeInventory] !== store[key as keyof PaidHomeInventory])) throw new Error('Home checkpoint inventory metadata mismatch');
+    if (!opening || store.active !== (activated.has(store.id) || opening.active) || ['capacityPool','room','capacity'].some(key => opening[key as keyof PaidHomeInventory] !== store[key as keyof PaidHomeInventory])) throw new Error('Home checkpoint inventory metadata mismatch');
   }
   return createEnergyInventoryFrame(checkpoint.nextTick,checkpoint.stores,checkpoint.effects,checkpoint.ecology);
 }

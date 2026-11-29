@@ -31,7 +31,7 @@ export function homeWorldContext(input: HomeHaulingInput,configure: (shared: Hom
   const seed = seedHomeCouriers(home,checkpoint?.state);
   seedHomeWorldControl(home,seed.state,checkpoint !== undefined,nextTick);
   const bodies = new HomeWorldBodies(home,new Set(seed.workers.map(worker => worker.unit)));
-  if (checkpoint) { bodies.restore(checkpoint.bodies,checkpoint.inventory.ecology); validateHomeContinuation(checkpoint,seed); }
+  if (checkpoint) { bodies.restore(checkpoint.bodies,checkpoint.inventory.ecology,nextTick); validateHomeContinuation(checkpoint,seed); }
   const arbiter = createActionArbiter(inventory.tick),quantities = createQuantityReservations(seed.state);
   const shared: HomeWorldShared = { state: seed.state,inventory: homeWorldInventoryPorts(inventory,bodies),quantities,arbiter,body: unit => bodies.get(unit),
     recoverCourier: (name,command,path) => recoverCourier(name,command,path) };

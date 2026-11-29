@@ -49,6 +49,7 @@ function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy
     usable();
     try {
       inventory.begin(tick);
+      bodies.activate(tick,inventory.activateBody);
       const maintenance = context.lifecycle?.run() ?? { admitted: true,retired: [],deliveries: [],owned: new Set<string>() };
       const { frame,debits } = prepare(maintenance.admitted);
       if (debits.length && !maintenance.admitted) throw new Error('Spawn debit during maintenance pause');

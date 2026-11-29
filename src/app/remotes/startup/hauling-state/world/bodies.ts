@@ -12,8 +12,10 @@ export class HomeWorldBodies {
   private readonly dead = new Set<string>();
   private readonly names = new Map<string,string>();
   private readonly profiled: ReadonlySet<string>;
+  private readonly activations = new Map<string,{ tick: number; exit: ForecastCourierPhysical['position']; expiresAt: number }>();
   private readonly expires = new Map<string,number>();
   constructor(home: HomeHaulingInput,private readonly paid: ReadonlySet<string>) {
+    this.captureActivations(home);
     this.profiled = new Set(home.ecology?.bodies?.map(body => body.id) ?? []);
     for (const body of home.bodies) {
       const worker = home.workers.find(worker => worker.name === body.name)!;
@@ -22,7 +24,27 @@ export class HomeWorldBodies {
       if (worker.ticksToLive !== null) this.expires.set(body.unit,home.observedAt+worker.ticksToLive);
     }
   }
-  restore(rows: readonly (ForecastCourierPhysical & { unit: string })[],ecology?: EnergyEcology): void {
+  private captureActivations(home: HomeHaulingInput): void {
+    for (const { opening,route,spawn } of home.sources.flatMap(source => source.couriers.map(courier => ({ ...courier,spawn: source.plan.spawn })))) {
+      if (!route || opening.observed.stage !== 'spawning') continue;
+      if (!withinRange(route.program.opening.plan.origin,spawn.exit,0) || !withinRange(opening.observed.position,spawn.position,0)) {
+        throw new Error('Invalid forecast courier spawn placement');
+      }
+      this.activations.set(opening.observed.unit,{ tick: route.program.activeAt,exit: route.program.opening.plan.origin,expiresAt: route.program.expiresAt });
+    }
+  }
+  activate(tick: number,enable: (unit: string) => void): void {
+    for (const [unit,activation] of this.activations) {
+      const body = this.bodies.get(unit);
+      if (!body?.spawning || tick < activation.tick) continue;
+      body.position = copyPlain(activation.exit);
+      body.spawning = false;
+      this.expires.set(unit,activation.expiresAt);
+      enable(unit);
+    }
+  }
+  restore(rows: readonly (ForecastCourierPhysical & { unit: string })[],ecology: EnergyEcology | undefined,nextTick: number): void {
+    this.activate(nextTick-1,() => {});
     const dead = deadHomeBodies(ecology);
     this.retire(dead);
     if (rows.length !== this.bodies.size || new Set(rows.map(row => row.unit)).size !== rows.length) throw new Error('Invalid home body checkpoint roster');
@@ -40,7 +62,7 @@ export class HomeWorldBodies {
     const body = this.bodies.get(unit); if (!body) throw new Error('Unknown home world body'); return copyPlain(body);
   }
   validate(frame: PaidMovementExternalFrame,tick: number): void {
-    if ([...this.expires.values()].some(expiresAt => tick >= expiresAt) || [...this.bodies.values()].some(body => body.spawning)) throw new Error('Home world body lifecycle transition required');
+    if ([...this.expires.values()].some(expiresAt => tick >= expiresAt) || [...this.bodies].some(([unit,body]) => body.spawning && !this.activations.has(unit))) throw new Error('Home world body lifecycle transition required');
     const observed = [...frame.occupants,...frame.states.map(state => ({ unit: state.unit,position: state.position }))];
     if (observed.some(body => this.dead.has(body.unit))) throw new Error('Dead outside world body');
     if (new Set(observed.map(body => body.unit)).size !== observed.length || observed.some(body => this.paid.has(body.unit))) throw new Error('Ambiguous outside world bodies');

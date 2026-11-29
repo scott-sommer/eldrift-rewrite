@@ -28,6 +28,12 @@ export function createEnergyInventoryFrame<T extends EnergyInventory>(openingTic
       if (open || !Number.isSafeInteger(frame) || frame < 0 || frame >= Number.MAX_SAFE_INTEGER || frame !== tick+1) throw new Error('Invalid energy inventory frame order');
       tick = frame; open = true; intents.clear();
     },
+    activateBody(id: string): void {
+      requireOpen();
+      const store = stores.get(id);
+      if (!store || !('active' in store) || store.active !== false) throw new Error('Invalid spawning body inventory');
+      stores.set(id,{ ...store,active: true });
+    },
     admit(debits: readonly EnergyAdmissionDebit[]): void {
       requireOpen();
       if (intents.size) throw new Error('Energy admission follows queued intents');
