@@ -1,3 +1,4 @@
+import type { PathResult } from '../../src/capabilities/movement/path-model';
 import { createMovementPaths } from '../../src/adapters/screeps/movement-paths';
 import { createPathService } from '../../src/capabilities/movement/path-service';
 import { createNativePaidHomeObservation } from '../../src/app/remotes/startup/home-observation/native';
@@ -63,7 +64,8 @@ export function probeRecoveryHomeDispatch(state: StatePort,initial: PaidHomeObse
   const sink = Game.getObjectById(capture.task!.request.sink as Id<StructureStorage>);
   if (!sink) throw new Error('Missing native banking sink');
   const target = movementPosition(sink.pos);
-  const configure = (shared: HomeWorldShared) => dispatchEnvironment(home,shared,target);
+  const searches: PathResult[] = [];
+  const configure = (shared: HomeWorldShared) => dispatchEnvironment(home,shared,target,searches);
   const world = createHomeHaulingWorld(home,configure,{ minimumBatch: 1,requestLifetime: 100 });
   const baseline = settlementFrame(home,new Set(discovered));
   const rows = [];
@@ -75,14 +77,14 @@ export function probeRecoveryHomeDispatch(state: StatePort,initial: PaidHomeObse
     const restored = resumeHomeHaulingWorld(JSON.parse(JSON.stringify(world.checkpoint())),configure);
     const step = world.step(frame),replay = restored.step(frame);
     outside = { ...outside,states: step.transit.states.filter(state => !discovered.includes(state.unit)) };
-    rows.push({ tick: step.tick,sameReplay: JSON.stringify(step) === JSON.stringify(replay),deliveries: step.deliveries,effects: step.effects,
+    rows.push({ visits: step.visits,denied: step.transit.resolution.denied,tick: step.tick,sameReplay: JSON.stringify(step) === JSON.stringify(replay),deliveries: step.deliveries,effects: step.effects,
       position: world.snapshot().bodies.find(body => body.unit === capture.unit)!.position,
       energy: world.snapshot().inventories.find(store => store.id === capture.unit)!.energy });
   }
-  return { unit: capture.unit,rows };
+  return { unit: capture.unit,rows,searches };
 }
 
-function dispatchEnvironment(home: PaidHomeObservation,shared: HomeWorldShared,target: PaidRecoveryCapture['position']): HomeWorldEnvironment {
+function dispatchEnvironment(home: PaidHomeObservation,shared: HomeWorldShared,target: PaidRecoveryCapture['position'],searches: PathResult[]): HomeWorldEnvironment {
   const environment = settlementEnvironment(home),bank = environment.courierBanking!.environment;
   Object.assign(bank,{
     eligible: () => true,homeReady: () => true,routeReady: () => true,retire: () => ({ status: 'done' }),acceptsEnergy: () => true,
@@ -90,7 +92,12 @@ function dispatchEnvironment(home: PaidHomeObservation,shared: HomeWorldShared,t
     capacityPool: (id: string) => home.inventories.find(store => store.id === id)!.capacityPool,
   });
   bank.target = (worker,_request,phase) => ({ status: 'visible',inRange: phase === 'deliver' && withinRange(shared.body(worker.unit).position,target,1),accepting: true });
-  environment.courierBanking!.path = nativeRecoverySearch(shared);
+  const search = nativeRecoverySearch(shared);
+  environment.courierBanking!.path = (...args) => {
+    const result = search(...args);
+    searches.push(result);
+    return result;
+  };
   bank.approach = (worker,binding) => shared.recoverCourier(worker.name,{ owner: binding.scope,destination: target,range: 1,policy: { allowedRooms: [home.home],blockedRooms: [] } });
   return environment;
 }
