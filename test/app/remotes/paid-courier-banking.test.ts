@@ -1,3 +1,7 @@
+import { createStartupSpawnTimeline } from '../../../src/capabilities/economy/startup/spawn-timeline';
+import { startupDeliveryInput } from '../../fixtures/startup-delivery';
+import { homeStartupCashReceipts } from '../../../src/app/remotes/startup/hauling-state/world/cash-receipts';
+import { paidHaulingPhysicalFixture } from '../../fixtures/paid-hauling-physical';
 import { remoteTransportTasks } from '../../../src/app/remotes/transport-tasks';
 import { haulingDefinitions } from '../../../src/app/remotes/startup/hauling-state/opening';
 import { expect,test } from 'vitest';
@@ -71,4 +75,32 @@ test('a configured recovery search retries incomplete paths without issuing part
     deliveries.push(...result.deliveries);
   }
   expect(deliveries.map(receipt => receipt.energy)).toEqual([32]);
+});
+
+test('only newly confirmed productive delivery to the selected endpoint becomes project cash',() => {
+  const productive = paidHaulingPhysicalFixture();
+  for (let tick = 100; tick < 105; tick++) productive.step();
+  const frame = productive.step();
+  const scope = { epoch: 100,endpoint: 'bank',sources: new Set(['source']) };
+  expect(frame.deliveries).toMatchObject([{ kind: 'productive',sink: 'bank',energy: 32 }]);
+  const receipts = homeStartupCashReceipts(frame,scope);
+  expect(receipts).toMatchObject([{ tick: 5,energy: 32 }]);
+  const input = startupDeliveryInput().project.spawning;
+  input.requests = []; input.cash.flows = [];
+  const timeline = createStartupSpawnTimeline(input);
+  for (let tick = 0; tick <= input.cash.horizon; tick++) {
+    timeline.begin(tick);
+    timeline.finish(tick === 5 ? receipts : []);
+  }
+  expect(timeline.result().cash).toMatchObject({ deliveredEnergy: 32,firstDeliveryAt: 5 });
+  expect(homeStartupCashReceipts(frame,{ ...scope,endpoint: 'spare' })).toEqual([]);
+  expect(() => homeStartupCashReceipts({ ...frame,deliveries: [...frame.deliveries,...frame.deliveries] },scope)).toThrow('Duplicate');
+  const recovery = paidCourierBankingFixture({ initialRecovery: true });
+  const delivered = [];
+  for (let tick = 100; tick <= 112; tick++) {
+    const result = recovery.world.step(recovery.frame(tick));
+    expect(homeStartupCashReceipts(result,scope)).toEqual([]);
+    delivered.push(...result.deliveries);
+  }
+  expect(delivered).toMatchObject([{ kind: 'recovery',sink: 'bank',energy: 32 }]);
 });

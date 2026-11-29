@@ -62,4 +62,4 @@ export interface HomeHaulingFrame {
   postprocessOrder?: EnergyPostprocessOrder;
   settlementOrder(intents: readonly EnergyIntent[]): readonly string[];
 }
-export interface HomeConfirmedDelivery { source: string; request: string; id: string; energy: number; issuedAt: number; tick: number }
+export interface HomeConfirmedDelivery { kind: 'productive' | 'recovery'; sink: string; source: string; request: string; id: string; energy: number; issuedAt: number; tick: number }
