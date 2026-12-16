@@ -1,3 +1,5 @@
+import type { Outcome } from '../../../../../core/execution/model';
+import type { Position } from '../../../../../capabilities/movement/step';
 import { withinRange } from '../../../../../capabilities/movement/path-model';
 import { generateEnergyRequests } from '../../../../../features/logistics/energy-requests';
 import type { EnergyEndpoint,EnergySupplyPolicy } from '../../../../../features/logistics/energy-requests';
@@ -18,6 +20,7 @@ interface LocalRefill {
   sources: readonly Endpoint[];
   sinks: readonly Endpoint[];
   policy: EnergySupplyPolicy;
+  approach?(destination: Position,scope: string): Outcome;
 }
 
 /** Local refills share native request generation and hauling ownership. Movement belongs to the caller. */
@@ -37,7 +40,10 @@ export function runForecastLocalRefill(shared: HomeWorldShared,input: LocalRefil
         ? { status: 'visible',inRange: withinRange(position(),endpoint.position,1),accepting: true }
         : { status: 'missing',inRange: false,accepting: false };
     },
-    approach: () => ({ status: 'blocked',reason: 'local-refill-movement-required',retryAt: tick+1 }),
+    approach(_worker,binding,request,phase) {
+      const target = phase === 'collect' ? sources.find(source => source.id === request.source) : sinks.find(sink => sink.id === request.sink);
+      return (target && input.approach?.(target.position,binding.scope)) ?? { status: 'blocked',reason: 'local-refill-movement-required',retryAt: tick+1 };
+    },
   });
   const unit = { name: worker.name,id: worker.unit };
   const definitions = { haul: createHaulingTaskBehavior<typeof worker>(state,{

@@ -1,3 +1,4 @@
+import { movementPosition } from '../../src/adapters/screeps/movement-traffic';
 import { forecastEnergyLogistics } from './energy-logistics-forecast';
 import { loop as botLoop } from '../../src/main';
 import { haulingOwner } from '../../src/app/native-logistics';
@@ -14,8 +15,9 @@ export function loop() {
   const structures = creep.room.find(FIND_STRUCTURES);
   const source = structures.find((item): item is StructureContainer => item.structureType === STRUCTURE_CONTAINER)!;
   const sink = structures.find((item): item is StructureExtension => item.structureType === STRUCTURE_EXTENSION)!;
-  const memory = Memory as Memory & { energySupply?: number[][]; forecastSupply?: ReturnType<typeof forecastEnergyLogistics> };
+  const memory = Memory as Memory & { energySupply?: number[][]; energySupplyPoses?: (ReturnType<typeof movementPosition> & { fatigue: number })[]; forecastSupply?: ReturnType<typeof forecastEnergyLogistics> };
   memory.forecastSupply ??= forecastEnergyLogistics(creep,source,sink);
   botLoop();
+  (memory.energySupplyPoses ??= []).push({ ...movementPosition(creep.pos),fatigue: creep.fatigue });
   (memory.energySupply ??= []).push([source.store.energy, creep.store.energy, sink.store.energy]);
 }
