@@ -13,28 +13,42 @@ export function observedOpeningBookings(state: StatePort,quote: NativeMotionQuot
   if (station.status !== 'ready' || !paid.length) return { paid,restoredStock: 0,restoredCapacity: 0 };
   const endpoint = quote.facts.endpoint,claims = peekState(state,'quantity-reservations/empire',quantitySchema)?.claims ?? [];
   const couriers = paid.map(item => bindBookings(item,claims,station.id,endpoint.id));
-  const owned = couriers.reduce((sum,item) => sum+(item.opening.pickupBooking?.amount ?? 0),0);
-  const restoredCapacity = couriers.reduce((sum,item) => sum+(item.opening.sinkBooking?.amount ?? 0),0);
-  const available = Math.max(0,station.energy-(station.claimedEnergy-owned));
-  if (owned > station.claimedEnergy || owned > available || !validSinkRestoration(endpoint,restoredCapacity)) return undefined;
-  return { paid: couriers,restoredStock: available-station.availableEnergy,restoredCapacity };
+  const owned = couriers.reduce((sum,item) => sum+(item.courier.opening.pickupBooking?.amount ?? 0),0);
+  const released = couriers.reduce((sum,item) => sum+item.releasedStock,0);
+  const restoredCapacity = couriers.reduce((sum,item) => sum+(item.courier.opening.sinkBooking?.amount ?? 0),0);
+  const available = Math.max(0,station.energy-(station.claimedEnergy-owned-released));
+  if (owned+released > station.claimedEnergy || owned > available || !validSinkRestoration(endpoint,restoredCapacity)) return undefined;
+  return { paid: couriers.map(item => item.courier),restoredStock: available-station.availableEnergy,restoredCapacity };
 }
 
 function validSinkRestoration(endpoint: NativeMotionQuote['facts']['endpoint'],owned: number): boolean {
   return owned === 0 || (owned <= endpoint.claimedCapacity && endpoint.claimedCapacity <= endpoint.freeCapacity);
 }
 
-function bindBookings(item: PaidCourierContinuation,claims: readonly QuantityClaim[],station: string,endpoint: string): PaidCourierContinuation {
+function bindBookings(item: PaidCourierContinuation,claims: readonly QuantityClaim[],station: string,endpoint: string) {
   const task = observedTask(item,station,endpoint);
-  if (!task) return item;
+  if (!task) return { courier: item,releasedStock: 0 };
   const claim = currentBooking(item,claims,task);
-  if (!claim) return item;
+  if (!claim) return { courier: item,releasedStock: 0 };
   const expiresAt = claim.expiresAt-item.observedAt;
   const stock = claim.allocations.find(allocation => allocation.pool === logisticsPool('stock',station,'energy'))?.amount;
   const space = claim.allocations.find(allocation => allocation.pool === logisticsPool('capacity',endpoint))?.amount;
-  const pickupBooking = item.initial.phase === 'collect' && validPickup(item,task.remaining,stock) ? { amount: stock,expiresAt } : undefined;
+  const pickupBooking = collectorBooking(item,task.remaining,stock,expiresAt);
   const sinkBooking = expiresAt <= 2 && validSink(item,task.remaining,space) ? { amount: space,expiresAt } : undefined;
-  return { ...item,opening: { ...item.opening,...(pickupBooking ? { pickupBooking } : {}),...(sinkBooking ? { sinkBooking } : {}) } };
+  const releasedStock = reflectedWithdrawal(item,stock) ? stock : 0;
+  const courier = { ...item,opening: { ...item.opening,...(pickupBooking ? { pickupBooking } : {}),...(sinkBooking ? { sinkBooking } : {}) } };
+  return { courier,releasedStock };
+}
+
+function collectorBooking(item: PaidCourierContinuation,remaining: number,stock: number | undefined,expiresAt: number) {
+  return item.initial.phase === 'collect' && validPickup(item,remaining,stock) ? { amount: stock,expiresAt } : undefined;
+}
+
+/** Physical stock already excludes the withdrawal. Remove only its still-live ledger hold. */
+function reflectedWithdrawal(item: PaidCourierContinuation,stock: number | undefined): stock is number {
+  const effect = item.basis.reflectedEffect;
+  return item.initial.phase === 'deliver' && effect?.kind === 'withdraw' && effect.amount > 0
+    && stock !== undefined && effect.amount <= stock;
 }
 
 function observedTask(item: PaidCourierContinuation,station: string,endpoint: string) {

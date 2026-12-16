@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Bounded native withdrawal evidence and outside-traffic-conditioned receipt comparison",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-reflected-stock",
+      "nativeSource": "9ddd03a2d42ef37e6363dc18f1f8184c40788b08",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "c3cfa70338de67926277db7eea150a75aa78def632e80ddc86b02b4b402da55e",
+      "rawFile": "docs/evidence/startup-native-reflected-stock.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6c2bdc74b3e37f8ac5d6e711f34df01dc36f73a3a593c287632910960240f78b",
+      "uncompressedSha256": "7c6244e9d32c8b99dd12907bc07a36719b3f8678dc975e304b3dfd4e1518a448"
+    }
+  ]
+}

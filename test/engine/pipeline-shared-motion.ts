@@ -1,3 +1,4 @@
+import { observeReflectedWithdrawal } from './pipeline-reflected-withdrawal';
 import { createOutsideTrafficReplay } from './pipeline-outside-traffic';
 import { createSharedRouteWindow,sharedRouteStart,sharedRouteFrames } from './pipeline-shared-route-window';
 import type { PaidCourierContinuation } from '../../src/app/remotes/startup/projection/motion/continuation-model';
@@ -38,6 +39,7 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
         fixed.seed(compilations);
         outside.seed(input,compilations.map(compilation => compilation.unit));
       });
+      if (traceTick()) observeReflectedWithdrawal(state,configuration('W0N1'));
       outside.finish();
       fixed.before();
     },
@@ -99,7 +101,8 @@ function probeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCou
   if (Game.time === sharedRouteStart) seed(retained.input,inputs.flatMap(input => input.paid));
   return {
     status: 'ready' as const,tick: Game.time,retained: runProjection(retained.input),fresh: runProjection(fresh.input),
-    paid: inputs.flatMap(input => input.paid.map(item => ({ name: item.initial.id,source: item.source,energy: item.initial.energy,retainedOpening: item.retainedOpening === true }))),
+    observedStock: inputs.map(input => ({ source: input.quote.plan.source,station: input.quote.facts.station.facts })),
+    paid: inputs.flatMap(input => input.paid.map(item => ({ name: item.initial.id,source: item.source,energy: item.initial.energy,reflectedEffect: item.basis.reflectedEffect,retainedOpening: item.retainedOpening === true }))),
   };
 }
 

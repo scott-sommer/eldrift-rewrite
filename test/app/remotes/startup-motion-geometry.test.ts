@@ -1,3 +1,4 @@
+import { observedOpeningBookings } from '../../../src/app/remotes/startup/projection/motion/opening-bookings';
 import { taskScope } from '../../../src/persistence/tasks/scope';
 import { logisticsPool } from '../../../src/capabilities/logistics/request';
 import { remoteFleetOwner } from '../../../src/features/remotes/fleet/identity';
@@ -202,4 +203,27 @@ test('paid projection restores only the observed pickup booking while retaining 
   projection.advance(1);
   expect(projection.checkpoint().couriers[0]?.cargo).toBe(30);
   expect(projection.checkpoint().delivery.containerEnergy).toBe(20);
+});
+
+test('a reflected withdrawal releases its exact stock claim without creating new courier cargo',() => {
+  const f = fixture(),{ quote } = f,paid = paidOpening(f,quote),observed = paid.basis.observed;
+  quote.facts.station.facts = { status: 'ready',id: 'station',remainingProgress: 0,energy: 68,claimedEnergy: 82,availableEnergy: 0,
+    capacity: 2000,hits: 250000,hitsMax: 250000,ticksToDecay: 99 };
+  const request = { id: 'current',owner: 'booking-owner',source: 'station',sink: quote.plan.endpoint.id,resource: 'energy',
+    quantity: 62,priority: 0,expiresAt: 20 };
+  const id = 'current-trip',scope = taskScope(observed.name,id),pool = logisticsPool('stock','station','energy');
+  observed.stage = 'pending';
+  observed.task = { id,request,record: { id,kind: 'haul',phase: 'work',payload: { request },wakeAt: 1,retries: 0,expiresAt: 20 },
+    wakeAt: 1,expiresAt: 20,remaining: 62,receipts: [] };
+  paid.basis.reflectedEffect = { id: 'withdrawn',kind: 'withdraw',amount: 16,issuedAt: 0,postedAmount: 0,projectedIncome: 0 };
+  f.state.write('quantity-reservations/empire',{ owner: 'quantity-reservations',version: 1,data: { claims: [
+    { id: logisticsPool('booking',request.owner,request.id,scope),owner: request.owner,holder: observed.name,scope,expiresAt: 3,allocations: [{ pool,amount: 62 }] },
+    { id: 'external',owner: request.owner,holder: observed.name,scope: 'other-task',expiresAt: 3,allocations: [{ pool,amount: 20 }] },
+  ] } });
+  const booking = observedOpeningBookings(f.state,quote,[paid]);
+  expect(booking?.restoredStock).toBe(48);
+  expect(booking?.paid[0]?.initial.energy).toBe(16);
+  expect(booking?.paid[0]?.opening.pickupBooking).toBeUndefined();
+  delete paid.basis.reflectedEffect;
+  expect(observedOpeningBookings(f.state,quote,[paid])?.restoredStock).toBe(0);
 });

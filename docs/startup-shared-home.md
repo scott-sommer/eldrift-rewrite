@@ -159,3 +159,12 @@ The fixture captures outside occupancy and successfully issued outside movement,
 In `engine-T496eF` the retained projection produced identical receipts with and without the captured outside schedule. All nine receipt ticks matched native. Three amounts differed: forecast 56 at ticks 208, 214 and 217, versus native 100, 100 and 62 respectively. Both forecast openings had zero usable container energy at tick 190 while the native snapshot showed 50 and 68 physical energy. The first native pickup discrepancy appears at tick 199, with 106 physical energy available and 56 modeled for that source. The opening observation runs before role settlement, while the native claim snapshot in this trace runs after it. A paired pre-settlement stock and claim capture can verify which opening claims explain the gap before changing stock accounting.
 
 The engine completed 1,000 ticks with zero bot errors. The full production calendar still failed exact comparison. Quality, all 76 smoke cases and 19 targeted cases passed. See the [outside traffic report](evidence/startup-native-outside-traffic.json).
+
+
+## Reflected withdrawal claims
+
+The opening model now releases the stock portion of an exact live paid booking when the native journal and cargo already reflect a confirmed withdrawal. The native snapshot supplies physical station energy and observed cargo. A release restores at most physical stock after the remaining claims. It creates no second pickup or receipt and preserves unrelated claims. The detached opening treats the proven withdrawal as reconciled. Same-tick task ordering remains outside this stock adjustment's qualification.
+
+In `engine-5bZbc5` a courier withdrew 100 at tick 201. At the tick-202 opening, native cargo already held 100 and the station physically held 12, but the live source claim of 100 reduced quoted availability to zero. The projection restored exactly 12 usable station energy. After native task settlement the same frame, the stock pool was absent from the courier's booking and the physical 12 remained in place.
+
+The later replay with observed outside movement matched all nine native receipt amounts and ticks in the 48-frame window. Its opening had no stale stock claims, so this is separate evidence for outside traffic. The engine completed 1,000 ticks with zero bot errors and still failed the exact production approval calendar. Quality, 76 smoke cases and 14 targeted cases passed. See the [native proof manifest](evidence/startup-native-reflected-stock.json).
