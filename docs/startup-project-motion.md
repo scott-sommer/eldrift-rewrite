@@ -11,3 +11,12 @@ Focused55tests/6files pass1.07s (project, checkpoint, courier, schedule and cand
 Clean published engine-lgUEVI --remote-startup-admission PASS, no errors. Alongside unchanged native startup checks, a clearly synthetic portable-project fixture saves format9 with one trip at real engine149, resumes after the VM reset at150, and equals uninterrupted output:96 delivered energy, first modeled receipt43. Those modeled clocks are project-relative and must not be presented as native courier receipt times. The adjacent raw/hash manifest preserves the entire outcome. The existing actual two-source calendar failures remain retained and unresolved.
 
 Next bind measured native paths and terrain into proposals, represent the paid/new crews and other home physical commitments jointly, then drive the same physical strategy through the single runtime movement owner. Require both source orderings to reconcile exact actual source-specific receipt calendars before shared-service qualification.
+
+
+## Measured-route projection
+
+The private native motion projection now builds a runnable project from a fresh measured quote and a caller-supplied stationary occupancy calendar. It preserves the validated opening stock, existing miner, spawn schedule and economic input. The measured courier paths and terrain participate in the planning input and checkpoint identity. Scalar incumbent courier observations require a separate physical opening before they can enter this path. Changed topology defers the projection.
+
+`npm run test:engine -- --remote-startup-admission` passed 150 ticks on clean source `495a57d` in `engine-7XDosa`. At native tick150 the probe retained the observed miner and projected one future 200-energy courier. It observed one active modeled trip at checkpoint frame32 and replayed through frame40 using the planning codec and format10. Five targeted tests, 76 smoke tests and quality passed. See [the native evidence manifest](evidence/startup-native-motion-projection.json).
+
+The native probe validates the observed-to-modeled route handoff. Runtime admission still uses its existing strategy, and the probe does not exercise a shared moving cohort or qualify the two-source native receipt calendar.

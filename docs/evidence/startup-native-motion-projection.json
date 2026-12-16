@@ -1,0 +1,15 @@
+{
+  "issue": "ED-29",
+  "scope": "Fresh native travel geometry bound into an executable and restorable private projection",
+  "native": [
+    {
+      "scenario": "remote-startup-admission",
+      "nativeSource": "495a57da5b96a1ce6c343f0c8b8a43fa30eb7ad0",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-native-motion-projection.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d9a954d5e52cc5a44d64755942d3526a0b8025396dcb04459e3ca26c3dfedb9e",
+      "uncompressedSha256": "0f82e8af39da9daa221a77a5a4beeeabf456883efdabae887a295f134f7304f5"
+    }
+  ]
+}
