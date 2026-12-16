@@ -58,3 +58,11 @@ test('duplicate ordering keys retain deterministic native fallback and malformed
   expect(accepted(requests)).toEqual(['a']);
   expect(() => accepted([{ ...requests[0]!,order: '' }])).toThrow('order');
 });
+
+test('a failed priority winner yields its destination to a feasible swap',() => {
+  const requests = [move('a',22,21),move('b',20,21),move('c',21,20)];
+  expect(accepted(requests)).toEqual(['b','c']);
+  expect(accepted([...requests].reverse())).toEqual(['b','c']);
+  expect(accepted([requests[0]!,{ ...requests[1]!,group: 'swap' },requests[2]!,
+    { ...move('d',24,25),group: 'swap' }],[{ unit: 'parked',position: pos(25) }])).toEqual([]);
+});

@@ -26,7 +26,7 @@ test('equivalent property order is stable, missing room evidence refuses',() => 
   const reversed = Object.fromEntries(Object.entries(f.config).reverse()) as unknown as typeof f.config;
   expect(f.read(reversed)).toBe(f.read());
   expect(JSON.parse(f.read()!)[0]).toBe('startup-execution-v3');
-  expect(JSON.parse(f.read()!).at(-1)).toBe('planned-name-then-native-id-v1');
+  expect(JSON.parse(f.read()!).at(-1)).toBe('planned-name-feasible-dependencies-v2');
   const encoded = JSON.parse(f.read()!)[2] as Record<string,Record<string,unknown>>;
   const restored = Object.fromEntries(Object.entries(encoded).flatMap(([prefix,group]) => Object.entries(group).map(([suffix,value]) => [prefix+suffix,value])));
   expect(restored).toEqual(f.config);

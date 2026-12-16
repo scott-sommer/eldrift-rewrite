@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Dependency-aware traffic fallback in native and forecast shared courier movement",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-dependency-fallback",
+      "nativeSource": "d25b5cdb1c3a981314d634ddc65702c9a8c0fc8d",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "2c04d176aeb3a64a984fbca1def35db766b038735193e42c8cc1198bb285adec",
+      "rawFile": "docs/evidence/startup-native-traffic-dependencies.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1d6114f6d7a43cfc0ce71cb4ee871f35337cf2557070a934f9b476a6d00ee59e",
+      "uncompressedSha256": "f19ded5307e7c836849fec535e873b8f581255e30171fbd8fb7b7fa2072bf651"
+    },
+    {
+      "scenario": "configured-1000-dependency-fallback-regression",
+      "nativeSource": "d25b5cdb1c3a981314d634ddc65702c9a8c0fc8d",
+      "expectedStatus": "passed",
+      "workingTreeModified": true,
+      "bundleSha256": "3530de673fb19a260e1e3f58a18128889ddd0c2d992cc1bb1c070cb40e8d2c7e",
+      "rawFile": "docs/evidence/startup-native-traffic-dependencies-single.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0720a5bb6423df62d81e09b18f8847ab6e8fdd8f67203653f79c1875b689af7c",
+      "uncompressedSha256": "59d0e0c4324e2914eb92856dd704b9c3341cd49a49780eea977d044ac57f3f7d"
+    }
+  ]
+}

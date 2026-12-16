@@ -137,3 +137,14 @@ In `engine-eRcIRx`, all 192 native route observations stayed ready. The first th
 From ticks 227 through 237 all four projected and native courier positions remained fixed near the two collection tiles. The native batch repeated destination conflicts for two couriers and dependency blocks for the others. At that point a valid observed route was insufficient for throughput. Future route qualification needs to reject or resolve persistent conflicts across simultaneous opening, outbound, and loaded paths before it can support spending. The configured production receipt assertion still fails. The full run completed 1,000 ticks with zero bot errors. See the [48-frame evidence manifest](evidence/startup-native-long-fixed-window.json).
 
 Quality, 76 smoke cases and four targeted telemetry cases passed.
+
+
+## Waiting traffic dependency fallback
+
+After the original priority selection and dependency pruning, the shared traffic solver keeps all surviving moves and considers waiting moves in the same order. A waiting move is admitted only when all required occupants and group members can also move without conflicting tiles. The execution binding now versions this policy so an older forecast cannot qualify under the revised solver. The targeted case recovers a feasible swap after the first contender fails, keeps the order deterministic, and leaves the swap blocked when its formation includes an immovable dependency.
+
+In `engine-IvI7x3`, both cohorts continued delivering through the 48-tick window and all 192 route observations were ready. The retained forecast matched all nine amounts, with seven exact ticks and two native receipts one tick later. The first timing difference traces to tick 204: a scout won E0N1(1,26) while courier ed-W0N1-6 wanted the same tile. The quote forecast contained neither the scout's movement request nor its occupancy. The courier lost that arbitration, resumed the next frame, and ultimately delivered 100 at tick 211 instead of 210. This identifies outside actor movement as a requirement for the exact forecast.
+
+The 1,000-tick run had zero bot errors. The production approval calendar still failed. See the [native traffic evidence](evidence/startup-native-traffic-dependencies.json). Quality, 76 smoke cases and 16 targeted cases passed.
+
+The supported single-source configured scenario passed all 1,000 ticks in `engine-nvxAu0`, including exact receipt timing and paid route checks. Both reports are recorded in the same manifest.

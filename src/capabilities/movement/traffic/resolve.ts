@@ -1,11 +1,11 @@
+import { admitWaitingTraffic } from './admit-waiting';
 import type { Denial, Occupant, TrafficRequest, TrafficResolution } from './model';
 import { tileKey, trafficTargets } from './model';
 import { trafficOccupancy, validateRequests } from './validation';
 function select(requests: readonly TrafficRequest[], legal: (request: TrafficRequest) => boolean, denied: Map<string, Denial>): Map<string, TrafficRequest> {
   const winners = new Map<string, TrafficRequest>();
   const destinations = new Set<string>();
-  const ordered = [...requests].sort(compareRequests);
-  for (const request of ordered) {
+  for (const request of requests) {
     const target = tileKey(request.to);
     const targets = trafficTargets(request);
     let reason: Denial | undefined;
@@ -36,10 +36,13 @@ export function resolveTraffic(requests: readonly TrafficRequest[], occupants: r
   const occupied = trafficOccupancy(occupants);
   validateRequests(requests, occupied, maximum);
   const denied = new Map<string, Denial>();
-  const winners = select(requests, legal, denied);
-  // Each successful pass removes at least one request, bounding convergence by batch size.
-  while (prune(requests, winners, occupied, denied)) { /* propagate dependencies and atomic groups */ }
-  return { accepted: [...winners.values()], denied: [...denied].map(([unit, reason]) => ({ unit, reason })) };
+  const ordered = [...requests].sort(compareRequests);
+  const winners = select(ordered, legal, denied);
+  if (prune(ordered,winners,occupied,denied)) {
+    while (prune(ordered,winners,occupied,denied)) { /* each pass removes at least one request */ }
+    admitWaitingTraffic(ordered,winners,occupied,denied);
+  }
+  return { accepted: ordered.filter(request => winners.has(request.unit)), denied: [...denied].map(([unit, reason]) => ({ unit, reason })) };
 }
 
 
