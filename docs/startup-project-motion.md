@@ -20,3 +20,10 @@ The private native motion projection now builds a runnable project from a fresh 
 `npm run test:engine -- --remote-startup-admission` passed 150 ticks on clean source `495a57d` in `engine-7XDosa`. At native tick150 the probe retained the observed miner and projected one future 200-energy courier. It observed one active modeled trip at checkpoint frame32 and replayed through frame40 using the planning codec and format10. Five targeted tests, 76 smoke tests and quality passed. See [the native evidence manifest](evidence/startup-native-motion-projection.json).
 
 The native probe validates the observed-to-modeled route handoff. Runtime admission still uses its existing strategy, and the probe does not exercise a shared moving cohort or qualify the two-source native receipt calendar.
+
+
+## Paid and prospective couriers in one source project
+
+The measured-route projection accepts qualified physical continuations for already-paid couriers in the quoted source. It binds the observation epoch, source, worker, cargo, fatigue, body, life and route service endpoints against the quote. The existing actor enters as opening cargo and movement state, with no nominal birth appended. Measured future routes and paid routes share the project's terrain, traffic, source and receipt ledger. An unfamiliar scalar courier still needs a physical opening, and a cross-source continuation defers instead of transferring its earnings to the quoted source.
+
+A targeted case joins one loaded incumbent and future births, settles the incumbent's 16 energy, and reproduces the checkpoint after JSON restore. It also checks rejection of changed source identity. The seven targeted cases, all 76 smoke tests and quality passed. The unchanged packaged admission probe passed 150 ticks on clean source `b095bae`, `engine-JmVwmb`, local evidence SHA-256 `b360d4b760a1f1eaa671b279ecd99a96b657abb662ef093d10a72d8b85efb6ba`. That engine probe qualifies the existing observed-miner and prospective-courier regression. The paid-plus-future composition has controlled fixture coverage. Binding multiple active sources and applying the measured strategy in runtime approval remain open.
