@@ -144,3 +144,10 @@ The isolated run `engine-q1gbZR` passed on clean source `124fba3` with zero repo
 ## Processor comparison for birth payment and local refill
 
 The pinned home-cash processor comparison matches the joint forecast on a 50-energy birth payment across a spawn and extension, a subsequent local carrier refill, and both sides of the passive regeneration threshold. It compares the physical stores and funding balances across two frames and checks exact JSON continuation between them. The targeted home-cash, energy and hauling processor selection passed all 23 cases in 1.12 seconds. All 76 smoke tests passed in 605 ms. The fixture supplies the transfer and order. Packaged evidence for live birth and refill controllers and contention across active sources is still required.
+
+
+## Packaged reservation-aware spawn and refill comparison
+
+`npm run test:engine -- --spawn-preflight` passed on clean source `aa608e7` in `engine-Dn2e0j`. The production dispatcher and joint forecast both skipped the higher-priority request that would consume another owner's reserved energy and admitted the 200-energy request. Native and forecast stock were 101 and 1 in the two spawns with 10 carried at tick2, then 112 and 2 with zero carried after the successful 10-energy SDK refill at tick3. The corresponding scoped funding balances were 112 and 114. Restoring from JSON after payment reproduced the refill and closing checkpoint. Quality and all 76 smoke tests passed. See [the evidence manifest](evidence/startup-native-spawn-refill.json).
+
+The fixture supplies refill timing and the local carrier. It proves observed SDK settlement and dispatch admission over two frames. Automatic refill scheduling, birth activation, and shared capital across active remote sources remain open.

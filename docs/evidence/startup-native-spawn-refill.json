@@ -1,0 +1,15 @@
+{
+  "issue": "ED-29",
+  "scope": "Packaged spawn admission, local SDK refill and exact two-frame home cash replay",
+  "native": [
+    {
+      "scenario": "spawn-preflight",
+      "nativeSource": "aa608e7bf7cc1836eba960bb314714fb04133538",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-native-spawn-refill.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a452e35a472c95250aa88a0a35147a13271f4ba1d1fd356c11ddaa7bd96deec3",
+      "uncompressedSha256": "b7d173d24738cf7b4564771436b6e3e90a4ad5d3f4b6c901a120368590655315"
+    }
+  ]
+}
