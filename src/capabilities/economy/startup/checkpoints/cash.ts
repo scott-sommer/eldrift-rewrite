@@ -34,7 +34,7 @@ function validTimes(state: StartupCashForecast, tick: number): boolean {
   return integer(state.minimumAt,0,Math.max(0,tick-1)) && time(state.firstDeliveryAt,tick) && time(state.firstRecoveryAt,tick);
 }
 
-function cashCounters(ambient: boolean): string[] { return ambient ? [...counters,'ambientEnergy'] : counters; }
+function cashCounters(ambient: boolean): string[] { return ambient ? [...counters,'ambientEnergy'] : [...counters]; }
 
 function validBalances(state: StartupCashForecast, input: Omit<StartupCashInput,'flows'>): boolean {
   return state.minimumEnergy <= Math.min(input.homeEnergy,state.endingEnergy) && state.endingEnergy === startupExpectedCash(input,state);

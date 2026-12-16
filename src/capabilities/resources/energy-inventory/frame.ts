@@ -1,4 +1,4 @@
-import type { ExpiredCargo } from './remains';
+import type { RemainsSettlement } from './remains';
 import { creditAmbient } from './credits';
 import type { EnergyAmbientCredit } from './credits';
 import { debitAdmission } from './debits';
@@ -18,7 +18,7 @@ export function createEnergyInventoryFrame<T extends EnergyInventory>(openingTic
   if (!Number.isSafeInteger(openingTick) || openingTick < 0) throw new Error('Invalid energy inventory clock');
   const initial: EnergyEcology = initialEcology ?? { sources: [],ground: [],containers: [],decayDivisor: 1000 };
   validateEnergyInventories(input); validateEnergyEcology(initial,input); validateEnergyEffects(openingTick,previousEffects,input,initial); validateContainerClocks(initial,openingTick); validateBuildClocks(initial,openingTick); validateEnergyLifetimeClocks(initial,openingTick);
-  let expiredCargo: ExpiredCargo[] = [];
+  let expiredCargo: RemainsSettlement[] = [];
   let stores = new Map<string,T | EnergyBornInventory>(copyPlain([...input]).map(store => [store.id,store]));
   let ecology = copyPlain(initial);
   let tick = openingTick-1, open = false,settling = false;

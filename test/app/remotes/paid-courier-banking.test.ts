@@ -288,4 +288,16 @@ test.each([
   const restored = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(saved)),f.configure);
   expect(restored.step(frame)).toEqual(joint.step(frame));
   expect(restored.checkpoint()).toEqual(joint.checkpoint());
+  if (capacity !== 6 || !scoped) return;
+  const decayFrame = (tick: number) => {
+    const base = frame(tick);
+    return { ...base,operations: [...base.operations,{ kind: 'external' as const,id: 'clear-intercept',run(shared: HomeWorldShared) {
+      if (tick === 102) shared.inventory.queue({ id: 'clear-captured',kind: 'transfer',source: 'intercept',target: 'bank',amount: 6 });
+    } }] };
+  };
+  for (let tick = 102; tick < 110; tick++) expect(restored.step(decayFrame)).toEqual(joint.step(decayFrame));
+  const afterDecay = joint.checkpoint();
+  expect(afterDecay.financial.funding.bank).toBe(12);
+  expect(afterDecay.financial.accounting.state).toMatchObject({ salvageEnergy: 6,deliveredEnergy: 0,upkeepEnergy: 4 });
+  expect(resumeHomeFinancialForecast(JSON.parse(JSON.stringify(afterDecay)),f.configure).checkpoint()).toEqual(afterDecay);
 });
