@@ -1,0 +1,24 @@
+{
+  "issue": "ED-29",
+  "scope": "Native stationary and moving local refill with exact positions, fatigue, stocks and receipts",
+  "native": [
+    {
+      "scenario": "energy-logistics-moving",
+      "nativeSource": "8b0e5051a0bcafb44ddb231793e8fa197786dc90",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-native-energy-logistics-moving.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a4b309bb34daa84c43b8f4615dfc0ec7a565878af9f05330bb66bbe9b9ae6371",
+      "uncompressedSha256": "97b2b534d19893619306b33d69df8b9189fef7e626487b06beb8b21aaeac0db6"
+    },
+    {
+      "scenario": "energy-logistics-stationary",
+      "nativeSource": "8b0e5051a0bcafb44ddb231793e8fa197786dc90",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-native-energy-logistics-stationary.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "5e244c328909722e94dd9d1c5801ca5696af416d8b9e1ad373e6fe43777c3c60",
+      "uncompressedSha256": "448545d6568754fc1921efc3c50243bbaf9c2cedd269d2c346c3a93dfa32ecaa"
+    }
+  ]
+}

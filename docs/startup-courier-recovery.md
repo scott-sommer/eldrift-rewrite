@@ -167,3 +167,10 @@ The joint forecast now runs the same energy request generator, hauling admission
 The first run, `engine-AUjVD7`, failed because an actual nested transfer journal identity exceeded the financial ledger's 240-character holder limit. The ledger now binds a refill to its issue tick and position in the ordered physical effects. The full transfer identity remains in the logistics journal. Quality, 76 smoke tests and 19 targeted courier banking tests passed. See [the refill evidence manifest](evidence/startup-native-local-refill.json).
 
 The fixture uses one stationary carrier in range of both structures. Movement, competing refill carriers and demands, and production admission using a multi-source forecast remain open.
+
+
+## Local refill movement and fatigue
+
+The local hauling task can now request an approach from its caller. The packaged moving-refill case supplies a same-room route through the shared transit frame. On clean source `8b0e505`, `engine-uxSrBe` passed 13 ticks with exact native positions, fatigue, stock, request and receipt. After pickup the loaded carrier moves to (21,19), waits as fatigue drops from 8 to 0, then moves to (22,19) and transfers 30 energy on tick9. JSON restore after pickup reproduces the route and final settlement. The initial plain-terrain projection was too fast. The comparison now reads terrain from the observed room and retains the route while the loaded actor travels.
+
+The stationary regression `engine-Oe2K9D` also passed on the same source. Quality, all 76 smoke tests, and 19 targeted courier banking tests passed. See [the refill movement evidence](evidence/startup-native-refill-movement.json). The forecast fixture supplies the route and carries one unboosted body profile. Contested traffic, multiple refill demands, and shared capital across active remote sources remain open.
