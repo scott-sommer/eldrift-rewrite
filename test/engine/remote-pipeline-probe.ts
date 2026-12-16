@@ -49,7 +49,9 @@ export function snapshotPipeline(state: StatePort, memory: PipelineMemory, probe
     unrelated: pending.find(request => request.id === 'unrelated-pipeline'),sentinel: state.read('fixture/remote-pipeline'),
     quantityClaims: (peekState(state,'quantity-reservations/empire',quantitySchema)?.claims ?? []).filter(claim => holders.has(claim.holder)).length,
     miningClaims: (peekState(state,'reservations/empire',reservationSchema)?.claims ?? []).filter(claim => holders.has(claim.holder)).length,
-    units: actors.map(creep => snapshotUnit(state,creep)) });
+    units: actors.map(creep => snapshotUnit(state,creep)),
+    ...(memory.pipelineConfiguredVariant === 'shared' && Game.time >= 190 && Game.time <= 228
+      ? { sharedFrame: snapshotSharedFrame(state,actors) } : {}) });
 }
 function trackBirths(memory: PipelineMemory, actors: Creep[]): Record<string,Birth> {
   const births = memory.pipelineBirths ??= {};
@@ -66,8 +68,28 @@ function trackBirths(memory: PipelineMemory, actors: Creep[]): Record<string,Bir
 function remoteHolders(births: Record<string,Birth>): Set<string> {
   return new Set(Object.entries(births).filter(([,birth]) => ['miner','courier','reserver'].includes(birth.family)).flatMap(([name,birth]) => [name,birth.id ?? '',birth.owner]));
 }
+const taskDefinitions = {
+  'remote-mine': { phases: ['work'],validPayload: validRemoteTaskPayload },
+  reserve: { phases: ['work'],validPayload: validRemoteTaskPayload },
+  haul: { phases: ['work'],validPayload: validHaulingPayload },
+};
+
+function unitTasks(state: StatePort,creep: Creep) {
+  return peekState(state,'tasks/'+creep.name,taskSchema(creep.name,taskDefinitions))?.queue ?? [];
+}
+
+function snapshotSharedFrame(state: StatePort,actors: Creep[]) {
+  const containers = Game.rooms[remote]?.find(FIND_STRUCTURES).filter(item => item.structureType === STRUCTURE_CONTAINER) ?? [];
+  return {
+    stock: containers.map(item => ({ id: item.id,x: item.pos.x,y: item.pos.y,energy: item.store.energy })),
+    workers: actors.filter(creep => ['miner','courier'].includes(pipelineFamily(creep.memory.population!.owner) ?? ''))
+      .map(creep => ({ name: creep.name,room: creep.pos.roomName,x: creep.pos.x,y: creep.pos.y,fatigue: creep.fatigue,energy: creep.store.energy,
+        tasks: unitTasks(state,creep) })),
+    bookings: peekState(state,'quantity-reservations/empire',quantitySchema)?.claims ?? [],
+  };
+}
+
 function snapshotUnit(state: StatePort, creep: Creep) {
-  const definitions = { 'remote-mine': { phases: ['work'],validPayload: validRemoteTaskPayload },reserve: { phases: ['work'],validPayload: validRemoteTaskPayload },haul: { phases: ['work'],validPayload: validHaulingPayload } };
   return { name: creep.name,family: pipelineFamily(creep.memory.population!.owner),room: creep.pos.roomName,spawning: creep.spawning,ttl: creep.ticksToLive ?? null,cargo: creep.store.energy,
-    tasks: peekState(state,'tasks/'+creep.name,taskSchema(creep.name,definitions))?.queue.length ?? 0 };
+    tasks: unitTasks(state,creep).length };
 }

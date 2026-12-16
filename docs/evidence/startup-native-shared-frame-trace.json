@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Bounded native and projected task, stock, and movement frames around shared paid courier openings",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-frame-trace",
+      "nativeSource": "296d8d639f910d5340048a8f429d0a0d6833d341",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "6a9a35d0ac2e8c5ae4a2634fdcd212c5c67ea72b26932b8253ccb5bcfa7100c1",
+      "rawFile": "docs/evidence/startup-native-shared-frame-trace.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6c370e9edbbdf5ee02a85e20342834af50cdfc79ee9b2b566e7bdb95ce7fc4cd",
+      "uncompressedSha256": "d33c250d8ac3e57b0b1a9959f5c0a214c5567c2af17c4c16c3a7ddc28893b9f6"
+    }
+  ]
+}

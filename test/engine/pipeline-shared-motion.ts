@@ -63,11 +63,11 @@ function probeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCou
 
 function runProjection(input: Parameters<typeof createStartupHomeProject>[0]) {
   const home = createStartupHomeProject(input);
-  home.advance(8);
+  const frames = projectFrames(home,8);
   const saved = home.checkpoint(),restored = createStartupHomeProject(input,JSON.parse(JSON.stringify(saved)));
-  home.advance(10); restored.advance(10);
+  frames.push(...projectFrames(home,10)); restored.advance(10);
   const result = home.result();
-  return { through: result.through,bank: result.spawning.cash,
+  return { through: result.through,bank: result.spawning.cash,frames,
     sources: result.sources.map(source => ({ source: source.id,receipts: source.delivery.receipts })),
     openingStock: input.sources.map(source => ({ source: source.id,energy: source.initial?.containerEnergy ?? 0,
       bookings: source.motion.openings?.flatMap(opening => opening.pickupBooking ? [{ request: opening.request,...opening.pickupBooking }] : []) ?? [] })),
@@ -75,6 +75,18 @@ function runProjection(input: Parameters<typeof createStartupHomeProject>[0]) {
       source.motion.openings?.flatMap(opening => opening.sinkBooking ? [{ request: opening.request,...opening.sinkBooking }] : []) ?? []) },
     openingBank: input.spawning.cash.homeEnergy,births: result.spawning.births,
     sameReplay: JSON.stringify(home.checkpoint()) === JSON.stringify(restored.checkpoint()) };
+}
+
+function projectFrames(home: ReturnType<typeof createStartupHomeProject>,count: number) {
+  return Array.from({ length: count },() => {
+    const frame = home.checkpoint();
+    home.advance(1);
+    return { tick: frame.tick,sources: frame.sources.map(source => ({
+      id: source.id,stock: source.delivery.containerEnergy,
+      workers: source.couriers.map(worker => ({ request: worker.request,cargo: worker.cargo,phase: worker.phase,nextAt: worker.nextAt })),
+      trips: source.trips,
+    })) };
+  });
 }
 
 function deferred(reason: string,actor?: string) {
