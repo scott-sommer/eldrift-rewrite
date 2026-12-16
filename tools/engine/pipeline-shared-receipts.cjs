@@ -12,7 +12,8 @@ function observedReceipts(memory) {
     const birth = births.find(birth => birth.id === attempt[1]); assert.ok(birth,'receipt must belong to an actually born unit');
     const identity = decode(birth.owner,'remote-fleet:'); assert.equal(identity.length,4);
     const tick = receipts.observedAt[id]; assert.ok(Number.isSafeInteger(tick) && tick >= 0);
-    observed.push({ source: identity[2],tick,energy });
+    const issuedAt = Number(attempt[3]); assert.ok(Number.isSafeInteger(issuedAt) && issuedAt <= tick);
+    observed.push({ source: identity[2],tick,energy,issuedAt });
   }
   return observed;
 }
@@ -28,4 +29,24 @@ function verifySharedReceipts(memory,evidence) {
   evidence.sharedHome.comparisons = comparisons;
   for (const comparison of comparisons) assert.deepEqual(comparison.receipts.actual,comparison.receipts.predicted,'Every source settled receipt frame and amount must match its prospective calendar');
 }
-module.exports = { verifySharedReceipts };
+function compareSharedMotion(memory,evidence) {
+  const observed = observedReceipts(memory),probes = memory.pipelineSharedMotion ?? [];
+  assert.deepEqual(probes.map(probe => probe.tick),[190,200,210]);
+  assert.ok(probes.some(probe => probe.status === 'ready'),'at least one live two-source opening must compose');
+  evidence.sharedHome.physicalComparisons = probes.map(probe => {
+    if (probe.status !== 'ready') return probe;
+    assert.equal(probe.sameReplay,true);
+    assert.deepEqual(probe.births,[]);
+    assert.equal(probe.bank.homeCashSurplus,probe.bank.deliveredEnergy);
+    assert.equal(probe.bank.endingEnergy,probe.openingBank+probe.bank.deliveredEnergy);
+    assert.equal(probe.sources.length,2);
+    assert.equal(probe.paid.length,4);
+    assert.equal(new Set(probe.paid.map(worker => worker.source)).size,2);
+    return { tick: probe.tick,status: 'ready',sources: probe.sources.map(source => ({
+      source: source.source,
+      predicted: frames(source.receipts.map(receipt => ({ tick: probe.tick+receipt.tick,energy: receipt.energy }))),
+      actual: frames(observed.filter(receipt => receipt.source === source.source && receipt.issuedAt >= probe.tick && receipt.tick >= probe.tick && receipt.tick < probe.tick+probe.through)),
+    })) };
+  });
+}
+module.exports = { verifySharedReceipts,compareSharedMotion };

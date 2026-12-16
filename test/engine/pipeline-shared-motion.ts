@@ -1,0 +1,55 @@
+import { createNativePaidCourierContinuation } from '../../src/app/remotes/startup/projection/motion/continuation';
+import { createNativeStartupHomeMotionProjection } from '../../src/app/remotes/startup/projection/motion/home-project';
+import { createStartupHomeProject } from '../../src/capabilities/economy/startup/home/project';
+import { configurationFor } from '../../src/config/provider';
+import { resolveConfig } from '../../src/config/resolve';
+import { operatorSchema } from '../../src/features/operator/state';
+import { peekState } from '../../src/persistence/versioned-state';
+import type { StatePort } from '../../src/persistence/versioned-state';
+import { pipelinePaidContexts } from './pipeline-paid-contexts';
+import { observePaidMotionQuote } from './pipeline-paid-motion-project';
+import { nativeProjectionOptions } from './startup-native-projection';
+
+interface SharedMotionMemory extends Memory { pipelineSharedMotion?: ReturnType<typeof probeSharedMotion>[] }
+
+export function observeSharedMotion(state: StatePort): void {
+  if (![190,200,210].includes(Game.time)) return;
+  const readOnly: StatePort = { read: key => state.read(key),write() { throw new Error('Shared motion probe attempted an owner write'); } };
+  ((Memory as SharedMotionMemory).pipelineSharedMotion ??= []).push(probeSharedMotion(readOnly));
+}
+
+function probeSharedMotion(state: StatePort) {
+  const config = resolveConfig(configurationFor(peekState(state,'operator/config',operatorSchema) ?? {},'W0N1'),Game.time).values;
+  const groups = pipelinePaidContexts(state,config,() => true);
+  if (groups?.length !== 2) return deferred('paid-source-roster');
+  const compile = createNativePaidCourierContinuation(state),inputs = [];
+  for (const group of groups) {
+    const quote = observePaidMotionQuote(state,group,config);
+    if (quote.status !== 'complete') return deferred('travel:'+quote.reason,group.cohort.source);
+    const blocked = groups.filter(other => other.cohort.source !== group.cohort.source).map(other => other.plan.station);
+    const paid = [];
+    for (const worker of group.cohort.workers.filter(worker => !worker.body.includes('work'))) {
+      const opening = compile({ ...group,paid: worker },config,{ blocked });
+      if (opening.status !== 'ready') return deferred(opening.reason,worker.request);
+      paid.push(opening.compilation);
+    }
+    const options = { ...nativeProjectionOptions(quote),horizon: 17,births: [] };
+    inputs.push({ quote,options,paid,blockers: [] });
+  }
+  const bound = createNativeStartupHomeMotionProjection(state)(inputs);
+  if (bound.status !== 'ready') return deferred(bound.reason);
+  const home = createStartupHomeProject(bound.input);
+  home.advance(8);
+  const saved = home.checkpoint(),restored = createStartupHomeProject(bound.input,JSON.parse(JSON.stringify(saved)));
+  home.advance(10); restored.advance(10);
+  const result = home.result();
+  return { status: 'ready' as const,tick: Game.time,through: result.through,bank: result.spawning.cash,
+    sources: result.sources.map(source => ({ source: source.id,receipts: source.delivery.receipts })),
+    paid: inputs.flatMap(input => input.paid.map(item => ({ name: item.initial.id,source: item.source,energy: item.initial.energy }))),
+    openingBank: bound.input.spawning.cash.homeEnergy,births: result.spawning.births,
+    sameReplay: JSON.stringify(home.checkpoint()) === JSON.stringify(restored.checkpoint()) };
+}
+
+function deferred(reason: string,actor?: string) {
+  return { status: 'deferred' as const,tick: Game.time,reason,actor };
+}

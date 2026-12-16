@@ -9,14 +9,7 @@ import type { Envelope,StatePort } from '../../src/persistence/versioned-state';
 import { nativeProjectionOptions } from './startup-native-projection';
 
 export function probePaidMotionProject(state: StatePort,group: PaidHomeGroup,config: Readonly<RuntimeConfig>) {
-  const { plan,cohort } = group,username = Game.rooms[plan.home]!.controller!.owner!.username;
-  const detached = new Map<string,Envelope>();
-  const travelState: StatePort = { read: key => detached.get(key) ?? state.read(key),write: (key,value) => { detached.set(key,value); } };
-  const travel = createNativeStartupTravel(travelState,{ availableEnergy: (_home,energy) => energy },
-    { maximumRooms: config.remoteMaximumRouteRooms,maximumOps: config.remoteMaximumPathOps });
-  const quote = travel({ target: { home: plan.home,room: plan.room,source: plan.source,station: plan.station,endpoint: plan.endpoint.id,username,tick: Game.time },
-    spawn: plan.spawn.id,exit: plan.spawn.exit,collection: plan.collection,deposit: plan.endpoint.deposit,miner: plan.miner,courier: plan.courier,
-    traversal: nativeRemoteTraversalFor(username,config) });
+  const { cohort } = group,quote = observePaidMotionQuote(state,group,config);
   if (quote.status !== 'complete') return { status: 'deferred' as const,reason: 'travel:'+quote.reason };
   const compile = createNativePaidCourierContinuation(state);
   const paid = cohort.workers.filter(worker => !worker.body.includes('work')).map(paid => {
@@ -39,4 +32,15 @@ export function probePaidMotionProject(state: StatePort,group: PaidHomeGroup,con
       fatigue: item.opening.fatigue })),births: closed.timeline.births,initialReceipts: boundary.settled,
     openingEnergy: projected.input.initial?.couriers.reduce((total,worker) => total+worker.energy,0),
     paidReadyTick: quote.observedAt,through: closed.tick };
+}
+
+export function observePaidMotionQuote(state: StatePort,group: PaidHomeGroup,config: Readonly<RuntimeConfig>) {
+  const { plan } = group,username = Game.rooms[plan.home]!.controller!.owner!.username;
+  const detached = new Map<string,Envelope>();
+  const travelState: StatePort = { read: key => detached.get(key) ?? state.read(key),write: (key,value) => { detached.set(key,value); } };
+  const travel = createNativeStartupTravel(travelState,{ availableEnergy: (_home,energy) => energy },
+    { maximumRooms: config.remoteMaximumRouteRooms,maximumOps: config.remoteMaximumPathOps });
+  return travel({ target: { home: plan.home,room: plan.room,source: plan.source,station: plan.station,endpoint: plan.endpoint.id,username,tick: Game.time },
+    spawn: plan.spawn.id,exit: plan.spawn.exit,collection: plan.collection,deposit: plan.endpoint.deposit,miner: plan.miner,courier: plan.courier,
+    traversal: nativeRemoteTraversalFor(username,config) });
 }

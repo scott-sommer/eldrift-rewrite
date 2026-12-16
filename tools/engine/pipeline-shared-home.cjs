@@ -1,8 +1,8 @@
-const { verifySharedReceipts } = require('./pipeline-shared-receipts.cjs');
+const { verifySharedReceipts,compareSharedMotion } = require('./pipeline-shared-receipts.cjs');
 const assert = require('node:assert/strict');
 function verifySharedHome(memory,evidence) {
   const approvals = memory.pipelineSharedApprovals ?? [], rows = memory.pipelineRows, births = memory.pipelineBirths, last = rows.at(-1);
-  evidence.sharedHome = { approvals,rows,births,remoteReceipts: memory.pipelineRemote,serviceCalls: memory.pipelineServiceCalls,reloads: memory.stampReloads };
+  evidence.sharedHome = { approvals,rows,births,remoteReceipts: memory.pipelineRemote,serviceCalls: memory.pipelineServiceCalls,reloads: memory.stampReloads,physicalOpenings: memory.pipelineSharedMotion };
   assert.equal(rows.length,1000); assert.deepEqual(evidence.errors,[]); assert.deepEqual(evidence.messages,[]);
   assert.equal(new Set(approvals.map(row => row.source)).size,2,'both native sources must receive independent current approvals');
   assert.equal(approvals.length,2,'two finite cohorts must not churn through cancellation/reapproval');
@@ -27,6 +27,7 @@ function verifySharedHome(memory,evidence) {
   for (const row of rows) { assert.deepEqual(row.unrelated,rows[0].unrelated); assert.deepEqual(row.sentinel,rows[0].sentinel); }
   assert.equal(last.homeEnergy+last.units.reduce((sum,unit) => sum+unit.cargo,0)+last.birthCost+memory.pipelineLabor.birthCost+memory.pipelineLabor.receipt.spent-last.income,rows[0].homeEnergy);
   assert.deepEqual(memory.stampReloads,[21,41,311,591,861]);
+  compareSharedMotion(memory,evidence);
   verifySharedReceipts(memory,evidence);
 }
 module.exports = { verifySharedHome };

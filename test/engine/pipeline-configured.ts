@@ -1,3 +1,4 @@
+import { observeSharedMotion } from './pipeline-shared-motion';
 import { createPipelineRevisionGate } from './pipeline-revision-gate';
 import { observeSharedHome } from './pipeline-shared-home';
 import type { SharedHomeApproval } from './pipeline-shared-home';
@@ -35,7 +36,7 @@ export function observeConfiguredPipeline(state: StatePort): void {
     }
     return;
   }
-  if (memory.pipelineConfiguredVariant === 'shared') { observeSharedHome(state,memory); return; }
+  if (memory.pipelineConfiguredVariant === 'shared') { observeSharedHome(state,memory); observeSharedMotion(state); return; }
   if (memory.pipelineCalibration) return;
   const approvals = createStartupApprovals(state,'W0N1'), approval = approvals.read().approvals[0]; if (!approval) return;
   const { room,source,generation,binding,observedAt,expiresAt } = approval.job, input = decodeStartupPlanningInput(approval.job.input);

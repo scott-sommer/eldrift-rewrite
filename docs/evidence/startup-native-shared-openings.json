@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Live two-source motion opening replays and the outstanding native approval calendar mismatch",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-with-opening-probes",
+      "nativeSource": "035bcc8620a7d5623a2345cb1ee639758a60021d",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "32bf6efca8e9dd6071b40d79fbb587c56469f1e3bb2f02cb7b398b6dd82e8903",
+      "rawFile": "docs/evidence/startup-native-shared-openings.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a02a480e66a7d060457db28428ee9269451990676ee8b208a776d5cb14c6cbf6",
+      "uncompressedSha256": "a78a316cabc9cb0b8e3035895d830bd6f57e2e77162a78b24190d786ca3b5f25"
+    }
+  ]
+}
