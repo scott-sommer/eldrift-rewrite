@@ -1,3 +1,7 @@
+import { remoteFleetOwner } from '../../../src/features/remotes/fleet/identity';
+import { createNativeStartupHomeMotionProjection } from '../../../src/app/remotes/startup/projection/motion/home-project';
+import { createStartupHomeProject } from '../../../src/capabilities/economy/startup/home/project';
+import { bodyCost } from '../../../src/capabilities/spawning/body';
 import { paidCourierContinuationInput } from '../../../src/app/remotes/startup/projection/motion/continuation-input';
 import { createStartupProject,restoreStartupProject } from '../../../src/capabilities/economy/startup/project';
 import type { PaidCourierOpening } from '../../../src/app/remotes/startup/motion-observation/opening-model';
@@ -87,26 +91,14 @@ test('private projection binds measured motion and detached occupancy or refuses
 });
 
 test('native-paid openings join prospective routes and fund only future births',() => {
-  const f = fixture(),quote = f.quote,plan = quote.plan;
+  const f = fixture(),quote = f.quote;
   quote.facts.station.facts = { status: 'ready',id: 'station',remainingProgress: 0,energy: 4,claimedEnergy: 0,availableEnergy: 4,
     capacity: 2000,hits: 250000,hitsMax: 250000,ticksToDecay: 99 };
   for (const birth of f.options.births) {
     const kind = birth.kind === 'miner' ? 'miner-return' : 'courier-loaded';
     birth.retireTicks = quote.legs.find(leg => leg.kind === kind)!.ticks+1;
   }
-  const basis: PaidCourierOpening = { observed: { observedAt: quote.observedAt,name: 'incumbent',unit: 'native-paid',owner: 'existing-cohort',
-    position: plan.endpoint.deposit,energy: 16,fatigue: 2,activeAt: 0,retireAt: 900,expiresAt: 1400,stage: 'deliver' },
-    continuation: { stage: 'deliver',readyAt: quote.observedAt,requestRemaining: 16 } };
-  quote.facts.workers.push({ name: 'incumbent',owner: 'existing-cohort',position: plan.endpoint.deposit,ticksToLive: 1400-quote.observedAt,
-    spawning: false,energy: 16,usedCapacity: 16,fatigue: 2,body: plan.courier.map(type => ({ type,hits: 100,boost: null })) });
-  const measured = compileStartupMotionGeometry(quote,f.options.births,f.environment,() => true);
-  if (measured.status !== 'ready') throw new Error(measured.reason);
-  const compiled = paidCourierContinuationInput({ plan,cohort: { home: plan.home,room: plan.room,source: plan.source,generation: 1,endpoint: plan.endpoint.id },
-    paid: { request: 'incumbent',owner: 'existing-cohort',body: [...plan.courier],capacity: plan.courier.filter(part => part === 'carry').length*50,
-      startAt: 0,activeAt: 0,retireAt: 900,expiresAt: 1400 } },basis,[...quote.legs.slice(2),{ path: [],ticks: 0,operations: 0,arrival: plan.endpoint.deposit }],
-    [plan.spawn.exit,plan.endpoint.deposit,plan.collection,plan.endpoint.deposit],1)!;
-  const paid = { ...compiled,basis,observedAt: quote.observedAt,unit: basis.observed.unit,source: plan.source,
-    routeVersion: 'measured',topologyVersion: f.environment.topology,terrain: measured.geometry.terrain };
+  const paid = paidOpening(f,quote);
   const project = createNativeStartupMotionProjection(f.state);
   const projected = project(quote,f.options,[],() => true,[paid]);
   if (projected.status !== 'ready') throw new Error(projected.reason);
@@ -121,4 +113,59 @@ test('native-paid openings join prospective routes and fund only future births',
   physical.advance(10); restored.advance(10);
   expect(restored.checkpoint()).toEqual(physical.checkpoint());
   expect(project(quote,f.options,[],() => true,[{ ...paid,source: 'foreign-source' }])).toEqual({ status: 'deferred',reason: 'motion-incumbent-binding' });
+});
+
+function paidOpening(f: ReturnType<typeof fixture>,quote: NativeMotionQuote) {
+  const plan = quote.plan,owner = remoteFleetOwner({ home: plan.home,room: plan.room,source: plan.source,kind: 'courier' });
+  const basis: PaidCourierOpening = { observed: { observedAt: quote.observedAt,name: 'incumbent',unit: 'native-paid',owner,
+    position: plan.endpoint.deposit,energy: 16,fatigue: 2,activeAt: 0,retireAt: 900,expiresAt: 1400,stage: 'deliver' },
+    continuation: { stage: 'deliver',readyAt: quote.observedAt,requestRemaining: 16 } };
+  quote.facts.workers.push({ name: 'incumbent',owner,position: plan.endpoint.deposit,ticksToLive: 1400-quote.observedAt,
+    spawning: false,energy: 16,usedCapacity: 16,fatigue: 2,body: plan.courier.map(type => ({ type,hits: 100,boost: null })) });
+  const measured = compileStartupMotionGeometry(quote,f.options.births,f.environment,() => true);
+  if (measured.status !== 'ready') throw new Error(measured.reason);
+  const compiled = paidCourierContinuationInput({ plan,cohort: { home: plan.home,room: plan.room,source: plan.source,generation: 1,endpoint: plan.endpoint.id },
+    paid: { request: 'incumbent',owner,body: [...plan.courier],capacity: plan.courier.filter(part => part === 'carry').length*50,
+      startAt: 0,activeAt: 0,retireAt: 900,expiresAt: 1400 } },basis,[...quote.legs.slice(2),{ path: [],ticks: 0,operations: 0,arrival: plan.endpoint.deposit }],
+    [plan.spawn.exit,plan.endpoint.deposit,plan.collection,plan.endpoint.deposit],1)!;
+  return { ...compiled,basis,observedAt: quote.observedAt,unit: basis.observed.unit,source: plan.source,
+    routeVersion: 'measured',topologyVersion: f.environment.topology,terrain: measured.geometry.terrain };
+}
+
+test('native source projections share one cash and spawn queue from a consistent observation',() => {
+  const f = fixture();
+  const cost = bodyCost(f.quote.plan.courier);
+  f.quote.facts.stock.availableSpawnEnergy = cost;
+  f.quote.facts.stock.availableEnergy = cost;
+  const second = structuredClone(f.quote);
+  second.plan.source = 'source-second'; second.facts.source.id = second.plan.source;
+  second.identity = JSON.stringify([second.plan,JSON.stringify(['startup-fixed-service-v3','topology'])]);
+  const group = (quote: NativeMotionQuote,suffix: string) => ({
+    quote,blockers: [],paid: [],
+    options: { ...f.options,protectedEnergy: 0,horizon: 45,births: f.options.births.filter(birth => birth.kind === 'courier').map(birth => ({
+      ...birth,retireTicks: quote.legs.find(leg => leg.kind === 'courier-loaded')!.ticks+1,
+      request: { ...birth.request,id: birth.request.id+suffix,name: birth.request.name+suffix,expiresAt: 40 },
+    })) },
+  });
+  const paid = paidOpening(f,second),first = group(f.quote,'-a'),other = { ...group(second,'-b'),paid: [paid] };
+  f.quote.facts.workers.push(...second.facts.workers);
+  const project = createNativeStartupHomeMotionProjection(f.state);
+  const ready = project([other,first]);
+  if (ready.status !== 'ready') throw new Error(ready.reason);
+  expect(ready.input.spawning.cash.homeEnergy).toBe(cost);
+  expect(ready.input.spawning.requests.map(request => request.id)).toEqual(['future-courier-a','future-courier-b']);
+  const home = createStartupHomeProject(ready.input);
+  home.advance(20);
+  const closed = home.checkpoint();
+  expect(closed.timeline.births).toMatchObject([{ request: 'future-courier-a',cost }]);
+  expect(closed.sources.find(source => source.id === second.plan.source)?.settled).toMatchObject([{ request: paid.initial.id,energy: 16 }]);
+  expect(closed.sources.find(source => source.id === f.quote.plan.source)?.settled).toEqual([]);
+  expect(closed.timeline.funding.bank).toBe(16);
+  const replay = createStartupHomeProject(ready.input,JSON.parse(JSON.stringify(closed)));
+  home.advance(26); replay.advance(26);
+  expect(home.result()).toEqual(replay.result());
+  expect(home.result().spawning.cash.birthEnergy).toBe(cost);
+  expect(home.result().spawning.cash.deliveredEnergy).toBe(16);
+  second.facts.stock.availableEnergy++;
+  expect(project([first,other])).toEqual({ status: 'deferred',reason: 'home-motion-economy' });
 });

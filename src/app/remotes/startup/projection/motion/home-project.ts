@@ -1,0 +1,77 @@
+import { remoteFleetIdentity } from '../../../../../features/remotes/fleet/identity';
+import { prepareStartupHomeProject } from '../../../../../capabilities/economy/startup/home/input';
+import type { StartupHomeProjectInput,StartupHomeSourceInput } from '../../../../../capabilities/economy/startup/home/model';
+import type { StartupProjectMotionInput } from '../../../../../capabilities/economy/startup/courier-trips/project-model';
+import type { StartupDeliveryInput } from '../../../../../capabilities/economy/startup/delivery-model';
+import type { StatePort } from '../../../../../persistence/versioned-state';
+import type { NativeStartupProjectionOptions } from '../model';
+import type { NativeMotionQuote } from './model';
+import type { PaidCourierContinuation } from './continuation-model';
+import { createNativeStartupMotionProjection } from './project';
+
+interface SourceProjection {
+  quote: NativeMotionQuote;
+  options: NativeStartupProjectionOptions;
+  blockers: StartupProjectMotionInput['blockers'];
+  paid: readonly PaidCourierContinuation[];
+}
+
+/** Private composition over one observation and one initial home economy. */
+export function createNativeStartupHomeMotionProjection(state: StatePort) {
+  const project = createNativeStartupMotionProjection(state);
+  return (groups: readonly SourceProjection[],guard: () => boolean = () => true) => {
+    if (!guard()) return deferred('budget');
+    const ordered = [...groups].sort((a,b) => a.quote.plan.source.localeCompare(b.quote.plan.source));
+    if (!compatibleRoster(ordered)) return deferred('home-motion-roster');
+    const drafts: StartupDeliveryInput[] = [];
+    for (const { quote,options,blockers,paid } of ordered) {
+      const workers = quote.facts.workers.filter(worker => remoteFleetIdentity(worker.owner)?.source === quote.plan.source);
+      const projected = project({ ...quote,facts: { ...quote.facts,workers } },options,blockers,guard,paid);
+      if (projected.status !== 'ready') return projected;
+      drafts.push(projected.input);
+    }
+    return bindHome(drafts,ordered);
+  };
+}
+
+function compatibleRoster(groups: readonly SourceProjection[]): boolean {
+  if (!groups.length || groups.length > 8) return false;
+  const first = groups[0]!.quote,bySource = new Map(groups.map(group => [group.quote.plan.source,group.quote]));
+  if (bySource.size !== groups.length) return false;
+  return groups.every(({ quote }) => quote.observedAt === first.observedAt && quote.plan.home === first.plan.home &&
+    quote.plan.endpoint.id === first.plan.endpoint.id && quote.facts.workers.every(worker => {
+      const owner = remoteFleetIdentity(worker.owner);
+      if (!owner) return false;
+      const peer = bySource.get(owner.source);
+      return !!peer && peer.plan.home === owner.home && peer.plan.room === owner.room &&
+        peer.facts.workers.some(item => item.name === worker.name && JSON.stringify(item) === JSON.stringify(worker));
+    }));
+}
+
+function bindHome(drafts: readonly StartupDeliveryInput[],groups: readonly SourceProjection[]) {
+  const first = drafts[0]!,common = homeEconomy(first);
+  if (drafts.some(input => JSON.stringify(homeEconomy(input)) !== JSON.stringify(common))) return deferred('home-motion-economy');
+  const sources = drafts.map((input,index) => sourceInput(groups[index]!.quote.plan.source,input));
+  const requests = sources.flatMap((source,index) => drafts[index]!.project.spawning.requests.filter(request => source.requests.includes(request.id)));
+  const owned = new Set(requests.map(request => request.id));
+  if (owned.size !== requests.length || drafts.some(input => input.project.spawning.requests.some(request => !owned.has(request.id)))) return deferred('home-motion-requests');
+  const input: StartupHomeProjectInput = { spawning: { ...common.spawning,requests },sink: common.sink,sources };
+  prepareStartupHomeProject(input);
+  return { status: 'ready' as const,observedAt: groups[0]!.quote.observedAt,input };
+}
+
+function homeEconomy(input: StartupDeliveryInput) {
+  const { spawning } = input.project,cash = { ...spawning.cash };
+  delete cash.openingAssets;
+  return { spawning: { ...spawning,cash,requests: [],liveNames: new Set([...spawning.liveNames].sort()) },
+    names: [...spawning.liveNames].sort(),sink: input.homeSink };
+}
+
+function sourceInput(id: string,input: StartupDeliveryInput): StartupHomeSourceInput {
+  const { remainingProgress,workers,source } = input.project;
+  return { id,requests: [...workers,...input.couriers].map(worker => worker.request),project: { remainingProgress,workers,source },
+    containerCapacity: input.containerCapacity,container: input.container,couriers: input.couriers,
+    ...(input.initial ? { initial: input.initial } : {}),motion: input.motion! };
+}
+
+function deferred(reason: string) { return { status: 'deferred' as const,reason }; }
