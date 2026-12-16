@@ -55,7 +55,10 @@ function bindHome(drafts: readonly StartupDeliveryInput[],groups: readonly Sourc
   const requests = sources.flatMap((source,index) => drafts[index]!.project.spawning.requests.filter(request => source.requests.includes(request.id)));
   const owned = new Set(requests.map(request => request.id));
   if (owned.size !== requests.length || drafts.some(input => input.project.spawning.requests.some(request => !owned.has(request.id)))) return deferred('home-motion-requests');
-  const input: StartupHomeProjectInput = { spawning: { ...common.spawning,requests },sink: common.sink,sources };
+  const restored = drafts.reduce((sum,draft) => sum+bookedSinkSpace(draft),0);
+  const sink = { ...common.sink,freeCapacity: common.sink.freeCapacity+restored };
+  if (sink.freeCapacity > groups[0]!.quote.facts.endpoint.freeCapacity) return deferred('home-motion-capacity');
+  const input: StartupHomeProjectInput = { spawning: { ...common.spawning,requests },sink,sources };
   prepareStartupHomeProject(input);
   return { status: 'ready' as const,observedAt: groups[0]!.quote.observedAt,input };
 }
@@ -64,7 +67,7 @@ function homeEconomy(input: StartupDeliveryInput) {
   const { spawning } = input.project,cash = { ...spawning.cash };
   delete cash.openingAssets;
   return { spawning: { ...spawning,cash,requests: [],liveNames: new Set([...spawning.liveNames].sort()) },
-    names: [...spawning.liveNames].sort(),sink: input.homeSink };
+    names: [...spawning.liveNames].sort(),sink: { ...input.homeSink,freeCapacity: input.homeSink.freeCapacity-bookedSinkSpace(input) } };
 }
 
 function sourceInput(id: string,input: StartupDeliveryInput): StartupHomeSourceInput {
@@ -75,3 +78,7 @@ function sourceInput(id: string,input: StartupDeliveryInput): StartupHomeSourceI
 }
 
 function deferred(reason: string) { return { status: 'deferred' as const,reason }; }
+
+function bookedSinkSpace(input: StartupDeliveryInput): number {
+  return (input.motion?.openings ?? []).reduce((sum,opening) => sum+(opening.sinkBooking?.amount ?? 0),0);
+}

@@ -60,3 +60,25 @@ test('opening stock held for a paid claimant stays unavailable to the earlier co
   expect(project.result().sources[0]!.delivery.receipts).toMatchObject([{ request: 'b',energy: 32 }]);
   expect(restored.checkpoint()).toEqual(project.checkpoint());
 });
+
+test('the earlier delivery cannot consume another source’s live sink booking',() => {
+  const input = startupHomeInput();
+  for (const source of input.sources) {
+    const worker = source.initial!.couriers[0]!;
+    const opening = source.motion.openings![0]!;
+    worker.availableAt = 0;
+    opening.readyAt = opening.fatigue = 0;
+    opening.plan = { ...opening.plan,origin: source.motion.routes[0]!.empty.origin,path: [] };
+  }
+  input.sources[1]!.motion.openings![0]!.sinkBooking = { amount: 32,expiresAt: 2 };
+  const project = createStartupHomeProject(input);
+  project.advance(1);
+  const checkpoint = project.checkpoint();
+  expect(checkpoint.sink.free).toBe(0);
+  expect(checkpoint.timeline.funding.bank).toBe(0);
+  const restored = createStartupHomeProject(input,JSON.parse(JSON.stringify(checkpoint)));
+  project.advance(30); restored.advance(30);
+  expect(project.result().sources.map(source => source.delivery.receipts.map(receipt => receipt.energy))).toEqual([[18],[32]]);
+  expect(project.result().spawning.cash.deliveredEnergy).toBe(50);
+  expect(restored.checkpoint()).toEqual(project.checkpoint());
+});

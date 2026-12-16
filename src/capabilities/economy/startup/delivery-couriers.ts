@@ -1,3 +1,4 @@
+import type { SinkAvailability } from './courier-trips/opening-sink';
 import type { PickupAvailability } from './courier-trips/opening-pickups';
 import { spawnedActiveTicks } from '../../spawning/lifetime';
 import type { StartupSink } from './sink';
@@ -25,11 +26,11 @@ function courierBody(input: StartupDeliveryInput, id: string): { capacity: numbe
   return { capacity,lifetime: spawnedActiveTicks(request.body) };
 }
 /** Effects become available next frame. Collection never borrows a later same-frame miner handoff. */
-export function advanceStartupCouriers(workers: StartupCourierState[], result: StartupDeliveryForecast, tick: number, horizon: number, sink: StartupSink, movementReady?: (worker: StartupCourierState,tick: number) => boolean,pickup?: PickupAvailability): void {
+export function advanceStartupCouriers(workers: StartupCourierState[], result: StartupDeliveryForecast, tick: number, horizon: number, sink: StartupSink, movementReady?: (worker: StartupCourierState,tick: number) => boolean,pickup?: PickupAvailability,reserved?: SinkAvailability): void {
   for (const worker of workers) {
     if (tick >= worker.expiresAt) { result.unreturnedCourierEnergy += worker.cargo; worker.cargo = 0; worker.nextAt = Infinity; continue; }
     if (movementReady ? !movementReady(worker,tick) : tick < worker.nextAt) continue;
-    if (worker.phase === 'deliver') { deliver(worker,result,tick,horizon,sink); continue; }
+    if (worker.phase === 'deliver') { deliver(worker,result,tick,horizon,sink,reserved?.(worker)); continue; }
     collect(worker,result,tick,pickup?.(worker,result.containerEnergy) ?? result.containerEnergy);
   }
 }
@@ -39,9 +40,9 @@ function collect(worker: StartupCourierState, result: StartupDeliveryForecast, t
   worker.phase = 'deliver'; worker.nextAt = tick+worker.collectionTicks+worker.returnTicks;
 }
 /** The last live action may settle at expiresAt; only effects after that boundary are refused. */
-function deliver(worker: StartupCourierState, result: StartupDeliveryForecast, tick: number, horizon: number, sink: StartupSink): void {
+function deliver(worker: StartupCourierState, result: StartupDeliveryForecast, tick: number, horizon: number, sink: StartupSink,booking?: ReturnType<SinkAvailability>): void {
   if (tick+worker.deliveryTicks > horizon || tick+worker.deliveryTicks > worker.expiresAt) return;
-  const amount = sink.take(worker.cargo);
+  const amount = sink.take(Math.min(worker.cargo,booking?.maximum ?? worker.cargo),booking?.others);
   if (amount === 0) return;
   result.receipts.push({ tick: tick+worker.deliveryTicks,energy: amount,request: worker.request });
   result.deliveredEnergy += amount; result.firstDeliveryAt = Math.min(result.firstDeliveryAt ?? Infinity,tick+worker.deliveryTicks);

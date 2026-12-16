@@ -17,6 +17,7 @@ function prepareOpening(input: StartupDeliveryInput,opening: StartupProjectCouri
   if (!worker || !route || typeof opening.owner !== 'string' || !opening.owner) throw new Error('Unknown physical incumbent opening');
   validateTiming(worker,opening);
   validatePickupBooking(worker,opening);
+  validateSinkBooking(worker,opening);
   const plan = createTransitPlan(opening.plan);
   validateDestination(worker,route,plan);
   validateIdentity(worker,opening,plan);
@@ -36,6 +37,15 @@ function validatePickupBooking(worker: StartupInitialCourier,opening: StartupPro
   if (worker.phase !== 'collect' || worker.remainingSpawnTicks !== 0 || !Number.isSafeInteger(booking.amount) || booking.amount <= 0 ||
       booking.amount > worker.body.filter(part => part === 'carry').length*50 || !Number.isSafeInteger(booking.expiresAt) ||
       booking.expiresAt < 1 || booking.expiresAt > worker.expiresAt) throw new Error('Invalid physical opening pickup booking');
+}
+
+function validateSinkBooking(worker: StartupInitialCourier,opening: StartupProjectCourierOpening): void {
+  const booking = opening.sinkBooking;
+  if (booking === undefined) return;
+  const maximum = worker.phase === 'deliver' ? worker.energy : worker.body.filter(part => part === 'carry').length*50;
+  if (!Number.isSafeInteger(booking.amount) || booking.amount < 1 || booking.amount > maximum ||
+      !Number.isSafeInteger(booking.expiresAt) || booking.expiresAt < 1 || booking.expiresAt > Math.min(worker.expiresAt,2) ||
+      worker.remainingSpawnTicks > 0) throw new Error('Invalid physical opening sink booking');
 }
 
 function validateTiming(worker: StartupInitialCourier,opening: StartupProjectCourierOpening): void {

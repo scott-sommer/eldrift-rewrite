@@ -1,4 +1,4 @@
-import { observedPickupBookings } from './pickup-bookings';
+import { observedOpeningBookings } from './opening-bookings';
 import { startupOpeningEnergy } from '../../../../../capabilities/economy/startup/initial';
 import type { StartupDeliveryInput } from '../../../../../capabilities/economy/startup/delivery-model';
 import { joinPaidMotion,paidMotionWorkers } from './paid-project';
@@ -34,17 +34,20 @@ function bindObservedMotion(state: StatePort,quote: NativeMotionQuote,projected:
   measured: Extract<NativeMotionGeometry,{ status: 'ready' }>,blockers: StartupProjectMotionInput['blockers'],
   paid: readonly PaidCourierContinuation[],guard: () => boolean): NativeStartupProjection {
   if (!guard()) return { status: 'deferred',reason: 'budget' };
-  const booked = observedPickupBookings(state,quote,paid);
+  const booked = observedOpeningBookings(state,quote,paid);
   if (!booked) return { status: 'deferred',reason: 'motion-incumbent-stock' };
-  return bindMotion(projected,measured.geometry,blockers,booked.paid,booked.restoredStock);
+  return bindMotion(projected,measured.geometry,blockers,booked);
 }
 
 function bindMotion(projected: Extract<NativeStartupProjection,{ status: 'ready' }>,
   geometry: Extract<NativeMotionGeometry,{ status: 'ready' }>['geometry'],blockers: StartupProjectMotionInput['blockers'],
-  paid: readonly PaidCourierContinuation[],restoredStock: number): NativeStartupProjection {
+  booked: NonNullable<ReturnType<typeof observedOpeningBookings>>): NativeStartupProjection {
+  const { paid,restoredStock,restoredCapacity } = booked;
   const motion = joinPaidMotion({ ...geometry,blockers },paid);
   if (!motion) return { status: 'deferred',reason: 'motion-incumbent-geometry' };
-  const input = { ...(paid.length ? withPaidCargo(projected.input,paid,restoredStock) : projected.input),motion };
+  const { homeSink } = projected.input;
+  const input = { ...(paid.length ? withPaidCargo(projected.input,paid,restoredStock) : projected.input),motion,
+    homeSink: { ...homeSink,freeCapacity: homeSink.freeCapacity+restoredCapacity } };
   createStartupProject(input);
   return { ...projected,input };
 }

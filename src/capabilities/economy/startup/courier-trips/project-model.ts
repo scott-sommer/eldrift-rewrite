@@ -1,7 +1,7 @@
 import type { TransitPlan } from '../../../movement/transit/model';
 import type { Position } from '../../../movement/step';
 import type { StartupCourierRoutes,StartupCourierTrip } from './model';
-export interface StartupProjectCourierOpening { request: string; owner: string; plan: TransitPlan; readyAt: number; fatigue: number; pickupBooking?: { amount: number; expiresAt: number } }
+export interface StartupProjectCourierOpening { request: string; owner: string; plan: TransitPlan; readyAt: number; fatigue: number; pickupBooking?: { amount: number; expiresAt: number }; sinkBooking?: { amount: number; expiresAt: number } }
 export interface StartupProjectMotionInput {
   openings?: readonly StartupProjectCourierOpening[];
   routes: readonly Omit<StartupCourierRoutes,'activeAt' | 'opening'>[];

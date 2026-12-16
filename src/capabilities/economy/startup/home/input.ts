@@ -15,6 +15,8 @@ export function prepareStartupHomeProject(raw: StartupHomeProjectInput) {
     const input = snapshotStartupProject({ ...source,project: { ...source.project,spawning: { ...spawning,requests,cash: sourceCash } },homeSink: sink });
     return { id: source.id,input,motion: prepareStartupProjectMotion(input) };
   });
+  const bookedSink = sources.flatMap(source => source.motion.openings ?? []).reduce((sum,opening) => sum+(opening.sinkBooking?.amount ?? 0),0);
+  if (bookedSink > sink.freeCapacity) throw new Error('Home sink bookings exceed opening space');
   const openingAssets = sources.reduce((sum,source) => sum+startupOpeningEnergy(source.input),0);
   if (spawning.cash.openingAssets !== undefined && spawning.cash.openingAssets !== openingAssets) throw new Error('Home opening inventory mismatch');
   spawning.cash.openingAssets = openingAssets;

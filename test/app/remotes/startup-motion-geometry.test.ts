@@ -178,6 +178,7 @@ test('paid projection restores only the observed pickup booking while retaining 
     capacity: 2000,hits: 250000,hitsMax: 250000,ticksToDecay: 99 };
   const plan = quote.plan,request = { id: 'current',owner: 'booking-owner',source: 'station',sink: plan.endpoint.id,resource: 'energy',
     quantity: 30,priority: 0,expiresAt: 20 };
+  Object.assign(quote.facts.endpoint,{ freeCapacity: 100,claimedCapacity: 60,availableCapacity: 40 });
   const id = 'current-trip',scope = taskScope(observed.name,id),pool = logisticsPool('stock','station','energy');
   observed.energy = 0; observed.fatigue = 0; observed.position = plan.collection; observed.stage = 'collect';
   observed.task = { id,request,record: { id,kind: 'haul',phase: 'work',payload: { request },wakeAt: 1,retries: 0,expiresAt: 20 },
@@ -187,14 +188,16 @@ test('paid projection restores only the observed pickup booking while retaining 
   paid.opening = { ...paid.opening,fatigue: 0,plan: { ...paid.opening.plan,origin: plan.collection,path: [] } };
   Object.assign(quote.facts.workers[0]!,{ position: plan.collection,energy: 0,usedCapacity: 0,fatigue: 0 });
   f.state.write('quantity-reservations/empire',{ owner: 'quantity-reservations',version: 1,data: { claims: [
-    { id: logisticsPool('booking',request.owner,request.id,scope),owner: request.owner,holder: observed.name,scope,expiresAt: 4,allocations: [{ pool,amount: 30 }] },
+    { id: logisticsPool('booking',request.owner,request.id,scope),owner: request.owner,holder: observed.name,scope,expiresAt: 3,allocations: [{ pool,amount: 30 },{ pool: logisticsPool('capacity',plan.endpoint.id),amount: 30 }] },
     { id: 'external',owner: request.owner,holder: observed.name,scope: 'unrelated-task',expiresAt: 4,allocations: [{ pool,amount: 50 }] },
   ] } });
   const ready = createNativeStartupMotionProjection(f.state)(quote,{ ...f.options,births: [] },[],() => true,[paid]);
   if (ready.status !== 'ready') throw new Error(ready.reason);
   expect(ready.input.initial?.containerEnergy).toBe(50);
   expect(ready.input.containerCapacity).toBe(1950);
-  expect(ready.input.motion?.openings?.[0]?.pickupBooking).toEqual({ amount: 30,expiresAt: 3 });
+  expect(ready.input.motion?.openings?.[0]?.pickupBooking).toEqual({ amount: 30,expiresAt: 2 });
+  expect(ready.input.motion?.openings?.[0]?.sinkBooking).toEqual({ amount: 30,expiresAt: 2 });
+  expect(ready.input.homeSink.freeCapacity).toBe(70);
   const projection = createStartupProject(ready.input);
   projection.advance(1);
   expect(projection.checkpoint().couriers[0]?.cargo).toBe(30);

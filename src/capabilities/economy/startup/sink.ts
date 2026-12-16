@@ -10,7 +10,7 @@ export interface StartupSinkInput {
 }
 export interface StartupSink {
   checkpoint(): StartupSinkCheckpoint;
-  prepare(tick: number): void; take(energy: number): number; finish(): void; occupyAfterFrame(energy: number): number; releaseAfterFrame(energy: number): void;
+  prepare(tick: number): void; take(energy: number,reservedForOthers?: number): number; finish(): void; occupyAfterFrame(energy: number): number; releaseAfterFrame(energy: number): void;
   result(): { remainingCapacity: number; acceptedEnergy: number; projectedThrough: number };
 }
 /** Physical sink capacity only: internal releases neither create cash nor charge it again. */
@@ -33,9 +33,10 @@ export function createStartupSink(input: StartupSinkInput, cash: StartupCashInpu
       for (let frame = through+1; frame <= tick; frame++) { apply(frame,'occupy'); if (frame < tick) apply(frame,'release'); }
       through = tick; finished = false;
     },
-    take(energy) {
+    take(energy,reservedForOthers = 0) {
       if (finished || !Number.isSafeInteger(energy) || energy < 0) throw new Error('Invalid startup sink transfer');
-      const accepted = Math.min(free,energy); free -= accepted; acceptedEnergy += accepted; return accepted;
+      if (!Number.isSafeInteger(reservedForOthers) || reservedForOthers < 0) throw new Error('Invalid startup sink reservation');
+      const accepted = Math.min(Math.max(0,free-reservedForOthers),energy); free -= accepted; acceptedEnergy += accepted; return accepted;
     },
     finish() { if (finished) throw new Error('Startup sink frame already finished'); apply(through,'release'); finished = true; },
     occupyAfterFrame(energy) {

@@ -9,6 +9,8 @@ import type { StartupProjectMotionInput } from './project-model';
 export function prepareStartupProjectMotion(input: StartupDeliveryInput): StartupProjectMotionInput {
   const motion = input.motion!;
   const openings = prepareCourierOpenings(input);
+  const bookedSink = (openings ?? []).reduce((sum,opening) => sum+(opening.sinkBooking?.amount ?? 0),0);
+  if (bookedSink > input.homeSink.freeCapacity) throw new Error('Sink bookings exceed opening space');
   if (motion.routes.length !== input.couriers.length+(input.initial?.couriers.length ?? 0) || motion.routes.length > 16) throw new Error('Physical courier route count');
   if (new Set(motion.routes.map(route => route.request)).size !== motion.routes.length) throw new Error('Duplicate physical courier route');
   validateTerrain(motion); validateBlockers(motion);
