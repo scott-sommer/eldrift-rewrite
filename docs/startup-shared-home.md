@@ -204,3 +204,12 @@ The native scout-prefix adapter now qualifies active travel from the previous co
 In `engine-LIDAur` the chosen scout matched native position and fatigue for all 17 frames. Courier positions and receipts were identical in both forecasts. Both predicted 100 at tick 205 for one source and 56 at tick 193 for the other. Native settled the 100 at tick 205 and the 56 at tick 194. At the opening tick, courier ed-W0N1-8 was loaded and ready in both observations. Both forecasts advanced it while native issued no service movement and recorded no traffic denial for it. Its native command appeared one tick later. Native actor dispatch readiness remains a separate input to qualify.
 
 Quality, 76 smoke cases and 14 targeted cases passed. The engine completed 1,000 ticks without bot errors. The full production approval calendar still failed its exact assertion. See the [paired prospective evidence](evidence/startup-native-scout-prefix-receipts.json).
+
+
+## Courier dispatch frames
+
+The private home forecast accepts the ordered set of couriers dispatched in a frame. Missing schedule entries use normal service order. An explicit empty frame holds all courier movement and service while preserving occupancy, fatigue recovery, cargo expiry and already-due settlement. Every listed request binds to the forecast roster and the schedule participates in checkpoint identity. The focused test skips one courier's movement and then its arrival-frame service, delays its receipt two ticks, and preserves the other courier's original receipt and checkpoint replay.
+
+The shared fixture records completed native courier visits through the existing actor trace and replays with those visits and observed outside movement. In `engine-yAXm5Q` all four couriers completed every visit in the 48-frame window. Both conditioned runs matched all eight observed receipts. This sample did not reproduce the earlier skipped visit. Forecasting future scheduler admission still requires a qualified input. The separate packaged 280-tick remote-fleet budget regression passed.
+
+The full shared run completed 1,000 ticks without bot errors and still failed the exact production approval calendar. Quality, 76 smoke cases and 21 targeted cases passed. Both reports are in the [dispatch evidence manifest](evidence/startup-native-courier-dispatch.json).

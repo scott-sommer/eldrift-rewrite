@@ -131,3 +131,17 @@ test('a prospective outside route advances with courier traffic and resumes from
   saved.outside[0].readyAt++;
   expect(() => createStartupHomeProject(input,saved)).toThrow('Invalid outside motion clock');
 });
+
+test('missed courier dispatch holds movement and service while pending receipts settle',() => {
+  const input = startupHomeInput();
+  input.courierDispatch = [{ tick: 2,requests: ['b'] },{ tick: 7,requests: [] }];
+  const project = createStartupHomeProject(input);
+  project.advance(3);
+  const saved = JSON.parse(JSON.stringify(project.checkpoint()));
+  expect(saved.sources.map((source: { trips: { transit: { index: number } }[] }) => source.trips[0]?.transit.index)).toEqual([0,1]);
+  const restored = createStartupHomeProject(input,saved);
+  project.advance(28); restored.advance(28);
+  expect(restored.checkpoint()).toEqual(project.checkpoint());
+  expect(project.result().sources.map(source => source.delivery.receipts.map(receipt => [receipt.tick,receipt.energy])))
+    .toEqual([[[9,18]],[[7,32]]]);
+});

@@ -1,3 +1,4 @@
+import { prepareCourierDispatch } from './courier-dispatch';
 import { prepareOutsideMotion } from './outside-motion';
 import { prepareOutsideTraffic } from './outside-traffic';
 import { copyPlain } from '../../../../core/plain-data';
@@ -33,7 +34,8 @@ function prepareHomeTraffic(raw: StartupHomeProjectInput,sources: readonly { mot
   const outsideTraffic = prepareOutsideTraffic(raw.outsideTraffic ?? [],horizon,courierIds);
   if (outsideTraffic.size && raw.outsideMotion) throw new Error('Home outside traffic overlaps planned motion');
   const outsideMotion = prepareOutsideMotion(raw.outsideMotion,terrain,courierIds);
-  return { terrain,blockers,outsideTraffic,outsideMotion };
+  const courierDispatch = prepareCourierDispatch(raw.courierDispatch ?? [],horizon,courierIds);
+  return { terrain,blockers,outsideTraffic,outsideMotion,courierDispatch };
 }
 
 function validateRoster(raw: StartupHomeProjectInput): void {

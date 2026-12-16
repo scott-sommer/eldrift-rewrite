@@ -15,14 +15,18 @@ export interface StartupCourierGroup {
 export function advanceStartupCourierGroups(groups: readonly StartupCourierGroup[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts) {
   return advanceStartupCourierGroupFrame(groups,tick,occupants,ports).groups;
 }
-export function advanceStartupCourierGroupFrame(groups: readonly StartupCourierGroup[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts,outside?: OutsideTransit) {
+export function advanceStartupCourierGroupFrame(groups: readonly StartupCourierGroup[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts,outside?: OutsideTransit,admitted?: readonly string[]) {
   validateGroups(groups);
   const orders = new Map(groups.flatMap(group => group.routes.map(route => [route.request,route.approach.order ?? route.request] as const)));
   const workers = groups.flatMap(group => group.workers).sort((a,b) => compareName(orders.get(a.request)!,orders.get(b.request)!) || compareName(a.request,b.request));
+  const serviceOrder = admitted ? admitted.flatMap(name => workers.find(worker => worker.request === name) ?? []) : workers;
   const owners = new Map(groups.flatMap(group => group.workers.map(worker => [worker.request,group] as const)));
   const frame = advanceStartupCourierTripFrame(groups.flatMap(group => group.routes),groups.flatMap(group => group.previous),workers,tick,occupants,ports,ready => {
-    for (const worker of workers) owners.get(worker.request)!.service(worker,ready);
-  },outside);
+    for (const worker of serviceOrder) owners.get(worker.request)!.service(worker,ready);
+    for (const worker of workers) {
+      if (tick >= worker.expiresAt && !serviceOrder.includes(worker)) owners.get(worker.request)!.service(worker,ready);
+    }
+  },outside,admitted);
   return { groups: groups.map(group => ({ source: group.source,trips: frame.trips.filter(trip => owners.get(trip.request) === group) })),outside: frame.outside };
 }
 function validateGroups(groups: readonly StartupCourierGroup[]): void {

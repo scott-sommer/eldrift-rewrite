@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Explicit courier dispatch order and omissions in the private home forecast",
+  "native": [
+    {
+      "scenario": "courier-dispatch-shared",
+      "nativeSource": "e6f52bcf9983a09c457845f59229585c9237149a",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "322ef2150094bf121ee5488bb928826f2e44fea6f6c3ccb28edbfa8f4103fed5",
+      "rawFile": "docs/evidence/startup-native-courier-dispatch-shared.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a2caee6cfe11bfa556cbc8b6e8afdea5e10907dd34b08272dba531f085dc7fb2",
+      "uncompressedSha256": "83e6cbf525753c93d3ca964ed305534ce1fa1cff3abc1f6893e9291ea8ae8cca"
+    },
+    {
+      "scenario": "courier-dispatch-budget",
+      "nativeSource": "e6f52bcf9983a09c457845f59229585c9237149a",
+      "expectedStatus": "passed",
+      "workingTreeModified": true,
+      "bundleSha256": "eb242c28c0ba37afae3eb3a4313491479f6181ec3530e66da51cfe8b6ffc8c81",
+      "rawFile": "docs/evidence/startup-native-courier-dispatch-budget.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0936dc237346d39a93e7b20087c8388cb996ea9bd90935cf1e99bb759f150fb7",
+      "uncompressedSha256": "c2c35692bfc9dd60f4e4dbb260d3fe96a7778e330889b5b9cd3ac2c6d0b8fe70"
+    }
+  ]
+}

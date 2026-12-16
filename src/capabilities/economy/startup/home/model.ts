@@ -23,11 +23,17 @@ export interface StartupHomeOutsideMotion {
   terrain: StartupProjectMotionInput['terrain'];
 }
 
+export interface StartupHomeCourierDispatch {
+  tick: number;
+  requests: readonly string[];
+}
+
 export interface StartupHomeProjectInput {
   spawning: StartupSpawnInput;
   sink: StartupDeliveryInput['homeSink'];
   household?: StartupDeliveryInput['household'];
   sources: readonly StartupHomeSourceInput[];
+  courierDispatch?: readonly StartupHomeCourierDispatch[];
   outsideMotion?: StartupHomeOutsideMotion;
   outsideTraffic?: readonly StartupHomeTrafficFrame[];
 }

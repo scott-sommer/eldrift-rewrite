@@ -45,7 +45,7 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
       service: (worker: typeof source.workers[number],ready: (worker: typeof source.workers[number],tick: number) => boolean) => advanceStartupCouriers([worker],source.state.delivery,tick,horizon,sink,ready,openingPickupAvailability(source.motion.openings ?? [],source.trips,source.workers,tick),sinkBookings) }));
     const occupants = startupHomeOccupants(input.blockers,tick);
     const traffic = homeTrafficFrame(occupants,ports,input.outsideTraffic.get(tick));
-    const next = advanceStartupCourierGroupFrame(groups,tick,traffic.occupants,traffic.ports,outside.frame());
+    const next = advanceStartupCourierGroupFrame(groups,tick,traffic.occupants,traffic.ports,outside.frame(),input.courierDispatch.get(tick));
     outside.settle(next.outside);
     for (const [index,source] of sources.entries()) { source.trips = next.groups[index]!.trips; }
     sink.finish(); for (const frame of frames) frame.finish();

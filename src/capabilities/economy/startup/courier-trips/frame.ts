@@ -15,13 +15,13 @@ export interface OutsideTransit {
   plans: readonly TransitPlan[];
   states: readonly TransitState[];
 }
-export function advanceStartupCourierTripFrame(routes: readonly StartupCourierRoutes[],previous: readonly StartupCourierTrip[],workers: readonly StartupCourierState[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts,service: (ready: (worker: StartupCourierState,tick: number) => boolean) => void,outside?: OutsideTransit) {
+export function advanceStartupCourierTripFrame(routes: readonly StartupCourierRoutes[],previous: readonly StartupCourierTrip[],workers: readonly StartupCourierState[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts,service: (ready: (worker: StartupCourierState,tick: number) => boolean) => void,outside?: OutsideTransit,admitted?: readonly string[]) {
   validateCourierTrips(routes,previous,workers,tick);
   const active = workers.filter(worker => tick >= routeOf(routes,worker.request).activeAt && tick < worker.expiresAt);
   const trips = active.map(worker => previous.find(trip => trip.request === worker.request) ?? opening(routeOf(routes,worker.request)));
   const plans = trips.map((trip,index) => planOf(routeOf(routes,trip.request),trip,active[index]!));
   const moved = advanceTransitFrame([...plans,...(outside?.plans ?? [])],
-    [...trips.map(trip => trip.transit),...(outside?.states ?? [])],tick,occupants,ports);
+    [...trips.map(trip => trip.transit),...(outside?.states ?? [])],tick,occupants,ports,requestedActors(active,outside,admitted));
   const next = trips.map((trip,index) => ({ ...trip,transit: moved.states[index]! }));
   const cargo = active.map(worker => worker.cargo);
   service((worker,frame) => {
@@ -31,6 +31,12 @@ export function advanceStartupCourierTripFrame(routes: readonly StartupCourierRo
   });
   return { trips: next.map((trip,index) => transition(routeOf(routes,trip.request),trip,active[index]!,tick,cargo[index]!)),
     outside: moved.states.slice(active.length) };
+}
+function requestedActors(active: readonly StartupCourierState[],outside: OutsideTransit | undefined,admitted?: readonly string[]): string[] | undefined {
+  if (!admitted) return undefined;
+  const admittedWorkers = new Set(admitted);
+  return [...active.filter(worker => admittedWorkers.has(worker.request)).map(worker => worker.request),
+    ...(outside?.states.map(actor => actor.unit) ?? [])];
 }
 function routeOf(routes: readonly StartupCourierRoutes[],request: string): StartupCourierRoutes { return routes.find(route => route.request === request)!; }
 function opening(route: StartupCourierRoutes): StartupCourierTrip {

@@ -1,3 +1,5 @@
+import type { RemoteStartupProbe } from '../../src/app/remotes/startup/model';
+import { captureCourierVisit } from './pipeline-courier-dispatch';
 import { observeSharedTraffic,sharedMotionMovement } from './pipeline-shared-motion';
 import { pipelinePaidRouteExecution } from './pipeline-paid-route-execution';
 import { capturePipelinePaidOpening } from './pipeline-paid-opening-probe';
@@ -26,8 +28,19 @@ interface PipelineLaborMemory extends Memory { pipelineLabor?: { proposal: Labor
 const state = createMemoryPort(() => Memory);
 let runtime: ReturnType<typeof createNativeBot> | undefined;
 export function loop(): void {
-  runtime ??= createNativeBot({ ...movementProbe(), ...((Memory as ConfiguredPipelineMemory).pipelineConfiguredTraceMode ? { remoteStartupProbe: captureStartupTrace } : {}),...((Memory as ConfiguredPipelineMemory).pipelineConfiguredMode ? {} : { remoteBirths: pipelineServicePolicy }),spawnEnergyPolicy: 'spawn-first-range-id-v1' });
+  runtime ??= createNativeBot({ ...movementProbe(), ...startupTraceOptions(),...((Memory as ConfiguredPipelineMemory).pipelineConfiguredMode ? {} : { remoteBirths: pipelineServicePolicy }),spawnEnergyPolicy: 'spawn-first-range-id-v1' });
   runPipeline(() => withPipelinePathProbe(() => withPipelineServiceProbe(() => withSharedMovementTrace(runtime!))),before,probe);
+}
+function startupTraceOptions() {
+  const memory = Memory as ConfiguredPipelineMemory;
+  if (memory.pipelineConfiguredVariant === 'shared') {
+    const remoteStartupProbe: RemoteStartupProbe = (profile,phase) => {
+      captureCourierVisit(profile,phase);
+      if (memory.pipelineConfiguredTraceMode) captureStartupTrace(profile,phase);
+    };
+    return { remoteStartupProbe };
+  }
+  return memory.pipelineConfiguredTraceMode ? { remoteStartupProbe: captureStartupTrace } : {};
 }
 function movementProbe() {
   const memory = Memory as ConfiguredPipelineMemory;
