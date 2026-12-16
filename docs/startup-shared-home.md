@@ -63,3 +63,10 @@ Station observations subtract all stock claims. The measured-route projection no
 The fresh 1,000-tick `engine-6EKo5E` run passed all joint replay and conservation assertions with zero bot errors. At the tick190 opening the three projected receipt amounts matched native (62, 50 and 56). Settlement frames were 192, 199 and 196 versus actual 192, 196 and 200. The run used a different source ordering from the earlier trace, so the two runs cannot isolate the effect of this change. The configured approval calendar still failed its exact match. The [raw report](evidence/startup-native-pickup-bookings.json) retains all three comparison windows and identifies the modified build. The final source also enforces booking expiry against task and body lifetime and reports bound claims in future captures.
 
 Quality, 76 smoke tests and 19 targeted cases passed. Runtime movement, task renewal and the full native approval calendar remain open.
+
+
+## Shared opening sink bookings
+
+The measured projection now restores receiving capacity reserved by exact live paid courier bookings. The shared home reconciles those bookings once against its physical sink. While a booking is live, other carriers cannot consume its remaining space. Partial delivery reduces the protected amount and expiry releases the hold. External incoming allocations remain excluded. A targeted two-source case verifies that an earlier 32-energy carrier can accept only 18 when the later carrier owns 32 of the available 50. Both receipts settle once, and JSON replay reproduces the result.
+
+The 1,000-tick `engine-nd124E` run on clean source `5e3cd1f` had zero bot errors and captured live receiving claims in all three openings. Its tick190 projection matched the entire 18-frame window, including 56 at196 and 62 at206. Later opening windows had timing and amount differences. The configured approval calendar still failed its exact match at 150/151. See [the raw report](evidence/startup-native-opening-sink.json). The final quality refactoring split delivery sizing from receipt posting. Quality, 76 smoke cases and 20 targeted cases passed afterward.

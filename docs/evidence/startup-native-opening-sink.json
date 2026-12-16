@@ -1,0 +1,15 @@
+{
+  "issue": "ED-29",
+  "scope": "Native joint replay with observed sink bookings and an exact tick190 receipt window",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-opening-sink",
+      "nativeSource": "5e3cd1fd93780742919cd6ad55fbbc6f6a0e6cd9",
+      "expectedStatus": "failed",
+      "rawFile": "docs/evidence/startup-native-opening-sink.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d2516cd26da0efc42384f500c7fd5b086018b06ca02d08e70577638ba9a95728",
+      "uncompressedSha256": "471de84064ae4365a5fdbaf116b56c34293ef68c79c252a338586479f8e552eb"
+    }
+  ]
+}

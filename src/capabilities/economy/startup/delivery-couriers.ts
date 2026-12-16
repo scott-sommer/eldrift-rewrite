@@ -42,12 +42,16 @@ function collect(worker: StartupCourierState, result: StartupDeliveryForecast, t
 /** The last live action may settle at expiresAt; only effects after that boundary are refused. */
 function deliver(worker: StartupCourierState, result: StartupDeliveryForecast, tick: number, horizon: number, sink: StartupSink,booking?: ReturnType<SinkAvailability>): void {
   if (tick+worker.deliveryTicks > horizon || tick+worker.deliveryTicks > worker.expiresAt) return;
-  const amount = sink.take(Math.min(worker.cargo,booking?.maximum ?? worker.cargo),booking?.others);
+  const amount = receiveReservedCargo(sink,worker.cargo,booking);
   if (amount === 0) return;
   result.receipts.push({ tick: tick+worker.deliveryTicks,energy: amount,request: worker.request });
   result.deliveredEnergy += amount; result.firstDeliveryAt = Math.min(result.firstDeliveryAt ?? Infinity,tick+worker.deliveryTicks);
   worker.cargo -= amount; worker.nextAt = tick+worker.deliveryTicks;
   if (worker.cargo === 0) { worker.phase = 'collect'; worker.nextAt += worker.outboundTicks+(worker.turnaroundTicks ?? 0); }
+}
+
+function receiveReservedCargo(sink: StartupSink,cargo: number,booking?: ReturnType<SinkAvailability>): number {
+  return sink.take(Math.min(cargo,booking?.maximum ?? cargo),booking?.others);
 }
 
 function courierTiming(worker: StartupCourier, capacity: number) {
