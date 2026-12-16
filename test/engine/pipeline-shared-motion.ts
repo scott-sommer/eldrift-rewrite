@@ -46,6 +46,8 @@ function probeSharedMotion(state: StatePort) {
   return { status: 'ready' as const,tick: Game.time,through: result.through,bank: result.spawning.cash,
     sources: result.sources.map(source => ({ source: source.id,receipts: source.delivery.receipts })),
     paid: inputs.flatMap(input => input.paid.map(item => ({ name: item.initial.id,source: item.source,energy: item.initial.energy }))),
+    openingStock: bound.input.sources.map(source => ({ source: source.id,energy: source.initial?.containerEnergy ?? 0,
+      bookings: source.motion.openings?.flatMap(opening => opening.pickupBooking ? [{ request: opening.request,...opening.pickupBooking }] : []) ?? [] })),
     openingBank: bound.input.spawning.cash.homeEnergy,births: result.spawning.births,
     sameReplay: JSON.stringify(home.checkpoint()) === JSON.stringify(restored.checkpoint()) };
 }

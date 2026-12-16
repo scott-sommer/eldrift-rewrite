@@ -1,3 +1,4 @@
+import { openingPickupAvailability } from '../courier-trips/opening-pickups';
 import { startupHomeSources,startupHomeDue } from './state';
 import { boundedProjectCheckpoint } from '../checkpoints/project';
 import { readStartupHomeCheckpoint } from './checkpoint';
@@ -35,7 +36,7 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
     });
     const groups = sources.map(source => ({ source: source.id,workers: source.workers,previous: source.trips,
       routes: source.motion.routes.flatMap(route => projectCourierRoute(source.input,route,source.motion.openings,births)),
-      service: (worker: typeof source.workers[number],ready: (worker: typeof source.workers[number],tick: number) => boolean) => advanceStartupCouriers([worker],source.state.delivery,tick,horizon,sink,ready) }));
+      service: (worker: typeof source.workers[number],ready: (worker: typeof source.workers[number],tick: number) => boolean) => advanceStartupCouriers([worker],source.state.delivery,tick,horizon,sink,ready,openingPickupAvailability(source.motion.openings ?? [],source.trips,source.workers,tick)) }));
     const occupants = startupHomeOccupants(input.blockers,tick);
     const next = advanceStartupCourierGroups(groups,tick,occupants,ports);
     for (const [index,source] of sources.entries()) { source.trips = next[index]!.trips; }

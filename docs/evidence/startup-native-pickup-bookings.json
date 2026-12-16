@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared opening replay with paid pickup claims and remaining receipt-calendar differences",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-with-paid-bookings",
+      "nativeSource": "194544f24aada8f1dfa3ee238bd8cc089bb16fc0",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "885ebf35ede43fb2c21b7e9ec99a237996e167daf48cc425a8487353c229b5ab",
+      "rawFile": "docs/evidence/startup-native-pickup-bookings.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "8e56f3a47b149deaa4298f005269e80fdb2b389031ddc0447cd0d51a4fc7c65f",
+      "uncompressedSha256": "d117aa707d491abb6c792f3409e274aeb8721392809baa7d27c00d28276d0380"
+    }
+  ]
+}

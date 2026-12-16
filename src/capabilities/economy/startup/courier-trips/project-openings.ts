@@ -16,6 +16,7 @@ function prepareOpening(input: StartupDeliveryInput,opening: StartupProjectCouri
   const worker = input.initial!.couriers.find(worker => worker.id === opening.request),route = input.motion!.routes.find(route => route.request === opening.request);
   if (!worker || !route || typeof opening.owner !== 'string' || !opening.owner) throw new Error('Unknown physical incumbent opening');
   validateTiming(worker,opening);
+  validatePickupBooking(worker,opening);
   const plan = createTransitPlan(opening.plan);
   validateDestination(worker,route,plan);
   validateIdentity(worker,opening,plan);
@@ -27,6 +28,14 @@ export function physicalCourierIdentity(input: StartupDeliveryInput,request: str
   const worker = input.initial?.couriers.find(worker => worker.id === request),opening = input.motion!.openings?.find(opening => opening.request === request);
   if (!worker || !opening) throw new Error('Unknown physical courier');
   return { id: worker.id,name: worker.id,owner: opening.owner,body: worker.body };
+}
+
+function validatePickupBooking(worker: StartupInitialCourier,opening: StartupProjectCourierOpening): void {
+  const booking = opening.pickupBooking;
+  if (!booking) return;
+  if (worker.phase !== 'collect' || worker.remainingSpawnTicks !== 0 || !Number.isSafeInteger(booking.amount) || booking.amount <= 0 ||
+      booking.amount > worker.body.filter(part => part === 'carry').length*50 || !Number.isSafeInteger(booking.expiresAt) ||
+      booking.expiresAt < 1 || booking.expiresAt > worker.expiresAt) throw new Error('Invalid physical opening pickup booking');
 }
 
 function validateTiming(worker: StartupInitialCourier,opening: StartupProjectCourierOpening): void {

@@ -1,3 +1,4 @@
+import type { PickupAvailability } from './courier-trips/opening-pickups';
 import { spawnedActiveTicks } from '../../spawning/lifetime';
 import type { StartupSink } from './sink';
 import type { StartupScheduledBirth } from './spawn-model';
@@ -24,17 +25,17 @@ function courierBody(input: StartupDeliveryInput, id: string): { capacity: numbe
   return { capacity,lifetime: spawnedActiveTicks(request.body) };
 }
 /** Effects become available next frame. Collection never borrows a later same-frame miner handoff. */
-export function advanceStartupCouriers(workers: StartupCourierState[], result: StartupDeliveryForecast, tick: number, horizon: number, sink: StartupSink, movementReady?: (worker: StartupCourierState,tick: number) => boolean): void {
+export function advanceStartupCouriers(workers: StartupCourierState[], result: StartupDeliveryForecast, tick: number, horizon: number, sink: StartupSink, movementReady?: (worker: StartupCourierState,tick: number) => boolean,pickup?: PickupAvailability): void {
   for (const worker of workers) {
     if (tick >= worker.expiresAt) { result.unreturnedCourierEnergy += worker.cargo; worker.cargo = 0; worker.nextAt = Infinity; continue; }
     if (movementReady ? !movementReady(worker,tick) : tick < worker.nextAt) continue;
     if (worker.phase === 'deliver') { deliver(worker,result,tick,horizon,sink); continue; }
-    collect(worker,result,tick);
+    collect(worker,result,tick,pickup?.(worker,result.containerEnergy) ?? result.containerEnergy);
   }
 }
-function collect(worker: StartupCourierState, result: StartupDeliveryForecast, tick: number): void {
-  if (tick >= worker.stopAt || tick+worker.collectionTicks+worker.returnTicks+worker.deliveryTicks > worker.expiresAt || result.containerEnergy < worker.minimumBatch) return;
-  worker.cargo = Math.min(worker.capacity,result.containerEnergy); result.containerEnergy -= worker.cargo;
+function collect(worker: StartupCourierState, result: StartupDeliveryForecast, tick: number,available: number): void {
+  if (tick >= worker.stopAt || tick+worker.collectionTicks+worker.returnTicks+worker.deliveryTicks > worker.expiresAt || available < worker.minimumBatch) return;
+  worker.cargo = Math.min(worker.capacity,available); result.containerEnergy -= worker.cargo;
   worker.phase = 'deliver'; worker.nextAt = tick+worker.collectionTicks+worker.returnTicks;
 }
 /** The last live action may settle at expiresAt; only effects after that boundary are refused. */

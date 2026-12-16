@@ -1,3 +1,5 @@
+import { taskScope } from '../../../src/persistence/tasks/scope';
+import { logisticsPool } from '../../../src/capabilities/logistics/request';
 import { remoteFleetOwner } from '../../../src/features/remotes/fleet/identity';
 import { createNativeStartupHomeMotionProjection } from '../../../src/app/remotes/startup/projection/motion/home-project';
 import { createStartupHomeProject } from '../../../src/capabilities/economy/startup/home/project';
@@ -168,4 +170,33 @@ test('native source projections share one cash and spawn queue from a consistent
   expect(home.result().spawning.cash.deliveredEnergy).toBe(16);
   second.facts.stock.availableEnergy++;
   expect(project([first,other])).toEqual({ status: 'deferred',reason: 'home-motion-economy' });
+});
+
+test('paid projection restores only the observed pickup booking while retaining external stock commitments',() => {
+  const f = fixture(),{ quote } = f,paid = paidOpening(f,quote),observed = paid.basis.observed;
+  quote.facts.station.facts = { status: 'ready',id: 'station',remainingProgress: 0,energy: 100,claimedEnergy: 80,availableEnergy: 20,
+    capacity: 2000,hits: 250000,hitsMax: 250000,ticksToDecay: 99 };
+  const plan = quote.plan,request = { id: 'current',owner: 'booking-owner',source: 'station',sink: plan.endpoint.id,resource: 'energy',
+    quantity: 30,priority: 0,expiresAt: 20 };
+  const id = 'current-trip',scope = taskScope(observed.name,id),pool = logisticsPool('stock','station','energy');
+  observed.energy = 0; observed.fatigue = 0; observed.position = plan.collection; observed.stage = 'collect';
+  observed.task = { id,request,record: { id,kind: 'haul',phase: 'work',payload: { request },wakeAt: 1,retries: 0,expiresAt: 20 },
+    wakeAt: 1,expiresAt: 20,remaining: 30,receipts: [] };
+  paid.basis.continuation = { stage: 'collect',readyAt: 1,requestRemaining: 30 };
+  paid.initial = { ...paid.initial,energy: 0,phase: 'collect' };
+  paid.opening = { ...paid.opening,fatigue: 0,plan: { ...paid.opening.plan,origin: plan.collection,path: [] } };
+  Object.assign(quote.facts.workers[0]!,{ position: plan.collection,energy: 0,usedCapacity: 0,fatigue: 0 });
+  f.state.write('quantity-reservations/empire',{ owner: 'quantity-reservations',version: 1,data: { claims: [
+    { id: logisticsPool('booking',request.owner,request.id,scope),owner: request.owner,holder: observed.name,scope,expiresAt: 4,allocations: [{ pool,amount: 30 }] },
+    { id: 'external',owner: request.owner,holder: observed.name,scope: 'unrelated-task',expiresAt: 4,allocations: [{ pool,amount: 50 }] },
+  ] } });
+  const ready = createNativeStartupMotionProjection(f.state)(quote,{ ...f.options,births: [] },[],() => true,[paid]);
+  if (ready.status !== 'ready') throw new Error(ready.reason);
+  expect(ready.input.initial?.containerEnergy).toBe(50);
+  expect(ready.input.containerCapacity).toBe(1950);
+  expect(ready.input.motion?.openings?.[0]?.pickupBooking).toEqual({ amount: 30,expiresAt: 3 });
+  const projection = createStartupProject(ready.input);
+  projection.advance(1);
+  expect(projection.checkpoint().couriers[0]?.cargo).toBe(30);
+  expect(projection.checkpoint().delivery.containerEnergy).toBe(20);
 });

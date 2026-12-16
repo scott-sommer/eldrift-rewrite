@@ -36,3 +36,27 @@ test('identical shared blocker facts are one occupant and still delay the affect
   expect(result.sources[1]!.delivery.receipts.map(receipt => [receipt.tick,receipt.energy])).toEqual([[7,32]]);
   expect(result.spawning.cash.deliveredEnergy).toBe(50);
 });
+
+test('opening stock held for a paid claimant stays unavailable to the earlier collector',() => {
+  const input = startupHomeInput(),[first,second] = input.sources;
+  const a = first!.initial!.couriers[0]!,b = second!.initial!.couriers[0]!;
+  const routes = [...first!.motion.routes,...second!.motion.routes];
+  const opening = (worker: typeof a,index: number,readyAt: number) => ({
+    request: worker.id,owner: routes[index]!.loaded.owner,readyAt,fatigue: 0,
+    plan: { ...routes[index]!.loaded,path: [] },
+  });
+  const source = { ...first!,initial: { containerEnergy: 32,miner: null,couriers: [
+    { ...a,phase: 'collect' as const,energy: 0 },{ ...b,phase: 'collect' as const,energy: 0,availableAt: 2 },
+  ] },motion: { ...first!.motion,routes,terrain: [...first!.motion.terrain,...second!.motion.terrain],openings: [
+    opening(a,0,0),{ ...opening(b,1,2),pickupBooking: { amount: 32,expiresAt: 3 } },
+  ] } };
+  const shared = { ...input,sources: [source] },project = createStartupHomeProject(shared);
+  project.advance(1);
+  const saved = project.checkpoint();
+  expect(saved.sources[0]!.couriers.map(worker => worker.cargo)).toEqual([0,0]);
+  expect(saved.sources[0]!.delivery.containerEnergy).toBe(32);
+  const restored = createStartupHomeProject(shared,JSON.parse(JSON.stringify(saved)));
+  project.advance(30); restored.advance(30);
+  expect(project.result().sources[0]!.delivery.receipts).toMatchObject([{ request: 'b',energy: 32 }]);
+  expect(restored.checkpoint()).toEqual(project.checkpoint());
+});

@@ -1,3 +1,4 @@
+import { observedPickupBookings } from './pickup-bookings';
 import { startupOpeningEnergy } from '../../../../../capabilities/economy/startup/initial';
 import type { StartupDeliveryInput } from '../../../../../capabilities/economy/startup/delivery-model';
 import { joinPaidMotion,paidMotionWorkers } from './paid-project';
@@ -19,33 +20,43 @@ export function createNativeStartupMotionProjection(state: StatePort) {
     if (!guard()) return { status: 'deferred',reason: 'budget' };
     const workers = paidMotionWorkers(quote,paid);
     if (!workers) return { status: 'deferred',reason: 'motion-incumbent-binding' };
-    if (paid.some(item => options.births.some(birth => birth.request.id === item.initial.id || birth.request.name === item.initial.id))) {
-      return { status: 'deferred',reason: 'motion-incumbent-birth' };
-    }
+    if (paidBirthCollision(options,paid)) return { status: 'deferred',reason: 'motion-incumbent-birth' };
     const projected = createNativeStartupProjection(state,() => ({ status: 'ready',workers }))(quote,options,guard);
     if (projected.status !== 'ready') return projected;
     if (projected.input.initial?.couriers.length) return { status: 'deferred',reason: 'motion-incumbent-opening' };
     const measured = compile(quote,options.births,guard);
     if (measured.status !== 'ready') return measured;
-    if (!guard()) return { status: 'deferred',reason: 'budget' };
-    return bindMotion(projected,measured.geometry,blockers,paid);
+    return bindObservedMotion(state,quote,projected,measured,blockers,paid,guard);
   };
+}
+
+function bindObservedMotion(state: StatePort,quote: NativeMotionQuote,projected: Extract<NativeStartupProjection,{ status: 'ready' }>,
+  measured: Extract<NativeMotionGeometry,{ status: 'ready' }>,blockers: StartupProjectMotionInput['blockers'],
+  paid: readonly PaidCourierContinuation[],guard: () => boolean): NativeStartupProjection {
+  if (!guard()) return { status: 'deferred',reason: 'budget' };
+  const booked = observedPickupBookings(state,quote,paid);
+  if (!booked) return { status: 'deferred',reason: 'motion-incumbent-stock' };
+  return bindMotion(projected,measured.geometry,blockers,booked.paid,booked.restoredStock);
 }
 
 function bindMotion(projected: Extract<NativeStartupProjection,{ status: 'ready' }>,
   geometry: Extract<NativeMotionGeometry,{ status: 'ready' }>['geometry'],blockers: StartupProjectMotionInput['blockers'],
-  paid: readonly PaidCourierContinuation[]): NativeStartupProjection {
+  paid: readonly PaidCourierContinuation[],restoredStock: number): NativeStartupProjection {
   const motion = joinPaidMotion({ ...geometry,blockers },paid);
   if (!motion) return { status: 'deferred',reason: 'motion-incumbent-geometry' };
-  const input = { ...(paid.length ? withPaidCargo(projected.input,paid) : projected.input),motion };
+  const input = { ...(paid.length ? withPaidCargo(projected.input,paid,restoredStock) : projected.input),motion };
   createStartupProject(input);
   return { ...projected,input };
 }
 
-function withPaidCargo(input: StartupDeliveryInput,paid: readonly PaidCourierContinuation[]): StartupDeliveryInput {
+function withPaidCargo(input: StartupDeliveryInput,paid: readonly PaidCourierContinuation[],restoredStock: number): StartupDeliveryInput {
   const opening = input.initial ?? { containerEnergy: 0,miner: null,couriers: [] };
-  const initial = { ...opening,couriers: copyPlain(paid.map(item => item.initial)) };
+  const initial = { ...opening,containerEnergy: opening.containerEnergy+restoredStock,couriers: copyPlain(paid.map(item => item.initial)) };
   const { project } = input,{ spawning } = project;
   const openingAssets = startupOpeningEnergy({ ...input,initial });
-  return { ...input,initial,project: { ...project,spawning: { ...spawning,cash: { ...spawning.cash,openingAssets } } } };
+  return { ...input,initial,containerCapacity: input.containerCapacity+restoredStock,project: { ...project,spawning: { ...spawning,cash: { ...spawning.cash,openingAssets } } } };
+}
+
+function paidBirthCollision(options: NativeStartupProjectionOptions,paid: readonly PaidCourierContinuation[]): boolean {
+  return paid.some(item => options.births.some(birth => birth.request.id === item.initial.id || birth.request.name === item.initial.id));
 }

@@ -1,3 +1,4 @@
+import { openingPickupAvailability } from './courier-trips/opening-pickups';
 import { StartupProjectSource } from './project-source';
 import { createStartupProjectMotion } from './courier-trips/project';
 import { validateSharedCommitments } from './shared-validation';
@@ -93,9 +94,15 @@ class StartupProject {
     this.queueReceipts(); this.account(); this.tick++;
   }
   private deliver(): void {
-    const service = (ready?: (worker: StartupCourierState,tick: number) => boolean) => advanceStartupCouriers(this.couriers,this.source.delivery,this.tick,this.input.project.spawning.cash.horizon,this.sink,ready);
+    const service = (ready?: (worker: StartupCourierState,tick: number) => boolean) => advanceStartupCouriers(this.couriers,this.source.delivery,this.tick,this.input.project.spawning.cash.horizon,this.sink,ready,
+      this.pickupAvailability());
     if (this.motion) this.motion.advance(this.couriers,this.births,this.tick,service);
     else service();
+  }
+  private pickupAvailability() {
+    const openings = this.input.motion?.openings;
+    if (!this.motion || !openings?.some(opening => opening.pickupBooking)) return undefined;
+    return openingPickupAvailability(openings,this.motion.checkpoint().trips,this.couriers,this.tick);
   }
   private recruit(): void {
     const births = this.timeline.begin(this.tick);
