@@ -158,3 +158,12 @@ The fixture supplies refill timing and the local carrier. It proves observed SDK
 The 11-tick spawn-preflight scenario passed on clean source `5287253` in `engine-5ki8sc`. After native start at tick1 the accepted body became active at tick10 on W0N1 (14,15), matching the forecast's tick, name, exit, 50 carry capacity and zero cargo. JSON restore reproduced activation and the following frame. The previous payment and refill assertions still pass. Quality and all 76 smoke tests passed. See [the activation evidence manifest](evidence/startup-native-birth-activation.json).
 
 The exit is clear in this comparison and the new body remains stationary during the following forecast frame. Post-activation role dispatch, automatic refill scheduling and multi-source capital contention remain open.
+
+
+## Automatic stationary refill comparison
+
+The joint forecast now runs the same energy request generator, hauling admission, task lifecycle and transfer journal as the native local logistics path. The caller supplies the home endpoints and actor visit. `npm run test:engine -- --energy-logistics` passed on clean source `a12c0a2` in `engine-NMBZro`. Across five observations, the generated request and receipt record match native and the same 30 energy flows from container to hauler to extension. Total funds stay at 30, accessible spawn stock reaches 30 and productive income stays zero. Restoring after pickup reproduces delivery and final queue state.
+
+The first run, `engine-AUjVD7`, failed because an actual nested transfer journal identity exceeded the financial ledger's 240-character holder limit. The ledger now binds a refill to its issue tick and position in the ordered physical effects. The full transfer identity remains in the logistics journal. Quality, 76 smoke tests and 19 targeted courier banking tests passed. See [the refill evidence manifest](evidence/startup-native-local-refill.json).
+
+The fixture uses one stationary carrier in range of both structures. Movement, competing refill carriers and demands, and production admission using a multi-source forecast remain open.

@@ -1,0 +1,15 @@
+{
+  "issue": "ED-29",
+  "scope": "Automatic stationary local refill using shared request and task owners with native receipt and stock replay",
+  "native": [
+    {
+      "scenario": "energy-logistics",
+      "nativeSource": "a12c0a257973cbc6226fda2310eef8696d25b2ff",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-native-local-refill.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c4e60dfe241203432aea684397c5bc5379d4cc7d210791e4b1d1f4a69312fabd",
+      "uncompressedSha256": "f388663a44cae4a149423e5f82b46b641ce681173a1a58a3745e52626a9deb6a"
+    }
+  ]
+}
