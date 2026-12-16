@@ -16,6 +16,7 @@ export function restoreCashCheckpoint(input: Omit<StartupCashInput,'flows'>, val
 }
 function validState(state: StartupCashForecast, tick: number, input: Omit<StartupCashInput,'flows'>, openingConstructionEnergy: number, ambient: boolean): boolean {
   const expectedCounters = cashCounters(ambient);
+  if (state.salvageEnergy !== undefined) expectedCounters.push('salvageEnergy');
   const data = state as unknown as Record<string,unknown>;
   if (!keys(data,[...expectedCounters,...balances,'minimumAt','firstDeliveryAt','firstRecoveryAt'])) return false;
   if (!numbers(data,expectedCounters) || !numbers(data,balances,-Number.MAX_SAFE_INTEGER)) return false;

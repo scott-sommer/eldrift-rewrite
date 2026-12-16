@@ -77,15 +77,15 @@ class StartupSpawnTimeline {
     const births = allocated.map(allocation => this.commit(allocation,tick)); this.open = true;
     return births;
   }
-  finish(receipts: readonly StartupCashReceipt[] = [], beforeAccounting: () => void = () => {}): StartupCashFlow[] {
+  finish(receipts: readonly StartupCashReceipt[] = [], beforeAccounting: () => void = () => {}, salvageEnergy = 0): StartupCashFlow[] {
     if (!this.open) throw new Error('Startup spawn frame not open');
     const credited = this.accept(receipts);
     beforeAccounting();
     this.ambientEnergy = this.passive ? this.energy!.regenerate(this.tick) : 0;
     if (this.passive) this.funding.ambient(this.ambientEnergy);
-    this.accounting.frame(this.tick,this.frame,credited,true,0,this.ambientEnergy);
+    this.accounting.frame(this.tick,this.frame,credited,true,0,this.ambientEnergy,salvageEnergy);
     this.funding.refill(this.tick);
-    this.funding.receive(credited+this.external(this.tick).filter(flow => flow.kind === 'delivery').reduce((sum,flow) => sum+flow.energy,0));
+    this.funding.receive(salvageEnergy+credited+this.external(this.tick).filter(flow => flow.kind === 'delivery').reduce((sum,flow) => sum+flow.energy,0));
     this.open = false; this.tick++; return this.frame.map(flow => ({ ...flow }));
   }
   frameOutsideExpense(): number { return this.outsideExpense; }

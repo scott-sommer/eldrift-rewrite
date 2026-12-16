@@ -256,6 +256,7 @@ test.each([
   { capacity: 6,scoped: false,loss: 10 },
   { capacity: 6,scoped: true,loss: 4 },
   { capacity: 10,scoped: true,loss: 0 },
+  { capacity: 13,scoped: true,loss: 0 },
 ])('cash carrier expiry with $capacity interception and scoped=$scoped books $loss',({ capacity,scoped,loss }) => {
   const position = { room: 'W0N1',x: 8,y: 25 };
   const f = paidHaulingPhysicalFixture(1400,input => {
@@ -279,7 +280,10 @@ test.each([
   postprocessOrder: (objects: readonly { key: string }[]) => objects.map(object => object.key) });
   expect(joint.step(frame).flows).toMatchObject(loss ? [{ kind: 'upkeep',energy: loss }] : []);
   const saved = joint.checkpoint();
-  expect(saved.financial.funding.bank).toBe(10-loss);
+  const salvage = scoped ? Math.max(0,capacity-10) : 0;
+  expect(saved.financial.funding.bank).toBe(10-loss+salvage);
+  expect(saved.financial.accounting.state).toMatchObject({ deliveredEnergy: 0,firstDeliveryAt: null,homeCashSurplus: 0-loss });
+  expect(saved.financial.accounting.state.salvageEnergy ?? 0).toBe(salvage);
   expect(saved.physical.inventory.ecology?.tombstones).toMatchObject([{ body: 'refiller',energy: 17-capacity }]);
   const restored = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(saved)),f.configure);
   expect(restored.step(frame)).toEqual(joint.step(frame));
