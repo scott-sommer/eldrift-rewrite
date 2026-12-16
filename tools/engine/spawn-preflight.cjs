@@ -8,12 +8,15 @@ async function addPreflightRefiller(server,bot) {
 function verifySpawnPreflight(memory,evidence) {
   const proof = memory.spawnPreflight; assert.ok(proof); assert.equal(proof.recreated,true);
   assert.deepEqual(proof.calls.map(call => [call.tick,call.name,call.code]),[[1,'safe',0]]);
-  assert.equal(proof.calls[0].order.length,2); assert.deepEqual(proof.pending,['unsafe']); assert.deepEqual(proof.names,['safe']); assert.equal(proof.observedAt,3);
+  assert.equal(proof.calls[0].order.length,2); assert.deepEqual(proof.pending,['unsafe']); assert.deepEqual(proof.names,['safe']); assert.equal(proof.observedAt,11);
   // The pinned spawn tick processor regenerates one energy per eligible tick after the paid debit.
   assert.equal(proof.energy,110+(proof.observedAt-1));
   assert.equal(proof.refillCode,0);
   assert.equal(proof.forecast.sameReplay,true);
   assert.equal(proof.forecast.refillAmount,10);
+  const { sameReplay,...activation } = proof.forecast.activation;
+  assert.equal(sameReplay,true);
+  assert.deepEqual(proof.activation,activation);
   assert.deepEqual(proof.forecast.births.map(birth => [birth.request,birth.cost,birth.startAt]),[['safe',200,0]]);
   for (const [tick,expected] of [[2,proof.forecast.afterPayment],[3,proof.forecast.afterRefill]]) {
     const { tick: observedAt,...stock } = proof.stock.find(row => row.tick === tick);

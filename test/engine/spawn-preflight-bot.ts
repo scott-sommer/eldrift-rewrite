@@ -1,3 +1,4 @@
+import { movementPosition } from '../../src/adapters/screeps/movement-traffic';
 import { forecastSpawnPreflight } from './spawn-preflight-forecast';
 import { openState } from '../../src/persistence/versioned-state';
 import { operatorSchema } from '../../src/features/operator/state';
@@ -6,7 +7,7 @@ import { createNativeDispatch } from '../../src/app/native-dispatch';
 import { createNativeStartupEnergyAdmission } from '../../src/app/remotes/startup/energy-admission';
 import { createSpawnQueue } from '../../src/features/population/spawn-queue';
 import { logisticsPool } from '../../src/capabilities/logistics/request';
-interface Probe { observedAt: number; calls: { tick: number; name: string; code: number; order: string[] }[]; pending: string[]; energy: number; names: string[]; recreated: boolean; forecast?: ReturnType<typeof forecastSpawnPreflight>; refillCode?: number; stock?: { tick: number; points: { id: string; energy: number }[]; cargo: number; bank: number }[] }
+interface Probe { observedAt: number; calls: { tick: number; name: string; code: number; order: string[] }[]; pending: string[]; energy: number; names: string[]; recreated: boolean; forecast?: ReturnType<typeof forecastSpawnPreflight>; refillCode?: number; activation?: { tick: number; name: string; position: ReturnType<typeof movementPosition>; capacity: number; carrierEnergy: number }; stock?: { tick: number; points: { id: string; energy: number }[]; cargo: number; bank: number }[] }
 interface ProbeMemory extends Memory { spawnPreflight?: Probe }
 const state = createMemoryPort(() => Memory);
 function dispatch() { return createNativeDispatch(state,() => true,createNativeStartupEnergyAdmission(state)); }
@@ -27,6 +28,9 @@ export function loop(): void {
   if (!probe.forecast) probe.forecast = forecastSpawnPreflight(state,spawn,refiller,createSpawnQueue(state,'W0N1').list());
   const points = probe.forecast.afterPayment.points.map(({ id }) => ({ id,energy: Game.getObjectById(id as Id<StructureSpawn>)!.store.energy }));
   (probe.stock ??= []).push({ tick: Game.time,points,cargo: refiller.store.energy,bank: refiller.store.energy+points.reduce((sum,point) => sum+point.energy,0) });
+  const born = Game.creeps.safe;
+  if (born && !born.spawning && !probe.activation) probe.activation = { tick: Game.time,name: born.name,position: movementPosition(born.pos),
+    capacity: born.store.getCapacity(),carrierEnergy: born.store.energy };
   if (Game.time === 2) probe.refillCode = refiller.transfer(spawn,RESOURCE_ENERGY,10);
   const original = StructureSpawn.prototype.spawnCreep;
   StructureSpawn.prototype.spawnCreep = function(body,name,options) {
