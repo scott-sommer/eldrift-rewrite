@@ -1,0 +1,15 @@
+{
+  "issue": "ED-29",
+  "scope": "Native paid courier transfer and prospective two-frame home cash forecast with JSON replay",
+  "native": [
+    {
+      "scenario": "configured1000-productive-cash",
+      "nativeSource": "124fba388b0fa6fa3d27e0a4200197d389a6b57b",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-native-productive-cash.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a41b0cbb1648d2dbc0fa38a3656362626e9d2841c95e0cf79c092420261c5955",
+      "uncompressedSha256": "65215b1e7d7182ccbf856c6d2c9d222ea70384d2d4f8998ac21dfbeacbe6a295"
+    }
+  ]
+}
