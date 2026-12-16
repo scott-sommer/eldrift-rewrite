@@ -1,3 +1,4 @@
+import { probeNativeMotionProject } from './startup-native-motion-project';
 import { createNativeStartupMotionGeometry } from '../../src/app/remotes/startup/projection/motion/native';
 import { createNativeStartupProjection } from '../../src/app/remotes/startup/projection/native';
 import { nativeProjectionOptions } from './startup-native-projection';
@@ -17,7 +18,8 @@ export function snapshotStartupNativeTravel(state: StatePort, home: string, maxi
   const after = progress.read();
   const options = result.status === 'complete' ? nativeProjectionOptions(result) : undefined;
   const motionGeometry = result.status === 'complete' ? createNativeStartupMotionGeometry(state)(result,options!.births,guard) : undefined;
+  const motionProject = result.status === 'complete' && Game.time === 150 ? probeNativeMotionProject(state,result,guard) : undefined;
   if (options) options.births = [];
   const continuation = result.status === 'complete' && Game.time === 150 ? createNativeStartupProjection(state)(result,options!) : undefined;
-  return { ...(motionGeometry ? { motionGeometry } : {}),...(continuation ? { projectionContinuation: continuation } : {}),tick: Game.time,beforeLegs: before.legs.length,afterLegs: after.legs.length,beforeRevision: before.revision,afterRevision: after.revision,result };
+  return { ...(motionProject ? { motionProject } : {}),...(motionGeometry ? { motionGeometry } : {}),...(continuation ? { projectionContinuation: continuation } : {}),tick: Game.time,beforeLegs: before.legs.length,afterLegs: after.legs.length,beforeRevision: before.revision,afterRevision: after.revision,result };
 }

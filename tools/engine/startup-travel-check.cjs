@@ -12,6 +12,12 @@ function verifyStartupTravel(probes) {
   const route = geometry.geometry.routes[0]; assert.equal(route.request,'projection-courier');
   for (const leg of [route.approach,route.empty,route.loaded]) { assert.equal(leg.unit,'projection-courier'); assert.equal(leg.order,'projection-courier'); assert.ok(leg.path.length > 0); }
   assert.ok(geometry.geometry.terrain.every(fact => [1,2,10].includes(fact.rate)));
+  const projected = last.motionProject;
+  assert.equal(projected.status,'ready'); assert.equal(projected.quoteIdentity,result.identity);
+  assert.equal(projected.observedAt,result.observedAt); assert.equal(projected.format,10);
+  assert.equal(projected.miner,result.facts.workers[0].name); assert.deepEqual(projected.couriers,['projection-courier']);
+  assert.deepEqual(projected.births.map(birth => birth.request),['projection-courier']);
+  assert.equal(projected.tripCount,1); assert.equal(projected.through,40); assert.equal(projected.sameReplay,true);
   const plan = result.plan;
   assert.deepEqual(result.rooms,['W0N1','E0N1']); assert.equal(result.facts.observedAt,150);
   assert.deepEqual(result.legs.map(leg => leg.kind),['miner-approach','miner-return','courier-approach','courier-empty','courier-loaded']);

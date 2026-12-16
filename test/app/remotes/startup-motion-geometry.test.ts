@@ -1,3 +1,4 @@
+import { createNativeStartupMotionProjection } from '../../../src/app/remotes/startup/projection/motion/project';
 import type { NativeMotionQuote } from '../../../src/app/remotes/startup/projection/motion/model';
 import { afterEach,expect,test,vi } from 'vitest';
 import { startupProjectionFixture } from '../../fixtures/native-startup-projection';
@@ -63,4 +64,21 @@ test('budget exhaustion inside a measured path returns no partial published geom
   const result = compileStartupMotionGeometry(f.quote,f.options.births,f.environment,() => ++calls < 3);
   expect(result).toEqual({ status: 'deferred',reason: 'budget' });
   expect(compileStartupMotionGeometry(f.quote,f.options.births,f.environment,() => true).status).toBe('ready');
+});
+
+test('private projection binds measured motion and detached occupancy or refuses changed topology',() => {
+  const f = fixture(),project = createNativeStartupMotionProjection(f.state);
+  for (const birth of f.options.births) {
+    const kind = birth.kind === 'miner' ? 'miner-return' : 'courier-loaded';
+    birth.retireTicks = f.quote.legs.find(leg => leg.kind === kind)!.ticks+1;
+  }
+  const blockers = [{ unit: 'other-miner',position: { ...f.quote.plan.collection },startAt: 12,endAt: 15 }];
+  const ready = project(f.quote,f.options,blockers);
+  expect(ready).toMatchObject({ status: 'ready',quoteIdentity: f.quote.identity,input: { motion: { blockers } } });
+  if (ready.status !== 'ready') throw new Error(ready.reason);
+  blockers[0]!.position.x++;
+  expect(ready.input.motion?.blockers[0]?.position).toEqual(f.quote.plan.collection);
+  expect(ready.input.motion?.routes.map(route => route.request)).toEqual([f.options.births[1]!.request.id]);
+  controls.topology = 'changed';
+  expect(project(f.quote,f.options,blockers)).toEqual({ status: 'deferred',reason: 'motion-topology' });
 });
