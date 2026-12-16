@@ -1,3 +1,6 @@
+import { paidCourierContinuationInput } from '../../../src/app/remotes/startup/projection/motion/continuation-input';
+import { createStartupProject,restoreStartupProject } from '../../../src/capabilities/economy/startup/project';
+import type { PaidCourierOpening } from '../../../src/app/remotes/startup/motion-observation/opening-model';
 import { createNativeStartupMotionProjection } from '../../../src/app/remotes/startup/projection/motion/project';
 import type { NativeMotionQuote } from '../../../src/app/remotes/startup/projection/motion/model';
 import { afterEach,expect,test,vi } from 'vitest';
@@ -81,4 +84,38 @@ test('private projection binds measured motion and detached occupancy or refuses
   expect(ready.input.motion?.routes.map(route => route.request)).toEqual([f.options.births[1]!.request.id]);
   controls.topology = 'changed';
   expect(project(f.quote,f.options,blockers)).toEqual({ status: 'deferred',reason: 'motion-topology' });
+});
+
+test('native-paid openings join prospective routes and fund only future births',() => {
+  const f = fixture(),quote = f.quote,plan = quote.plan;
+  for (const birth of f.options.births) {
+    const kind = birth.kind === 'miner' ? 'miner-return' : 'courier-loaded';
+    birth.retireTicks = quote.legs.find(leg => leg.kind === kind)!.ticks+1;
+  }
+  const basis: PaidCourierOpening = { observed: { observedAt: quote.observedAt,name: 'incumbent',unit: 'native-paid',owner: 'existing-cohort',
+    position: plan.endpoint.deposit,energy: 16,fatigue: 2,activeAt: 0,retireAt: 900,expiresAt: 1400,stage: 'deliver' },
+    continuation: { stage: 'deliver',readyAt: quote.observedAt,requestRemaining: 16 } };
+  quote.facts.workers.push({ name: 'incumbent',owner: 'existing-cohort',position: plan.endpoint.deposit,ticksToLive: 1400-quote.observedAt,
+    spawning: false,energy: 16,usedCapacity: 16,fatigue: 2,body: plan.courier.map(type => ({ type,hits: 100,boost: null })) });
+  const measured = compileStartupMotionGeometry(quote,f.options.births,f.environment,() => true);
+  if (measured.status !== 'ready') throw new Error(measured.reason);
+  const compiled = paidCourierContinuationInput({ plan,cohort: { home: plan.home,room: plan.room,source: plan.source,generation: 1,endpoint: plan.endpoint.id },
+    paid: { request: 'incumbent',owner: 'existing-cohort',body: [...plan.courier],capacity: plan.courier.filter(part => part === 'carry').length*50,
+      startAt: 0,activeAt: 0,retireAt: 900,expiresAt: 1400 } },basis,[...quote.legs.slice(2),{ path: [],ticks: 0,operations: 0,arrival: plan.endpoint.deposit }],
+    [plan.spawn.exit,plan.endpoint.deposit,plan.collection,plan.endpoint.deposit],1)!;
+  const paid = { ...compiled,basis,observedAt: quote.observedAt,unit: basis.observed.unit,source: plan.source,
+    routeVersion: 'measured',topologyVersion: f.environment.topology,terrain: measured.geometry.terrain };
+  const project = createNativeStartupMotionProjection(f.state);
+  const projected = project(quote,f.options,[],() => true,[paid]);
+  if (projected.status !== 'ready') throw new Error(projected.reason);
+  expect(projected.input.initial?.couriers).toEqual([paid.initial]);
+  expect(projected.input.project.spawning.requests.some(birth => birth.name === 'incumbent')).toBe(false);
+  const physical = createStartupProject(projected.input);
+  physical.advance(2);
+  const closed = physical.checkpoint(),restored = restoreStartupProject(projected.input,JSON.parse(JSON.stringify(closed)));
+  expect(closed.format).toBe(10);
+  expect(closed.settled).toMatchObject([{ request: 'incumbent',energy: 16 }]);
+  physical.advance(10); restored.advance(10);
+  expect(restored.checkpoint()).toEqual(physical.checkpoint());
+  expect(project(quote,f.options,[],() => true,[{ ...paid,source: 'foreign-source' }])).toEqual({ status: 'deferred',reason: 'motion-incumbent-binding' });
 });
