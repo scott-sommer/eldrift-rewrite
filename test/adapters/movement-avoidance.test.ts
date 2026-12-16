@@ -23,3 +23,13 @@ test('overlays affect matrix/cache identity without contaminating other callers 
   expect(first.version).not.toBe(movementAvoidance(base,avoid).version);
   expect(movementAvoidance(base,[])).toBe(base);
 });
+
+test('an off-corridor service reservation cannot invalidate an admitted path',() => {
+  const base = { version: 'stable-corridor',matrix: () => undefined };
+  const rooms = new Set(['E0N1','E0N2']);
+  const homePort = { room: 'W0N1',x: 46,y: 25 },activePort = { ...homePort,room: 'E0N1' };
+  expect(movementAvoidance(base,[homePort],rooms)).toBe(base);
+  const admitted = movementAvoidance(base,[activePort],rooms);
+  expect(movementAvoidance(base,[activePort,homePort],rooms).version).toBe(admitted.version);
+  expect(admitted.version).not.toBe(base.version);
+});

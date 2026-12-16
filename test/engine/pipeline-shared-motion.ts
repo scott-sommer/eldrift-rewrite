@@ -1,3 +1,4 @@
+import { watchScoutNavigation } from './pipeline-scout-navigation';
 import { projectScoutPrefix } from './pipeline-prospective-scout';
 import { observeReflectedWithdrawal } from './pipeline-reflected-withdrawal';
 import { createOutsideTrafficReplay } from './pipeline-outside-traffic';
@@ -31,6 +32,7 @@ let commands: { name: string; destination: Parameters<Movement['move']>[1]['dest
 export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movement,configuration) => {
   const fixed = createSharedRouteWindow(state,movement,configuration);
   nativeMovement = movement;
+  watchScoutNavigation(movement);
   const outside = createOutsideTrafficReplay();
   outsideReplay = outside;
   return {

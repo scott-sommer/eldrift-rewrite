@@ -1,3 +1,4 @@
+import type { PathRequest } from '../../capabilities/movement/path-model';
 import { followNativeMovementPlan } from './movement-plan';
 import type { TransitPlan } from '../../capabilities/movement/transit/model';
 import { createActionArbiter } from '../../core/execution/action-arbiter';
@@ -30,6 +31,7 @@ export function createMovementService(arbiter: Arbiter = createActionArbiter(() 
   const commands = new Map<string, MovementCommand>();
   const fixedPlans = new Set<string>();
   let tick = -1;
+  let observeNavigation: ((unit: string,request: Readonly<PathRequest>,avoidUnits: boolean) => void) | undefined;
   let settled: { tick: number; batch: ReturnType<ReturnType<typeof createTrafficDispatch>['flush']> } | undefined;
   const dispatch = createTrafficDispatch({
     clock: () => Game.time, observe: movementOccupants, legal: createMovementLegality(preparation.snapshots,access?.permits),
@@ -40,7 +42,9 @@ export function createMovementService(arbiter: Arbiter = createActionArbiter(() 
     paths, direction: stepDirection,
     request: (view, avoidUnits, unit) => {
       const command = commands.get(unit)!;
-      return preparation.prepare(creepById(unit), view, avoidUnits, command.policy, command.avoid);
+      const request = preparation.prepare(creepById(unit),view,avoidUnits,command.policy,command.avoid);
+      observeNavigation?.(unit,request,avoidUnits);
+      return request;
     },
     move: (unit, direction) => {
       const creep = creepById(unit);
@@ -66,6 +70,7 @@ export function createMovementService(arbiter: Arbiter = createActionArbiter(() 
     return navigate.remainingRoute(creep.id,view,preparation.prepare(creep,view,false,last.policy,last.avoid));
   }
   return {
+    watchNavigation(observer: NonNullable<typeof observeNavigation>) { observeNavigation = observer; },
     retainedRouteDetails,
     retainedRoute: (creep: Creep,destination: Position,range: number) => retainedRouteDetails(creep,destination,range)?.path,
     follow(creep: Creep,command: MovementCommand,plan: TransitPlan,index: number) {

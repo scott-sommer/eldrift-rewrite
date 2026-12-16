@@ -186,3 +186,12 @@ A read-only retained route carries its original expiry alongside the detached pa
 The completed `engine-QoY0B7` campaign reproduced the earlier lane change. The path observed at tick 190 expired at tick 207, after the last predicted action. Native positions matched through tick 194, then the scout moved from E0N1(2,36) to (1,35) while the forecast stayed in lane x2. Fatigue matched on all eight frames. This rules out the original cache lifetime as the cause in this run. Current route-context changes, navigation recovery and scout control remain possible causes. See the [native expiry evidence](evidence/startup-native-scout-route-expiry.json).
 
 Quality, 76 smoke cases and 14 targeted cases passed. The engine completed 1,000 ticks without bot errors and the exact production approval calendar still failed.
+
+
+## Scout corridor topology
+
+The first instrumented run, `engine-mn4LzM`, captured a stable scout route policy and the same two admitted rooms, E0N1 and E0N2. The prepared topology key changed on ticks 190 and 194, and the scout changed lanes on both moves. The tick-194 change coincided with an approaching loaded courier entering the home port's service radius in W0N1.
+
+Native movement now filters command avoidance, spawn-exit and service-tile overlays to the rooms admitted by the search. The search already excluded every other room. The regression verifies that an off-corridor port leaves the cache key unchanged and an admitted port still changes it. In `engine-DAFS13` the scout's topology key stayed stable across the traced window, and all eight prospective positions and fatigue values matched. The runs represent different engine openings, so the targeted regression establishes cache behavior and the native run verifies the resulting prefix in its observed conditions.
+
+Both shared runs completed 1,000 ticks without bot errors and still failed exact comparison of the production approval calendar. The packaged scout exploration scenario passed 110 ticks, including its existing travel and observation assertions. Quality, 76 smoke tests and seven targeted tests passed. See the [native corridor evidence](evidence/startup-native-scout-corridor.json).

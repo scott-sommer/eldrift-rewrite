@@ -1,0 +1,39 @@
+{
+  "issue": "ED-29",
+  "scope": "Scope navigation avoidance to the admitted rooms and compare native scout progress",
+  "native": [
+    {
+      "scenario": "configured-shared-scout-corridor-before",
+      "nativeSource": "7418950a3e28b731af0b232f788cfe27df64845f",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "43309d474770a53a7d1e6602c33774d5b9789f3ef960226454b0aa0e25802f17",
+      "rawFile": "docs/evidence/startup-native-scout-corridor-before.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "aaa771321d2d7894f53bd74029134c3696aae6aaea934790f79c1b6924a32a72",
+      "uncompressedSha256": "9312d08148b7af8b3eee10180f6a1a3b85cf4fc3ba8adeb0aea8c071a3b41f08"
+    },
+    {
+      "scenario": "configured-shared-scout-corridor-after",
+      "nativeSource": "7418950a3e28b731af0b232f788cfe27df64845f",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "30bbbafe039ab1c715771690295f5b2bab1200d89084477cc7d96e8126163068",
+      "rawFile": "docs/evidence/startup-native-scout-corridor-after.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a99a4a1b6645cee88c989ff4d69686be8f31f29c7b1960a5c3ce645baaea1035",
+      "uncompressedSha256": "322339de7a154394b807c23f5e6481244476813dfa4bd82fa4d3518291e78a4d"
+    },
+    {
+      "scenario": "scout-explore-corridor-regression",
+      "nativeSource": "7418950a3e28b731af0b232f788cfe27df64845f",
+      "expectedStatus": "passed",
+      "workingTreeModified": true,
+      "bundleSha256": "d6b193c46078ccf451a23e0a11d6a0602cb9b9429a7a792b7ca646b07fb9cbe0",
+      "rawFile": "docs/evidence/startup-native-scout-corridor-explore.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "85fe6d2cb7b059056288e7f1a1bf59f9d74ef6c5a6091acd7aa6dea9151a1f38",
+      "uncompressedSha256": "6222103eb8e349198b4967240f4e03cc0c8714aff0af45975e1f0d8988318cf8"
+    }
+  ]
+}
