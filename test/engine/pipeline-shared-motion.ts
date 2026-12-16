@@ -1,3 +1,4 @@
+import { projectScoutPrefix } from './pipeline-prospective-scout';
 import { observeReflectedWithdrawal } from './pipeline-reflected-withdrawal';
 import { createOutsideTrafficReplay } from './pipeline-outside-traffic';
 import { createSharedRouteWindow,sharedRouteStart,sharedRouteFrames } from './pipeline-shared-route-window';
@@ -17,7 +18,10 @@ import { pipelinePaidContexts } from './pipeline-paid-contexts';
 import { observePaidMotionQuote } from './pipeline-paid-motion-project';
 import { nativeProjectionOptions } from './startup-native-projection';
 
-interface SharedMotionMemory extends Memory { pipelineSharedMotion?: ReturnType<typeof probeSharedMotion>[] }
+interface SharedMotionMemory extends Memory {
+  pipelineSharedMotion?: ReturnType<typeof probeSharedMotion>[];
+  pipelineProspectiveScout?: ReturnType<typeof projectScoutPrefix>;
+}
 
 type Movement = ReturnType<typeof createMovementService>;
 let nativeMovement: Movement | undefined;
@@ -38,6 +42,7 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
       },(input,compilations) => {
         fixed.seed(compilations);
         outside.seed(input,compilations.map(compilation => compilation.unit));
+        (Memory as SharedMotionMemory).pipelineProspectiveScout = projectScoutPrefix(state,movement,input);
       });
       if (traceTick()) observeReflectedWithdrawal(state,configuration('W0N1'));
       outside.finish();

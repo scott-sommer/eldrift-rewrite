@@ -168,3 +168,12 @@ The opening model now releases the stock portion of an exact live paid booking w
 In `engine-5bZbc5` a courier withdrew 100 at tick 201. At the tick-202 opening, native cargo already held 100 and the station physically held 12, but the live source claim of 100 reduced quoted availability to zero. The projection restored exactly 12 usable station energy. After native task settlement the same frame, the stock pool was absent from the courier's booking and the physical 12 remained in place.
 
 The later replay with observed outside movement matched all nine native receipt amounts and ticks in the 48-frame window. Its opening had no stale stock claims, so this is separate evidence for outside traffic. The engine completed 1,000 ticks with zero bot errors and still failed the exact production approval calendar. Quality, 76 smoke cases and 14 targeted cases passed. See the [native proof manifest](evidence/startup-native-reflected-stock.json).
+
+
+## Prospective outside movement
+
+The shared home forecast can now advance fixed outside route programs from their opening position, fatigue and readiness. The same traffic batch resolves their moves alongside courier moves. A blocked actor retains its cursor. After arrival it occupies the final tile. The outside paths, terrain and actor policies bind the checkpoint, and its state includes each actor's transit cursor and clock. Captured future observations and prospective fixed routes cannot both own outside movement in the same run.
+
+The fixture seeds an eight-step same-room scout prefix from a retained native path at tick 190, before native movement. In `engine-ZUoOJm` all eight positions and fatigue observations matched through tick 198. A separate run hit the local time limit after recording 997 ticks. Its scout matched four frames, then changed lanes for the final four. A retained path therefore supplies a candidate program. Its future validity depends on route context, expiry and scout control, which the prefix fixture does not model. The [native prefix evidence](evidence/startup-native-prospective-scout.json) keeps both comparisons.
+
+The completed 1,000-tick run had zero bot errors and still failed the full production approval calendar. Quality, all 76 smoke cases and 20 targeted cases passed. The targeted regression exercises outside movement contention and checkpoint resume without future observations.

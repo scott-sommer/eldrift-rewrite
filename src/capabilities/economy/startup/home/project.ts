@@ -1,3 +1,4 @@
+import { createHomeOutsideMotion } from './outside-motion';
 import { openingSinkAvailability } from '../courier-trips/opening-sink';
 import { openingPickupAvailability } from '../courier-trips/opening-pickups';
 import { startupHomeSources,startupHomeDue } from './state';
@@ -15,7 +16,7 @@ import { createStartupSink } from '../sink';
 import { startupProjectWaves } from '../initial';
 import { startupDeliveryCouriers,advanceStartupCouriers } from '../delivery-couriers';
 import { projectCourierRoute } from '../courier-trips/project-route';
-import { advanceStartupCourierGroups } from '../courier-trips/groups';
+import { advanceStartupCourierGroupFrame } from '../courier-trips/groups';
 import { prepareStartupHomeProject } from './input';
 import type { StartupHomeProjectInput } from './model';
 import type { StartupScheduledBirth } from '../spawn-model';
@@ -26,6 +27,7 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
   const timeline = createStartupProjectTimeline(startupHomeTimelineInput(input),saved);
   const sink = createStartupSink(input.sink,input.spawning.cash,saved?.sink),births: StartupScheduledBirth[] = [...(saved?.timeline.births ?? [])];
   let tick = saved?.tick ?? 0;
+  const outside = createHomeOutsideMotion(input.outsideMotion,saved?.outside);
   const sources = startupHomeSources(input,saved,births,tick),due = startupHomeDue(saved);
   const ports = { legal: (request: { to: Parameters<typeof tileKey>[0]; via?: Parameters<typeof tileKey>[0] }) => input.terrain.has(tileKey(request.to)) && input.terrain.has(tileKey(request.via ?? request.to)),
     terrain(position: Parameters<typeof tileKey>[0]) { const fact = input.terrain.get(tileKey(position)); if (!fact) throw new Error('Missing home terrain'); return fact.rate; } };
@@ -43,8 +45,9 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
       service: (worker: typeof source.workers[number],ready: (worker: typeof source.workers[number],tick: number) => boolean) => advanceStartupCouriers([worker],source.state.delivery,tick,horizon,sink,ready,openingPickupAvailability(source.motion.openings ?? [],source.trips,source.workers,tick),sinkBookings) }));
     const occupants = startupHomeOccupants(input.blockers,tick);
     const traffic = homeTrafficFrame(occupants,ports,input.outsideTraffic.get(tick));
-    const next = advanceStartupCourierGroups(groups,tick,traffic.occupants,traffic.ports);
-    for (const [index,source] of sources.entries()) { source.trips = next[index]!.trips; }
+    const next = advanceStartupCourierGroupFrame(groups,tick,traffic.occupants,traffic.ports,outside.frame());
+    outside.settle(next.outside);
+    for (const [index,source] of sources.entries()) { source.trips = next.groups[index]!.trips; }
     sink.finish(); for (const frame of frames) frame.finish();
     queue(); settle(); tick++;
   }
@@ -66,7 +69,7 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
   }
   return {
     checkpoint(): StartupHomeCheckpoint {
-      return boundedProjectCheckpoint({ format: 1,binding: startupHomeIdentity(input),tick,...timeline.checkpoint(),sink: sink.checkpoint(),sources: sources.map(source => ({ id: source.id,
+      return boundedProjectCheckpoint({ format: 1,binding: startupHomeIdentity(input),tick,...timeline.checkpoint(),sink: sink.checkpoint(),...outside.checkpoint(),sources: sources.map(source => ({ id: source.id,
         container: source.state.container.checkpoint(),construction: source.state.construction,delivery: source.state.delivery,opening: source.state.opening.checkpoint(),
         couriers: [...source.workers].sort((a,b) => a.request.localeCompare(b.request)).map(worker => ({ ...worker,nextAt: worker.nextAt === Infinity ? null : worker.nextAt })),
         trips: source.trips,settled: source.settled,due: [...due.values()].flat().filter(row => row.source === source.id).map(row => row.receipt) })) });

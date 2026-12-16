@@ -1,3 +1,4 @@
+import { prepareOutsideMotion } from './outside-motion';
 import { prepareOutsideTraffic } from './outside-traffic';
 import { copyPlain } from '../../../../core/plain-data';
 import { snapshotStartupProject,snapshotStartupSpawns } from '../snapshot';
@@ -22,17 +23,23 @@ export function prepareStartupHomeProject(raw: StartupHomeProjectInput) {
   if (spawning.cash.openingAssets !== undefined && spawning.cash.openingAssets !== openingAssets) throw new Error('Home opening inventory mismatch');
   spawning.cash.openingAssets = openingAssets;
   validateNames(sources.map(source => source.input),spawning.requests.flatMap(request => [request.name,request.id]));
-  const terrain = jointTerrain(sources.map(source => source.motion));
+  return { spawning,sink,household,sources,...prepareHomeTraffic(raw,sources,spawning.cash.horizon) };
+}
+function prepareHomeTraffic(raw: StartupHomeProjectInput,sources: readonly { motion: ReturnType<typeof prepareStartupProjectMotion> }[],horizon: number) {
+  const terrain = jointTerrain([...sources.map(source => source.motion),{ terrain: raw.outsideMotion?.terrain ?? [],routes: [] }]);
   const blockers = [...new Map(sources.flatMap(source => source.motion.blockers).map(blocker => [JSON.stringify(blocker),blocker])).values()];
   if (blockers.length > 256) throw new Error('Home blocker bound');
   const courierIds = sources.flatMap(source => source.motion.routes.map(route => route.request));
-  const outsideTraffic = prepareOutsideTraffic(raw.outsideTraffic ?? [],spawning.cash.horizon,courierIds);
-  return { spawning,sink,household,sources,terrain,blockers,outsideTraffic };
+  const outsideTraffic = prepareOutsideTraffic(raw.outsideTraffic ?? [],horizon,courierIds);
+  if (outsideTraffic.size && raw.outsideMotion) throw new Error('Home outside traffic overlaps planned motion');
+  const outsideMotion = prepareOutsideMotion(raw.outsideMotion,terrain,courierIds);
+  return { terrain,blockers,outsideTraffic,outsideMotion };
 }
+
 function validateRoster(raw: StartupHomeProjectInput): void {
   if (!raw.sources.length || raw.sources.length > 8 || new Set(raw.sources.map(source => source.id)).size !== raw.sources.length || raw.sources.some(source => !source.id)) throw new Error('Invalid home source roster');
 }
-function jointTerrain(motions: readonly ReturnType<typeof prepareStartupProjectMotion>[]) {
+function jointTerrain(motions: readonly Pick<ReturnType<typeof prepareStartupProjectMotion>,'terrain' | 'routes'>[]) {
   const terrain = new Map<string,{ position: Parameters<typeof tileKey>[0]; rate: 1 | 2 | 10 }>();
   for (const motion of motions) for (const fact of motion.terrain) {
     const key = tileKey(fact.position),previous = terrain.get(key);

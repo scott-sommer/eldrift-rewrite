@@ -110,3 +110,24 @@ test('outside traffic refuses a teleport or reuse of a paid courier identity',()
   input.outsideTraffic = [{ tick: 0,occupants: [{ unit: 'a',position }],requests: [] }];
   expect(() => createStartupHomeProject(input)).toThrow('Invalid home outside traffic actors');
 });
+
+test('a prospective outside route advances with courier traffic and resumes from its cursor',() => {
+  const input = startupHomeInput();
+  const origin = { room: 'W0N1',x: 13,y: 24 },crossing = { ...origin,y: 25 },exit = { ...origin,x: 14 };
+  input.outsideMotion = {
+    actors: [{ readyAt: 2,fatigue: 0,plan: { unit: 'scout',owner: 'scout',priority: 1,weight: 0,recovery: 2,
+      origin,path: [crossing,exit] } }],
+    terrain: [origin,exit].map(position => ({ position,rate: 2 })),
+  };
+  const project = createStartupHomeProject(input);
+  project.advance(3);
+  const saved = JSON.parse(JSON.stringify(project.checkpoint()));
+  expect(saved.outside).toMatchObject([{ unit: 'scout',position: crossing,index: 1,lastAt: 2 }]);
+  const restored = createStartupHomeProject(input,saved);
+  project.advance(28); restored.advance(28);
+  expect(restored.result().sources.map(source => source.delivery.receipts.map(receipt => receipt.tick))).toEqual([[8],[7]]);
+  expect(restored.checkpoint()).toEqual(project.checkpoint());
+  expect(restored.checkpoint().outside).toMatchObject([{ unit: 'scout',position: exit,index: 2,arrivedAt: 4 }]);
+  saved.outside[0].readyAt++;
+  expect(() => createStartupHomeProject(input,saved)).toThrow('Invalid outside motion clock');
+});

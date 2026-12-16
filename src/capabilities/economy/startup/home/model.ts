@@ -1,3 +1,4 @@
+import type { TransitPlan } from '../../../movement/transit/model';
 import type { Occupant,TrafficRequest } from '../../../movement/traffic/model';
 import type { StartupDeliveryInput } from '../delivery-model';
 import type { StartupSpawnInput } from '../spawn-model';
@@ -16,10 +17,17 @@ export interface StartupHomeTrafficFrame {
   requests: readonly TrafficRequest[];
 }
 
+/** Fixed outside routes from the opening boundary, including idle occupancy after arrival. */
+export interface StartupHomeOutsideMotion {
+  actors: readonly { plan: TransitPlan; readyAt: number; fatigue: number }[];
+  terrain: StartupProjectMotionInput['terrain'];
+}
+
 export interface StartupHomeProjectInput {
   spawning: StartupSpawnInput;
   sink: StartupDeliveryInput['homeSink'];
   household?: StartupDeliveryInput['household'];
   sources: readonly StartupHomeSourceInput[];
+  outsideMotion?: StartupHomeOutsideMotion;
   outsideTraffic?: readonly StartupHomeTrafficFrame[];
 }

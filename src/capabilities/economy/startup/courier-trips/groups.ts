@@ -1,4 +1,5 @@
-import { advanceStartupCourierTrips } from './frame';
+import type { OutsideTransit } from './frame';
+import { advanceStartupCourierTripFrame } from './frame';
 import type { StartupCourierRoutes,StartupCourierTrip } from './model';
 import type { StartupCourierState } from '../delivery-model';
 import type { Occupant } from '../../../movement/traffic/model';
@@ -12,14 +13,17 @@ export interface StartupCourierGroup {
 }
 /** One shared movement frame; source owners retain stock and receipts, and share their actual sink owner. */
 export function advanceStartupCourierGroups(groups: readonly StartupCourierGroup[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts) {
+  return advanceStartupCourierGroupFrame(groups,tick,occupants,ports).groups;
+}
+export function advanceStartupCourierGroupFrame(groups: readonly StartupCourierGroup[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts,outside?: OutsideTransit) {
   validateGroups(groups);
   const orders = new Map(groups.flatMap(group => group.routes.map(route => [route.request,route.approach.order ?? route.request] as const)));
   const workers = groups.flatMap(group => group.workers).sort((a,b) => compareName(orders.get(a.request)!,orders.get(b.request)!) || compareName(a.request,b.request));
   const owners = new Map(groups.flatMap(group => group.workers.map(worker => [worker.request,group] as const)));
-  const trips = advanceStartupCourierTrips(groups.flatMap(group => group.routes),groups.flatMap(group => group.previous),workers,tick,occupants,ports,ready => {
+  const frame = advanceStartupCourierTripFrame(groups.flatMap(group => group.routes),groups.flatMap(group => group.previous),workers,tick,occupants,ports,ready => {
     for (const worker of workers) owners.get(worker.request)!.service(worker,ready);
-  });
-  return groups.map(group => ({ source: group.source,trips: trips.filter(trip => owners.get(trip.request) === group) }));
+  },outside);
+  return { groups: groups.map(group => ({ source: group.source,trips: frame.trips.filter(trip => owners.get(trip.request) === group) })),outside: frame.outside };
 }
 function validateGroups(groups: readonly StartupCourierGroup[]): void {
   if (groups.length > 8 || groups.some(group => !group.source) || new Set(groups.map(group => group.source)).size !== groups.length) throw new Error('Invalid courier source groups');

@@ -3,17 +3,25 @@ import type { TransitFramePorts } from '../../../movement/transit/frame';
 import { initialTransitState } from '../../../movement/transit/plan';
 import { withinRange } from '../../../movement/path-model';
 import type { Occupant } from '../../../movement/traffic/model';
-import type { TransitPlan } from '../../../movement/transit/model';
+import type { TransitPlan,TransitState } from '../../../movement/transit/model';
 import type { StartupCourierState } from '../delivery-model';
 import type { StartupCourierRoutes, StartupCourierTrip } from './model';
 import { validateCourierTrips } from './validation';
 /** Motion gates existing collection/settlement; the caller retains the single accounting owner. */
 export function advanceStartupCourierTrips(routes: readonly StartupCourierRoutes[],previous: readonly StartupCourierTrip[],workers: readonly StartupCourierState[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts,service: (ready: (worker: StartupCourierState,tick: number) => boolean) => void): StartupCourierTrip[] {
+  return advanceStartupCourierTripFrame(routes,previous,workers,tick,occupants,ports,service).trips;
+}
+export interface OutsideTransit {
+  plans: readonly TransitPlan[];
+  states: readonly TransitState[];
+}
+export function advanceStartupCourierTripFrame(routes: readonly StartupCourierRoutes[],previous: readonly StartupCourierTrip[],workers: readonly StartupCourierState[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts,service: (ready: (worker: StartupCourierState,tick: number) => boolean) => void,outside?: OutsideTransit) {
   validateCourierTrips(routes,previous,workers,tick);
   const active = workers.filter(worker => tick >= routeOf(routes,worker.request).activeAt && tick < worker.expiresAt);
   const trips = active.map(worker => previous.find(trip => trip.request === worker.request) ?? opening(routeOf(routes,worker.request)));
   const plans = trips.map((trip,index) => planOf(routeOf(routes,trip.request),trip,active[index]!));
-  const moved = advanceTransitFrame(plans,trips.map(trip => trip.transit),tick,occupants,ports);
+  const moved = advanceTransitFrame([...plans,...(outside?.plans ?? [])],
+    [...trips.map(trip => trip.transit),...(outside?.states ?? [])],tick,occupants,ports);
   const next = trips.map((trip,index) => ({ ...trip,transit: moved.states[index]! }));
   const cargo = active.map(worker => worker.cargo);
   service((worker,frame) => {
@@ -21,7 +29,8 @@ export function advanceStartupCourierTrips(routes: readonly StartupCourierRoutes
     const trip = next.find(item => item.request === worker.request);
     return !!trip && frame >= trip.serviceAt && trip.transit.arrivedAt !== undefined && frame >= trip.transit.arrivedAt;
   });
-  return next.map((trip,index) => transition(routeOf(routes,trip.request),trip,active[index]!,tick,cargo[index]!));
+  return { trips: next.map((trip,index) => transition(routeOf(routes,trip.request),trip,active[index]!,tick,cargo[index]!)),
+    outside: moved.states.slice(active.length) };
 }
 function routeOf(routes: readonly StartupCourierRoutes[],request: string): StartupCourierRoutes { return routes.find(route => route.request === request)!; }
 function opening(route: StartupCourierRoutes): StartupCourierTrip {

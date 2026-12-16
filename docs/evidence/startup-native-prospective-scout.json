@@ -1,0 +1,272 @@
+{
+  "issue": "ED-29",
+  "scope": "Prospective retained scout prefix against shared native courier traffic",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-prospective-scout",
+      "nativeSource": "6c1ac528d9455f07dcc80953c5856760d837ef4c",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "d01ee79faec8fdf4040bb3f51acd4dfedbf0aec209a6e647bb95f8c3f3cb2cdd",
+      "rawFile": "docs/evidence/startup-native-prospective-scout.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "84608b4a0d7cb16c0fda29a1f0f03009da525a51cc183a66737dad73806f7159",
+      "uncompressedSha256": "05bcdf258adee63154e85ebf8d32e7bd9904b942abf06d2444ba563f415628b2"
+    }
+  ],
+  "scoutComparisons": [
+    {
+      "run": "engine-ZUoOJm",
+      "nativeTicks": 1000,
+      "frames": [
+        {
+          "tick": 191,
+          "predicted": [
+            "E0N1",
+            2,
+            40
+          ],
+          "actual": [
+            "E0N1",
+            2,
+            40
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 192,
+          "predicted": [
+            "E0N1",
+            2,
+            39
+          ],
+          "actual": [
+            "E0N1",
+            2,
+            39
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 193,
+          "predicted": [
+            "E0N1",
+            2,
+            38
+          ],
+          "actual": [
+            "E0N1",
+            2,
+            38
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 194,
+          "predicted": [
+            "E0N1",
+            2,
+            37
+          ],
+          "actual": [
+            "E0N1",
+            2,
+            37
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 195,
+          "predicted": [
+            "E0N1",
+            2,
+            36
+          ],
+          "actual": [
+            "E0N1",
+            2,
+            36
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 196,
+          "predicted": [
+            "E0N1",
+            2,
+            35
+          ],
+          "actual": [
+            "E0N1",
+            2,
+            35
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 197,
+          "predicted": [
+            "E0N1",
+            2,
+            34
+          ],
+          "actual": [
+            "E0N1",
+            2,
+            34
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 198,
+          "predicted": [
+            "E0N1",
+            2,
+            33
+          ],
+          "actual": [
+            "E0N1",
+            2,
+            33
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        }
+      ]
+    },
+    {
+      "run": "engine-9oO9QC",
+      "nativeTicks": 997,
+      "outcome": "timeout",
+      "frames": [
+        {
+          "tick": 191,
+          "predicted": [
+            "E0N1",
+            2,
+            39
+          ],
+          "actual": [
+            "E0N1",
+            2,
+            39
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 192,
+          "predicted": [
+            "E0N1",
+            2,
+            38
+          ],
+          "actual": [
+            "E0N1",
+            2,
+            38
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 193,
+          "predicted": [
+            "E0N1",
+            2,
+            37
+          ],
+          "actual": [
+            "E0N1",
+            2,
+            37
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 194,
+          "predicted": [
+            "E0N1",
+            2,
+            36
+          ],
+          "actual": [
+            "E0N1",
+            2,
+            36
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 195,
+          "predicted": [
+            "E0N1",
+            2,
+            35
+          ],
+          "actual": [
+            "E0N1",
+            1,
+            35
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 196,
+          "predicted": [
+            "E0N1",
+            2,
+            34
+          ],
+          "actual": [
+            "E0N1",
+            1,
+            34
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 197,
+          "predicted": [
+            "E0N1",
+            2,
+            33
+          ],
+          "actual": [
+            "E0N1",
+            1,
+            33
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        },
+        {
+          "tick": 198,
+          "predicted": [
+            "E0N1",
+            2,
+            32
+          ],
+          "actual": [
+            "E0N1",
+            1,
+            32
+          ],
+          "predictedFatigue": 0,
+          "actualFatigue": 0
+        }
+      ]
+    }
+  ]
+}
