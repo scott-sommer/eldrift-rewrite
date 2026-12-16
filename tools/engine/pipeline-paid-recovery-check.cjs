@@ -23,6 +23,9 @@ function verifyPaidRecoverySnapshots(memory,evidence) {
       assert.deepEqual(row.world.deliveries,[]);
       assert.deepEqual(row.world.effects,[]);
       assert.equal(row.world.openingBank,row.world.closingBank);
+      assert.equal(row.world.fundingBank,row.world.closingBank);
+      assert.equal(row.world.deliveredEnergy,0);
+      assert.deepEqual(row.world.receipts,[]);
       assert.equal(row.world.journal.acknowledged,true);
       witnessed++; const attempt = capture.journal.attempt;
       const records = row.seed.find(record => record.key === 'logistics-requests/W0N1').value.data.records;

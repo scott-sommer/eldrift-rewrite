@@ -1,3 +1,4 @@
+import { createHomeFinancialForecast,resumeHomeFinancialForecast } from '../../src/app/remotes/startup/hauling-state/world/financial-driver';
 import type { PathResult } from '../../src/capabilities/movement/path-model';
 import { createMovementPaths } from '../../src/adapters/screeps/movement-paths';
 import { createPathService } from '../../src/capabilities/movement/path-service';
@@ -15,14 +16,20 @@ import type { StatePort } from '../../src/persistence/versioned-state';
 export function probeRecoveryHomeSettlement(state: StatePort,initial: PaidHomeObservation,capture: PaidRecoveryCapture) {
   const { home,discovered } = recoveryHome(state,initial,capture);
   const configure = (): HomeWorldEnvironment => settlementEnvironment(home);
-  const world = createHomeHaulingWorld(home,configure,{ minimumBatch: 1,requestLifetime: 100 });
-  const resumed = resumeHomeHaulingWorld(JSON.parse(JSON.stringify(world.checkpoint())),configure);
+  const world = createHomeFinancialForecast(home,configure,{ minimumBatch: 1,requestLifetime: 100 },{
+    sources: [],cashStores: [home.endpoint.id],spawning: { room: home.home,requests: [],spawns: [],liveNames: new Set(),unaffordable: 'skip',
+      funding: { capacity: 0,initialEnergy: 0,refills: [] },
+      cash: { homeEnergy: home.endpoint.energy,protectedEnergy: 0,horizon: 1,readyAt: 0,selfHarvestedConstruction: 0,flows: [] } },
+  });
+  const resumed = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(world.checkpoint())),configure);
   const frame = settlementFrame(home,new Set(discovered));
-  const step = world.step(frame),replay = resumed.step(frame);
-  const journal = createTransferJournal({ read: key => world.checkpoint().state.find(record => record.key === key)?.value,
+  const step = world.step(() => frame),replay = resumed.step(() => frame),closed = world.checkpoint();
+  const journal = createTransferJournal({ read: key => closed.physical.state.find(record => record.key === key)?.value,
     write() { throw new Error('Cannot write checkpoint'); } },capture.unit).peek();
-  return { discovered,sameReplay: JSON.stringify(step) === JSON.stringify(replay),deliveries: step.deliveries,effects: step.effects,journal,
-    openingBank: home.endpoint.energy,closingBank: world.snapshot().inventories.find(store => store.id === home.endpoint.id)?.energy };
+  return { discovered,sameReplay: JSON.stringify(step) === JSON.stringify(replay) && JSON.stringify(closed) === JSON.stringify(resumed.checkpoint()),
+    deliveries: step.physical.deliveries,effects: step.physical.effects,journal,receipts: step.receipts,
+    openingBank: home.endpoint.energy,closingBank: closed.physical.inventory.stores.find(store => store.id === home.endpoint.id)?.energy,
+    fundingBank: closed.financial.funding.bank,deliveredEnergy: closed.financial.accounting.state.deliveredEnergy };
 }
 
 function settlementFrame(home: PaidHomeObservation,units: ReadonlySet<string>) {
