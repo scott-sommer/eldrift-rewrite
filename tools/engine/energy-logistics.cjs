@@ -17,5 +17,12 @@ function verifyEnergyLogistics(memory) {
   assert.deepEqual(records[0].receipts.map(item => item.amount), [30]);
   assert.deepEqual(memory.eldrift.records['tasks/hauler'].data.queue, []);
   assert.deepEqual(memory.eldrift.records['quantity-reservations/empire'].data.claims, []);
+  const forecast = memory.forecastSupply;
+  assert.deepEqual(forecast.rows,memory.energySupply);
+  assert.equal(forecast.sameReplay,true);
+  assert.equal(forecast.funding.bank,30);
+  assert.equal(forecast.funding.accessible,30);
+  assert.equal(forecast.deliveredEnergy,0);
+  assert.deepEqual(forecast.queue.records,records);
 }
 module.exports = { energyLogisticsWorld, verifyEnergyLogistics };

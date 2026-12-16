@@ -14,9 +14,9 @@ export function homeRefillSources(home: HomeHaulingInput,ids: readonly string[])
 
 export function postHomeRefills(timeline: ReturnType<typeof createStartupSpawnTimeline>,effects: readonly EnergyEffect[],sources: ReadonlySet<string>): void {
   const targets = new Set(timeline.structureBalances()?.map(point => point.id));
-  for (const effect of effects) {
+  for (const [index,effect] of effects.entries()) {
     if (effect.kind !== 'transfer' || !effect.amount || !sources.has(effect.source) || !targets.has(effect.target)) continue;
-    if (targets.has(effect.source) || timeline.transferHousehold(effect.amount,effect.target,effect.id) !== effect.amount) {
+    if (targets.has(effect.source) || timeline.transferHousehold(effect.amount,effect.target,'physical-refill:'+effect.issuedAt+':'+index) !== effect.amount) {
       throw new Error('Physical spawn refill differs from funding ledger');
     }
   }

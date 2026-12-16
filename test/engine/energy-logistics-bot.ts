@@ -1,3 +1,4 @@
+import { forecastEnergyLogistics } from './energy-logistics-forecast';
 import { loop as botLoop } from '../../src/main';
 import { haulingOwner } from '../../src/app/native-logistics';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
@@ -10,10 +11,11 @@ export function loop() {
   const settings = openState(state, 'operator/config', operatorSchema);
   settings.empire = { logisticsEnabled: true, energyRequestsEnabled: true };
   saveState(state, 'operator/config', operatorSchema, settings);
-  botLoop();
   const structures = creep.room.find(FIND_STRUCTURES);
   const source = structures.find((item): item is StructureContainer => item.structureType === STRUCTURE_CONTAINER)!;
   const sink = structures.find((item): item is StructureExtension => item.structureType === STRUCTURE_EXTENSION)!;
-  const memory = Memory as Memory & { energySupply?: number[][] };
+  const memory = Memory as Memory & { energySupply?: number[][]; forecastSupply?: ReturnType<typeof forecastEnergyLogistics> };
+  memory.forecastSupply ??= forecastEnergyLogistics(creep,source,sink);
+  botLoop();
   (memory.energySupply ??= []).push([source.store.energy, creep.store.energy, sink.store.energy]);
 }
