@@ -83,6 +83,23 @@ function verifyPaidHomeSnapshots(memory,evidence) {
       }
     }
   }
+  verifyProductiveCash(rows);
   assert.ok(owned > 0,'actual selected task bookings remain distinct from outside liabilities');
+}
+function verifyProductiveCash(rows) {
+  const opening = rows.find(row => row.tick === 154),observed = rows.find(row => row.tick === 155);
+  const cash = opening.cash;
+  assert.ok(cash,'productive delivery reached the joint cash forecast');
+  assert.equal(cash.sameReplay,true);
+  assert.deepEqual(cash.first.receipts,[]);
+  assert.equal(cash.first.bank,opening.result.observation.endpoint.energy);
+  const courier = observed.result.observation.sources.flatMap(source => source.couriers).find(item => item.opening.observed.unit === cash.unit);
+  const native = courier.opening.reflectedEffect;
+  assert.equal(native.kind,'transfer'); assert.ok(native.amount > 0);
+  assert.deepEqual(cash.first.effects.map(effect => [effect.kind,effect.source,effect.target,effect.amount]),[
+    ['transfer',cash.unit,observed.result.observation.endpoint.id,native.amount],
+  ]);
+  assert.deepEqual(cash.second.receipts.map(receipt => [receipt.tick,receipt.energy]),[[1,native.amount]]);
+  assert.equal(cash.second.bank,observed.result.observation.endpoint.energy);
 }
 module.exports = { verifyPaidHomeSnapshots };

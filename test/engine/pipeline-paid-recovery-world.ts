@@ -5,7 +5,7 @@ import { createPathService } from '../../src/capabilities/movement/path-service'
 import { createNativePaidHomeObservation } from '../../src/app/remotes/startup/home-observation/native';
 import { createHomeHaulingWorld,resumeHomeHaulingWorld } from '../../src/app/remotes/startup/hauling-state/world/driver';
 import { createTransferJournal } from '../../src/features/logistics/transfer-journal';
-import { createTransitPlan,initialTransitState } from '../../src/capabilities/movement/transit/plan';
+import { stationaryHomeFrame } from './pipeline-paid-world-frame';
 import type { PaidRecoveryCapture } from '../../src/app/remotes/startup/recovery-observation/native';
 import type { PaidHomeObservation } from '../../src/app/remotes/startup/home-observation/model';
 import { withinRange } from '../../src/capabilities/movement/path-model';
@@ -22,7 +22,7 @@ export function probeRecoveryHomeSettlement(state: StatePort,initial: PaidHomeOb
       cash: { homeEnergy: home.endpoint.energy,protectedEnergy: 0,horizon: 1,readyAt: 0,selfHarvestedConstruction: 0,flows: [] } },
   });
   const resumed = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(world.checkpoint())),configure);
-  const frame = settlementFrame(home,new Set(discovered));
+  const frame = stationaryHomeFrame(home,new Set(discovered));
   const step = world.step(() => frame),replay = resumed.step(() => frame),closed = world.checkpoint();
   const journal = createTransferJournal({ read: key => closed.physical.state.find(record => record.key === key)?.value,
     write() { throw new Error('Cannot write checkpoint'); } },capture.unit).peek();
@@ -30,18 +30,6 @@ export function probeRecoveryHomeSettlement(state: StatePort,initial: PaidHomeOb
     deliveries: step.physical.deliveries,effects: step.physical.effects,journal,receipts: step.receipts,
     openingBank: home.endpoint.energy,closingBank: closed.physical.inventory.stores.find(store => store.id === home.endpoint.id)?.energy,
     fundingBank: closed.financial.funding.bank,deliveredEnergy: closed.financial.accounting.state.deliveredEnergy };
-}
-
-function settlementFrame(home: PaidHomeObservation,units: ReadonlySet<string>) {
-  const actors = home.bodies.filter(body => !units.has(body.unit)).map(body => {
-    const worker = home.workers.find(worker => worker.name === body.name)!;
-    const plan = createTransitPlan({ unit: body.unit,order: body.name,owner: 'fixture',priority: 0,weight: 0,recovery: 2,origin: worker.position,path: [] });
-    return { plan,state: { ...initialTransitState(plan,home.observedAt),fatigue: worker.fatigue } };
-  });
-  return { tick: home.observedAt,operations: [{ kind: 'settle' as const }],
-    outside: { plans: actors.map(actor => ({ ...actor.plan,order: actor.plan.order! })),states: actors.map(actor => actor.state),requestedUnits: [],occupants: [] },
-    settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id),
-    postprocessOrder: (operations: readonly { key: string }[]) => operations.map(operation => operation.key) };
 }
 
 function settlementEnvironment(home: PaidHomeObservation): HomeWorldEnvironment {
@@ -74,7 +62,7 @@ export function probeRecoveryHomeDispatch(state: StatePort,initial: PaidHomeObse
   const searches: PathResult[] = [];
   const configure = (shared: HomeWorldShared) => dispatchEnvironment(home,shared,target,searches);
   const world = createHomeHaulingWorld(home,configure,{ minimumBatch: 1,requestLifetime: 100 });
-  const baseline = settlementFrame(home,new Set(discovered));
+  const baseline = stationaryHomeFrame(home,new Set(discovered));
   const rows = [];
   let outside = baseline.outside;
   for (let offset = 0; offset < 3; offset++) {
