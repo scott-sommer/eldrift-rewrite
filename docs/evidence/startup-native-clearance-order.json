@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared fixed-route departures with service-tile clearance after role execution",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-service-clearance-order",
+      "nativeSource": "722c095a9ebbfa9dcb7f9bfcab78a4fd885ab9d3",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "fec3237091bea12d0971ca70e2c86478d10b71d86b756b05deb276a91eb81fc6",
+      "rawFile": "docs/evidence/startup-native-clearance-order.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "231eccdbb0173bf7afb53ae83662d727033757f2e10a9349186b0aec5fd9c4cf",
+      "uncompressedSha256": "8cb6fc777bd0f1fd17bcaf019f4b2bf8fde7fc1ff127786e8a65a57e27c886e4"
+    },
+    {
+      "scenario": "configured-1000-service-clearance-regression",
+      "nativeSource": "722c095a9ebbfa9dcb7f9bfcab78a4fd885ab9d3",
+      "expectedStatus": "passed",
+      "workingTreeModified": true,
+      "bundleSha256": "2a8c99d92aaa67c58d97a7266c8e03625e7b112198addf379c49cac0765715a2",
+      "rawFile": "docs/evidence/startup-native-clearance-single-source.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "74da2fd08f9c82f1b581c00f8f9573c32fd4b888bc4001032ae69389910bde18",
+      "uncompressedSha256": "0ae5fa1bb08eee2b5ff979dfc09802feecb828a61e399906fd62ba87dba6f50c"
+    }
+  ]
+}

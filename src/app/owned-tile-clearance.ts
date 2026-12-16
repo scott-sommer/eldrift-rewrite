@@ -4,12 +4,12 @@ import type { Position } from '../capabilities/movement/step';
 import type { createActionArbiter } from '../core/execution/action-arbiter';
 import type { createMovementService } from '../adapters/screeps/movement-service';
 export interface OwnedClearanceTile { owner: string; position: Position; allowed: readonly string[] }
-/** Before role execution, clear movable owned blockers without taking another action owner's claim. */
-export function createOwnedTileClearance(arbiter: ReturnType<typeof createActionArbiter>, movement: Pick<ReturnType<typeof createMovementService>,'move'>, observe: () => readonly OwnedClearanceTile[]) {
+/** Clear movable blockers while preserving another action owner's claim. */
+export function createOwnedTileClearance(arbiter: ReturnType<typeof createActionArbiter>, movement: Pick<ReturnType<typeof createMovementService>,'move'>, observe: () => readonly OwnedClearanceTile[], protectedPositions: () => readonly Position[] = () => [], hasCommand: (creep: Creep) => boolean = () => false) {
   let previous: number | undefined;
   return (): boolean => {
     if (previous === Game.time) return false; previous = Game.time;
-    const tiles = observe(), protectedTiles = tiles.map(tile => tile.position); let moved = false;
+    const tiles = observe(), protectedTiles = [...tiles.map(tile => tile.position),...protectedPositions()]; let moved = false;
     for (const tile of tiles) {
       const blockers = Object.values(Game.creeps).filter(creep => !tile.allowed.includes(creep.name) && samePoint(position(creep),tile.position));
       for (const creep of blockers) if (clear(creep,tile.owner,protectedTiles)) moved = true;
@@ -17,9 +17,9 @@ export function createOwnedTileClearance(arbiter: ReturnType<typeof createAction
     return moved;
   };
   function clear(creep: Creep, owner: string, protectedTiles: readonly Position[]): boolean {
-    if (!creep.my || creep.spawning || creep.getActiveBodyparts(MOVE) < 1 || !arbiter.claim(creep.name,owner)) return false;
-    if (creep.fatigue > 0) return false;
-    const destination = parking(creep,protectedTiles); if (!destination) return false;
+    if (!creep.my || creep.spawning || creep.getActiveBodyparts(MOVE) < 1 || creep.fatigue > 0 || hasCommand(creep)) return false;
+    const destination = parking(creep,protectedTiles);
+    if (!destination || !arbiter.claim(creep.name,owner)) return false;
     movement.move(creep,{ owner,destination,range: 0,priority: -1000,policy: { version: 'owned-tile-clearance-v1',maximumRooms: 1,allowedRooms: [creep.pos.roomName],blockedRooms: [],costs: {} } });
     return true;
   }

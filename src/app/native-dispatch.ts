@@ -15,10 +15,11 @@ import type { StatePort } from '../persistence/versioned-state';
 /** One application-owned dispatch boundary shared by every gameplay feature. */
 export function createNativeDispatch(state: StatePort, acceptSpawn: (request: SpawnRequest) => boolean = () => true, physicalEnergy?: NativeSpawnEnergyAdmission, observeServices: () => readonly OwnedClearanceTile[] = () => []) {
   const arbiter = createActionArbiter(() => Game.time);
-  let services: readonly OwnedClearanceTile[] = [];
+  let services: readonly OwnedClearanceTile[] = [],exits: readonly OwnedClearanceTile[] = [];
   const movement = createMovementService(arbiter,{ avoid: name => services.filter(tile => !tile.allowed.includes(name)).map(tile => tile.position),
     permits: (unit,destination) => services.every(tile => !samePoint(tile.position,destination) || tile.allowed.some(name => Game.creeps[name]?.id === unit)) });
-  const clearExits = createOwnedTileClearance(arbiter,movement,() => [...spawnExitTiles(),...services]);
+  const clearExits = createOwnedTileClearance(arbiter,movement,() => exits,() => services.map(tile => tile.position));
+  const clearServices = createOwnedTileClearance(arbiter,movement,() => services,() => exits.map(tile => tile.position),movement.hasCommand);
   const structures = createNativeStructureActions(state, populationMemory,physicalEnergy);
   const observe = () => {
     const view = observeSpawning();
@@ -27,12 +28,19 @@ export function createNativeDispatch(state: StatePort, acceptSpawn: (request: Sp
   };
   const spawn = createSpawnCoordinator(state,
     { clock: () => Game.time, invoke: assignment => acceptSpawn(assignment.request) ? structures.spawn(assignment) : ERR_NOT_OWNER }, observe, 'skip',physicalEnergy ? assignment => structures.preflightSpawn(assignment) : undefined);
-  let activeTick = -1;
+  let activeTick = -1, preparedTick = -1;
   return {
     arbiter, movement, structures, controllers: createNativeControllerActions(state, arbiter),
-    prepare() { services = observeServices(); if (clearExits()) activeTick = Game.time; },
+    prepare() {
+      services = observeServices(); exits = spawnExitTiles(); preparedTick = Game.time;
+      if (clearExits()) activeTick = Game.time;
+    },
     activate() { activeTick = Game.time; },
     flush() {
+      if (preparedTick === Game.time) {
+        preparedTick = -1;
+        if (services.length && clearServices()) activeTick = Game.time;
+      }
       if (activeTick !== Game.time) return;
       activeTick = -1;
       spawn();

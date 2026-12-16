@@ -115,3 +115,14 @@ The configured shared fixture now activates the tick-190 projection's actual con
 In `engine-5kaCXn`, all four couriers activated and 64 of 72 route observations were ready. Both sources matched the tick-190 projected receipts exactly through tick 207, on values of 100 at tick 204 for one source and 100 at tick 200 plus 68 at tick 207 for the other. At ticks 201 and 205, native service-tile clearance claimed the departure move from W0N1(46,25) before fixed-route service submitted its move. The route service returned movement already requested. At the next observations each courier was off its plan, and the route control declined further productive movement until fixture release. This identifies an ownership conflict at the loaded-to-empty transition: qualification needs to arbitrate productive departure and low-priority clearance together while preserving clearance for idle occupants.
 
 The engine completed 1,000 ticks with zero bot errors. The production approval calendar still fails its exact assertion. See the [fixed-route trace manifest](evidence/startup-native-shared-fixed-window.json). Quality, all 76 smoke cases and five targeted route-control cases passed.
+
+
+## Productive departures and idle clearance
+
+Native dispatch still snapshots service-tile access and clears spawn exits before roles execute. Remote service clearance now runs after roles and before traffic resolution. A courier that already submitted a command keeps its departure. An idle, unclaimed blocker can still be moved, and parking avoids the service and spawn-exit tiles. The targeted regression verifies that clearance neither submits an extra move nor claims a departing courier, then moves the same body once it is idle.
+
+In `engine-wucBV6`, all 72 fixed-route observations were ready. The tick-190 retained-route projection matched both native calendars through tick 207, including receipts of 62 at tick 192, 50 at tick 196 and 56 at tick 199. Four departures from W0N1(46,25) were accepted under courier ownership during the fixed window. The 1,000-tick run reported zero bot errors. The production approval calendar still failed its exact receipt assertion. See the [shared engine report manifest](evidence/startup-native-clearance-order.json).
+
+Quality, 76 smoke cases and five targeted cases passed.
+
+The supported single-source configured scenario also passed all 1,000 ticks in `engine-GiXlZH`, including its existing exact receipt calendar and paid route checks. The same manifest records both runs.
