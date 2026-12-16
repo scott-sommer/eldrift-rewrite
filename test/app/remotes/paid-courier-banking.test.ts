@@ -257,7 +257,9 @@ test.each([
   { capacity: 6,scoped: true,loss: 4 },
   { capacity: 10,scoped: true,loss: 0 },
   { capacity: 13,scoped: true,loss: 0 },
-])('cash carrier expiry with $capacity interception and scoped=$scoped books $loss',({ capacity,scoped,loss }) => {
+  { capacity: 13,scoped: true,loss: 10,decay: 'after' },
+  { capacity: 13,scoped: true,loss: 10,decay: 'before' },
+])('cash carrier expiry with $capacity interception and scoped=$scoped books $loss',({ capacity,scoped,loss,decay }) => {
   const position = { room: 'W0N1',x: 8,y: 25 };
   const f = paidHaulingPhysicalFixture(1400,input => {
     input.workers.push({ ...input.workers[0]!,name: 'local-refiller',owner: 'distribution',position,energy: 10,usedCapacity: 10,ticksToLive: 1 });
@@ -266,25 +268,28 @@ test.each([
     enableHomeExpiry(input);
     input.bodies[1]!.expiry!.salvageEnergy = 7;
     if (capacity) {
-      input.ecology!.containers.push({ id: 'intercept',position });
+      input.ecology!.containers.push({ id: 'intercept',position,...(decay ? { decay: { remaining: 1,interval: 99,amount: 5000 } } : {}) });
+      if (decay) input.ecology!.structures = [{ id: 'intercept',position,hits: 5000,hitsMax: 250000,repairable: true }];
       input.inventories.push({ id: 'intercept',capacityPool: logisticsPool('capacity','intercept'),room: 'W0N1',
-        active: true,energy: 0,capacity,usedCapacity: 0,freeEnergyCapacity: capacity });
+        active: true,energy: decay ? 2 : 0,capacity,usedCapacity: decay ? 2 : 0,freeEnergyCapacity: capacity-(decay ? 2 : 0) });
     }
   });
   const initial = f.world.checkpoint(),spawning = startupDeliveryInput().project.spawning;
-  spawning.requests = []; spawning.cash.flows = []; spawning.cash.homeEnergy = 10; spawning.funding.initialEnergy = 0;
+  spawning.requests = []; spawning.cash.flows = []; spawning.cash.homeEnergy = decay ? 12 : 10; spawning.funding.initialEnergy = 0;
   const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: ['source'],cashStores: scoped ? ['bank','intercept'] : ['bank'],cashCarriers: ['refiller'] });
   const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const }],outside: {
     plans: [],states: [],requestedUnits: [],occupants: tick === 100 ? [{ unit: 'refiller',position }] : [],
   },settlementOrder: (intents: readonly { id: string }[]) => intents.map(intent => intent.id),
-  postprocessOrder: (objects: readonly { key: string }[]) => objects.map(object => object.key) });
-  expect(joint.step(frame).flows).toMatchObject(loss ? [{ kind: 'upkeep',energy: loss }] : []);
+  postprocessOrder: (objects: readonly { key: string }[]) => (decay === 'before' ? [...objects].reverse() : objects).map(object => object.key) });
+  const first = joint.step(frame);
+  expect(first.flows).toMatchObject(decay ? [{ kind: 'upkeep',energy: 2 },{ kind: 'upkeep',energy: loss }] : loss ? [{ kind: 'upkeep',energy: loss }] : []);
+  if (decay) expect(first.physical.spills).toEqual([{ id: 'intercept',energy: decay === 'after' ? 13 : 2 }]);
   const saved = joint.checkpoint();
-  const salvage = scoped ? Math.max(0,capacity-10) : 0;
+  const salvage = scoped && !decay ? Math.max(0,capacity-10) : 0;
   expect(saved.financial.funding.bank).toBe(10-loss+salvage);
-  expect(saved.financial.accounting.state).toMatchObject({ deliveredEnergy: 0,firstDeliveryAt: null,homeCashSurplus: 0-loss });
+  expect(saved.financial.accounting.state).toMatchObject({ deliveredEnergy: 0,firstDeliveryAt: null,homeCashSurplus: 0-loss-(decay ? 2 : 0) });
   expect(saved.financial.accounting.state.salvageEnergy ?? 0).toBe(salvage);
-  expect(saved.physical.inventory.ecology?.tombstones).toMatchObject([{ body: 'refiller',energy: 17-capacity }]);
+  expect(saved.physical.inventory.ecology?.tombstones).toMatchObject([{ body: 'refiller',energy: decay === 'before' ? 17 : decay === 'after' ? 6 : 17-capacity }]);
   const restored = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(saved)),f.configure);
   expect(restored.step(frame)).toEqual(joint.step(frame));
   expect(restored.checkpoint()).toEqual(joint.checkpoint());

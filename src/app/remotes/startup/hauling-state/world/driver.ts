@@ -70,13 +70,15 @@ function runHomeHaulingWorld(context: ReturnType<typeof homeWorldContext>,policy
       const outside = maintenance.admitted ? frame.outside : { ...frame.outside,requestedUnits: frame.outside.requestedUnits.filter(unit => !maintenance.owned.has(unit)) };
       const transit = movement.finish(outside),effects = inventory.finish(frame.settlementOrder(inventory.pending()),frame.postprocessOrder,bodies.finalPositions(transit.states));
       const ecology = inventory.ecologySnapshot(); bodies.commit(transit.states,ecology); movement.retire(deadHomeBodies(ecology)); tick++;
-      return { tick: frame.tick,expiredCargo: inventory.expiredCargo(),openings,deliveries,visits,effects,transit,...(context.lifecycle ? { lifecycle: { admitted: maintenance.admitted,retired: maintenance.retired } } : {}) };
+      const spills = ecology.containers.filter(container => container.destroyedAt === tick).map(container => ({ id: container.id,energy: container.spilledEnergy! }));
+      return { tick: frame.tick,spills,expiredCargo: inventory.expiredCargo(),openings,deliveries,visits,effects,transit,...(context.lifecycle ? { lifecycle: { admitted: maintenance.admitted,retired: maintenance.retired } } : {}) };
     } catch (error) { failed = true; throw error; }
   }
   return {
     step: (frame: HomeHaulingFrame) => stepWithAdmission(() => ({ frame,debits: [] })),
     stepWithAdmission,
     expiredBodies() { usable(); return deadHomeBodies(inventory.ecologySnapshot()); },
+    destroyedContainers() { usable(); return new Set(inventory.ecologySnapshot().containers.filter(container => container.destroyedAt !== undefined).map(container => container.id)); },
     pendingDeliveries() { usable(); return copyPlain(receipts.capture()); },
     postAmbient(credits: readonly EnergyAmbientCredit[]): void { usable(); inventory.postAmbient(credits); },
     checkpoint(): HomeHaulingCheckpoint {
