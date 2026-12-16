@@ -1,0 +1,15 @@
+{
+  "issue": "ED-29",
+  "scope": "Native two-source campaign control, conservation and failed exact per-source receipt calendars",
+  "native": [
+    {
+      "scenario": "configured-shared-1000",
+      "nativeSource": "b56292e76a765ee1caabe866074d3ec9c058ebac",
+      "expectedStatus": "failed",
+      "rawFile": "docs/evidence/startup-shared-cash-calendar.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7ab5de73728b9c96ad14649255868066b2c97a738c6a152c5f143fb9397d4abf",
+      "uncompressedSha256": "ba5f323e68c5419f7f95e2279f0e55319076d38b8c287a4fa4bd30fd2bf09bb0"
+    }
+  ]
+}
