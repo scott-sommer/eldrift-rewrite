@@ -35,17 +35,23 @@ function compareSharedMotion(memory,evidence) {
   assert.ok(probes.some(probe => probe.status === 'ready'),'at least one live two-source opening must compose');
   evidence.sharedHome.physicalComparisons = probes.map(probe => {
     if (probe.status !== 'ready') return probe;
-    assert.equal(probe.sameReplay,true);
-    assert.deepEqual(probe.births,[]);
-    assert.equal(probe.bank.homeCashSurplus,probe.bank.deliveredEnergy);
-    assert.equal(probe.bank.endingEnergy,probe.openingBank+probe.bank.deliveredEnergy);
-    assert.equal(probe.sources.length,2);
+    const { retained,fresh } = probe;
+    for (const forecast of [retained,fresh]) {
+      assert.equal(forecast.sameReplay,true);
+      assert.deepEqual(forecast.births,[]);
+      assert.equal(forecast.bank.homeCashSurplus,forecast.bank.deliveredEnergy);
+      assert.equal(forecast.bank.endingEnergy,forecast.openingBank+forecast.bank.deliveredEnergy);
+      assert.equal(forecast.sources.length,2);
+    }
+    for (const field of ['openingStock','openingSink','openingBank','through']) assert.deepEqual(retained[field],fresh[field],field);
     assert.equal(probe.paid.length,4);
     assert.equal(new Set(probe.paid.map(worker => worker.source)).size,2);
-    return { tick: probe.tick,status: 'ready',sources: probe.sources.map(source => ({
+    const absolute = source => frames(source.receipts.map(receipt => ({ tick: probe.tick+receipt.tick,energy: receipt.energy })));
+    return { tick: probe.tick,status: 'ready',sources: retained.sources.map(source => ({
       source: source.source,
-      predicted: frames(source.receipts.map(receipt => ({ tick: probe.tick+receipt.tick,energy: receipt.energy }))),
-      actual: frames(observed.filter(receipt => receipt.source === source.source && receipt.issuedAt >= probe.tick && receipt.tick >= probe.tick && receipt.tick < probe.tick+probe.through)),
+      retained: absolute(source),
+      fresh: absolute(fresh.sources.find(candidate => candidate.source === source.source)),
+      actual: frames(observed.filter(receipt => receipt.source === source.source && receipt.issuedAt >= probe.tick && receipt.tick >= probe.tick && receipt.tick < probe.tick+retained.through)),
     })) };
   });
 }

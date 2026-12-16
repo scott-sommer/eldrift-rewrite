@@ -37,30 +37,43 @@ function probeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCou
     const quote = observePaidMotionQuote(state,group,config);
     if (quote.status !== 'complete') return deferred('travel:'+quote.reason,group.cohort.source);
     const blocked = groups.filter(other => other.cohort.source !== group.cohort.source).map(other => other.plan.station);
-    const paid = [];
+    const paid = [],fresh = [];
     for (const worker of group.cohort.workers.filter(worker => !worker.body.includes('work'))) {
       const opening = compile({ ...group,paid: worker },config,{ blocked,retainedOpening });
       if (opening.status !== 'ready') return deferred(opening.reason,worker.request);
       paid.push(opening.compilation);
+      const measured = opening.compilation.retainedOpening
+        ? compile({ ...group,paid: worker },config,{ blocked })
+        : opening;
+      if (measured.status !== 'ready') return deferred('fresh:'+measured.reason,worker.request);
+      fresh.push(measured.compilation);
     }
     const options = { ...nativeProjectionOptions(quote),horizon: 17,births: [] };
-    inputs.push({ quote,options,paid,blockers: [] });
+    inputs.push({ quote,options,paid,fresh,blockers: [] });
   }
-  const bound = createNativeStartupHomeMotionProjection(state)(inputs);
-  if (bound.status !== 'ready') return deferred(bound.reason);
-  const home = createStartupHomeProject(bound.input);
+  const bind = createNativeStartupHomeMotionProjection(state);
+  const retained = bind(inputs),fresh = bind(inputs.map(input => ({ ...input,paid: input.fresh })));
+  if (retained.status !== 'ready') return deferred(retained.reason);
+  if (fresh.status !== 'ready') return deferred('fresh:'+fresh.reason);
+  return {
+    status: 'ready' as const,tick: Game.time,retained: runProjection(retained.input),fresh: runProjection(fresh.input),
+    paid: inputs.flatMap(input => input.paid.map(item => ({ name: item.initial.id,source: item.source,energy: item.initial.energy,retainedOpening: item.retainedOpening === true }))),
+  };
+}
+
+function runProjection(input: Parameters<typeof createStartupHomeProject>[0]) {
+  const home = createStartupHomeProject(input);
   home.advance(8);
-  const saved = home.checkpoint(),restored = createStartupHomeProject(bound.input,JSON.parse(JSON.stringify(saved)));
+  const saved = home.checkpoint(),restored = createStartupHomeProject(input,JSON.parse(JSON.stringify(saved)));
   home.advance(10); restored.advance(10);
   const result = home.result();
-  return { status: 'ready' as const,tick: Game.time,through: result.through,bank: result.spawning.cash,
+  return { through: result.through,bank: result.spawning.cash,
     sources: result.sources.map(source => ({ source: source.id,receipts: source.delivery.receipts })),
-    paid: inputs.flatMap(input => input.paid.map(item => ({ name: item.initial.id,source: item.source,energy: item.initial.energy,retainedOpening: item.retainedOpening === true }))),
-    openingStock: bound.input.sources.map(source => ({ source: source.id,energy: source.initial?.containerEnergy ?? 0,
+    openingStock: input.sources.map(source => ({ source: source.id,energy: source.initial?.containerEnergy ?? 0,
       bookings: source.motion.openings?.flatMap(opening => opening.pickupBooking ? [{ request: opening.request,...opening.pickupBooking }] : []) ?? [] })),
-    openingSink: { free: bound.input.sink.freeCapacity,bookings: bound.input.sources.flatMap(source =>
+    openingSink: { free: input.sink.freeCapacity,bookings: input.sources.flatMap(source =>
       source.motion.openings?.flatMap(opening => opening.sinkBooking ? [{ request: opening.request,...opening.sinkBooking }] : []) ?? []) },
-    openingBank: bound.input.spawning.cash.homeEnergy,births: result.spawning.births,
+    openingBank: input.spawning.cash.homeEnergy,births: result.spawning.births,
     sameReplay: JSON.stringify(home.checkpoint()) === JSON.stringify(restored.checkpoint()) };
 }
 

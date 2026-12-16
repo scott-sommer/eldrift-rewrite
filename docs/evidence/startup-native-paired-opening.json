@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Retained and freshly measured routes projected from identical live shared-home openings",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-paired-opening",
+      "nativeSource": "d6d908162ac61086571170e0a0cd999737d0de27",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "31bb399b62fbf4c22225156490a74dc27ee4a51ab1777cecbd566dd0a1ea3585",
+      "rawFile": "docs/evidence/startup-native-paired-opening.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d0a86646dd9e51018966dde8cb9bc78fe12406bd4156a0c1d3ed0b17ac660989",
+      "uncompressedSha256": "a1e2fcd90adb99ce12c934f38fcad8249bfe6e1bff985f156b10bbfea1dd9889"
+    }
+  ]
+}
