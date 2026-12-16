@@ -306,3 +306,29 @@ test.each([
   expect(afterDecay.financial.accounting.state).toMatchObject({ salvageEnergy: 6,deliveredEnergy: 0,upkeepEnergy: 4 });
   expect(resumeHomeFinancialForecast(JSON.parse(JSON.stringify(afterDecay)),f.configure).checkpoint()).toEqual(afterDecay);
 });
+
+test.each([104,105,106])('scoped endpoint spill on frame %i credits only previously banked receipts',decayTick => {
+  const f = paidHaulingPhysicalFixture(1400,input => {
+    const position = input.sources[0]!.plan.endpoint.position;
+    input.ecology = { sources: [],ground: [],decayDivisor: 1000,
+      containers: [{ id: 'bank',position,decay: { remaining: decayTick-99,interval: 99,amount: 5000 } }],
+      structures: [{ id: 'bank',position,hits: 5000,hitsMax: 250000,repairable: true }] };
+  });
+  const initial = f.world.checkpoint(),spawning = startupDeliveryInput().project.spawning;
+  spawning.requests = []; spawning.cash.flows = []; spawning.cash.homeEnergy = 0; spawning.funding.initialEnergy = 0;
+  const joint = createHomeFinancialForecast(initial.input,f.configure,initial.policy,{ spawning,sources: ['source'],cashStores: ['bank'] });
+  const frame = (tick: number) => ({ tick,operations: [{ kind: 'settle' as const },{ kind: 'paid' as const,name: 'paid-courier',work: true }],
+    outside: { plans: [],states: [],requestedUnits: [],occupants: [] },
+    settlementOrder: (items: readonly { id: string }[]) => items.map(item => item.id),
+    postprocessOrder: (items: readonly { key: string }[]) => items.map(item => item.key) });
+  for (let tick = 100; tick < decayTick; tick++) joint.step(frame);
+  expect(joint.step(frame).physical.spills).toEqual([{ id: 'bank',energy: 32 }]);
+  const saved = joint.checkpoint(),restored = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(saved)),f.configure);
+  const next = joint.step(frame);
+  expect(restored.step(frame)).toEqual(next);
+  if (decayTick === 104) expect(next.physical.deliveries).toMatchObject([{ energy: 32 }]);
+  expect(next.receipts).toEqual([]);
+  expect(restored.checkpoint()).toEqual(joint.checkpoint());
+  expect(saved.financial.funding.bank).toBe(0);
+  expect(saved.financial.accounting.state).toMatchObject({ deliveredEnergy: decayTick === 106 ? 32 : 0,upkeepEnergy: decayTick === 106 ? 32 : 0 });
+});

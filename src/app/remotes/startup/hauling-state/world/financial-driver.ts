@@ -1,4 +1,4 @@
-import { settleCashSpills } from './cash-spills';
+import { settleDeliveryCash } from './cash-spills';
 import { settleCarrierLosses } from './carrier-losses';
 import { reconcileClosedCash } from './closed-cash';
 import { validateOpeningCash } from './opening-cash';
@@ -11,7 +11,6 @@ import { copyPlain } from '../../../../../core/plain-data';
 import { createStartupSpawnTimeline } from '../../../../../capabilities/economy/startup/spawn-timeline';
 import type { StartupScheduledBirth,StartupSpawnInput } from '../../../../../capabilities/economy/startup/spawn-model';
 import { createHomeHaulingWorld,resumeHomeHaulingWorld } from './driver';
-import { homeStartupCashReceipts } from './cash-receipts';
 import type { HomeHaulingCheckpoint } from './checkpoint';
 import type { HomeHaulingFrame,HomeHaulingInput,HomeWorldEnvironment,HomeWorldShared } from './model';
 
@@ -62,8 +61,7 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
           const absoluteTick = scope.epoch+tick,activating = placements.filter(body => body.activeAt === absoluteTick);
           return { born: activating,frame: placeActivatedBirths(frame(absoluteTick,births,copyPlain(activating)),activating),debits };
         });
-        const receipts = homeStartupCashReceipts(physical,scope);
-        const survivingCash = settleCashSpills(timeline,tick,physical,cashIds,scope.endpoint);
+        const { receipts,survivingCash } = settleDeliveryCash(world,timeline,physical,scope,tick,cashIds);
         const salvage = settleCarrierLosses(timeline,tick,physical.expiredCargo,input.cashCarriers,survivingCash);
         postHomeRefills(timeline,physical.effects,refillSources);
         const flows = settleHomeAmbient(world,timeline,receipts,input.spawning.funding.energyLayout?.regeneration !== undefined,salvage);

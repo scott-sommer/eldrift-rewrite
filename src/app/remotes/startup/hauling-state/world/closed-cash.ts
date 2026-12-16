@@ -16,11 +16,11 @@ export function reconcileClosedCash(world: ReturnType<typeof createHomeHaulingWo
     if (energy === undefined) throw new Error('Scoped cash store disappeared');
     return sum+energy;
   },0);
-  const pending = ids.includes(scope.endpoint) ? pendingEnergy(world,scope,effects,snapshot.tick) : 0;
+  const pending = ids.includes(scope.endpoint) && !destroyed.has(scope.endpoint) ? pendingCashEnergy(world,scope,effects,snapshot.tick) : 0;
   if (stock-pending !== timeline.fundingState().bank) throw new Error('Closed cash differs from physical stores');
 }
 
-function pendingEnergy(world: ReturnType<typeof createHomeHaulingWorld>,scope: ReceiptScope,effects: readonly EnergyEffect[],tick: number): number {
+export function pendingCashEnergy(world: ReturnType<typeof createHomeHaulingWorld>,scope: ReceiptScope,effects: readonly EnergyEffect[],tick: number): number {
   const pending = new Map(world.pendingDeliveries().filter(candidate =>
     candidate.kind === 'productive' && scope.sources.has(candidate.worker.source)).map(candidate => [candidate.attempt.id,candidate.attempt]));
   return effects.reduce((total,effect) => {
