@@ -26,3 +26,11 @@ Declared bodies and tombstones are each bounded at128. Live/dead/expired phases,
 Ordinary whole-home integration is now implemented separately; see [whole-home expiry](startup-home-expiry.md) for native profile/control capture, accepted poses, postmortem receipt/retirement order, dead registry removal, checkpoint validation and evidence. Unprofiled or spawning transitions still retain an explicit guard. Native spawning, prospective births, combat/damage, boosted nonenergy salvage, multi-resource cargo and recycling/suicide remain distinct transitions requiring qualification. The complete current environment, household/outside controllers and replacement ownership are not established by ordinary corpse physics.
 
 The full native future financial/dispatch calendar and ED-29/RC gates remain open. Physical corpse/tombstone energy is not permission to spend, a free recovery action or confirmed income. No live deployment.
+
+## Scoped carrier and salvage reconciliation
+
+At `1f1d911`, the private home financial forecast checks closing scoped physical stock against a single funding balance. Carrier cargo retained by a scoped container stays in the balance. Excess corpse material and later scoped tombstone capture count as salvage, separate from productive deliveries. The banking fixture covers absent, out-of-scope, partial and full interception and JSON continuation before and after tombstone capture. Restoring a salvage checkpoint leaves validation of other checkpoints independent.
+
+On that source, the smoke suite passed all 76 cases in 718 ms, five targeted files passed all 39 cases in 3.78 s, and quality passed with zero Lizard violations. `npm run test:processors -- tools/processors/expiry.check.mjs tools/processors/container.check.mjs` passed all 17 cases in 1.29 s. These comparisons qualify the physical operations against the pinned processors. The unit fixture supplies the scoped accounting evidence.
+
+A scoped cash container that decays still causes closing reconciliation to refuse when its store disappears. Qualify explicit spill accounting and preserve postprocessing order when the same frame also contains cargo interception. The private forecast remains short of the full native financial calendar and ED-29 closure gates.
