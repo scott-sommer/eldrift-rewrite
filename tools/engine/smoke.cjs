@@ -9,7 +9,7 @@ const { nativeLaborWorld,verifyNativeLabor } = require('./native-labor.cjs');
 const nativeLaborMode = ['build-home-loss','build-unknown','build-incoming','build-loaded-cancel','build-before-intent','build-after-intent','upgrade-travel','build-cancel','build-complete','build','repair','upgrade'].find(kind => process.argv.includes('--household-labor-'+kind));
 const nativeLaborKind = nativeLaborMode?.split('-')[0];
 const nativeLaborComplete = ['build-home-loss','build-unknown','build-incoming','build-loaded-cancel','build-complete','build-cancel','build-before-intent','build-after-intent'].includes(nativeLaborMode);
-const { verifySpawnPreflight } = require('./spawn-preflight.cjs');
+const { verifySpawnPreflight,addPreflightRefiller } = require('./spawn-preflight.cjs');
 const { stockPolicyWorld,verifyStockPolicy } = require('./lab-stock-policy.cjs');
 const stockPolicyMode = ['shared','local','priority'].find(mode => process.argv.includes('--lab-stock-'+mode));
 const { mineralIndustryWorld,verifyMineralIndustry } = require('./mineral-industry.cjs');
@@ -616,7 +616,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (process.argv.includes('--occupied-exit')) await occupiedExitWorld(server, bot);
   if (process.argv.includes('--spawn')) await server.world.setTerrain('W0N1', new TerrainMatrix());
   if (nativeLaborKind) await nativeLaborWorld(server,bot,nativeLaborKind,nativeLaborComplete,nativeLaborMode === 'upgrade-travel',nativeLaborMode === 'build-loaded-cancel',nativeLaborMode === 'build-incoming',nativeLaborMode === 'build-unknown',nativeLaborMode === 'build-home-loss');
-  if (process.argv.includes('--spawn-preflight')) await contentionWorld(server, bot);
+  if (process.argv.includes('--spawn-preflight')) { await contentionWorld(server, bot); await addPreflightRefiller(server,bot); }
   if (process.argv.includes('--spawn-contention')) await contentionWorld(server, bot);
   if (process.argv.includes('--stations')) {
     await actionWorld(server, bot);
