@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native movement command outcomes and settled traffic batches during shared paid courier forecast windows",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-traffic-trace",
+      "nativeSource": "9a1eba5b0300a72bfec98054677606b002b25183",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "cc1a9abdf2728751119fc5fcea453cfe515f5a781f49585f864ef9583b439879",
+      "rawFile": "docs/evidence/startup-native-shared-traffic.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "46d53c8dd49df9377552ecd3b8d3bc0b6725bc55abcc4facb74e428569d70469",
+      "uncompressedSha256": "98ef1afacc8a8403dc1c0a07395c6afdf091f1d55b082342a711fee42b2d8d64"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+import type { createMovementService } from '../../src/adapters/screeps/movement-service';
 import type { RemoteServiceMovementFactory } from '../../src/app/remotes/service-movement';
 import type { PaidCourierContinuationOptions } from '../../src/app/remotes/startup/projection/motion/continuation-model';
 import { createNativePaidCourierContinuation } from '../../src/app/remotes/startup/projection/motion/continuation';
@@ -14,13 +15,37 @@ import { nativeProjectionOptions } from './startup-native-projection';
 
 interface SharedMotionMemory extends Memory { pipelineSharedMotion?: ReturnType<typeof probeSharedMotion>[] }
 
-export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movement) => ({
-  before: () => observeSharedMotion(state,(unit,destination) => {
-    const creep = Game.getObjectById(unit as Id<Creep>);
-    return creep ? movement.retainedRoute(creep,destination,0) : undefined;
-  }),
-  move: movement.move,
-});
+type Movement = ReturnType<typeof createMovementService>;
+let nativeMovement: Movement | undefined;
+let commands: { name: string; destination: Parameters<Movement['move']>[1]['destination']; result: ReturnType<Movement['move']> }[] = [];
+
+export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movement) => {
+  nativeMovement = movement;
+  return {
+    before: () => {
+      commands = [];
+      observeSharedMotion(state,(unit,destination) => {
+        const creep = Game.getObjectById(unit as Id<Creep>);
+        return creep ? movement.retainedRoute(creep,destination,0) : undefined;
+      });
+    },
+    move(creep,command) {
+      const result = movement.move(creep,command);
+      if (traceTick()) commands.push({ name: creep.name,destination: command.destination,result });
+      return result;
+    },
+  };
+};
+
+function traceTick(): boolean { return Game.time >= 190 && Game.time <= 228; }
+
+export function observeSharedTraffic() {
+  if (!nativeMovement || !traceTick()) return undefined;
+  const batch = nativeMovement.observedTraffic();
+  if (!batch) return { commands };
+  return { commands,accepted: batch.resolution.accepted,denied: batch.resolution.denied,
+    outcomes: batch.outcomes.map(result => 'intent' in result ? result : { unit: result.unit,error: String(result.error) }) };
+}
 
 function observeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCourierContinuationOptions['retainedOpening']>): void {
   if (![190,200,210].includes(Game.time)) return;

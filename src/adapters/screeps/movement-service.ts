@@ -30,6 +30,7 @@ export function createMovementService(arbiter: Arbiter = createActionArbiter(() 
   const commands = new Map<string, MovementCommand>();
   const fixedPlans = new Set<string>();
   let tick = -1;
+  let settled: { tick: number; batch: ReturnType<ReturnType<typeof createTrafficDispatch>['flush']> } | undefined;
   const dispatch = createTrafficDispatch({
     clock: () => Game.time, observe: movementOccupants, legal: createMovementLegality(preparation.snapshots,access?.permits),
     issue: request => createCreepActions(creepById(request.unit), request.owner, arbiter)
@@ -75,7 +76,12 @@ export function createMovementService(arbiter: Arbiter = createActionArbiter(() 
       return navigate(creep.id, { tick: Game.time, position: movementPosition(creep.pos), destination: command.destination,
         range: command.range, fatigue: creep.fatigue, allowPartial: command.allowPartial ?? false }, creepMobility(creep).mobile);
     },
-    flush: () => dispatch.flush(),
+    observedTraffic: () => settled?.tick === Game.time ? settled.batch : undefined,
+    flush() {
+      const batch = dispatch.flush();
+      settled = { tick: Game.time,batch };
+      return batch;
+    },
   };
 }
 function creepById(id: string): Creep {

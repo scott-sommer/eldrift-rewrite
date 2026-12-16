@@ -95,3 +95,14 @@ The fixture archives native worker positions, cargo, task queues, bookings, and 
 The 1,000-tick `engine-tJrPQV` run recorded zero bot errors. At the tick-190 opening, the projection advances courier `ed-W0N1-9` to collection at tick 197 with 62 in the container. Native remains one step away that tick and reaches the tile at tick 198, when the container holds 112 following a 50-energy increase. Native books and withdraws 100, visible in cargo at tick 199. Its first loaded move is visible at tick 201. The projected cargo of 62 settles at tick 206, while native settles 100 at tick 208. The earliest observed position mismatch is tick 192, when the projected courier advances and native holds at W0N1(47,24). This trace identifies a difference before booking, and later differences in route and service timing. It does not establish why native held at tick 192.
 
 Use the existing physical task/booking and traffic composition to qualify the frame around the hold before using a joint forecast for runtime approval. The configured production calendar still fails the exact assertion. Quality, 76 smoke cases and four targeted telemetry tests passed. See the [frame trace manifest](evidence/startup-native-shared-frame-trace.json).
+
+
+## Native arbitration and replan
+
+The fixture now records productive service movement results and the already-settled shared traffic batch. Observation does not flush the authority or enqueue movement. The batch includes competing actors outside the paid cohorts, and navigator refusals are visible even when no request reaches the authority.
+
+The 1,000-tick `engine-wHzGfZ` run completed with no bot errors. Courier `ed-W0N1-9` lost a destination conflict at tick 194 and its navigator returned incomplete path on ticks 195 through 197. The same class of failure affected another courier at ticks 213 through 217, starting with a dependency block. The trace records four traffic denials and eight incomplete-path service responses across the 39 observed frames. The source identities and ordering differ from the previous run, so this does not assign a cause to the earlier tick-192 hold.
+
+At the tick-190 opening the retained-route forecast matched both native receipt calendars in the 18-frame window. Fresh routes missed one receipt frame per source. Both forecasts matched each other at the later openings, where some receipts differed from native. The model already shares the one-frame traffic resolver, but the measured route projection keeps retrying its fixed next tile. Qualification must model native repath and refusal across frames, along with competing movement. The production approval calendar still fails the exact assertion. See the [traffic trace manifest](evidence/startup-native-shared-traffic.json).
+
+Quality, all 76 smoke cases and 13 targeted traffic cases passed.
