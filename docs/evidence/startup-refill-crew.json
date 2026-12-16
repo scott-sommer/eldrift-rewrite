@@ -1,0 +1,33 @@
+{
+  "issue": "ED-29",
+  "scope": "Contended local refill crew and single-carrier movement and stationary regressions",
+  "native": [
+    {
+      "scenario": "energy-logistics-contended",
+      "nativeSource": "2a818a448017bccfca230f2911a32278da39526b",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-refill-crew-contended.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3ceb6fc16941e72ce4bfe25c5984413b0ab060071909ae61b64cc6661357a420",
+      "uncompressedSha256": "77354f51d5559f7a1ab28bef28d34ad00ed4124bf32523462a2695a990ec3749"
+    },
+    {
+      "scenario": "energy-logistics-moving",
+      "nativeSource": "2a818a448017bccfca230f2911a32278da39526b",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-refill-crew-moving.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "88f6a6d13ea483e42c5554df59b02b6293351f6997dfe9843c12e6c2bfa2db94",
+      "uncompressedSha256": "88ac68065679e404017bfcec5492579df8e57b2e8757e3f596387402d5ec1653"
+    },
+    {
+      "scenario": "energy-logistics-stationary",
+      "nativeSource": "2a818a448017bccfca230f2911a32278da39526b",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-refill-crew-stationary.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ba40c6867a70309cd0981b87098df761656396b3c351ba9125f468a2833a7f9c",
+      "uncompressedSha256": "20646823bf40bbdfe341de9187fd507cc2ec62f8548bce8ce42738a9d7661392"
+    }
+  ]
+}
