@@ -1,3 +1,5 @@
+import { startupOpeningEnergy } from '../../../../../capabilities/economy/startup/initial';
+import type { StartupDeliveryInput } from '../../../../../capabilities/economy/startup/delivery-model';
 import { joinPaidMotion,paidMotionWorkers } from './paid-project';
 import type { PaidCourierContinuation } from './continuation-model';
 import { copyPlain } from '../../../../../core/plain-data';
@@ -35,8 +37,15 @@ function bindMotion(projected: Extract<NativeStartupProjection,{ status: 'ready'
   paid: readonly PaidCourierContinuation[]): NativeStartupProjection {
   const motion = joinPaidMotion({ ...geometry,blockers },paid);
   if (!motion) return { status: 'deferred',reason: 'motion-incumbent-geometry' };
-  const initial = projected.input.initial ?? { containerEnergy: 0,miner: null,couriers: [] };
-  const input = { ...projected.input,motion,...(paid.length ? { initial: { ...initial,couriers: copyPlain(paid.map(item => item.initial)) } } : {}) };
+  const input = { ...(paid.length ? withPaidCargo(projected.input,paid) : projected.input),motion };
   createStartupProject(input);
   return { ...projected,input };
+}
+
+function withPaidCargo(input: StartupDeliveryInput,paid: readonly PaidCourierContinuation[]): StartupDeliveryInput {
+  const opening = input.initial ?? { containerEnergy: 0,miner: null,couriers: [] };
+  const initial = { ...opening,couriers: copyPlain(paid.map(item => item.initial)) };
+  const { project } = input,{ spawning } = project;
+  const openingAssets = startupOpeningEnergy({ ...input,initial });
+  return { ...input,initial,project: { ...project,spawning: { ...spawning,cash: { ...spawning.cash,openingAssets } } } };
 }

@@ -88,6 +88,8 @@ test('private projection binds measured motion and detached occupancy or refuses
 
 test('native-paid openings join prospective routes and fund only future births',() => {
   const f = fixture(),quote = f.quote,plan = quote.plan;
+  quote.facts.station.facts = { status: 'ready',id: 'station',remainingProgress: 0,energy: 4,claimedEnergy: 0,availableEnergy: 4,
+    capacity: 2000,hits: 250000,hitsMax: 250000,ticksToDecay: 99 };
   for (const birth of f.options.births) {
     const kind = birth.kind === 'miner' ? 'miner-return' : 'courier-loaded';
     birth.retireTicks = quote.legs.find(leg => leg.kind === kind)!.ticks+1;
@@ -109,6 +111,7 @@ test('native-paid openings join prospective routes and fund only future births',
   const projected = project(quote,f.options,[],() => true,[paid]);
   if (projected.status !== 'ready') throw new Error(projected.reason);
   expect(projected.input.initial?.couriers).toEqual([paid.initial]);
+  expect(projected.input.project.spawning.cash.openingAssets).toBe(20);
   expect(projected.input.project.spawning.requests.some(birth => birth.name === 'incumbent')).toBe(false);
   const physical = createStartupProject(projected.input);
   physical.advance(2);

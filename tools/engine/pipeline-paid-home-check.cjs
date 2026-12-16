@@ -84,6 +84,7 @@ function verifyPaidHomeSnapshots(memory,evidence) {
     }
   }
   verifyProductiveCash(rows);
+  verifyPaidMotion(rows);
   assert.ok(owned > 0,'actual selected task bookings remain distinct from outside liabilities');
 }
 function verifyProductiveCash(rows) {
@@ -101,5 +102,21 @@ function verifyProductiveCash(rows) {
   ]);
   assert.deepEqual(cash.second.receipts.map(receipt => [receipt.tick,receipt.energy]),[[1,native.amount]]);
   assert.equal(cash.second.bank,observed.result.observation.endpoint.energy);
+}
+function verifyPaidMotion(rows) {
+  const opening = rows.find(row => row.tick === 154),projection = opening.paidMotion;
+  assert.equal(projection.status,'ready',projection.reason);
+  assert.equal(projection.paidReadyTick,opening.tick);
+  assert.equal(projection.format,10); assert.equal(projection.sameReplay,true); assert.equal(projection.through,18);
+  const home = opening.result.observation,couriers = home.sources.flatMap(source => source.couriers);
+  const expected = couriers.map(({ opening: courier }) => {
+    const observed = courier.observed;
+    return { unit: observed.unit,name: observed.name,cargo: observed.energy,life: observed.expiresAt-opening.tick,fatigue: observed.fatigue };
+  });
+  assert.deepEqual(projection.paid,expected);
+  assert.equal(projection.openingEnergy,expected.reduce((sum,item) => sum+item.cargo,0));
+  assert.deepEqual(projection.births.map(birth => birth.request),['projection-courier']);
+  const atSink = expected.find(item => item.unit === opening.cash.unit);
+  assert.deepEqual(projection.initialReceipts.map(receipt => [receipt.request,receipt.tick,receipt.energy]),[[atSink.name,1,atSink.cargo]]);
 }
 module.exports = { verifyPaidHomeSnapshots };
