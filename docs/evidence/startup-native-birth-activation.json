@@ -1,0 +1,15 @@
+{
+  "issue": "ED-29",
+  "scope": "Packaged birth activation on the forecast exit with JSON replay before and after activation",
+  "native": [
+    {
+      "scenario": "spawn-preflight-activation",
+      "nativeSource": "5287253e113eed862799bfabf58b3be63f5413a7",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-native-birth-activation.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "791c5831e2db1ac5aede92c34cfdde98f3c22e44fb942e453ef9c890ee6cedc0",
+      "uncompressedSha256": "441bb3ab9bd28ddf7fad4cf9f411f38424a33c15101e613636aa334b074fe7f6"
+    }
+  ]
+}

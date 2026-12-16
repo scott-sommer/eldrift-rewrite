@@ -151,3 +151,10 @@ The pinned home-cash processor comparison matches the joint forecast on a 50-ene
 `npm run test:engine -- --spawn-preflight` passed on clean source `aa608e7` in `engine-Dn2e0j`. The production dispatcher and joint forecast both skipped the higher-priority request that would consume another owner's reserved energy and admitted the 200-energy request. Native and forecast stock were 101 and 1 in the two spawns with 10 carried at tick2, then 112 and 2 with zero carried after the successful 10-energy SDK refill at tick3. The corresponding scoped funding balances were 112 and 114. Restoring from JSON after payment reproduced the refill and closing checkpoint. Quality and all 76 smoke tests passed. See [the evidence manifest](evidence/startup-native-spawn-refill.json).
 
 The fixture supplies refill timing and the local carrier. It proves observed SDK settlement and dispatch admission over two frames. Automatic refill scheduling, birth activation, and shared capital across active remote sources remain open.
+
+
+## Packaged birth activation and exit
+
+The 11-tick spawn-preflight scenario passed on clean source `5287253` in `engine-5ki8sc`. After native start at tick1 the accepted body became active at tick10 on W0N1 (14,15), matching the forecast's tick, name, exit, 50 carry capacity and zero cargo. JSON restore reproduced activation and the following frame. The previous payment and refill assertions still pass. Quality and all 76 smoke tests passed. See [the activation evidence manifest](evidence/startup-native-birth-activation.json).
+
+The exit is clear in this comparison and the new body remains stationary during the following forecast frame. Post-activation role dispatch, automatic refill scheduling and multi-source capital contention remain open.
