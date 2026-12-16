@@ -21,3 +21,6 @@ Keep fixtures local and trusted. The pinned upstream dependency graph retains Lo
 `repair.check.mjs` compares shared material repair against the pinned processor, including base rounded cost, boost bonuses from damaged WORK, mixed cargo, exhausted/nonrepairable targets, and donation/repair ordering. It checks native event hits and energySpent as well as final health/stores.
 
 `container.check.mjs` compares declared object-order decay/destruction and energy spills, including old/new pile timing, owned/ordinary recurrence, repair-before-decay and retained pre-destruction effects across JSON resume. It does not infer global native object order from SDK enumeration.
+
+
+`home-cash.check.mjs` compares the joint home forecast with pinned spawn charging, creep transfer and spawn tick processors over two frames. The first frame charges 50 energy across a spawn and extension. The second refills the spawn from a scoped carrier with 10, 278 or 279 energy. The latter cases compare passive regeneration just below and at the 300-energy room threshold. Checks cover exact stock at all three endpoints, transfer event amounts, funding and accessible balances, and JSON continuation. The carrier action and processing order are supplied by the fixture. Actual spawn dispatch, activation and refill-controller scheduling require packaged engine evidence.
