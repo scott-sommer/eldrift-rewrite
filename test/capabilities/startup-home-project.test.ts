@@ -82,3 +82,31 @@ test('the earlier delivery cannot consume another source’s live sink booking',
   expect(project.result().spawning.cash.deliveredEnergy).toBe(50);
   expect(restored.checkpoint()).toEqual(project.checkpoint());
 });
+
+test('outside scout movement competes for a courier tile and survives checkpoint restore',() => {
+  const input = startupHomeInput(),unit = 'scout';
+  const routeTile = { room: 'W0N1',x: 13,y: 25 };
+  const north = { ...routeTile,y: 24 };
+  const frame = (tick: number,from: typeof routeTile,to: typeof routeTile) => ({
+    tick,occupants: [{ unit,position: from }],requests: [{ unit,owner: unit,priority: 1,mobile: true,from,to }],
+  });
+  input.outsideTraffic = [frame(2,north,routeTile),frame(3,routeTile,north)];
+  const project = createStartupHomeProject(input);
+  project.advance(3);
+  const checkpoint = JSON.parse(JSON.stringify(project.checkpoint()));
+  expect(() => createStartupHomeProject(startupHomeInput(),checkpoint)).toThrow();
+  const restored = createStartupHomeProject(input,checkpoint);
+  project.advance(28); restored.advance(28);
+  expect(project.result().sources.map(source => source.delivery.receipts.map(receipt => [receipt.tick,receipt.energy])))
+    .toEqual([[[8,18]],[[7,32]]]);
+  expect(restored.checkpoint()).toEqual(project.checkpoint());
+});
+
+test('outside traffic refuses a teleport or reuse of a paid courier identity',() => {
+  const input = startupHomeInput(),position = { room: 'W0N1',x: 13,y: 24 };
+  const request = { unit: 'scout',owner: 'scout',priority: 0,mobile: true,from: position,to: { ...position,x: 17 } };
+  input.outsideTraffic = [{ tick: 0,occupants: [{ unit: 'scout',position }],requests: [request] }];
+  expect(() => createStartupHomeProject(input)).toThrow('Invalid home outside traffic move');
+  input.outsideTraffic = [{ tick: 0,occupants: [{ unit: 'a',position }],requests: [] }];
+  expect(() => createStartupHomeProject(input)).toThrow('Invalid home outside traffic actors');
+});

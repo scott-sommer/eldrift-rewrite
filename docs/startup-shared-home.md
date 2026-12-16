@@ -148,3 +148,14 @@ In `engine-IvI7x3`, both cohorts continued delivering through the 48-tick window
 The 1,000-tick run had zero bot errors. The production approval calendar still failed. See the [native traffic evidence](evidence/startup-native-traffic-dependencies.json). Quality, 76 smoke cases and 16 targeted cases passed.
 
 The supported single-source configured scenario passed all 1,000 ticks in `engine-nvxAu0`, including exact receipt timing and paid route checks. Both reports are recorded in the same manifest.
+
+
+## Outside traffic and opening stock
+
+A bounded home projection can now include caller-supplied outside actor positions and legal movement candidates per frame. The native traffic solver resolves those requests in the same batch as courier movement. Forecast inputs reject duplicate frames, reuse of a courier identity and illegal movement geometry. Outside actors remain owned by the caller, and the schedule is part of the checkpoint binding. The focused regression reproduces the earlier E0N1 scout win and the courier's move on the following tick using the recorded coordinates.
+
+The fixture captures outside occupancy and successfully issued outside movement, then replays the 48 frames after the window. This is a conditional replay of observed activity. It does not forecast scout decisions or use their future observations when approving production spending.
+
+In `engine-T496eF` the retained projection produced identical receipts with and without the captured outside schedule. All nine receipt ticks matched native. Three amounts differed: forecast 56 at ticks 208, 214 and 217, versus native 100, 100 and 62 respectively. Both forecast openings had zero usable container energy at tick 190 while the native snapshot showed 50 and 68 physical energy. The first native pickup discrepancy appears at tick 199, with 106 physical energy available and 56 modeled for that source. The opening observation runs before role settlement, while the native claim snapshot in this trace runs after it. A paired pre-settlement stock and claim capture can verify which opening claims explain the gap before changing stock accounting.
+
+The engine completed 1,000 ticks with zero bot errors. The full production calendar still failed exact comparison. Quality, all 76 smoke cases and 19 targeted cases passed. See the [outside traffic report](evidence/startup-native-outside-traffic.json).

@@ -92,3 +92,16 @@ test('only service-requested bodies move; stationary route holders still block a
   expect(() => advanceTransitFrame(plans,start,0,[],ports,['absent'])).toThrow('requested transit');
   expect(() => advanceTransitFrame(plans,start,0,[],ports,['a','a'])).toThrow('requested transit');
 });
+
+test('captured scout intent delays the E0N1 loaded courier by one frame',() => {
+  const point = (x: number,y: number) => p(x,y,'E0N1');
+  const loaded = plan('ed-W0N1-6',point(2,25),[point(1,26)]);
+  const start = initialTransitState(loaded,204);
+  const scout = { unit: 'scout-id',order: 'ed-W0N1-2',owner: 'scout',priority: 0,mobile: true,
+    from: point(1,27),to: point(1,26) };
+  const result = advanceTransitFrame([loaded],[start],204,[{ unit: scout.unit,position: scout.from }],{ ...ports,outsideRequests: [scout] });
+  expect(result.resolution.denied).toEqual([{ unit: loaded.unit,reason: 'destination-conflict' }]);
+  const next = { ...scout,from: scout.to,to: point(1,25) };
+  const resumed = advanceTransitFrame([loaded],result.states,205,[{ unit: scout.unit,position: next.from }],{ ...ports,outsideRequests: [next] });
+  expect(resumed.states[0]!.arrivedAt).toBe(206);
+});

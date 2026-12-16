@@ -6,6 +6,7 @@ import type { Occupant, TrafficRequest } from '../traffic/model';
 import type { Position } from '../step';
 import type { TransitPlan, TransitState } from './model';
 export interface TransitFramePorts {
+  outsideRequests?: readonly TrafficRequest[];
   legal: (request: TrafficRequest) => boolean;
   terrain: (position: Position) => 1 | 2 | 10;
 }
@@ -14,7 +15,7 @@ export function advanceTransitFrame(plans: readonly TransitPlan[],states: readon
   validateTransitFrame(plans,states,tick);
   const requested = requestedTransitUnits(states,requestedUnits);
   const requests = states.flatMap((state,index) => requested.has(state.unit) ? request(plans[index]!,state,tick) : []);
-  const resolution = resolveTraffic(requests,[...occupants,...states.map(state => ({ unit: state.unit,position: state.position }))],ports.legal,64);
+  const resolution = resolveTraffic([...requests,...(ports.outsideRequests ?? [])],[...occupants,...states.map(state => ({ unit: state.unit,position: state.position }))],ports.legal,64);
   const accepted = new Map(resolution.accepted.map(item => [item.unit,item]));
   const next = states.map((state,index) => advance(plans[index]!,state,accepted.get(state.unit),tick,ports));
   return { states: next,resolution };

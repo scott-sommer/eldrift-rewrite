@@ -1,3 +1,4 @@
+import { createOutsideTrafficReplay } from './pipeline-outside-traffic';
 import { createSharedRouteWindow,sharedRouteStart,sharedRouteFrames } from './pipeline-shared-route-window';
 import type { PaidCourierContinuation } from '../../src/app/remotes/startup/projection/motion/continuation-model';
 import type { createMovementService } from '../../src/adapters/screeps/movement-service';
@@ -19,18 +20,25 @@ interface SharedMotionMemory extends Memory { pipelineSharedMotion?: ReturnType<
 
 type Movement = ReturnType<typeof createMovementService>;
 let nativeMovement: Movement | undefined;
+let outsideReplay: ReturnType<typeof createOutsideTrafficReplay> | undefined;
 let commands: { name: string; destination: Parameters<Movement['move']>[1]['destination']; result: ReturnType<Movement['move']> }[] = [];
 
 export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movement,configuration) => {
   const fixed = createSharedRouteWindow(state,movement,configuration);
   nativeMovement = movement;
+  const outside = createOutsideTrafficReplay();
+  outsideReplay = outside;
   return {
     before: () => {
       commands = [];
       observeSharedMotion(state,(unit,destination) => {
         const creep = Game.getObjectById(unit as Id<Creep>);
         return creep ? movement.retainedRoute(creep,destination,0) : undefined;
-      },fixed.seed);
+      },(input,compilations) => {
+        fixed.seed(compilations);
+        outside.seed(input,compilations.map(compilation => compilation.unit));
+      });
+      outside.finish();
       fixed.before();
     },
     move(creep,command) {
@@ -47,11 +55,12 @@ export function observeSharedTraffic() {
   if (!nativeMovement || !traceTick()) return undefined;
   const batch = nativeMovement.observedTraffic();
   if (!batch) return { commands };
+  outsideReplay?.observe(batch);
   return { commands,accepted: batch.resolution.accepted,denied: batch.resolution.denied,
     outcomes: batch.outcomes.map(result => 'intent' in result ? result : { unit: result.unit,error: String(result.error) }) };
 }
 
-type Seed = (compilations: readonly PaidCourierContinuation[]) => void;
+type Seed = (input: Parameters<typeof createStartupHomeProject>[0],compilations: readonly PaidCourierContinuation[]) => void;
 
 function observeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCourierContinuationOptions['retainedOpening']>,seed: Seed): void {
   if (![sharedRouteStart,200,210].includes(Game.time)) return;
@@ -87,7 +96,7 @@ function probeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCou
   const retained = bind(inputs),fresh = bind(inputs.map(input => ({ ...input,paid: input.fresh })));
   if (retained.status !== 'ready') return deferred(retained.reason);
   if (fresh.status !== 'ready') return deferred('fresh:'+fresh.reason);
-  if (Game.time === sharedRouteStart) seed(inputs.flatMap(input => input.paid));
+  if (Game.time === sharedRouteStart) seed(retained.input,inputs.flatMap(input => input.paid));
   return {
     status: 'ready' as const,tick: Game.time,retained: runProjection(retained.input),fresh: runProjection(fresh.input),
     paid: inputs.flatMap(input => input.paid.map(item => ({ name: item.initial.id,source: item.source,energy: item.initial.energy,retainedOpening: item.retainedOpening === true }))),

@@ -6,6 +6,7 @@ import { readStartupHomeCheckpoint } from './checkpoint';
 import { startupHomeIdentity } from './identity';
 import { startupHomeTimelineInput } from './timeline-input';
 import type { StartupHomeCheckpoint } from './checkpoint-model';
+import { homeTrafficFrame } from './outside-traffic';
 import { startupHomeOccupants } from './occupants';
 import { copyPlain } from '../../../../core/plain-data';
 import { tileKey } from '../../../movement/traffic/model';
@@ -41,7 +42,8 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
       routes: source.motion.routes.flatMap(route => projectCourierRoute(source.input,route,source.motion.openings,births)),
       service: (worker: typeof source.workers[number],ready: (worker: typeof source.workers[number],tick: number) => boolean) => advanceStartupCouriers([worker],source.state.delivery,tick,horizon,sink,ready,openingPickupAvailability(source.motion.openings ?? [],source.trips,source.workers,tick),sinkBookings) }));
     const occupants = startupHomeOccupants(input.blockers,tick);
-    const next = advanceStartupCourierGroups(groups,tick,occupants,ports);
+    const traffic = homeTrafficFrame(occupants,ports,input.outsideTraffic.get(tick));
+    const next = advanceStartupCourierGroups(groups,tick,traffic.occupants,traffic.ports);
     for (const [index,source] of sources.entries()) { source.trips = next[index]!.trips; }
     sink.finish(); for (const frame of frames) frame.finish();
     queue(); settle(); tick++;

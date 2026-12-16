@@ -1,3 +1,4 @@
+import { prepareOutsideTraffic } from './outside-traffic';
 import { copyPlain } from '../../../../core/plain-data';
 import { snapshotStartupProject,snapshotStartupSpawns } from '../snapshot';
 import { startupOpeningEnergy } from '../initial';
@@ -24,7 +25,9 @@ export function prepareStartupHomeProject(raw: StartupHomeProjectInput) {
   const terrain = jointTerrain(sources.map(source => source.motion));
   const blockers = [...new Map(sources.flatMap(source => source.motion.blockers).map(blocker => [JSON.stringify(blocker),blocker])).values()];
   if (blockers.length > 256) throw new Error('Home blocker bound');
-  return { spawning,sink,household,sources,terrain,blockers };
+  const courierIds = sources.flatMap(source => source.motion.routes.map(route => route.request));
+  const outsideTraffic = prepareOutsideTraffic(raw.outsideTraffic ?? [],spawning.cash.horizon,courierIds);
+  return { spawning,sink,household,sources,terrain,blockers,outsideTraffic };
 }
 function validateRoster(raw: StartupHomeProjectInput): void {
   if (!raw.sources.length || raw.sources.length > 8 || new Set(raw.sources.map(source => source.id)).size !== raw.sources.length || raw.sources.some(source => !source.id)) throw new Error('Invalid home source roster');

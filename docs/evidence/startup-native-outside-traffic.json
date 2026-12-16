@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Conditional replay of 48 native outside occupancy and issued movement frames alongside paid couriers",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-outside-traffic",
+      "nativeSource": "18d25ec0f956d6607795f447d2784193e43c48f5",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "bf13d4f8ea061117a24749ddb3dc3eb99aac940e23ef78b5afc6ebef559a43c4",
+      "rawFile": "docs/evidence/startup-native-outside-traffic.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "76d70ece62eea7651eacf8daf3574a36031a2acddcb8b996f826cac3d02bf07c",
+      "uncompressedSha256": "c6f93bd59a8cb232eb0085a0c17f36123b043ca8dea2602dc750d56713bcdf95"
+    }
+  ]
+}
