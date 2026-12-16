@@ -1,3 +1,4 @@
+import { sharedRouteStart,sharedRouteFrames } from './pipeline-shared-route-window';
 import type { StatePort } from '../../src/persistence/versioned-state';
 import { peekState } from '../../src/persistence/versioned-state';
 import { remoteFleetIdentity } from '../../src/features/remotes/fleet/identity';
@@ -50,7 +51,7 @@ export function snapshotPipeline(state: StatePort, memory: PipelineMemory, probe
     quantityClaims: (peekState(state,'quantity-reservations/empire',quantitySchema)?.claims ?? []).filter(claim => holders.has(claim.holder)).length,
     miningClaims: (peekState(state,'reservations/empire',reservationSchema)?.claims ?? []).filter(claim => holders.has(claim.holder)).length,
     units: actors.map(creep => snapshotUnit(state,creep)),
-    ...(memory.pipelineConfiguredVariant === 'shared' && Game.time >= 190 && Game.time <= 228
+    ...(memory.pipelineConfiguredVariant === 'shared' && Game.time >= sharedRouteStart && Game.time < sharedRouteStart+sharedRouteFrames
       ? { sharedFrame: snapshotSharedFrame(state,actors) } : {}) });
 }
 function trackBirths(memory: PipelineMemory, actors: Creep[]): Record<string,Birth> {

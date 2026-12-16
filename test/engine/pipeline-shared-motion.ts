@@ -1,4 +1,4 @@
-import { createSharedRouteWindow } from './pipeline-shared-route-window';
+import { createSharedRouteWindow,sharedRouteStart,sharedRouteFrames } from './pipeline-shared-route-window';
 import type { PaidCourierContinuation } from '../../src/app/remotes/startup/projection/motion/continuation-model';
 import type { createMovementService } from '../../src/adapters/screeps/movement-service';
 import type { RemoteServiceMovementFactory } from '../../src/app/remotes/service-movement';
@@ -41,7 +41,7 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
   };
 };
 
-function traceTick(): boolean { return Game.time >= 190 && Game.time <= 228; }
+function traceTick(): boolean { return Game.time >= sharedRouteStart && Game.time < sharedRouteStart+sharedRouteFrames; }
 
 export function observeSharedTraffic() {
   if (!nativeMovement || !traceTick()) return undefined;
@@ -54,7 +54,7 @@ export function observeSharedTraffic() {
 type Seed = (compilations: readonly PaidCourierContinuation[]) => void;
 
 function observeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCourierContinuationOptions['retainedOpening']>,seed: Seed): void {
-  if (![190,200,210].includes(Game.time)) return;
+  if (![sharedRouteStart,200,210].includes(Game.time)) return;
   const readOnly: StatePort = { read: key => state.read(key),write() { throw new Error('Shared motion probe attempted an owner write'); } };
   ((Memory as SharedMotionMemory).pipelineSharedMotion ??= []).push(probeSharedMotion(readOnly,retainedOpening,seed));
 }
@@ -79,14 +79,15 @@ function probeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCou
       if (measured.status !== 'ready') return deferred('fresh:'+measured.reason,worker.request);
       fresh.push(measured.compilation);
     }
-    const options = { ...nativeProjectionOptions(quote),horizon: 17,births: [] };
+    const horizon = Game.time === sharedRouteStart ? sharedRouteFrames-1 : 17;
+    const options = { ...nativeProjectionOptions(quote),horizon,births: [] };
     inputs.push({ quote,options,paid,fresh,blockers: [] });
   }
   const bind = createNativeStartupHomeMotionProjection(state);
   const retained = bind(inputs),fresh = bind(inputs.map(input => ({ ...input,paid: input.fresh })));
   if (retained.status !== 'ready') return deferred(retained.reason);
   if (fresh.status !== 'ready') return deferred('fresh:'+fresh.reason);
-  if (Game.time === 190) seed(inputs.flatMap(input => input.paid));
+  if (Game.time === sharedRouteStart) seed(inputs.flatMap(input => input.paid));
   return {
     status: 'ready' as const,tick: Game.time,retained: runProjection(retained.input),fresh: runProjection(fresh.input),
     paid: inputs.flatMap(input => input.paid.map(item => ({ name: item.initial.id,source: item.source,energy: item.initial.energy,retainedOpening: item.retainedOpening === true }))),
@@ -95,9 +96,10 @@ function probeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCou
 
 function runProjection(input: Parameters<typeof createStartupHomeProject>[0]) {
   const home = createStartupHomeProject(input);
+  const remaining = input.spawning.cash.horizon+1-8;
   const frames = projectFrames(home,8);
   const saved = home.checkpoint(),restored = createStartupHomeProject(input,JSON.parse(JSON.stringify(saved)));
-  frames.push(...projectFrames(home,10)); restored.advance(10);
+  frames.push(...projectFrames(home,remaining)); restored.advance(remaining);
   const result = home.result();
   return { through: result.through,bank: result.spawning.cash,frames,
     sources: result.sources.map(source => ({ source: source.id,receipts: source.delivery.receipts })),

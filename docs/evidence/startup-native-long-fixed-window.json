@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "48-frame fixed-route forecast of two native paid sources including repeated corridor denials",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-long-fixed-window",
+      "nativeSource": "120a57a58a0d599b31d28e30674ae3856269fa96",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "eae7815ab84126e13f11e86563021e9ebd21765f6bdb5473cdbbe3833dc6d7e2",
+      "rawFile": "docs/evidence/startup-native-long-fixed-window.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "8bdac05c45b3eae27beb7417fd91e41b296cf0955a21d4c43e7a3bfada1d5b28",
+      "uncompressedSha256": "0916481cc5e2d60c6389391946ffe57bc5fd45c3013b5460f4d94e14e7bd98e0"
+    }
+  ]
+}

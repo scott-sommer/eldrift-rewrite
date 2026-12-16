@@ -126,3 +126,14 @@ In `engine-wucBV6`, all 72 fixed-route observations were ready. The tick-190 ret
 Quality, 76 smoke cases and five targeted cases passed.
 
 The supported single-source configured scenario also passed all 1,000 ticks in `engine-GiXlZH`, including its existing exact receipt calendar and paid route checks. The same manifest records both runs.
+
+
+## Longer shared fixed-route window
+
+The fixture now keeps the tick-190 paid programs active for 48 ticks and forecasts through tick 237 from the same opening. The independent tick-200 and tick-210 forecasts still cover 18 ticks. Both variants reproduce their checkpoint after the first eight frames.
+
+In `engine-eRcIRx`, all 192 native route observations stayed ready. The first three forecast receipts matched. The fourth projected 100 at tick 210, while the native courier reached the deposit at tick 210, transferred the same 100 that tick, and confirmed at tick 211. The retained forecast predicted no later receipts within the window, and none were observed. Fresh routes predicted extra receipts, so using the matching activated opening paths matters for this result.
+
+From ticks 227 through 237 all four projected and native courier positions remained fixed near the two collection tiles. The native batch repeated destination conflicts for two couriers and dependency blocks for the others. At that point a valid observed route was insufficient for throughput. Future route qualification needs to reject or resolve persistent conflicts across simultaneous opening, outbound, and loaded paths before it can support spending. The configured production receipt assertion still fails. The full run completed 1,000 ticks with zero bot errors. See the [48-frame evidence manifest](evidence/startup-native-long-fixed-window.json).
+
+Quality, 76 smoke cases and four targeted telemetry cases passed.

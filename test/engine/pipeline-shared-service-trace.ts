@@ -1,10 +1,11 @@
+import { sharedRouteStart,sharedRouteFrames } from './pipeline-shared-route-window';
 import { remoteFleetIdentity } from '../../src/features/remotes/fleet/identity';
 import type { ConfiguredPipelineMemory } from './pipeline-configured';
 interface ServiceCall { name: string; action: string; target: string; code: number; amount?: number }
 let clock = -1;
 let calls: ServiceCall[] = [];
 function enabled(): boolean {
-  return (Memory as ConfiguredPipelineMemory).pipelineConfiguredVariant === 'shared' && Game.time >= 120 && Game.time <= 210;
+  return (Memory as ConfiguredPipelineMemory).pipelineConfiguredVariant === 'shared' && Game.time >= 120 && Game.time < sharedRouteStart+sharedRouteFrames;
 }
 function currentCalls(): ServiceCall[] {
   if (clock !== Game.time) { clock = Game.time; calls = []; }
