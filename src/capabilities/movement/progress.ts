@@ -12,11 +12,13 @@ export function createMovementProgress(capacity = 1000) {
     progress.attemptedAt = tick;
   }
   return {
+    failures(unit: string,position: Position,tick: number,mobile: boolean): number {
+      return failureCount(cache.peek(unit,tick),position,tick,mobile);
+    },
     observe(unit: string, position: Position, tick: number, mobile: boolean): number {
       const previous = cache.get(unit, tick);
       if (previous?.observedAt === tick) return previous.failures;
-      const failed = mobile && previous?.attemptedAt === tick - 1 && same(previous.position, position);
-      const failures = failed ? previous.failures + 1 : 0;
+      const failures = failureCount(previous,position,tick,mobile);
       cache.set(unit, { position: { ...position }, observedAt: tick, attemptedAt: -1, failures }, tick + 10);
       return failures;
     },
@@ -24,4 +26,9 @@ export function createMovementProgress(capacity = 1000) {
     trafficBlocked: mark,
     forget: (unit: string) => cache.invalidate(unit),
   };
+}
+
+function failureCount(previous: Progress | undefined,position: Position,tick: number,mobile: boolean): number {
+  if (previous?.observedAt === tick) return previous.failures;
+  return mobile && previous?.attemptedAt === tick-1 && same(previous.position,position) ? previous.failures+1 : 0;
 }

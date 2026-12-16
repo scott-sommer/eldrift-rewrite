@@ -1,3 +1,4 @@
+import { retainedOpeningLeg } from './retained-opening';
 import { paidContinuationContext } from './continuation-context';
 import { continuationRequests,continuationSpawnMatches } from './continuation-requests';
 import { copyPlain } from '../../../../../core/plain-data';
@@ -24,13 +25,14 @@ export function createNativePaidCourierContinuation(state: StatePort) {
     const { facts,rooms,matrices } = admitted;
     const terrain = createMotionTerrain(nativeMotionEnvironment(matrices,rooms)),requests = continuationRequests(context,basis,options);
     if (!requests) return { status: 'deferred',reason: 'continuation-blocked-bound' };
-    const measured = continuationLegs(facts,rooms,requests,terrain,config,snapshots,guard);
+    const retained = retainedOpeningLeg(requests[3]!,options.retainedOpening?.(basis.observed.unit,requests[3]!.destination),terrain,guard);
+    const measured = continuationLegs(facts,rooms,retained ? requests.slice(0,3) : requests,terrain,config,snapshots,guard);
     if (measured.status === 'deferred') return measured;
-    const legs = measured.legs;
+    const legs = retained ? [...measured.legs,retained] : measured.legs;
     if (!guard()) return { status: 'deferred',reason: 'budget' };
     const compiled = paidCourierContinuationInput(context,basis,legs,requests.map(request => request.origin),config.remoteMinimumBatch);
     if (!compiled) return { status: 'deferred',reason: 'continuation-retirement-buffer' };
-    return { status: 'ready',compilation: copyPlain({ observedAt: Game.time,unit: basis.observed.unit,source: context.cohort.source,basis,routeVersion: admitted.version,topologyVersion: matrices.version,...compiled,terrain: terrain.result() }) };
+    return { status: 'ready',compilation: copyPlain({ observedAt: Game.time,unit: basis.observed.unit,source: context.cohort.source,basis,...(retained ? { retainedOpening: true } : {}),routeVersion: admitted.version,topologyVersion: matrices.version,...compiled,terrain: terrain.result() }) };
   };
 }
 

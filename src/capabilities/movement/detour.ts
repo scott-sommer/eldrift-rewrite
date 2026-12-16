@@ -4,8 +4,12 @@ import type { MovementView } from './step';
 export function createMovementDetours(capacity = 1000) {
   const goals = createBoundedCache<string, { goal: string; avoid: boolean }>(capacity);
   return {
+    active(unit: string,view: MovementView): boolean {
+      const previous = goals.peek(unit,view.tick);
+      return !!previous?.avoid && previous.goal === goalKey(view);
+    },
     avoid(unit: string, view: MovementView, congested: boolean): boolean {
-      const goal = JSON.stringify([view.destination.room, view.destination.x, view.destination.y, view.range]);
+      const goal = goalKey(view);
       const previous = goals.get(unit, view.tick);
       const active = congested || previous?.goal === goal && previous.avoid;
       goals.set(unit, { goal,avoid: active }, view.tick + 100);
@@ -17,4 +21,8 @@ export function createMovementDetours(capacity = 1000) {
     },
     forget: (unit: string) => goals.invalidate(unit),
   };
+}
+
+function goalKey(view: MovementView): string {
+  return JSON.stringify([view.destination.room,view.destination.x,view.destination.y,view.range]);
 }

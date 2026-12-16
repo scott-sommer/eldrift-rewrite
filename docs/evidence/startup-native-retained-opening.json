@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Live shared opening replays using eligible retained navigator tails and measured fallbacks",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-retained-opening",
+      "nativeSource": "5d85f2bee8fc5b9706e78e45aacb674ecc7955d3",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "bf3dd10503e0403a26409a6f52ed0a49128d01c585e0c04c1b79ac2981e624b0",
+      "rawFile": "docs/evidence/startup-native-retained-opening.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "2421a87095286dade5d056c7ee8e079324c03d6e798deb82a3c83e2080a88c3e",
+      "uncompressedSha256": "6f9c097efbd7f436680e98e727da08192e65f59416e01e50bffbda7ce4382390"
+    }
+  ]
+}

@@ -21,7 +21,15 @@ export function createPathFollowing(capacity = 200, lifetime = 25, maximumSteps 
     const point = saved.path[index+1];
     return point ? { ...point } : undefined;
   }
-  return { next,forget: (unit: string) => cache.invalidate(unit),
+  function remaining(unit: string,request: Readonly<PathRequest>,tick: number): Position[] | undefined {
+    expiry(tick);
+    const saved = cache.peek(unit,tick);
+    if (!saved || saved.context !== pathContextKey(request)) return undefined;
+    const index = withinRange(request.origin,saved.origin,0) ? 0 : saved.path.findIndex(point => withinRange(request.origin,point,0))+1;
+    if (!index && !withinRange(request.origin,saved.origin,0)) return undefined;
+    return saved.path.slice(index).map(point => ({ ...point }));
+  }
+  return { next,remaining,forget: (unit: string) => cache.invalidate(unit),
     remember(unit: string, request: Readonly<PathRequest>, result: PathResult, tick: number): void {
       const expiresAt = expiry(tick); cache.invalidate(unit);
       if (result.status !== 'complete' || result.path.length === 0 || result.path.length > maximumSteps) return;

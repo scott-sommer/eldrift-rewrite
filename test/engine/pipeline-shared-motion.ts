@@ -1,3 +1,5 @@
+import type { RemoteServiceMovementFactory } from '../../src/app/remotes/service-movement';
+import type { PaidCourierContinuationOptions } from '../../src/app/remotes/startup/projection/motion/continuation-model';
 import { createNativePaidCourierContinuation } from '../../src/app/remotes/startup/projection/motion/continuation';
 import { createNativeStartupHomeMotionProjection } from '../../src/app/remotes/startup/projection/motion/home-project';
 import { createStartupHomeProject } from '../../src/capabilities/economy/startup/home/project';
@@ -12,13 +14,21 @@ import { nativeProjectionOptions } from './startup-native-projection';
 
 interface SharedMotionMemory extends Memory { pipelineSharedMotion?: ReturnType<typeof probeSharedMotion>[] }
 
-export function observeSharedMotion(state: StatePort): void {
+export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movement) => ({
+  before: () => observeSharedMotion(state,(unit,destination) => {
+    const creep = Game.getObjectById(unit as Id<Creep>);
+    return creep ? movement.retainedRoute(creep,destination,0) : undefined;
+  }),
+  move: movement.move,
+});
+
+function observeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCourierContinuationOptions['retainedOpening']>): void {
   if (![190,200,210].includes(Game.time)) return;
   const readOnly: StatePort = { read: key => state.read(key),write() { throw new Error('Shared motion probe attempted an owner write'); } };
-  ((Memory as SharedMotionMemory).pipelineSharedMotion ??= []).push(probeSharedMotion(readOnly));
+  ((Memory as SharedMotionMemory).pipelineSharedMotion ??= []).push(probeSharedMotion(readOnly,retainedOpening));
 }
 
-function probeSharedMotion(state: StatePort) {
+function probeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCourierContinuationOptions['retainedOpening']>) {
   const config = resolveConfig(configurationFor(peekState(state,'operator/config',operatorSchema) ?? {},'W0N1'),Game.time).values;
   const groups = pipelinePaidContexts(state,config,() => true);
   if (groups?.length !== 2) return deferred('paid-source-roster');
@@ -29,7 +39,7 @@ function probeSharedMotion(state: StatePort) {
     const blocked = groups.filter(other => other.cohort.source !== group.cohort.source).map(other => other.plan.station);
     const paid = [];
     for (const worker of group.cohort.workers.filter(worker => !worker.body.includes('work'))) {
-      const opening = compile({ ...group,paid: worker },config,{ blocked });
+      const opening = compile({ ...group,paid: worker },config,{ blocked,retainedOpening });
       if (opening.status !== 'ready') return deferred(opening.reason,worker.request);
       paid.push(opening.compilation);
     }
@@ -45,7 +55,7 @@ function probeSharedMotion(state: StatePort) {
   const result = home.result();
   return { status: 'ready' as const,tick: Game.time,through: result.through,bank: result.spawning.cash,
     sources: result.sources.map(source => ({ source: source.id,receipts: source.delivery.receipts })),
-    paid: inputs.flatMap(input => input.paid.map(item => ({ name: item.initial.id,source: item.source,energy: item.initial.energy }))),
+    paid: inputs.flatMap(input => input.paid.map(item => ({ name: item.initial.id,source: item.source,energy: item.initial.energy,retainedOpening: item.retainedOpening === true }))),
     openingStock: bound.input.sources.map(source => ({ source: source.id,energy: source.initial?.containerEnergy ?? 0,
       bookings: source.motion.openings?.flatMap(opening => opening.pickupBooking ? [{ request: opening.request,...opening.pickupBooking }] : []) ?? [] })),
     openingSink: { free: bound.input.sink.freeCapacity,bookings: bound.input.sources.flatMap(source =>

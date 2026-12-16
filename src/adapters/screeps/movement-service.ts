@@ -4,6 +4,7 @@ import { createActionArbiter } from '../../core/execution/action-arbiter';
 import { createNavigator } from '../../capabilities/movement/navigator';
 import { createPathService } from '../../capabilities/movement/path-service';
 import { createTrafficDispatch } from '../../capabilities/movement/traffic/dispatch';
+import { withinRange } from '../../capabilities/movement/path-model';
 import { movementTransition, stepDirection } from '../../capabilities/movement/transition';
 import type { RoutePolicy } from '../../capabilities/movement/room-route';
 import type { Position } from '../../capabilities/movement/step';
@@ -57,6 +58,13 @@ export function createMovementService(arbiter: Arbiter = createActionArbiter(() 
     commands.set(creep.id,command); return true;
   }
   return {
+    retainedRoute(creep: Creep,destination: Position,range: number): Position[] | undefined {
+      const last = commands.get(creep.id);
+      if (tick !== Game.time-1 || !last || fixedPlans.has(creep.id) || last.range !== range ||
+          !withinRange(last.destination,destination,0) || !creepMobility(creep).mobile) return undefined;
+      const view = { tick: Game.time,position: movementPosition(creep.pos),destination,range,fatigue: creep.fatigue,allowPartial: last.allowPartial ?? false };
+      return navigate.remaining(creep.id,view,preparation.prepare(creep,view,false,last.policy,last.avoid));
+    },
     follow(creep: Creep,command: MovementCommand,plan: TransitPlan,index: number) {
       if (!reserve(creep,command)) return { status: 'blocked' as const,reason: 'movement-already-requested',retryAt: Game.time+1 };
       fixedPlans.add(creep.id);
