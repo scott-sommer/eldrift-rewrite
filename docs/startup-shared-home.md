@@ -177,3 +177,12 @@ The shared home forecast can now advance fixed outside route programs from their
 The fixture seeds an eight-step same-room scout prefix from a retained native path at tick 190, before native movement. In `engine-ZUoOJm` all eight positions and fatigue observations matched through tick 198. A separate run hit the local time limit after recording 997 ticks. Its scout matched four frames, then changed lanes for the final four. A retained path therefore supplies a candidate program. Its future validity depends on route context, expiry and scout control, which the prefix fixture does not model. The [native prefix evidence](evidence/startup-native-prospective-scout.json) keeps both comparisons.
 
 The completed 1,000-tick run had zero bot errors and still failed the full production approval calendar. Quality, all 76 smoke cases and 20 targeted cases passed. The targeted regression exercises outside movement contention and checkpoint resume without future observations.
+
+
+## Retained scout route expiry
+
+A read-only retained route carries its original expiry alongside the detached path. Reading the path neither changes eviction order nor extends its lifetime. The prospective scout probe caps its forecast at that expiry, its current-room boundary, and its eight-frame budget. A position observed on the expiry tick can still be the result of the previous tick's move.
+
+The completed `engine-QoY0B7` campaign reproduced the earlier lane change. The path observed at tick 190 expired at tick 207, after the last predicted action. Native positions matched through tick 194, then the scout moved from E0N1(2,36) to (1,35) while the forecast stayed in lane x2. Fatigue matched on all eight frames. This rules out the original cache lifetime as the cause in this run. Current route-context changes, navigation recovery and scout control remain possible causes. See the [native expiry evidence](evidence/startup-native-scout-route-expiry.json).
+
+Quality, 76 smoke cases and 14 targeted cases passed. The engine completed 1,000 ticks without bot errors and the exact production approval calendar still failed.

@@ -1,0 +1,62 @@
+{
+  "issue": "ED-29",
+  "scope": "Read-only retained route expiry and prospective scout comparison",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-scout-route-expiry",
+      "nativeSource": "9a3ef7bebfc70f7dfe649995a2046ed9ecbd1e76",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "8b5a700b04cb9db73c38ed067f58ba704322c18b2cf4faaf2d90b43bb6de68c7",
+      "rawFile": "docs/evidence/startup-native-scout-route-expiry.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a484afd6b1e63d5e2b8d507266234b9e84b707a8c2d093c60fa60305bfcf76a1",
+      "uncompressedSha256": "7fcec79dfb64a8b367dc13fc34df0d4f8ddd86d839715a9ee07e5540db317ec6"
+    }
+  ],
+  "scout": {
+    "expiresAt": 207,
+    "comparison": [
+      {
+        "tick": 191,
+        "positionMatches": true,
+        "fatigueMatches": true
+      },
+      {
+        "tick": 192,
+        "positionMatches": true,
+        "fatigueMatches": true
+      },
+      {
+        "tick": 193,
+        "positionMatches": true,
+        "fatigueMatches": true
+      },
+      {
+        "tick": 194,
+        "positionMatches": true,
+        "fatigueMatches": true
+      },
+      {
+        "tick": 195,
+        "positionMatches": false,
+        "fatigueMatches": true
+      },
+      {
+        "tick": 196,
+        "positionMatches": false,
+        "fatigueMatches": true
+      },
+      {
+        "tick": 197,
+        "positionMatches": false,
+        "fatigueMatches": true
+      },
+      {
+        "tick": 198,
+        "positionMatches": false,
+        "fatigueMatches": true
+      }
+    ]
+  }
+}

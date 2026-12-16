@@ -48,11 +48,13 @@ export function createNavigator(ports: NavigationPorts, repathAfter = 2, followi
     if (result.status === 'done') { progress.forget(unit); following.forget(unit); }
     return result;
   };
+  function remainingRoute(unit: string,view: MovementView,request: Readonly<PathRequest>) {
+    if (detours.active(unit,view) || progress.failures(unit,view.position,view.tick,view.fatigue === 0) >= repathAfter) return undefined;
+    return following.remainingRoute(unit,request,view.tick);
+  }
   return Object.assign(navigate, {
-    remaining(unit: string,view: MovementView,request: Readonly<PathRequest>): Position[] | undefined {
-      if (detours.active(unit,view) || progress.failures(unit,view.position,view.tick,view.fatigue === 0) >= repathAfter) return undefined;
-      return following.remaining(unit,request,view.tick);
-    },
+    remainingRoute,
+    remaining: (unit: string,view: MovementView,request: Readonly<PathRequest>) => remainingRoute(unit,view,request)?.path,
     settle(unit: string, tick: number, outcome: 'issued' | 'traffic-blocked'): void {
       if (outcome === 'issued') progress.issued(unit, tick);
       else {

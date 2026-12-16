@@ -58,14 +58,16 @@ export function createMovementService(arbiter: Arbiter = createActionArbiter(() 
     if (commands.has(creep.id)) return false;
     commands.set(creep.id,command); return true;
   }
+  function retainedRouteDetails(creep: Creep,destination: Position,range: number) {
+    const last = commands.get(creep.id);
+    if (tick !== Game.time-1 || !last || fixedPlans.has(creep.id) || last.range !== range ||
+        !withinRange(last.destination,destination,0) || !creepMobility(creep).mobile) return undefined;
+    const view = { tick: Game.time,position: movementPosition(creep.pos),destination,range,fatigue: creep.fatigue,allowPartial: last.allowPartial ?? false };
+    return navigate.remainingRoute(creep.id,view,preparation.prepare(creep,view,false,last.policy,last.avoid));
+  }
   return {
-    retainedRoute(creep: Creep,destination: Position,range: number): Position[] | undefined {
-      const last = commands.get(creep.id);
-      if (tick !== Game.time-1 || !last || fixedPlans.has(creep.id) || last.range !== range ||
-          !withinRange(last.destination,destination,0) || !creepMobility(creep).mobile) return undefined;
-      const view = { tick: Game.time,position: movementPosition(creep.pos),destination,range,fatigue: creep.fatigue,allowPartial: last.allowPartial ?? false };
-      return navigate.remaining(creep.id,view,preparation.prepare(creep,view,false,last.policy,last.avoid));
-    },
+    retainedRouteDetails,
+    retainedRoute: (creep: Creep,destination: Position,range: number) => retainedRouteDetails(creep,destination,range)?.path,
     follow(creep: Creep,command: MovementCommand,plan: TransitPlan,index: number) {
       if (!reserve(creep,command)) return { status: 'blocked' as const,reason: 'movement-already-requested',retryAt: Game.time+1 };
       fixedPlans.add(creep.id);

@@ -44,12 +44,15 @@ test('observing a retained tail uses current context and leaves execution cache 
   const paths = createPathFollowing(2,3,3),advanced = { ...request,origin: { ...origin,x: 11 } };
   paths.remember('oldest',request,result,1);
   paths.remember('second',request,result,1);
-  const tail = paths.remaining('oldest',advanced,2)!;
+  const details = paths.remainingRoute('oldest',advanced,2)!;
+  expect(details.expiresAt).toBe(4);
+  const tail = details.path;
   expect(tail).toEqual(result.status === 'complete' ? result.path.slice(1) : []);
   tail[0]!.x = 48;
   expect(paths.remaining('oldest',advanced,2)?.[0]?.x).toBe(12);
   expect(paths.remaining('oldest',{ ...advanced,topologyVersion: 'new' },2)).toBeUndefined();
-  expect(paths.remaining('oldest',advanced,4)).toBeUndefined();
+  expect(paths.remainingRoute('oldest',advanced,3)?.expiresAt).toBe(4);
+  expect(paths.remainingRoute('oldest',advanced,4)).toBeUndefined();
   paths.remember('third',request,result,2);
   expect(paths.remaining('oldest',advanced,2)).toBeUndefined();
   expect(paths.remaining('second',advanced,2)?.[0]?.x).toBe(12);
