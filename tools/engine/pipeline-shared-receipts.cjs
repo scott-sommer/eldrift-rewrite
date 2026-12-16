@@ -31,6 +31,7 @@ function verifySharedReceipts(memory,evidence) {
 }
 function compareSharedMotion(memory,evidence) {
   const observed = observedReceipts(memory),probes = memory.pipelineSharedMotion ?? [];
+  compareProspectiveScout(memory,evidence,observed);
   assert.deepEqual(probes.map(probe => probe.tick),[190,200,210]);
   assert.ok(probes.some(probe => probe.status === 'ready'),'at least one live two-source opening must compose');
   evidence.sharedHome.physicalComparisons = probes.map(probe => {
@@ -54,5 +55,17 @@ function compareSharedMotion(memory,evidence) {
       actual: frames(observed.filter(receipt => receipt.source === source.source && receipt.issuedAt >= probe.tick && receipt.tick >= probe.tick && receipt.tick < probe.tick+retained.through)),
     })) };
   });
+}
+function compareProspectiveScout(memory,evidence,observed) {
+  const scout = memory.pipelineProspectiveScout;
+  if (scout?.status !== 'ready' || !scout.receipts) return;
+  const cutoff = scout.epoch+scout.frames.length;
+  const absolute = receipts => frames(receipts.map(receipt => ({ tick: scout.epoch+receipt.tick,energy: receipt.energy })));
+  evidence.sharedHome.scoutReceiptComparisons = scout.receipts.modeled.map(row => ({
+    source: row.source,epoch: scout.epoch,cutoff,
+    modeled: absolute(row.receipts),
+    baseline: absolute(scout.receipts.baseline.find(source => source.source === row.source).receipts),
+    actual: frames(observed.filter(receipt => receipt.source === row.source && receipt.issuedAt >= scout.epoch && receipt.tick >= scout.epoch && receipt.tick < cutoff)),
+  }));
 }
 module.exports = { verifySharedReceipts,compareSharedMotion };

@@ -195,3 +195,12 @@ The first instrumented run, `engine-mn4LzM`, captured a stable scout route polic
 Native movement now filters command avoidance, spawn-exit and service-tile overlays to the rooms admitted by the search. The search already excluded every other room. The regression verifies that an off-corridor port leaves the cache key unchanged and an admitted port still changes it. In `engine-DAFS13` the scout's topology key stayed stable across the traced window, and all eight prospective positions and fatigue values matched. The runs represent different engine openings, so the targeted regression establishes cache behavior and the native run verifies the resulting prefix in its observed conditions.
 
 Both shared runs completed 1,000 ticks without bot errors and still failed exact comparison of the production approval calendar. The packaged scout exploration scenario passed 110 ticks, including its existing travel and observation assertions. Quality, 76 smoke tests and seven targeted tests passed. See the [native corridor evidence](evidence/startup-native-scout-corridor.json).
+
+
+## Paired prospective scout and receipt forecast
+
+The native scout-prefix adapter now qualifies active travel from the previous control frame, retains only same-room movement, and caps the prefix at path expiry, control/body lifetime and the requested horizon. It chooses the qualified scout with the largest overlap with modeled courier terrain. The paired fixture starts both forecasts from the same courier and stock observations, advances them equally, and reads settled receipts from their partial checkpoints. It compares those receipts to native observations after the run.
+
+In `engine-LIDAur` the chosen scout matched native position and fatigue for all 17 frames. Courier positions and receipts were identical in both forecasts. Both predicted 100 at tick 205 for one source and 56 at tick 193 for the other. Native settled the 100 at tick 205 and the 56 at tick 194. At the opening tick, courier ed-W0N1-8 was loaded and ready in both observations. Both forecasts advanced it while native issued no service movement and recorded no traffic denial for it. Its native command appeared one tick later. Native actor dispatch readiness remains a separate input to qualify.
+
+Quality, 76 smoke cases and 14 targeted cases passed. The engine completed 1,000 ticks without bot errors. The full production approval calendar still failed its exact assertion. See the [paired prospective evidence](evidence/startup-native-scout-prefix-receipts.json).

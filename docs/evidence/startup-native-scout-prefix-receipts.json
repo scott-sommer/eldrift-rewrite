@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Paired opening-only scout movement and courier receipts",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-scout-prefix-receipts",
+      "nativeSource": "c70815d5b0e5cf7c9ee3c3094980c6242dc31453",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "56c380d8aa0d956f3393ef6f64fba4d2fa270a4ee196170400506bd9ea479344",
+      "rawFile": "docs/evidence/startup-native-scout-prefix-receipts.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4379e558937ace956e6554291c69a66c74d66bf637215f047ee1192fa0b0f983",
+      "uncompressedSha256": "d65c7a53483a0fcd833f9d4f46fb12a2e574c9b8c3ef435e64f50d81361a0ab4"
+    }
+  ]
+}
