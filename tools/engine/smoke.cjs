@@ -293,7 +293,7 @@ const { emptySourceWorld, drainSource, verifyEmptySource } = require('./empty-so
 const { colonyEconomyWorld, verifyColonyEconomy, reloadColonyEconomy } = require('./colony-economy.cjs');
 const { courierRoutesWorld, improveCourierRoad, verifyCourierRoutes } = require('./courier-routes.cjs');
 const { courierBootstrapWorld, verifyCourierBootstrap } = require('./courier-bootstrap.cjs');
-const { energyLogisticsWorld, verifyEnergyLogistics } = require('./energy-logistics.cjs');
+const { energyLogisticsWorld, verifyEnergyLogistics,verifyRefillContention } = require('./energy-logistics.cjs');
 const { fixedHaulingWorld,verifyFixedHauling } = require('./fixed-hauling.cjs');
 const { haulingCycleWorld, drainHaulingSink, verifyHaulingCycle } = require('./hauling-cycle.cjs');
 const { transferConfirmationWorld, verifyTransferConfirmation } = require('./transfer-confirmation.cjs');
@@ -697,7 +697,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (process.argv.includes('--courier-bootstrap')) await courierBootstrapWorld(server, bot);
   if (process.argv.includes('--work-supply')) await workSupplyWorld(server, bot);
   if (process.argv.includes('--reclamation')) await reclamationWorld(server, bot);
-  if (process.argv.includes('--energy-logistics')) await energyLogisticsWorld(server, bot,process.argv.includes('--moving-refill'));
+  if (process.argv.includes('--energy-logistics')) await energyLogisticsWorld(server, bot,process.argv.includes('--moving-refill'),process.argv.includes('--contended-refill'));
   if (process.argv.includes('--fixed-hauling')) await fixedHaulingWorld(server,bot);
   if (process.argv.includes('--hauling-cycle')) await haulingCycleWorld(server, bot);
   const messages = evidence.messages;
@@ -1273,7 +1273,10 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (process.argv.includes('--courier-bootstrap')) verifyCourierBootstrap(memory);
   if (process.argv.includes('--work-supply')) verifyWorkSupply(memory);
   if (process.argv.includes('--reclamation')) verifyReclamation(memory);
-  if (process.argv.includes('--energy-logistics')) verifyEnergyLogistics(memory,evidence,process.argv.includes('--moving-refill'));
+  if (process.argv.includes('--energy-logistics')) {
+    if (process.argv.includes('--contended-refill')) verifyRefillContention(memory,evidence);
+    else verifyEnergyLogistics(memory,evidence,process.argv.includes('--moving-refill'));
+  }
   if (process.argv.includes('--fixed-hauling')) verifyFixedHauling(memory,evidence);
   if (process.argv.includes('--hauling-cycle')) verifyHaulingCycle(memory);
   assert.deepEqual(messages, artRegion ? ['Art region W0N1: expected-one-BL-and-one-TR; barrier repairs suspended'] : []);

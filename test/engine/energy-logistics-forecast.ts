@@ -4,7 +4,7 @@ import type { Position } from '../../src/capabilities/movement/step';
 import { observeEnergySupply } from '../../src/adapters/screeps/energy-supply';
 import { movementPosition } from '../../src/adapters/screeps/movement-traffic';
 import { createHomeFinancialForecast,resumeHomeFinancialForecast } from '../../src/app/remotes/startup/hauling-state/world/financial-driver';
-import { runForecastLocalRefill } from '../../src/app/remotes/startup/hauling-state/world/local-refill';
+import { runForecastLocalRefills } from '../../src/app/remotes/startup/hauling-state/world/local-refill';
 import type { HomeHaulingFrame,HomeHaulingInput,HomeWorldEnvironment } from '../../src/app/remotes/startup/hauling-state/world/model';
 import { logisticsPool } from '../../src/capabilities/logistics/request';
 import { haulingOwner } from '../../src/features/logistics/identity';
@@ -42,7 +42,7 @@ export function forecastEnergyLogistics(worker: Creep,source: StructureContainer
     return current.step((tick): HomeHaulingFrame => {
       const requestedUnits: string[] = [];
       return { tick,operations: [{ kind: 'settle' },{ kind: 'external',id: 'local-refill',run: shared => {
-        runForecastLocalRefill(shared,{ home,worker: { unit: worker.id,name: worker.name },sources,sinks,
+        runForecastLocalRefills(shared,{ home,workers: [{ unit: worker.id,name: worker.name }],sources,sinks,
           policy: { owner: haulingOwner(home),lifetime: 100,maximumQuantity: 200,maximumNewRequests: 10 },
           approach() {
             requestedUnits.push(worker.id);

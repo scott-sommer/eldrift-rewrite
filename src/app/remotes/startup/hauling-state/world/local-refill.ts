@@ -14,18 +14,28 @@ import { createForecastHaulingTransfer } from '../transfer';
 import type { HomeWorldShared } from './model';
 
 type Endpoint = Omit<EnergyEndpoint,'amount'>;
+type RefillWorker = { unit: string; name: string };
 interface LocalRefill {
   home: string;
-  worker: { unit: string; name: string };
+  workers: readonly RefillWorker[];
   sources: readonly Endpoint[];
   sinks: readonly Endpoint[];
   policy: EnergySupplyPolicy;
-  approach?(destination: Position,scope: string): Outcome;
+  approach?(worker: RefillWorker,destination: Position,scope: string): Outcome;
 }
 
 /** Local refills share native request generation and hauling ownership. Movement belongs to the caller. */
-export function runForecastLocalRefill(shared: HomeWorldShared,input: LocalRefill) {
-  const { state,inventory,arbiter } = shared,{ home,worker,sources,sinks,policy } = input;
+export function runForecastLocalRefills(shared: HomeWorldShared,input: LocalRefill): void {
+  const { state,inventory } = shared,{ home,workers,sources,sinks,policy } = input;
+  if (new Set(workers.map(worker => worker.unit)).size !== workers.length ||
+      new Set(workers.map(worker => worker.name)).size !== workers.length) throw new Error('Duplicate local refill carrier');
+  for (const worker of [...workers].sort((a,b) => a.name.localeCompare(b.name))) visitRefillWorker(shared,input,worker);
+  generateEnergyRequests(state,home,inventory.tick(),sources.map(source => ({ ...source,amount: inventory.observe(source.id)?.energy ?? 0 })),
+    sinks.map(sink => ({ ...sink,amount: inventory.observe(sink.id)?.freeEnergyCapacity ?? 0 })),policy);
+}
+
+function visitRefillWorker(shared: HomeWorldShared,input: LocalRefill,worker: RefillWorker): void {
+  const { state,inventory,arbiter } = shared,{ home,sources,sinks,policy } = input;
   const tick = inventory.tick(),position = () => shared.body(worker.unit).position;
   const transfer = createForecastHaulingTransfer<typeof worker>(state,inventory,arbiter,{
     position,capacityPool(id) {
@@ -42,7 +52,7 @@ export function runForecastLocalRefill(shared: HomeWorldShared,input: LocalRefil
     },
     approach(_worker,binding,request,phase) {
       const target = phase === 'collect' ? sources.find(source => source.id === request.source) : sinks.find(sink => sink.id === request.sink);
-      return (target && input.approach?.(target.position,binding.scope)) ?? { status: 'blocked',reason: 'local-refill-movement-required',retryAt: tick+1 };
+      return (target && input.approach?.(worker,target.position,binding.scope)) ?? { status: 'blocked',reason: 'local-refill-movement-required',retryAt: tick+1 };
     },
   });
   const unit = { name: worker.name,id: worker.unit };
@@ -59,6 +69,4 @@ export function runForecastLocalRefill(shared: HomeWorldShared,input: LocalRefil
   selectHaulingTask(state,definitions,{ home,name: unit.name,unitId: unit.id,tick,cargoTotal: inventory.observe(unit.id)!.energy },
     request => transfer.view(worker,{ home,unitId: unit.id,request }),accepts);
   createTaskRunner(state,definitions,inventory.tick)(unit.name,worker);
-  generateEnergyRequests(state,home,tick,sources.map(source => ({ ...source,amount: inventory.observe(source.id)?.energy ?? 0 })),
-    sinks.map(sink => ({ ...sink,amount: inventory.observe(sink.id)?.freeEnergyCapacity ?? 0 })),policy);
 }
