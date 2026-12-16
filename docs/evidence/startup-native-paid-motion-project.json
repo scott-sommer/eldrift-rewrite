@@ -1,0 +1,15 @@
+{
+  "issue": "ED-29",
+  "scope": "Two live paid observations composed with one future courier and prospective receipt replay",
+  "native": [
+    {
+      "scenario": "configured1000-paid-motion-project",
+      "nativeSource": "4b29cd5a4f48afe7521bd9a67fb5f9a3f95fc739",
+      "expectedStatus": "passed",
+      "rawFile": "docs/evidence/startup-native-paid-motion-project.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "eeffd1f5e773a8da3fc7a97c574141396fd0ee11bcd012f8253b9803a2641678",
+      "uncompressedSha256": "e5a01728f13bff1d2456890a23a0eb553d21ef85e0d751e4f0eeb5a837a93d0f"
+    }
+  ]
+}
