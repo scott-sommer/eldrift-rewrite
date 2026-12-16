@@ -106,3 +106,12 @@ The 1,000-tick `engine-wHzGfZ` run completed with no bot errors. Courier `ed-W0N
 At the tick-190 opening the retained-route forecast matched both native receipt calendars in the 18-frame window. Fresh routes missed one receipt frame per source. Both forecasts matched each other at the later openings, where some receipts differed from native. The model already shares the one-frame traffic resolver, but the measured route projection keeps retrying its fixed next tile. Qualification must model native repath and refusal across frames, along with competing movement. The production approval calendar still fails the exact assertion. See the [traffic trace manifest](evidence/startup-native-shared-traffic.json).
 
 Quality, all 76 smoke cases and 13 targeted traffic cases passed.
+
+
+## Shared native fixed-route window
+
+The configured shared fixture now activates the tick-190 projection's actual continuation programs through the existing native route control. Both source cohorts run ordinary task, transfer and traffic owners. The fixture releases the opt-in fixed routes at tick 208. Runtime financial approval still uses its existing production path.
+
+In `engine-5kaCXn`, all four couriers activated and 64 of 72 route observations were ready. Both sources matched the tick-190 projected receipts exactly through tick 207, on values of 100 at tick 204 for one source and 100 at tick 200 plus 68 at tick 207 for the other. At ticks 201 and 205, native service-tile clearance claimed the departure move from W0N1(46,25) before fixed-route service submitted its move. The route service returned movement already requested. At the next observations each courier was off its plan, and the route control declined further productive movement until fixture release. This identifies an ownership conflict at the loaded-to-empty transition: qualification needs to arbitrate productive departure and low-priority clearance together while preserving clearance for idle occupants.
+
+The engine completed 1,000 ticks with zero bot errors. The production approval calendar still fails its exact assertion. See the [fixed-route trace manifest](evidence/startup-native-shared-fixed-window.json). Quality, all 76 smoke cases and five targeted route-control cases passed.

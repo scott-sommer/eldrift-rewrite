@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Shared paid courier continuation programs executed through native fixed following over ticks 190 through 207",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-fixed-window",
+      "nativeSource": "7e3dc3272015be997899499d92666e4b3b9ecdf7",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "2610a38a209d9d918a1d40e96da4c24827ce49b2898dbc62d83bf79eb2dd998c",
+      "rawFile": "docs/evidence/startup-native-shared-fixed-window.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7574aae9ecb235be611a7390908ee6fd97960014d16fbe23b4a8e32068ff60e7",
+      "uncompressedSha256": "a5ab62a2e31443c4fba8a703ba355ddd5be251a2740b17b028a574825b587ebf"
+    }
+  ]
+}

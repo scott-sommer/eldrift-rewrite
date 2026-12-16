@@ -1,3 +1,5 @@
+import { createSharedRouteWindow } from './pipeline-shared-route-window';
+import type { PaidCourierContinuation } from '../../src/app/remotes/startup/projection/motion/continuation-model';
 import type { createMovementService } from '../../src/adapters/screeps/movement-service';
 import type { RemoteServiceMovementFactory } from '../../src/app/remotes/service-movement';
 import type { PaidCourierContinuationOptions } from '../../src/app/remotes/startup/projection/motion/continuation-model';
@@ -19,7 +21,8 @@ type Movement = ReturnType<typeof createMovementService>;
 let nativeMovement: Movement | undefined;
 let commands: { name: string; destination: Parameters<Movement['move']>[1]['destination']; result: ReturnType<Movement['move']> }[] = [];
 
-export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movement) => {
+export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movement,configuration) => {
+  const fixed = createSharedRouteWindow(state,movement,configuration);
   nativeMovement = movement;
   return {
     before: () => {
@@ -27,10 +30,11 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
       observeSharedMotion(state,(unit,destination) => {
         const creep = Game.getObjectById(unit as Id<Creep>);
         return creep ? movement.retainedRoute(creep,destination,0) : undefined;
-      });
+      },fixed.seed);
+      fixed.before();
     },
     move(creep,command) {
-      const result = movement.move(creep,command);
+      const result = fixed.move(creep,command);
       if (traceTick()) commands.push({ name: creep.name,destination: command.destination,result });
       return result;
     },
@@ -47,13 +51,15 @@ export function observeSharedTraffic() {
     outcomes: batch.outcomes.map(result => 'intent' in result ? result : { unit: result.unit,error: String(result.error) }) };
 }
 
-function observeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCourierContinuationOptions['retainedOpening']>): void {
+type Seed = (compilations: readonly PaidCourierContinuation[]) => void;
+
+function observeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCourierContinuationOptions['retainedOpening']>,seed: Seed): void {
   if (![190,200,210].includes(Game.time)) return;
   const readOnly: StatePort = { read: key => state.read(key),write() { throw new Error('Shared motion probe attempted an owner write'); } };
-  ((Memory as SharedMotionMemory).pipelineSharedMotion ??= []).push(probeSharedMotion(readOnly,retainedOpening));
+  ((Memory as SharedMotionMemory).pipelineSharedMotion ??= []).push(probeSharedMotion(readOnly,retainedOpening,seed));
 }
 
-function probeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCourierContinuationOptions['retainedOpening']>) {
+function probeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCourierContinuationOptions['retainedOpening']>,seed: Seed) {
   const config = resolveConfig(configurationFor(peekState(state,'operator/config',operatorSchema) ?? {},'W0N1'),Game.time).values;
   const groups = pipelinePaidContexts(state,config,() => true);
   if (groups?.length !== 2) return deferred('paid-source-roster');
@@ -80,6 +86,7 @@ function probeSharedMotion(state: StatePort,retainedOpening: NonNullable<PaidCou
   const retained = bind(inputs),fresh = bind(inputs.map(input => ({ ...input,paid: input.fresh })));
   if (retained.status !== 'ready') return deferred(retained.reason);
   if (fresh.status !== 'ready') return deferred('fresh:'+fresh.reason);
+  if (Game.time === 190) seed(inputs.flatMap(input => input.paid));
   return {
     status: 'ready' as const,tick: Game.time,retained: runProjection(retained.input),fresh: runProjection(fresh.input),
     paid: inputs.flatMap(input => input.paid.map(item => ({ name: item.initial.id,source: item.source,energy: item.initial.energy,retainedOpening: item.retainedOpening === true }))),
