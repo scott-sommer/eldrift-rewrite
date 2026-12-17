@@ -26,7 +26,7 @@ test('nearby loaded current remote task grants a detached transient port without
 });
 test('empty or distant actors and withdrawn leases grant no port access',() => {
   const f = fixture(); f.creep.store.energy = 0; expect(f.observe()).toEqual([]);
-  f.creep.store.energy = 56; f.creep.pos.x = 40; expect(f.observe()).toEqual([]); f.creep.pos.x = 47;
+  f.creep.store.energy = 56; f.creep.pos.x = 39; expect(f.observe()).toEqual([]); f.creep.pos.x = 47;
   f.sink.my = false; expect(f.observe()).toEqual([]); f.sink.my = true;
   f.assignments.reconcile({ home: 'W0N1',tick: 1,lifetime: 100,expectedRevision: f.assignments.read().revision,plans: [] }); expect(f.observe()).toEqual([]);
 });
@@ -38,4 +38,15 @@ test('one logical port groups all valid users independently of position property
   task.data.queue[0]!.payload.request.service.deposit = { y: 25,x: 46,room: 'W0N1' };
   f.state.write('tasks/other',task);
   const ports = f.observe(); expect(ports).toHaveLength(1); expect(ports[0]!.allowed).toEqual(['courier','other']);
+});
+
+test('clearance starts for a loaded courier on the neighboring side of a nearby depot border',() => {
+  const f = fixture();
+  f.creep.pos = { roomName: 'E0N1',x: 1,y: 25 };
+  expect(f.observe()).toHaveLength(1);
+  f.creep.pos.x = 3;
+  expect(f.observe()).toEqual([]);
+  f.creep.pos.x = 1;
+  f.creep.store.energy = 0;
+  expect(f.observe()).toEqual([]);
 });

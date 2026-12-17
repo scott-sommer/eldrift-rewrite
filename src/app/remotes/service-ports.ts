@@ -1,3 +1,4 @@
+import { roomCoordinates } from '../../core/geometry/room-grid';
 import { tileKey } from '../../capabilities/movement/traffic/model';
 import { peekState } from '../../persistence/versioned-state';
 import { taskSchema } from '../../persistence/tasks/schema';
@@ -45,7 +46,13 @@ function validSink(sink: StructureStorage | StructureTerminal | StructureContain
   return !!sink && ['storage','terminal','container'].includes(sink.structureType) && (sink.structureType === 'container' || sink.my) && sink.pos.roomName === point.room && sink.isActive()
     && sink.store.getFreeCapacity(RESOURCE_ENERGY) > 0 && Math.max(Math.abs(sink.pos.x-point.x),Math.abs(sink.pos.y-point.y)) === 1;
 }
-function near(creep: Creep, point: Position): boolean { return creep.pos.roomName === point.room && Math.max(Math.abs(creep.pos.x-point.x),Math.abs(creep.pos.y-point.y)) <= 3; }
+/** Start clearing before a returning courier crosses a nearby room exit. */
+function near(creep: Creep, point: Position): boolean {
+  const origin = roomCoordinates(creep.pos.roomName), destination = roomCoordinates(point.room);
+  const dx = (origin.x-destination.x)*50+creep.pos.x-point.x;
+  const dy = (origin.y-destination.y)*50+creep.pos.y-point.y;
+  return Math.max(Math.abs(dx),Math.abs(dy)) <= 6;
+}
 
 function eligibleCourier(creep: Creep): boolean {
   const identity = remoteFleetIdentity(creep.memory.population?.owner ?? '');
