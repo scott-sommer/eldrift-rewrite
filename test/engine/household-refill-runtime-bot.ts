@@ -13,6 +13,7 @@ export function loop(): void {
   const memory = Memory as Memory & { refillRuntime?: ReturnType<typeof observe>[] };
   const spawn = Game.spawns.Spawn1!;
   if (Game.time === 1) initialize(spawn);
+  if (Game.time === 3) enableDistributor();
   runtime();
   (memory.refillRuntime ??= []).push(observe(spawn));
 }
@@ -20,11 +21,17 @@ export function loop(): void {
 function initialize(spawn: StructureSpawn): void {
   const settings = openState(state,'operator/config',operatorSchema);
   settings.empire = { logisticsEnabled: true,energyRequestsEnabled: true,recoveryEnabled: false,
-    distributorSpawningEnabled: true,distributorRefillPlacementEnabled: true,distributorTarget: 1,distributorBodyBudget: 150 };
+    distributorSpawningEnabled: false,distributorRefillPlacementEnabled: true,distributorTarget: 1,distributorBodyBudget: 150 };
   saveState(state,'operator/config',operatorSchema,settings);
   createSpawnQueue(state,home).submit({ id: buyer,name: buyer,owner: 'refill-buyer',room: home,
     body: ['move','move','move','move'],priority: 0,readyAt: 1,expiresAt: 35,
     placement: { spawn: spawn.id,exit: { room: home,x: spawn.pos.x,y: spawn.pos.y-1 } } });
+}
+
+function enableDistributor(): void {
+  const settings = openState(state,'operator/config',operatorSchema);
+  settings.empire = { ...settings.empire as object,distributorSpawningEnabled: true };
+  saveState(state,'operator/config',operatorSchema,settings);
 }
 
 function observe(spawn: StructureSpawn) {

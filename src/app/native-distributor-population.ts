@@ -23,12 +23,17 @@ export function maintainNativeDistributors(state: StatePort, room: Room, config:
   const plan: DemandPlan = { owner, room: room.name, body, desired: target,
     replacementParts: body.length, travelTicks: 0, marginTicks: 10,
     priority: 4, requestLifetime: 100 };
-  const placement = !active && !units.length ? selectDistributorRefillPlacement(state,room,config,plan) : undefined;
-  applyPopulationDemand(state,placement ? { ...plan,placement } : plan,units,Game.time);
+  applyPopulationDemand(state,withRefillPlacement(state,room,config,plan,active,units.length),units,Game.time);
 }
 
 function cancelDistributors(state: StatePort, room: string, owner: string): void {
   if (state.read('spawning/' + room) === undefined) return;
   const queue = createSpawnQueue(state, room);
   for (const request of queue.list().filter(item => item.owner === owner)) queue.cancel(request.id, owner);
+}
+
+function withRefillPlacement(state: StatePort,room: Room,config: Readonly<RuntimeConfig>,plan: DemandPlan,active: boolean,existing: number): DemandPlan {
+  if (active || existing) return plan;
+  const placement = selectDistributorRefillPlacement(state,room,config,plan);
+  return placement ? { ...plan,placement } : plan;
 }

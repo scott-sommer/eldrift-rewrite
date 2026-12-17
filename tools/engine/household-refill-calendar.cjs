@@ -40,7 +40,8 @@ function verifyHouseholdRefillRuntime(memory,evidence) {
   assert.deepEqual(evidence.errors,[]);
   assert.deepEqual(evidence.messages,[]);
   assert.deepEqual(memory.stampReloads,[11]);
-  assert.ok(rows[0].placement,'the live distributor spawn request uses selected refill geometry');
+  const placement = rows.find(row => row.placement)?.placement;
+  assert.ok(placement,'the live distributor spawn request uses selected refill geometry');
   assert.ok(rows.some(row => row.carrier?.cargo > 0),'ordinary logistics must pick up refill stock');
   const birth = rows.find(row => row.buyer);
   assert.ok(birth && birth.tick < 35,'the buyer must pay before expiry');
@@ -51,7 +52,7 @@ function verifyHouseholdRefillRuntime(memory,evidence) {
     if (row.tick > birth.tick) break;
     const journal = row.carrier?.journal;
     if (journal?.attempt?.kind === 'transfer' && journal.result?.status === 'observed' && journal.acknowledged) {
-      assert.equal(journal.attempt.target,rows[0].placement.spawn);
+      assert.equal(journal.attempt.target,placement.spawn);
       receipts.set(journal.attempt.id,journal.result.amount);
     }
   }

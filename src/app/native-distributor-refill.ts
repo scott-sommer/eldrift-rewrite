@@ -19,18 +19,24 @@ const horizon = 32;
 
 /** Uses a refill quote to place a missing ordinary distributor. Logistics still owns its actual work. */
 export function selectDistributorRefillPlacement(state: StatePort,room: Room,config: Readonly<RuntimeConfig>,plan: DemandPlan) {
-  if (!config.distributorRefillPlacementEnabled || !config.energyRequestsEnabled || plan.desired !== 1 || !room.storage) return;
+  const storage = refillStorage(room,config,plan);
+  if (!storage) return;
   if (startupQueueHasUnpaidCohort(state,room.name,Game.time,observeStartupBirths)) return;
   const start = Game.cpu.getUsed(),limit = Math.min(start+16,Game.cpu.tickLimit*0.9);
   const guard = () => Game.cpu.getUsed() < limit;
   const demand = observeDemand(state,room,plan);
   if (!demand || !guard()) return;
-  const base = refillBase(state,room.storage,demand.spawn,demand.requests,config.remoteStartupEnergyReserve);
+  const base = refillBase(state,storage,demand.spawn,demand.requests,config.remoteStartupEnergyReserve);
   if (!base || !guard()) return;
   const id = peekSpawnIdentity(state,room.name);
   const carrier = { id,name: id,owner: plan.owner,room: room.name,body: plan.body,priority: plan.priority,readyAt: 0,expiresAt: plan.requestLifetime };
   const quote = createNativeRefillSelection(state,Math.min(1000,config.remoteMaximumPathOps))(base,{ buyer: demand.buyer.id,carrier },guard);
   if (quote.status === 'ready' && guard()) return { spawn: quote.plan.spawn.id,exit: quote.plan.spawn.exit };
+}
+
+function refillStorage(room: Room,config: Readonly<RuntimeConfig>,plan: DemandPlan) {
+  if (config.distributorRefillPlacementEnabled && config.energyRequestsEnabled && plan.desired === 1) return room.storage;
+  return undefined;
 }
 
 function observeDemand(state: StatePort,room: Room,plan: DemandPlan) {
