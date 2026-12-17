@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Enabled production route variant selection and full-horizon native receipts",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-native-route-variants",
+      "nativeSource": "d67d4a6b6e24b3e788747247995b3a85c21fb980",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "f155de568d8a889c8f9dd027100b0fd04d5e78af5384b7f282cda589d4e5c778",
+      "rawFile": "docs/evidence/startup-native-joint-route-variants.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "471783b5f32348a192fd8877c22165e6f1b0370d6b11e8d04e9d54106e9c488a",
+      "uncompressedSha256": "fcc3d647c201cfcd47414ba8f25bd49b706b4cb463bb8e97727127b30d9c24a1"
+    }
+  ]
+}
