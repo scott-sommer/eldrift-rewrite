@@ -1,3 +1,5 @@
+import { selectDistributorRefillPlacement } from './native-distributor-refill';
+import type { DemandPlan } from '../features/population/apply-demand';
 import type { StatePort } from '../persistence/versioned-state';
 import type { RuntimeConfig } from '../config/model';
 import { observePopulation } from '../adapters/screeps/population';
@@ -18,9 +20,11 @@ export function maintainNativeDistributors(state: StatePort, room: Room, config:
     cancelDistributors(state, room.name, owner);
     return;
   }
-  applyPopulationDemand(state, { owner, room: room.name, body, desired: target,
+  const plan: DemandPlan = { owner, room: room.name, body, desired: target,
     replacementParts: body.length, travelTicks: 0, marginTicks: 10,
-    priority: 4, requestLifetime: 100 }, units, Game.time);
+    priority: 4, requestLifetime: 100 };
+  const placement = !active && !units.length ? selectDistributorRefillPlacement(state,room,config,plan) : undefined;
+  applyPopulationDemand(state,placement ? { ...plan,placement } : plan,units,Game.time);
 }
 
 function cancelDistributors(state: StatePort, room: string, owner: string): void {

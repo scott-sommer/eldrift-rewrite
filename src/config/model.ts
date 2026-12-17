@@ -20,6 +20,7 @@ export interface RuntimeConfig extends WorkerBoostConfig, LabConfig, RemoteConfi
   recoverySupportBodyBudget: number;
   recoverySupportTravelTicks: number;
   recoverySupportLifetime: number;
+  distributorRefillPlacementEnabled: boolean;
   distributorSpawningEnabled: boolean;
   distributorTarget: number;
   distributorBodyBudget: number;
@@ -123,6 +124,7 @@ export const defaults: Readonly<RuntimeConfig> = Object.freeze({
   recoverySupportBodyBudget: 2600,
   recoverySupportTravelTicks: 200,
   recoverySupportLifetime: 1500,
+  distributorRefillPlacementEnabled: false,
   distributorSpawningEnabled: false,
   distributorTarget: 1,
   distributorBodyBudget: 2100,

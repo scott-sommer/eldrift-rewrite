@@ -1,0 +1,38 @@
+import { loop as runtime } from '../../src/main';
+import { createMemoryPort } from '../../src/adapters/screeps/memory';
+import { openState,saveState } from '../../src/persistence/versioned-state';
+import { createSpawnQueue } from '../../src/features/population/spawn-queue';
+import { operatorSchema } from '../../src/features/operator/state';
+import { distributorOwner } from '../../src/features/logistics/identity';
+import { createTransferJournal } from '../../src/features/logistics/transfer-journal';
+
+const home = 'W0N1', buyer = 'refill-buyer';
+const state = createMemoryPort(() => Memory);
+
+export function loop(): void {
+  const memory = Memory as Memory & { refillRuntime?: ReturnType<typeof observe>[] };
+  const spawn = Game.spawns.Spawn1!;
+  if (Game.time === 1) initialize(spawn);
+  runtime();
+  (memory.refillRuntime ??= []).push(observe(spawn));
+}
+
+function initialize(spawn: StructureSpawn): void {
+  const settings = openState(state,'operator/config',operatorSchema);
+  settings.empire = { logisticsEnabled: true,energyRequestsEnabled: true,recoveryEnabled: false,
+    distributorSpawningEnabled: true,distributorRefillPlacementEnabled: true,distributorTarget: 1,distributorBodyBudget: 150 };
+  saveState(state,'operator/config',operatorSchema,settings);
+  createSpawnQueue(state,home).submit({ id: buyer,name: buyer,owner: 'refill-buyer',room: home,
+    body: ['move','move','move','move'],priority: 0,readyAt: 1,expiresAt: 35,
+    placement: { spawn: spawn.id,exit: { room: home,x: spawn.pos.x,y: spawn.pos.y-1 } } });
+}
+
+function observe(spawn: StructureSpawn) {
+  const owner = distributorOwner(home);
+  const carrier = Object.values(Game.creeps).find(creep => creep.memory.population?.owner === owner);
+  const request = createSpawnQueue(state,home).list().find(request => request.owner === owner);
+  return { tick: Game.time,spawnEnergy: spawn.store.energy,storage: spawn.room.storage?.store.energy,
+    carrier: carrier ? { name: carrier.name,spawning: carrier.spawning,cargo: carrier.store.energy,
+      journal: carrier.id ? createTransferJournal(state,carrier.id).read() : undefined } : null,
+    placement: request?.placement, buyer: !!Game.creeps[buyer] };
+}

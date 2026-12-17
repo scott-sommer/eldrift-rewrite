@@ -51,14 +51,16 @@ function observeRefill(base: StartupDeliveryInput,buyerId: string) {
 function verifyRefill(input: StartupDeliveryInput,buyer: string,supply: { energy: number; trips: number },guard: () => boolean) {
   const { spawning } = input.project;
   const timeline = createStartupHousehold({ ...input.household!,spawning });
+  let paid = false, delivered = 0;
+  const target = supply.energy*supply.trips;
   for (let tick = 0; tick <= spawning.cash.horizon; tick++) {
     if (!guard()) return 'admission';
-    timeline.begin(tick);
-    timeline.finish();
+    const births = timeline.begin(tick);
+    paid ||= births.some(birth => birth.request === buyer);
+    delivered += timeline.finish().delivered;
+    if (paid && delivered === target) return guard() ? undefined : 'admission';
   }
-  const result = timeline.result();
-  return result.births.some(birth => birth.request === buyer) && result.redistribution.delivered === supply.energy*supply.trips
-    ? undefined : 'refill-unfulfilled';
+  return 'refill-unfulfilled';
 }
 
 function refillSupply(carrier: RefillDemand['carrier'],buyer: SpawnRequest,spawn: StructureSpawn) {

@@ -1,11 +1,11 @@
 const assert = require('node:assert/strict');
 const { TerrainMatrix } = require('screeps-server-mockup');
 
-async function householdRefillWorld(server,bot) {
+async function householdRefillWorld(server,bot,runtime = false) {
   await server.world.setTerrain('W0N1',new TerrainMatrix());
   const { db } = await server.world.load();
   await db['rooms.objects'].update({ room: 'W0N1',type: 'controller' },{ $set: { user: bot.id,level: 4,x: 12,y: 15,downgradeTime: 20000 } });
-  await db['rooms.objects'].update({ room: 'W0N1',type: 'spawn' },{ $set: { x: 14,y: 15,store: { energy: 100 } } });
+  await db['rooms.objects'].update({ room: 'W0N1',type: 'spawn' },{ $set: { x: 14,y: 15,store: { energy: runtime ? 150 : 100 } } });
   await server.world.addRoomObject('W0N1','storage',18,15,{ user: bot.id,store: { energy: 500 },storeCapacity: 1000000,hits: 10000,hitsMax: 10000 });
 }
 
@@ -34,4 +34,30 @@ function verifyHouseholdRefill(memory,evidence) {
   assert.equal(proof.result.births.find(birth => birth.request === 'refill-buyer').startAt+1,buyer.tick);
 }
 
-module.exports = { householdRefillWorld,verifyHouseholdRefill };
+function verifyHouseholdRefillRuntime(memory,evidence) {
+  const rows = memory.refillRuntime;
+  evidence.householdRefillRuntime = rows;
+  assert.deepEqual(evidence.errors,[]);
+  assert.deepEqual(evidence.messages,[]);
+  assert.deepEqual(memory.stampReloads,[11]);
+  assert.ok(rows[0].placement,'the live distributor spawn request uses selected refill geometry');
+  assert.ok(rows.some(row => row.carrier?.cargo > 0),'ordinary logistics must pick up refill stock');
+  const birth = rows.find(row => row.buyer);
+  assert.ok(birth && birth.tick < 35,'the buyer must pay before expiry');
+  const settled = rows.find(row => row.tick === birth.tick+1);
+  assert.ok(birth.spawnEnergy >= 200 && birth.storage < rows[0].storage);
+  const receipts = new Map();
+  for (const row of rows) {
+    if (row.tick > birth.tick) break;
+    const journal = row.carrier?.journal;
+    if (journal?.attempt?.kind === 'transfer' && journal.result?.status === 'observed' && journal.acknowledged) {
+      assert.equal(journal.attempt.target,rows[0].placement.spawn);
+      receipts.set(journal.attempt.id,journal.result.amount);
+    }
+  }
+  assert.equal([...receipts.values()].reduce((sum,amount) => sum+amount,0),rows[0].storage-birth.storage);
+  assert.ok(receipts.size >= 2);
+  assert.equal(birth.spawnEnergy-settled.spawnEnergy,199); // The room regenerates one energy after payment.
+  assert.equal(new Set(rows.flatMap(row => row.carrier ? [row.carrier.name] : [])).size,1);
+}
+module.exports = { householdRefillWorld,verifyHouseholdRefill,verifyHouseholdRefillRuntime };
