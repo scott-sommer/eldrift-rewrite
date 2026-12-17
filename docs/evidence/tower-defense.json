@@ -1,0 +1,41 @@
+{
+  "issue": "ED-32",
+  "scope": "Owned tower attack, healing, maintenance, ally handling and energy starvation, with ordinary supply and Safe flag controls",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 7,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "tower-defense",
+      "nativeSource": "953a1c7f6b66e742d354e4d77849a6331d5d5067",
+      "expectedStatus": "passed",
+      "bundleSha256": "1feb37fb1ddaf1414ea90be0bb8bf941b1d62823af3edbc4c1d1eda0b4eac475",
+      "rawFile": "docs/evidence/tower-defense-tower-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f1b2c04e80f03d1a7aee45fbad1a8b7bd07a6c39299b67b76d4c1e01105082d8",
+      "uncompressedSha256": "e234f86a63e3b5813c3e8eae04eca6a14d1e2241f7a84788fef0e04c09ecad74"
+    },
+    {
+      "scenario": "tower-supply",
+      "nativeSource": "953a1c7f6b66e742d354e4d77849a6331d5d5067",
+      "expectedStatus": "passed",
+      "bundleSha256": "ce9f4aeddde1a2e1eb17ee3099f8a05aaf64b68b8dbb39bba62766431be1ba13",
+      "rawFile": "docs/evidence/tower-supply-tower-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7e81b50b31037d7d619b64999ffee35a0aeb9d9837c114157e156fbc624f7586",
+      "uncompressedSha256": "44cdf00f9612ee8aec893fdd67b3a495caac84a02e01ad028aeaf041215365ed"
+    },
+    {
+      "scenario": "safe-mode-flags",
+      "nativeSource": "953a1c7f6b66e742d354e4d77849a6331d5d5067",
+      "expectedStatus": "passed",
+      "bundleSha256": "151e041cc8ed06b71913742a873d955e2bee8edfb0801d4f09d72bc01d6c1754",
+      "rawFile": "docs/evidence/safe-mode-flags-tower-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f79340f21004eea50f5b79c0bf6b136d6c4aaccfba8f6cf3e7e7855506b4a0a8",
+      "uncompressedSha256": "3ac917e8ea781fce87706bfd7ce1aede4bfffac06b9e969c8758a6c838fccfba"
+    }
+  ]
+}
