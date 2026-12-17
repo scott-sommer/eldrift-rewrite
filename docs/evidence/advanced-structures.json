@@ -1,0 +1,26 @@
+{
+  "issue": "ED-38",
+  "scope": "Local nuker supply and power-processing regression through shared stock reservations",
+  "native": [
+    {
+      "scenario": "nuker-supply",
+      "nativeSource": "b51441a6de5c86f45415c9ac7c3b37e6f7012d35",
+      "expectedStatus": "passed",
+      "bundleSha256": "d2027746a826214009f34a381a8e55878131d2356e2868247bcf42efa8f3b3ef",
+      "rawFile": "docs/evidence/nuker-supply-advanced-structures.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0e06a88773485fa85114066c8c74c3e2c705664a02cf4f9ffb706b5c2264a035",
+      "uncompressedSha256": "40fc5774dfc77f7676baf3c7f72ee27ba310204a272c9694630021432ff79361"
+    },
+    {
+      "scenario": "power-processing",
+      "nativeSource": "b51441a6de5c86f45415c9ac7c3b37e6f7012d35",
+      "expectedStatus": "passed",
+      "bundleSha256": "874960ac9292d14ca71ee682c0f0983f9ed0791b905b459a8291778e77b37952",
+      "rawFile": "docs/evidence/power-processing-advanced-structures.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "8becaebd6b33e43cb1905ca2c823289abe6f439828f083264cd3542c554121d4",
+      "uncompressedSha256": "dddb473fb7e1b5178411f8190133ca977d452b273586b52ecb7ffd104568498b"
+    }
+  ]
+}
