@@ -1,4 +1,7 @@
 import { validWorldPosition } from '../../../../core/geometry/world-position';
+import { validateTransitFrame } from '../../../movement/transit/validation';
+import { startupCourierTripPlan } from './frame';
+import { validateCourierTrips } from './validation';
 import { copyPlain } from '../../../../core/plain-data';
 import { integer,keys,record,requireCheckpoint } from '../checkpoints/validation';
 import type { StartupCourierState } from '../delivery-model';
@@ -10,7 +13,11 @@ export function readMotionTrips(saved: unknown,workers: readonly StartupCourierS
   const expected = workers.filter(worker => active(worker,routes,tick));
   requireCheckpoint(trips.length === expected.length && trips.every(validTrip));
   requireCheckpoint(trips.every(trip => expected.some(worker => worker.request === (trip as StartupCourierTrip).request)));
-  return copyPlain(trips) as StartupCourierTrip[];
+  const detached = copyPlain(trips) as StartupCourierTrip[];
+  validateCourierTrips(routes,detached,workers,tick);
+  const plans = detached.map(trip => startupCourierTripPlan(routes.find(route => route.request === trip.request)!,trip));
+  validateTransitFrame(plans,detached.map(trip => trip.transit),tick);
+  return detached;
 }
 function active(worker: StartupCourierState,routes: readonly StartupCourierRoutes[],tick: number): boolean {
   const route = routes.find(route => route.request === worker.request);

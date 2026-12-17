@@ -10,7 +10,7 @@ import { copyPlain } from '../../../../core/plain-data';
 import { tileKey } from '../../../movement/traffic/model';
 import { startupProjectWaves } from '../initial';
 import { startupDeliveryCouriers,advanceStartupCouriers } from '../delivery-couriers';
-import { projectCourierRoute } from '../courier-trips/project-route';
+import { projectCourierRoutes } from '../courier-trips/project-route';
 import { advanceStartupCourierGroupFrame } from '../courier-trips/groups';
 import { prepareStartupHomeProject } from './input';
 import type { StartupHomeProjectInput } from './model';
@@ -31,7 +31,7 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
     const sinkBookings = openingSinkAvailability(sources.map(source => ({ openings: source.motion.openings ?? [],initial: source.input.initial?.couriers ?? [],
       trips: source.trips,workers: source.workers })),tick);
     const groups = sources.map(source => ({ source: source.id,workers: source.workers,previous: source.trips,
-      routes: source.motion.routes.flatMap(route => projectCourierRoute(source.input,route,source.motion.openings,births)),
+      routes: projectCourierRoutes(source.input,source.motion,births),
       service: (worker: typeof source.workers[number],ready: (worker: typeof source.workers[number],tick: number) => boolean) => advanceStartupCouriers([worker],source.state.delivery,tick,horizon,sink,ready,openingPickupAvailability(source.motion.openings ?? [],source.trips,source.workers,tick),sinkBookings) }));
     const occupants = startupHomeOccupants(input.blockers,tick);
     const traffic = homeTrafficFrame(occupants,ports,input.outsideTraffic.get(tick));
