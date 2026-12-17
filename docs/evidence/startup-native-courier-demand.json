@@ -350,6 +350,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "fe633461ddb5ef61de22aecccaff7b00bbda465e46a551edb3028391bed8e1ac",
       "uncompressedSha256": "e326cc710886587d94e315a2265824cb1829893e466f65f7b5f64adba44e418d"
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing",
+      "nativeSource": "d59bb07e521f424254a838d56f8c787d764f9d8c",
+      "expectedStatus": "failed",
+      "bundleSha256": "3490bc591e8b58e88ff9586d1d475d01d27abbda90be9c19eafcdf659b4a4656",
+      "rawFile": "docs/evidence/startup-native-mining-queue.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6a02cda9e474544370ffdf6de8e53d5950b95ada033449681e534839ca2901ab",
+      "uncompressedSha256": "50f270f820046ccf77e9b808505a4df19913c7e739f077bd2449f9a9f52ef498"
+    },
+    {
+      "scenario": "remote-mining",
+      "nativeSource": "d59bb07e521f424254a838d56f8c787d764f9d8c",
+      "expectedStatus": "passed",
+      "bundleSha256": "2712ac2fb2e0fb49ac5432c9f3435e7cbfc43331241d7ee5f1084b5b0d3d7c53",
+      "rawFile": "docs/evidence/startup-native-mining-queue-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1363383f95c4675d1c92e385be9cd1da2605ef3008220fc2d89afa4d5c2d4968",
+      "uncompressedSha256": "f8cff2c261bf490a0252b9df9b93779b965fe151ddb4f1d8cd362d9682e466b8"
     }
   ]
 }
