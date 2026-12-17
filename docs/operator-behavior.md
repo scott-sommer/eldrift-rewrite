@@ -139,3 +139,9 @@ This restores the Transfer recruitment branch in legacy spawner.js and the retur
 Place `Steal:<count>:<home>` at a collection area. Counts from 1 through 9 apply per exact marker. The owned sponsor needs storage or a terminal. Empty couriers search up to 40 tiles from the marked position in that room. They prioritize dropped power, then other drops and supported structures or ruins by proximity to the marker. The engine governs access to stores. The route policy excludes allied rooms and stores and structures protected by a private foreign rampart.
 
 Couriers return each collected load to sponsor storage, using the terminal when it has room for cargo the storage cannot take. Markers persist when collection is exhausted. Remove a marker to stop recruitment and recall its couriers. Legacy haulers expanded search range over time and could remove unrelated markers after searching. The rewrite uses the bounded search from the marker and leaves removal under operator control.
+
+## Legacy Down marker
+
+Place `Down:<home>` or `Down:<count>:<home>` directly on the target controller. The owned sponsor must be a different room. The short form requests four claim units, matching the legacy room strategy. The counted form supports 1 through 9. Each body uses equal numbers of CLAIM and MOVE, capped at five pairs. Visible markers off the controller tile and controllers owned by the sponsor or controlled by a configured ally are refused.
+
+The unit attacks foreign ownership or reservation and reserves neutral or already friendly-reserved controllers. Each controller admits one action per tick through the shared controller action service. Removing the marker cancels recruitment and recalls the fleet. The local engine scenario covers removing a foreign reservation, subsequently reserving for the sponsor, downgrading an owned controller, and recall.

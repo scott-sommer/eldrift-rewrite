@@ -917,7 +917,7 @@
     "source": "`room.strategy.js`, `spawner.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "not ported",
+    "implementationStatus": "ported: exact controller marker, attack, reserve and recall; see docs/evidence/controller-pressure.json",
     "sourceCandidates": [
       {
         "file": "controller.js",

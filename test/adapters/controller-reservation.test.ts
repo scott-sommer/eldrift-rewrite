@@ -71,3 +71,18 @@ test('signing preserves existing signs and shares controller and unit admission'
   expect(f.actions().reserve(creep,f.controller,'reserve')).toBe(-4);
   expect(native).toHaveBeenCalledExactlyOnceWith(unsigned,'New');
 });
+
+test('controller pressure only attacks foreign control and shares existing admission', () => {
+  const f = fixture();
+  const attackController = vi.fn(() => 0);
+  const creep = { ...f.creep,attackController } as unknown as Creep;
+  expect(f.actions().attack(creep,f.controller,'down')).toBe(-7);
+  f.controller.reservation = { username: 'bot',ticksToEnd: 50 };
+  expect(f.actions().attack(creep,f.controller,'down')).toBe(-7);
+  expect(f.root).toEqual({});
+  f.controller.reservation = { username: 'other',ticksToEnd: 50 };
+  expect(f.actions().attack(creep,f.controller,'down')).toBe(0);
+  expect(f.actions().attack(creep,f.controller,'down')).toBe(-4);
+  expect(f.actions().reserve(creep,{ ...f.controller,id: 'another-target',reservation: undefined } as StructureController,'reserve')).toBe(-4);
+  expect(attackController).toHaveBeenCalledTimes(1);
+});

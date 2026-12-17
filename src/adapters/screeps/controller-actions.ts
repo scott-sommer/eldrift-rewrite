@@ -6,6 +6,14 @@ export function createNativeControllerActions(state: StatePort, arbiter: ReturnT
   const admission = createIntentAdmission(state, () => Game.time);
   const key = (controller: StructureController) => 'structure:' + controller.id;
   return {
+    attack(creep: Creep,controller: StructureController,owner: string): number {
+      if (!creep.my) return ERR_NOT_OWNER;
+      const occupant = controller.owner?.username ?? controller.reservation?.username;
+      if (!occupant || occupant === creep.owner.username || controller.my) return ERR_INVALID_TARGET;
+      if (!admission.admit(owner,[key(controller),'controller-unit:' + creep.id])) return ERR_BUSY;
+      const result = arbiter.issue(creep.name,owner,['attackController'],() => creep.attackController(controller),code => code === OK);
+      return result.status === 'blocked' ? ERR_BUSY : result.code;
+    },
     sign(creep: Creep,controller: StructureController,text: string,owner: string): number {
       if (!creep.my) return ERR_NOT_OWNER;
       if (controller.sign || controller.reservation) return ERR_INVALID_TARGET;
