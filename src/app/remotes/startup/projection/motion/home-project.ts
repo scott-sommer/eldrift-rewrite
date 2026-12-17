@@ -50,7 +50,7 @@ export function createNativeStartupHomeMotionCapture(state: StatePort,snapshots?
     }
     const first = ordered[0]!.quote;
     const observedAt = first.observedAt,freeCapacity = first.facts.endpoint.freeCapacity;
-    return { status: 'prepared' as const,begin: () => assembleCapturedHome(sources,observedAt,freeCapacity) };
+    return { status: 'prepared' as const,begin: (paid?: StagedPaidRoutes) => assembleCapturedHome(sources,observedAt,freeCapacity,paid) };
   };
   function capture(groups: readonly SourceProjection[],guard: () => boolean = () => true,observe?: ObserveHomeAssembly) {
     const prepared = prepare(groups,guard);
@@ -68,12 +68,13 @@ export function createNativeStartupHomeMotionCapture(state: StatePort,snapshots?
 }
 
 export type HomeMotionAssembly = ReturnType<typeof assembleCapturedHome>;
-export type ObserveHomeAssembly = (begin: () => HomeMotionAssembly,input: StartupHomeProjectInput,observedAt: number) => void;
+export type StagedPaidRoutes = ReadonlyMap<string,readonly PaidCourierContinuation[]>;
+export type ObserveHomeAssembly = (begin: (paid?: StagedPaidRoutes) => HomeMotionAssembly,input: StartupHomeProjectInput,observedAt: number) => void;
 
-function* assembleCapturedHome(sources: readonly CapturedSource[],observedAt: number,freeCapacity: number) {
+function* assembleCapturedHome(sources: readonly CapturedSource[],observedAt: number,freeCapacity: number,paid?: StagedPaidRoutes) {
   const drafts: StartupDeliveryInput[] = [];
   for (const source of sources) {
-    const projected = source.assemble();
+    const projected = source.assemble(paid?.get(source.id));
     if (projected.status !== 'ready') return projected;
     drafts.push(projected.input);
     yield;

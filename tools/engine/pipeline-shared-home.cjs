@@ -41,10 +41,13 @@ function verifyPlannedMiner(memory,forecast,couriers) {
     assert.ok(Object.values(memory.pipelinePlannedCourierMoves ?? {}).some(row => row.applied > 0));
     const staged = memory.pipelineStagedPaidSearch;
     assert.equal(staged?.matches,true,'later admitted searches must match the synchronous paid compilation');
+    const paidCount = memory.pipelineJointProposal.openings.reduce((sum,group) => sum+group.paid.length,0);
+    assert.ok(paidCount > 1);
+    assert.equal(staged.workers,paidCount,'all paid openings must come from staged searches');
     assert.ok(staged.slices.length >= 4 && staged.slices[0].tick > staged.observedAt,'paid searches must cross native ticks');
     const home = memory.pipelineStagedHomeAssembly;
     assert.equal(home?.matches,true,'later source assembly must match the synchronous home input');
-    assert.ok(home.slices.length >= 3 && home.slices[0].tick > home.observedAt,'source assembly must cross native ticks');
+    assert.ok(home.slices.length >= 3 && home.slices[0].tick >= staged.completedAt,'source assembly must cross native ticks');
     const detours = memory.pipelineStagedJointDetours;
     assert.equal(detours?.matches,true,'later detour measurements must match the synchronous home input');
     assert.ok(detours.slices.length >= 4 && detours.slices[0].tick > home.completedAt,'detours must start from the staged home input');

@@ -2,7 +2,7 @@ import type { StartupHomeRoster } from '../home-roster';
 import type { createMatrixSnapshots } from '../../../../../adapters/screeps/matrix-snapshots';
 import { observePaidMinerArrival } from './miner-arrival';
 import type { PaidMinerApproach } from './miner-arrival';
-import { observedOpeningBookings } from './opening-bookings';
+import { captureOpeningBookings } from './opening-bookings';
 import { startupOpeningEnergy } from '../../../../../capabilities/economy/startup/initial';
 import type { StartupDeliveryInput } from '../../../../../capabilities/economy/startup/delivery-model';
 import { joinPaidMotion,paidMotionWorkers } from './paid-project';
@@ -40,11 +40,23 @@ export function createNativeStartupMotionCapture(state: StatePort,snapshots?: Re
     const measured = compile(quote,options.births,guard);
     if (measured.status !== 'ready') return measured;
     if (!guard()) return deferred('budget');
-    const booked = observedOpeningBookings(state,quote,paid);
-    if (!booked) return deferred('motion-incumbent-stock');
-    const captured = copyPlain({ blockers,booked });
-    return { status: 'captured' as const,assemble: () => bindMotion(projected,measured.geometry,captured.blockers,captured.booked) };
+    const book = captureOpeningBookings(state,quote,paid.length > 0);
+    const captured = copyPlain({ blockers,paid });
+    const assemble = (replacement = captured.paid) => {
+      if (replacement !== captured.paid && !samePaidRoster(captured.paid,replacement)) return deferred('motion-incumbent-binding');
+      const booked = book(replacement);
+      return booked ? bindMotion(projected,measured.geometry,captured.blockers,booked) : deferred('motion-incumbent-stock');
+    };
+    return { status: 'captured' as const,assemble };
   };
+}
+
+function samePaidRoster(expected: readonly PaidCourierContinuation[],actual: readonly PaidCourierContinuation[]): boolean {
+  return expected.length === actual.length && expected.every((item,index) => {
+    const candidate = actual[index]!;
+    return item.unit === candidate.unit && item.source === candidate.source && item.observedAt === candidate.observedAt &&
+      JSON.stringify(item.initial) === JSON.stringify(candidate.initial) && JSON.stringify(item.basis) === JSON.stringify(candidate.basis);
+  });
 }
 
 function deferred(reason: string) {
@@ -53,7 +65,7 @@ function deferred(reason: string) {
 
 function bindMotion(projected: Extract<NativeStartupProjection,{ status: 'ready' }>,
   geometry: Extract<NativeMotionGeometry,{ status: 'ready' }>['geometry'],blockers: StartupProjectMotionInput['blockers'],
-  booked: NonNullable<ReturnType<typeof observedOpeningBookings>>): NativeStartupProjection {
+  booked: NonNullable<ReturnType<ReturnType<typeof captureOpeningBookings>>>): NativeStartupProjection {
   const { paid,restoredStock,restoredCapacity } = booked;
   const motion = joinPaidMotion({ ...geometry,blockers },paid);
   if (!motion) return { status: 'deferred',reason: 'motion-incumbent-geometry' };

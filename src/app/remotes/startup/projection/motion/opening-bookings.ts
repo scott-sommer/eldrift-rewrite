@@ -8,10 +8,20 @@ import type { NativeMotionQuote } from './model';
 import type { PaidCourierContinuation } from './continuation-model';
 
 export function observedOpeningBookings(state: StatePort,quote: NativeMotionQuote,paid: readonly PaidCourierContinuation[]) {
+  return captureOpeningBookings(state,quote,paid.length > 0)(paid);
+}
+
+export function captureOpeningBookings(state: StatePort,quote: NativeMotionQuote,hasPaid: boolean) {
+  const station = { ...quote.facts.station.facts },endpoint = { ...quote.facts.endpoint };
+  const claims = hasPaid && station.status === 'ready'
+    ? peekState(state,'quantity-reservations/empire',quantitySchema)?.claims ?? [] : [];
+  return (paid: readonly PaidCourierContinuation[]) => bindCapturedBookings(station,endpoint,claims,paid);
+}
+
+function bindCapturedBookings(station: NativeMotionQuote['facts']['station']['facts'],
+  endpoint: NativeMotionQuote['facts']['endpoint'],claims: readonly QuantityClaim[],paid: readonly PaidCourierContinuation[]) {
   if (paid.some(item => item.opening.pickupBooking !== undefined || item.opening.sinkBooking !== undefined)) return undefined;
-  const station = quote.facts.station.facts;
   if (station.status !== 'ready' || !paid.length) return { paid,restoredStock: 0,restoredCapacity: 0 };
-  const endpoint = quote.facts.endpoint,claims = peekState(state,'quantity-reservations/empire',quantitySchema)?.claims ?? [];
   const couriers = paid.map(item => bindBookings(item,claims,station.id,endpoint.id));
   const owned = couriers.reduce((sum,item) => sum+(item.courier.opening.pickupBooking?.amount ?? 0),0);
   const released = couriers.reduce((sum,item) => sum+item.releasedStock,0);

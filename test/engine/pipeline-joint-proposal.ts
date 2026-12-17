@@ -45,12 +45,12 @@ function compose(state: StatePort,proposal: RemoteStartupProposalObservation) {
   const { quote } = proposal;
   const config = resolveConfig(configurationFor(peekState(state,'operator/config',operatorSchema) ?? {},quote.plan.home),Game.time).values;
   const timing = createCompileTiming();
-  const compiled = compileNativeJointProposal(state,{ availableEnergy: (_home,energy) => energy },config,proposal,() => true,(group,opening,measure,prepare) => {
+  const compiled = compileNativeJointProposal(state,{ availableEnergy: (_home,energy) => energy },config,proposal,() => true,(group,opening,measure,prepare,decorate) => {
     const started = Game.cpu.getUsed();
     const withPeerStation = measure({ blocked: [quote.plan.station] });
     recordApprovalRoutes(quote.observedAt,group.plan.station,quote.plan.station,opening,withPeerStation);
     timing.result.peerDiagnostic += Game.cpu.getUsed()-started;
-    seedStagedPaidSearch(opening,prepare);
+    seedStagedPaidSearch(opening,prepare,decorate);
   },timing.mark,seedStagedHomeAssembly,seedStagedJointDetours);
   return { compiled,policy: startupEconomicPolicy(config),maximumFrames: config.remoteStartupFrames,compileTiming: timing.result };
 }
@@ -67,13 +67,12 @@ function createCompileTiming() {
 
 export function finishJointProposal(state: StatePort): void {
   advanceJointDeadline(state);
-  const stagedInput = advanceStagedHomeAssembly();
+  const stagedInput = advanceStagedHomeAssembly(advanceStagedPaidSearch());
   if (stagedInput && pendingDeadline) {
     const { source,epoch,policy,maximumFrames,compileCpu } = pendingDeadline;
     pendingDeadline = undefined;
     startJointDeadline(state,source,epoch,stagedInput,policy,maximumFrames,compileCpu);
   }
-  advanceStagedPaidSearch();
   if (!pending) return;
   const candidate = pending; pending = undefined;
   try {
