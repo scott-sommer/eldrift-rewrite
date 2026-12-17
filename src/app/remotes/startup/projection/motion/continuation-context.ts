@@ -47,6 +47,7 @@ export function paidContinuationContext(state: StatePort,context: PaidUnitContex
   if (!base?.allowedRooms || !active?.allowedRooms) return { status: 'deferred' as const,reason: 'continuation-route' };
   const rooms = [...new Set([...base.allowedRooms,...active.allowedRooms])];
   if (rooms.length > config.remoteMaximumRouteRooms) return { status: 'deferred' as const,reason: 'continuation-room-bound' };
+  if (!guard()) return { status: 'deferred' as const,reason: 'budget' };
   const intel = createIntelStore(state);
   if (rooms.some(room => !Game.rooms[room] && !intel.peek(room,Game.time).record.summary)) return { status: 'deferred' as const,reason: 'continuation-room-facts' };
   return { status: 'ready' as const,rooms,...corridor.geometry(rooms,config.remoteMaximumPathOps),version: JSON.stringify([base.version,active.version]) };

@@ -38,7 +38,7 @@ export function createNativePaidCourierContinuation(state: StatePort,snapshots =
       const retained = retainedOpeningLeg(requests[3]!,options.retainedOpening?.(basis.observed.unit,requests[3]!.destination),terrain,guard);
       const recurring = retainedRecurringLegs(quote,epoch,rooms,matrices.version,requests);
       const stages = stageContinuationLegs(requests,recurring,terrain,
-        request => prepareLeg({ ...request,clock: 'action' },guard),retained);
+        request => prepareLeg({ ...request,clock: 'action' },guard),retained,guard);
       if (stages.status !== 'ready') return stages;
       return { status: 'ready' as const,advance(admit: () => boolean,maximumLegs?: number): PaidCourierContinuationResult | { status: 'pending' } {
         const measured = stages.advance(admit,maximumLegs);

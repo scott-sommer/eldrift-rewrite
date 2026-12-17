@@ -8,13 +8,16 @@ type Preparation = ReturnType<typeof prepareRemoteLeg>;
 
 /** Geometry is prepared at the observation. Only captured searches and their terrain run after it. */
 export function stageContinuationLegs(requests: readonly StartupTravelLegRequest[],recurring: readonly StaticTravelLeg[],
-  terrain: ReturnType<typeof createMotionTerrain>,prepare: (request: StartupTravelLegRequest) => Preparation,opening?: StaticTravelLeg) {
+  terrain: ReturnType<typeof createMotionTerrain>,prepare: (request: StartupTravelLegRequest) => Preparation,opening?: StaticTravelLeg,admit: () => boolean = () => true) {
   const legs: StaticTravelLeg[] = [];
-  const searches = requests.map((request,index) => {
+  const searches: Preparation[] = [];
+  for (const [index,request] of requests.entries()) {
+    if (!admit()) return { status: 'deferred' as const,reason: 'budget' };
     const retained = index === 3 ? opening : recurring[index];
-    return retained ? retainedSearch(retained) : prepare(request);
-  });
-  if (searches.some(search => search.status !== 'ready')) return { status: 'deferred' as const,reason: 'continuation-path' };
+    const search = retained ? retainedSearch(retained) : prepare(request);
+    if (search.status !== 'ready') return { status: 'deferred' as const,reason: search.reason === 'admission' ? 'budget' : 'continuation-path' };
+    searches.push(search);
+  }
   let measured: StaticTravelLeg | undefined;
   const pending = { status: 'pending' as const };
   const unavailable = { status: 'deferred' as const,reason: 'continuation-path' };
