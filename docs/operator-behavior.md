@@ -62,7 +62,9 @@ The expansion feature recruits one claimer through the sponsor's normal spawn qu
 
 Once the first spawn site exists, the sponsor recruits up to two workers. They travel to the target, harvest local energy and build the spawn. On completion the workers move to the ordinary builder roster and the request closes. Inspect the phases with `require('main').expansion.inspectClaims()` and `expansion.inspectBootstrap()`. Use `expansion.cancelClaim(home, target)` to stop the request.
 
-The `AutoExpand`, `Override` and `OverrideClaim` tokens are recorded. Override-specific bootstrap behavior remains open. Controller ownership and GCL checks apply to every request.
+Use `NewSpawn:<home>` anywhere in an already-owned, spawnless target room to start bootstrap directly. The planner chooses the spawn tile. Ownership and the absence of a completed spawn are checked before the marker is consumed.
+
+`Override` and `OverrideClaim` let the sponsor recruit and stage claimers and bootstrap workers before the usual GCL or construction-site gates. Claimer actions still require enough GCL. Workers wait for ownership and a spawn site before harvesting or building. This compatibility path retains the normal first-spawn handoff into the builder roster.
 
 ### Automatic expansion
 

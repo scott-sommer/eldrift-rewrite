@@ -23,7 +23,7 @@ export function createAutomaticExpansion(state: StatePort): EmpireFeature {
   const requests = createExpansionRequests(state);
   return { id: 'automatic-expansion',scope: 'empire',urgency: 'background',interval: 1,run({ rooms }) {
     if (Game.time % 50 !== 15 || ![...rooms.values()].some(item => item.values.expansionAutomaticEnabled)) return;
-    if (availableGcl() <= 0 || requests.read().length || Object.keys(Game.flags).some(name => name.startsWith('CreateRoom:'))) return;
+    if (availableGcl() <= 0 || requests.read().length || Object.keys(Game.flags).some(name => /^(CreateRoom|NewSpawn):/.test(name))) return;
     const request = rankCandidates(state,rooms).map(candidate => ({
       home: candidate.home,target: candidate.room,...candidate.controller,automatic: true,override: false,
     })).find(targetAvailable);

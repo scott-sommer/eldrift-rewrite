@@ -309,7 +309,7 @@
     "source": "`room.strategy.js`, `spawner.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "not ported",
+    "implementationStatus": "owned spawnless targets enter the shared native bootstrap path",
     "sourceCandidates": [
       {
         "file": "controller.js",
@@ -385,7 +385,7 @@
     "source": "`spawner.js`, `role.claimer.js`, `room.layout.js`, `utilV2.js`, `expansion.manager.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "marker intake, automatic selection, native controller claim, planned first spawn and sponsor-funded worker handoff; Override behavior remains partial",
+    "implementationStatus": "marker intake, automatic selection, native controller claim, planned first spawn and sponsor-funded worker handoff and Override staging",
     "sourceCandidates": [
       {
         "file": "expansion.manager.js",
@@ -461,7 +461,7 @@
     "source": "`spawner.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "not ported",
+    "implementationStatus": "early claimer and worker staging through the shared admission path",
     "sourceCandidates": [
       {
         "file": "expansion.manager.js",

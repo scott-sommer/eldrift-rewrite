@@ -1,4 +1,4 @@
-import { activeBootstrap, expansionSpawn, handoffBootstrapWorkers, isExpansionWorker, matchesBootstrap, runBootstrapWorkers } from './bootstrap-workers';
+import { activeBootstrap, expansionSpawn, handoffBootstrapWorkers, stageOverrideWorkers, isExpansionWorker, matchesBootstrap, runBootstrapWorkers } from './bootstrap-workers';
 import { observePopulation } from '../../adapters/screeps/population';
 import { reconcileRenewableFleet } from '../../features/population/renewable-fleet';
 import { createExpansionRequests } from '../../features/operator/expansion-requests';
@@ -30,7 +30,9 @@ export function createNativeExpansionClaims(state: StatePort,getDispatch: () => 
       }
       const enabled = eligible(intent);
       recruit(intent,enabled,units);
-      if (enabled) driveClaimers(getDispatch(),intent);
+      if (!enabled) continue;
+      driveClaimers(getDispatch(),intent);
+      if (intent.override) stageOverrideWorkers(state,getDispatch(),intent,units);
     }
   } };
 
@@ -63,7 +65,7 @@ export function createNativeExpansionClaims(state: StatePort,getDispatch: () => 
 }
 
 function eligible(intent: ExpansionRequest) {
-  return ownsRoom(intent.home) && availableGcl() > 0 && targetAvailable(intent);
+  return ownsRoom(intent.home) && (intent.override || availableGcl() > 0) && targetAvailable(intent);
 }
 
 function cancelObsolete(state: StatePort,intents: readonly ExpansionRequest[]) {
@@ -87,7 +89,7 @@ function driveClaimers(dispatch: ReturnType<typeof createNativeDispatch>,intent:
   for (const creep of Object.values(Game.creeps)) {
     if (creep.spawning || creep.memory.population?.owner !== owner || creep.memory.population.home !== intent.target) continue;
     if (controller && creep.pos.isNearTo(controller)) {
-      dispatch.controllers.claim(creep,controller,owner);
+      if (availableGcl() > 0) dispatch.controllers.claim(creep,controller,owner);
       continue;
     }
     dispatch.movement.move(creep,{ owner,destination: { room: intent.target,x: intent.x,y: intent.y },range: 1,

@@ -24,12 +24,16 @@ function verifyExpansionClaim(memory,evidence,automatic = false) {
 }
 async function seedExpansionBootstrap(server, target = 'E0N1') {
   const { db } = await server.world.load();
-  if (target === 'W1N1') await db['rooms.objects'].update({ room: 'W0N1',type: 'extension' },
-    { $set: { storeCapacityResource: { energy: 200 } } },{ multi: true });
+  if (target === 'W1N1') await setExpansionExtensionCapacity(db);
   await db['rooms.objects'].removeWhere({ room: target,type: { $in: ['source','mineral'] } });
   for (const [x,y] of [[16,17],[36,18]]) await server.world.addRoomObject(target,'source',x,y,
     { energy: 3000,energyCapacity: 3000,ticksToRegeneration: 300 });
   await server.world.addRoomObject(target,'mineral',12,36,{ mineralType: 'H',mineralAmount: 50000,density: 1 });
+}
+
+async function setExpansionExtensionCapacity(db) {
+  await db['rooms.objects'].update({ room: 'W0N1',type: 'extension' },
+    { $set: { storeCapacityResource: { energy: 200 } } },{ multi: true });
 }
 
 async function refillExpansionSponsor(server) {
@@ -52,4 +56,36 @@ function verifyExpansionBootstrap(memory,evidence) {
   assert.deepEqual([report.site.x,report.site.y],[report.completed.x,report.completed.y]);
 }
 
-module.exports = { seedExpansionBootstrap, refillExpansionSponsor, verifyExpansionBootstrap, verifyExpansionClaim };
+async function seedNewSpawn(server,bot) {
+  const { db } = await server.world.load();
+  await db.users.update({ _id: bot.id },{ $set: { gcl: 1000000 } });
+  await db['rooms.objects'].update({ room: 'E0N1',type: 'controller' },
+    { $set: { level: 1,user: bot.id,downgradeTime: 20000 } });
+  await setExpansionExtensionCapacity(db);
+  await seedExpansionBootstrap(server);
+}
+
+function verifyExpansionOverride(memory,evidence) {
+  const rows = memory.expansionClaim;
+  const workers = memory.legacyExpansion;
+  evidence.expansionOverride = { rows,workers };
+  assert.ok(rows.some(row => row.requests[0]?.override));
+  assert.ok(rows.some(row => row.gcl === 1 && row.units.some(unit => unit.spawning)));
+  assert.ok(workers.some(row => row.gcl === 1 && row.workers.some(unit => unit.spawning)));
+  assert.ok(rows.filter(row => row.gcl === 1).every(row => !row.owned));
+  assert.ok(rows.at(-1).owned);
+  assert.ok(workers.at(-1).bootstrap[0]?.override);
+}
+
+function verifyNewSpawn(memory,evidence) {
+  const rows = memory.expansionClaim;
+  const workers = memory.legacyExpansion;
+  evidence.newSpawn = { rows,workers,bootstrap: memory.expansionBootstrap };
+  assert.ok(rows.every(row => row.owned && row.units.length === 0 && row.requests.length === 0));
+  assert.ok(workers.some(row => row.bootstrap[0]?.bootstrap && row.bootstrap[0]?.x === 4));
+  assert.ok(workers.some(row => row.workers.some(unit => unit.spawning && unit.room === 'W0N1')));
+  assert.ok(memory.expansionBootstrap.site);
+  assert.deepEqual(rows.at(-1).flags,[]);
+}
+
+module.exports = { seedNewSpawn, verifyExpansionOverride, verifyNewSpawn, seedExpansionBootstrap, refillExpansionSponsor, verifyExpansionBootstrap, verifyExpansionClaim };

@@ -6,13 +6,17 @@ import { updateState } from '../../src/persistence/versioned-state';
 import { expansion, loop as botLoop } from '../../src/main';
 
 declare const automaticExpansionScenario: boolean | undefined;
+declare const expansionOverrideScenario: boolean | undefined;
+declare const newSpawnScenario: boolean | undefined;
 declare const expansionBootstrapScenario: boolean | undefined;
 
 export function loop() {
   const automatic = typeof automaticExpansionScenario !== 'undefined' && automaticExpansionScenario;
   const home = 'W0N1', target = automatic ? 'W1N1' : 'E0N1', controller = Game.rooms[target]!.controller!;
   const bootstrap = typeof expansionBootstrapScenario !== 'undefined' && expansionBootstrapScenario;
-  if (Game.time === 1) initializeScenario(controller,automatic,bootstrap);
+  const override = typeof expansionOverrideScenario !== 'undefined' && expansionOverrideScenario;
+  const newSpawn = typeof newSpawnScenario !== 'undefined' && newSpawnScenario;
+  if (Game.time === 1) initializeScenario(controller,automatic,bootstrap || newSpawn,override,newSpawn);
   botLoop();
   if (automatic && Game.time % 50 === 15) observeAutomaticInputs(home,target);
   const row = {
@@ -23,13 +27,14 @@ export function loop() {
     units: Object.values(Game.creeps).filter(creep => creep.memory.population?.owner === 'expansion-claimer:' + target)
       .map(creep => ({ name: creep.name,spawning: creep.spawning,room: creep.room.name })),
   };
-  if (bootstrap) observeBootstrap(target);
+  if (bootstrap || newSpawn) observeBootstrap(target);
+  if (override || newSpawn) observeLegacyExpansion(target);
   if (bootstrap && Game.time > 85) return;
   const memory = Memory as Memory & { expansionClaim?: (typeof row)[] };
   (memory.expansionClaim ??= []).push(row);
 }
 
-function initializeScenario(controller: StructureController,automatic: boolean,bootstrap: boolean) {
+function initializeScenario(controller: StructureController,automatic: boolean,bootstrap: boolean,override: boolean,newSpawn: boolean) {
   if (automatic) {
     updateState(createMemoryPort(() => Memory),'operator/config',operatorSchema,current => ({
       data: { ...current,empire: { expansionAutomaticEnabled: true,expansionSearchDepth: 2,expansionSearchCpuBudget: 100,
@@ -38,6 +43,14 @@ function initializeScenario(controller: StructureController,automatic: boolean,b
     return;
   }
   if (bootstrap) configureBootstrap();
+  if (newSpawn) {
+    new RoomPosition(12,12,controller.pos.roomName).createFlag('NewSpawn:W0N1');
+    return;
+  }
+  if (override) {
+    controller.pos.createFlag('CreateRoom:W0N1:OverrideClaim');
+    return;
+  }
   controller.pos.createFlag('CreateRoom:W0N1:AutoExpand:E0N1');
   new RoomPosition(8,20,controller.pos.roomName).createFlag('CreateRoom:W0N1:OverrideClaim');
 }
@@ -87,4 +100,14 @@ function observeAutomaticInputs(home: string,target: string) {
   (memory.automaticInputs ??= []).push({ tick: Game.time,capacity: Game.rooms[home]?.energyCapacityAvailable,
     exits: Game.map.describeExits(home),status: Game.map.getRoomStatus(target),
     intel: createIntelStore(state).peek(target,Game.time) });
+}
+
+function observeLegacyExpansion(room: string) {
+  const memory = Memory as Memory & { legacyExpansion?: unknown[] };
+  (memory.legacyExpansion ??= []).push({ tick: Game.time,gcl: Game.gcl.level,
+    bootstrap: expansion.inspectBootstrap(),workers: Object.values(Game.creeps)
+      .filter(creep => creep.memory.population?.owner === 'expansion-worker:' + room)
+      .map(creep => ({ name: creep.name,room: creep.room.name,spawning: creep.spawning })),
+    owned: !!Game.rooms[room]?.controller?.my,
+  });
 }
