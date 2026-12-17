@@ -73,7 +73,7 @@ function verifyBoosts(memory,mode,evidence) {
     assert.ok(rows.some(row => row.units.length === 0),'Birth must come from actual spawn rather than seeded actor');
     assert.ok(rows.filter(row => row.units.some(unit => !unit.ready)).every(row => row.progress === 0),'Newborn work must remain gated until body confirmation');
     assert.equal(last.units[0].workCompound,'XGH2O');
-    assert.equal(records['spawning/W0N1'].version,3);
+    assert.equal(records['spawning/W0N1'].version,5);
     assert.equal(records['spawning/W0N1'].data.requests.length,0);
   }
   if (mode === 'alias') {
