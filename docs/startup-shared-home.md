@@ -376,3 +376,5 @@ The native diagnostic started the 301-frame joint forecast at tick 97 with the c
 The 5 ms budget remains unmet. In this run 17 of 18 measured slices exceeded 5 ms despite a 4 ms frame guard. The cold slice deferred at frame 36 and took 9.61 ms. Opening took 7.90 ms, finalization took 3.29 ms, and the diagnostic compiler probe took 42.57 ms. Slice timing includes state reads and checkpoint writes. Compiler timing includes diagnostic work. Production approval was left unchanged.
 
 Incremental verification passed 77 smoke tests and 28 targeted startup tests. The full unit suite is reserved for milestone verification.
+
+The existing admission path approved the candidate at tick 107, eight ticks before the diagnostic finished. The engine recorded all 1,000 ticks without bot errors and failed the exact production receipt comparison. See the [native deadline evidence](evidence/startup-native-joint-deadline.json).

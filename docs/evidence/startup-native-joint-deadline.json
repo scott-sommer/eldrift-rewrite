@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Full-horizon joint checkpoint deadline with external fixture reads in slice timing",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-joint-deadline",
+      "nativeSource": "49d918b6ab1a364f0b569b61954b8fc891c9d7a4",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "3ce74a2aee0302c427d2c4fd34470843e4fa0c2550c6bd5d4a582e82e6d9387a",
+      "rawFile": "docs/evidence/startup-native-joint-deadline.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e11231c355a08d49b5a234f29a84a090348e09c5d03deab649d63606e0baa6a7",
+      "uncompressedSha256": "0e02172688f06cc646641e55feac824e6e4ff378844ebbbeaa64440067576f85"
+    }
+  ]
+}
