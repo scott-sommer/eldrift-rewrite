@@ -22,7 +22,7 @@ export function loop() {
     threat: hostiles.find(unit => unit.name === 'defense-threat')?.hits ?? null,
     flags: Object.keys(Game.flags).sort(),
     units: Object.values(Game.creeps).filter(unit => unit.memory.population?.owner.startsWith('home-defense:'))
-      .map(unit => ({ name: unit.name,id: unit.id,owner: unit.memory.population!.owner,spawning: unit.spawning })),
+      .map(unit => ({ name: unit.name,id: unit.id,x: unit.pos.x,y: unit.pos.y,owner: unit.memory.population!.owner,spawning: unit.spawning })),
   };
   const memory = Memory as Memory & { homeDefense?: (typeof row)[] };
   (memory.homeDefense ??= []).push(row);

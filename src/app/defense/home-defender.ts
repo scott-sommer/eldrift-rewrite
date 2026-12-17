@@ -10,15 +10,19 @@ declare global {
 }
 
 export function runHomeDefender(dispatch: Dispatch,unit: Creep,owner: string,role: HomeDefenderRole,
-  rally: RoomPosition,recovery: RoomPosition,threats: readonly Creep[]) {
+  rally: RoomPosition,recovery: RoomPosition,threats: readonly Creep[],post?: RoomPosition) {
   if (unit.spawning) return;
   const ranged = role === 'ranged';
-  const target = engagementTarget(unit,threats,ranged);
+  const target = defenderReady(unit,role) ? closestCombatTarget(unit,threats) : undefined;
   const range = ranged ? 3 : 1;
-  if (target && unit.pos.inRangeTo(target,range)) {
-    combatAttack(dispatch,unit,owner,target,ranged);
-    return;
-  }
+  const inRange = !!target && unit.pos.inRangeTo(target,range);
+  if (inRange) combatAttack(dispatch,unit,owner,target!,ranged);
+  if (post) approach(dispatch,unit,owner,post,0);
+  else if (!inRange) approachUnprotected(dispatch,unit,owner,rally,recovery,target,range);
+}
+
+function approachUnprotected(dispatch: Dispatch,unit: Creep,owner: string,rally: RoomPosition,recovery: RoomPosition,
+  target: Creep | undefined,range: number) {
   const destination = target?.pos ?? (unit.memory.homeDefenderRetreat ? recovery : rally);
   approach(dispatch,unit,owner,destination,target ? range : 2);
 }
@@ -30,9 +34,8 @@ function approach(dispatch: Dispatch,unit: Creep,owner: string,destination: Room
   }
 }
 
-function engagementTarget(unit: Creep,threats: readonly Creep[],ranged: boolean) {
+export function defenderReady(unit: Creep,role: HomeDefenderRole) {
   if (unit.hits*2 <= unit.hitsMax) unit.memory.homeDefenderRetreat = true;
   else if (unit.hits === unit.hitsMax) unit.memory.homeDefenderRetreat = false;
-  if (unit.memory.homeDefenderRetreat || !unit.getActiveBodyparts(ranged ? RANGED_ATTACK : ATTACK)) return;
-  return closestCombatTarget(unit,threats);
+  return !unit.memory.homeDefenderRetreat && unit.getActiveBodyparts(role === 'ranged' ? RANGED_ATTACK : ATTACK) > 0;
 }

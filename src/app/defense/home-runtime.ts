@@ -1,3 +1,5 @@
+import { planHomeRamparts } from './home-ramparts';
+import type { HomeGuard } from './home-ramparts';
 import { createSpawnQueue } from '../../features/population/spawn-queue';
 import { observePopulation } from '../../adapters/screeps/population';
 import type { SpawnRequest } from '../../capabilities/spawning/request';
@@ -30,16 +32,19 @@ export function createNativeHomeDefense(state: StatePort,getDispatch: () => Disp
     const threats = observeThreats(live,room.threats.map(unit => unit.id));
     const plan = planDefense(live,settings,threats,marker?.count ?? 0);
     const rally = marker?.position ?? live.controller.pos;
-    for (const role of roles) maintain(role,live.name,rally,live.controller.pos,plan);
+    for (const role of roles) maintain(role,live.name,plan);
+    const guards = observeGuards(live.name);
+    const posts = settings.homeDefenseRampartsEnabled ? planHomeRamparts(live,guards,threats) : new Map<string,RoomPosition>();
+    drive(getDispatch(),guards,rally,live.controller.pos,threats,posts);
   } };
-  function maintain(role: HomeDefenderRole,room: string,rally: RoomPosition,recovery: RoomPosition,plan: ReturnType<typeof planDefense>) {
+  function maintain(role: HomeDefenderRole,room: string,plan: ReturnType<typeof planDefense>) {
     const owner = ownerFor(role,room), desired = plan.desired[role];
     const body = homeDefenderBody(role,plan.budget);
     const active = desired > 0 && body.length > 0;
     if (active) authorized.set(owner,Game.time);
     else authorized.delete(owner);
     recruit(state,room,owner,role,body,desired,plan.maximum,plan.units);
-    drive(getDispatch(),owner,role,rally,recovery,plan.threats,active);
+    if (active) getDispatch().activate();
   }
 
   return { feature,admit(request: SpawnRequest) {
@@ -67,10 +72,18 @@ function recruit(state: StatePort,home: string,owner: string,role: HomeDefenderR
     maximum,priority: role === 'melee' ? 7 : 8,priorityStep: 1 },units,[],Game.time);
 }
 
-function drive(dispatch: Dispatch,owner: string,role: HomeDefenderRole,rally: RoomPosition,recovery: RoomPosition,threats: readonly Creep[],active: boolean) {
-  const defenders = Object.values(Game.creeps).filter(creep => creep.memory.population?.owner === owner);
-  if (active || defenders.length) dispatch.activate();
-  for (const defender of defenders) runHomeDefender(dispatch,defender,owner,role,rally,recovery,threats);
+function observeGuards(room: string): HomeGuard[] {
+  return roles.flatMap(role => {
+    const owner = ownerFor(role,room);
+    return Object.values(Game.creeps).filter(unit => unit.memory.population?.owner === owner)
+      .map(unit => ({ unit,owner,role }));
+  });
+}
+
+function drive(dispatch: Dispatch,guards: readonly HomeGuard[],rally: RoomPosition,recovery: RoomPosition,
+  threats: readonly Creep[],posts: ReadonlyMap<string,RoomPosition>) {
+  if (guards.length) dispatch.activate();
+  for (const { unit,owner,role } of guards) runHomeDefender(dispatch,unit,owner,role,rally,recovery,threats,posts.get(unit.id));
 }
 
 function observeThreats(room: Room,identities: readonly string[]) {
