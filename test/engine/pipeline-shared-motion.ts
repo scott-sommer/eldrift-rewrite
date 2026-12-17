@@ -1,5 +1,5 @@
 import type { PlannedMinerMemory } from './pipeline-planned-miner-control';
-import { followPlannedCourier } from './pipeline-planned-courier-control';
+import { followPlannedCourier,observePlannedCourierTraffic } from './pipeline-planned-courier-control';
 import { followPlannedMiner } from './pipeline-planned-miner-control';
 import type { ConfiguredPipelineMemory } from './pipeline-configured';
 import { projectFrames } from './pipeline-home-frames';
@@ -81,6 +81,7 @@ function earlyTraceTick(): boolean {
 export function observeSharedTraffic() {
   const batch = nativeMovement?.observedTraffic();
   observeApprovalTraffic(batch);
+  observePlannedCourierTraffic(batch);
   const fixedWindow = traceTick();
   if (!fixedWindow && !earlyTraceTick()) return undefined;
   if (fixedWindow) {

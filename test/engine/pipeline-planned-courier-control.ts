@@ -1,5 +1,6 @@
 import { spawnExitAvoidance } from '../../src/adapters/screeps/spawn-exits';
 import { detourCursor } from '../../src/capabilities/economy/startup/courier-trips/exit-detour';
+import { congestionDenial } from '../../src/capabilities/movement/traffic/model';
 import { movementPosition } from '../../src/adapters/screeps/movement-traffic';
 import { withinRange } from '../../src/capabilities/movement/path-model';
 import { prepareStartupHomeProject } from '../../src/capabilities/economy/startup/home/input';
@@ -16,12 +17,24 @@ interface Candidate { variant: Variant; plan: TransitPlan }
 interface Active extends Candidate { index: number }
 interface CourierControlMemory extends Memory {
   pipelinePlannedCourierHorizon?: boolean;
-  pipelinePlannedCourierMoves?: Record<string,{ applied: number; fallback: number; variants: Partial<Record<Variant,number>> }>;
+  pipelinePlannedCourierMoves?: Record<string,{ applied: number; fallback: number; occupiedGoalHolds?: number; variants: Partial<Record<Variant,number>> }>;
 }
 
 let programs = new Map<string,Route>();
 let releaseAt = 0;
 const active = new Map<string,Active>();
+const recovering = new Set<string>();
+const dispatched = new Map<string,string>();
+
+export function observePlannedCourierTraffic(batch: ReturnType<Movement['observedTraffic']>): void {
+  if (batch) {
+    for (const denial of batch.resolution.denied) {
+      const name = dispatched.get(denial.unit);
+      if (name && congestionDenial(denial.reason)) recovering.add(name);
+    }
+  }
+  dispatched.clear();
+}
 
 export function seedPlannedCouriers(input: StartupHomeProjectInput,births: readonly StartupScheduledBirth[],epoch: number): void {
   if (!(Memory as CourierControlMemory).pipelinePlannedCourierHorizon) return;
@@ -30,6 +43,7 @@ export function seedPlannedCouriers(input: StartupHomeProjectInput,births: reado
     .map(route => [route.approach.order ?? route.request,route] as const)));
   releaseAt = epoch+input.spawning.cash.horizon+1;
   active.clear();
+  recovering.clear();
 }
 
 /** Only the live service owner supplies a goal. A mismatched or off-route creep keeps ordinary navigation. */
@@ -40,7 +54,9 @@ export function followPlannedCourier(movement: Movement,creep: Creep,command: Pa
   const rows = memory.pipelinePlannedCourierMoves ??= {};
   const row = rows[creep.name] ??= { applied: 0,fallback: 0,variants: {} };
   const position = movementPosition(creep.pos);
-  const base = selectRoute(route,command,position,active.get(creep.name));
+  const prior = active.get(creep.name);
+  if (!prior || !targets(prior,command.destination)) recovering.delete(creep.name);
+  const base = selectRoute(route,command,position,prior);
   if (!base) {
     active.delete(creep.name);
     row.fallback++;
@@ -50,7 +66,23 @@ export function followPlannedCourier(movement: Movement,creep: Creep,command: Pa
   active.set(creep.name,selected);
   row.applied++;
   row.variants[selected.variant] = (row.variants[selected.variant] ?? 0)+1;
-  return movement.follow(creep,command,selected.plan,selected.index);
+  if (recovering.has(creep.name) && occupiedGoal(creep,command.destination)) {
+    row.occupiedGoalHolds = (row.occupiedGoalHolds ?? 0)+1;
+    return { status: 'blocked' as const,reason: 'incomplete-path',retryAt: Game.time+1 };
+  }
+  const result = movement.follow(creep,command,selected.plan,selected.index);
+  if (result.status === 'running') dispatched.set(creep.id,creep.name);
+  return result;
+}
+
+function occupiedGoal(creep: Creep,goal: TransitPlan['origin']): boolean {
+  const room = Game.rooms[goal.room];
+  return !!room && [...room.lookForAt(LOOK_CREEPS,goal.x,goal.y),...room.lookForAt(LOOK_POWER_CREEPS,goal.x,goal.y)]
+    .some(occupant => occupant.id !== creep.id);
+}
+
+function targets(candidate: Candidate,goal: TransitPlan['origin']): boolean {
+  return withinRange(candidate.plan.path.at(-1) ?? candidate.plan.origin,goal,0);
 }
 
 function withSpawnExitDetour(route: Route,base: Active,position: TransitPlan['origin'],exits: readonly TransitPlan['origin'][]): Active {
@@ -65,8 +97,7 @@ function selectRoute(route: Route,command: Parameters<Movement['move']>[1],posit
   const candidates = plannedRoutes(route);
   const preferred = prior ? [prior,...candidates.filter(item => item.plan !== prior.plan)] : candidates;
   for (const candidate of preferred) {
-    const goal = candidate.plan.path.at(-1) ?? candidate.plan.origin;
-    if (!withinRange(goal,command.destination,0)) continue;
+    if (!targets(candidate,command.destination)) continue;
     const index = [candidate.plan.origin,...candidate.plan.path].findIndex(point => withinRange(point,position,0));
     if (index >= 0) return { ...candidate,index };
   }
