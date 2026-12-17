@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native full-horizon comparison after releasing the depot bypass at its rejoin",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-depot-rejoin",
+      "nativeSource": "e02efa08638bc35ed148f60e307b394f6a78eac9",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "7b61c41dd9edf0841a256e9f0fd55850c4494a868631405c04538c615ead59ce",
+      "rawFile": "docs/evidence/startup-native-joint-depot-rejoin.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "9ac15682a17014222bc68f6be55f13b807e9340b3064b38652f413fd73737468",
+      "uncompressedSha256": "3aff60fa1375094d8cda103b0b1f765b4bf31f0a29bef794e7ae325ce524ff49"
+    }
+  ]
+}
