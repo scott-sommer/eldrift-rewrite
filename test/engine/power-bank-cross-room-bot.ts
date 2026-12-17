@@ -8,7 +8,7 @@ import { expeditions,loop as botLoop } from '../../src/main';
 type Adoption = ReturnType<typeof expeditions.adoptPowerBank> | ReturnType<typeof expeditions.queuePowerBankSquad>;
 interface Row {
   tick: number; attacker: string | null; healer: string | null; hauler: string | null; cargo: number;
-  visible: boolean; witness: boolean; recruitmentActive: boolean; phase: string | null; delivered: number; stored: number; bankHits: number | null; tiles: (number[] | null)[];
+  visible: boolean; witness: boolean; recruitmentActive: boolean; extraCargo: number; extraRoom: string | null; transfers: { unit: string; amount: number }[]; phase: string | null; delivered: number; stored: number; bankHits: number | null; tiles: (number[] | null)[];
 }
 interface Report { bank: string; adoption: Adoption | null; rows: Row[]; preexistingRecruits?: number; formation?: PowerFormation }
 
@@ -60,13 +60,18 @@ function observe(bank: string): Row {
   const saved = expeditions.inspectPowerExpedition(bank);
   const unit = (role: string) => Game.creeps[recruiting() ? 'power-recruit:'+bank+':'+role : 'bank-'+role];
   const hauler = unit('hauler');
-  const tiles = ['attacker','healer','hauler'].map(role => {
+  const roles = ['attacker','healer','hauler',...(multiHaul() ? ['hauler-2'] : [])];
+  const tiles = roles.map(role => {
     const point = unit(role)?.pos;
     return point ? [point.x,point.y] : null;
   });
   const bankHits = Game.getObjectById(bank as Id<StructurePowerBank>)?.hits ?? null;
-  return { tick: Game.time,tiles,bankHits,visible: !!Game.rooms.E0N1,witness: !!Game.creeps['bank-witness'],
-    recruitmentActive: !!expeditions.inspectPowerRecruitment(bank),attacker: unit('attacker')?.pos.roomName ?? null,
+  const depot = Game.rooms.W0N1?.storage;
+  const transfers = multiHaul() && depot ? depot.room.getEventLog().flatMap(event => event.event === EVENT_TRANSFER
+    && event.data.targetId === depot.id && event.data.resourceType === RESOURCE_POWER ? [{ unit: event.objectId,amount: event.data.amount }] : []) : [];
+  return { tick: Game.time,tiles,bankHits,transfers,visible: !!Game.rooms.E0N1,witness: !!Game.creeps['bank-witness'],
+    recruitmentActive: !!expeditions.inspectPowerRecruitment(bank),extraCargo: unit('hauler-2')?.store.getUsedCapacity(RESOURCE_POWER) ?? 0,
+    extraRoom: unit('hauler-2')?.pos.roomName ?? null,attacker: unit('attacker')?.pos.roomName ?? null,
     healer: unit('healer')?.pos.roomName ?? null,hauler: hauler?.pos.roomName ?? null,
     cargo: hauler?.store.getUsedCapacity(RESOURCE_POWER) ?? 0,phase: saved?.phase ?? null,
     delivered: saved?.delivered ?? 0,stored: Game.rooms.W0N1?.storage?.store.getUsedCapacity(RESOURCE_POWER) ?? 0 };
@@ -77,3 +82,5 @@ function recruiting() { return (globalThis as { powerBankRecruit?: boolean }).po
 function automatic() { return (globalThis as { powerBankAuto?: boolean }).powerBankAuto === true; }
 
 function observerOnly() { return (globalThis as { powerBankVision?: boolean }).powerBankVision === true; }
+
+function multiHaul() { return (globalThis as { powerBankMulti?: boolean }).powerBankMulti === true; }

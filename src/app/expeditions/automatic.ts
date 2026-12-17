@@ -50,7 +50,7 @@ function recruit(state: StatePort,home: Room,bank: StructurePowerBank,config: Re
   const bodies = planPowerSquad({ hits: bank.hits,power: bank.power,decayTicks: bank.ticksToDecay,energy: home.energyAvailable-reserve },
     { attack: ATTACK_POWER,heal: HEAL_POWER,reflected: POWER_BANK_HIT_BACK });
   if (!bodies) return false;
-  const formation = selectBankFormation(bank);
+  const formation = selectBankFormation(bank,1+bodies.extraHaulers.length);
   return !!formation && queuePowerBankSquad(state,home.name,bank.id,{ formation,bodies,protectedEnergy: reserve,
     maximumEnergyPerPower: config.powerExpeditionMaximumEnergyPerPower }).status === 'queued';
 }

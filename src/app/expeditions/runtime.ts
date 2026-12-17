@@ -1,11 +1,12 @@
+import type { ExpeditionView } from '../../features/expeditions/power-expedition';
+import { collectPower, returnPower } from './hauling';
+import type { HaulerView } from './hauling';
 import { deployPowerSquad, outboundPowerRoute } from './deployment';
 import { powerReturnRoute } from './return-route';
 import type { RoutePolicy } from '../../capabilities/movement/room-route';
-import { createCreepActions } from '../../adapters/screeps/creep-actions';
 import { movementPosition } from '../../adapters/screeps/movement-traffic';
 import { observeTransfer } from '../../adapters/screeps/transfer-observation';
-import type { TransferAttempt } from '../../capabilities/logistics/confirmation';
-import { actorsOf, createPowerAssignments } from '../../features/expeditions/power-assignments';
+import { actorsOf, createPowerAssignments, formationHaulers, haulerIds } from '../../features/expeditions/power-assignments';
 import type { PowerAssignment } from '../../features/expeditions/power-assignments';
 import { createPowerExpeditionStore } from '../../features/expeditions/power-expedition-store';
 import type { StatePort } from '../../persistence/versioned-state';
@@ -40,23 +41,23 @@ function runAssignment(state: StatePort,assignment: PowerAssignment,store: Store
   const { bank,home,x,y,targetRoom = home } = assignment;
   const saved = store.read();
   if (!saved) return 'missing';
-  const attacker = creep(assignment.attacker), healer = creep(assignment.healer), hauler = creep(assignment.hauler);
+  const attacker = creep(assignment.attacker), healer = creep(assignment.healer);
   const depot = Game.getObjectById(assignment.depot as Id<StructureStorage | StructureTerminal>);
-  const recovery = observePowerBankRecovery(bank,targetRoom,x,y);
-  const cargo = hauler?.store.getUsedCapacity(RESOURCE_POWER) ?? 0;
+  const recovery = observePowerBankRecovery(bank,targetRoom,x,y), homeRoom = Game.rooms[home];
+  const haul = observeHaulers(state,homeRoom,assignment,saved.phase);
   const combat = observeCombat(attacker,healer,new RoomPosition(x,y,targetRoom),assignment);
-  const origin = hauler?.pos.roomName ?? targetRoom, homeRoom = Game.rooms[home];
-  const route = routeFromOwnedHome(state,homeRoom,origin,saved.phase);
   const outbound = outboundPowerRoute(state,homeRoom,assignment,saved.phase);
-  const step = store.advanceWithReceipts({ tick: Game.time,sight: recovery.sight,routeSafe: routesAdmitted(route,outbound,assignment,saved.phase),
-    combatFeasible: canBreakBank(combat.damage,recovery,attacker,healer),combat: combat.status,haul: observeHaul(hauler,x,y,targetRoom,assignment),cargo,returned: squadReturned(home,cargo,[attacker,healer,hauler]) },observeTransfer);
+  const squad = [attacker,healer,...haul.units];
+  const step = store.advanceWithReceipts({ tick: Game.time,sight: recovery.sight,routeSafe: routesAdmitted(haul.safe,outbound,assignment,saved.phase),
+    combatFeasible: canBreakBank(combat.damage,recovery,attacker,healer),combat: combat.status,haul: haul.status,
+    cargo: haul.cargo,returned: squadReturned(home,haul.cargo,squad) },observeTransfer);
   if (step?.decision === 'finish' || ['complete','partial','abandoned'].includes(saved.phase)) return 'finished';
-  regroupOrReturn(step?.decision,{ state,dispatch,assignment,homeRoom,depot,outbound,cargo },{ attacker,healer,hauler });
-  issueDecision(step?.decision,{ attacker,healer,hauler,depot,recovery,route },bank,store,dispatch,cargo);
+  const context = { state,dispatch,assignment,homeRoom,depot,outbound };
+  stepSquad(step?.decision,context,squad,haul.views,{ attacker,healer,recovery,store,cargo: haul.cargo });
 }
 
-function routesAdmitted(inbound: RoutePolicy | undefined,outbound: RoutePolicy | undefined,plan: PowerAssignment,phase: string) {
-  return !!inbound && (!plan.formation || !['travel','rally'].includes(phase) || !!outbound);
+function routesAdmitted(inbound: boolean,outbound: RoutePolicy | undefined,plan: PowerAssignment,phase: string) {
+  return inbound && (!plan.formation || !['travel','rally'].includes(phase) || !!outbound);
 }
 
 interface RegroupContext {
@@ -64,15 +65,29 @@ interface RegroupContext {
   dispatch: Dispatch;
   assignment: PowerAssignment;
   homeRoom: Room | undefined;
-  depot: ActionView['depot'];
+  depot: StructureStorage | StructureTerminal | null;
   outbound: RoutePolicy | undefined;
+}
+interface Engagement {
+  attacker: Creep | null;
+  healer: Creep | null;
+  recovery: ReturnType<typeof observePowerBankRecovery>;
+  store: Store;
   cargo: number;
 }
-function regroupOrReturn(decision: string | undefined,context: RegroupContext,
-  units: { attacker: Creep | null; healer: Creep | null; hauler: Creep | null }) {
-  const { state,dispatch,assignment,homeRoom,depot,outbound,cargo } = context;
-  if (decision === 'return') escortHome(state,dispatch,homeRoom,depot,assignment.bank,[units.attacker,units.healer,cargo ? null : units.hauler]);
-  if (decision === 'travel' || decision === 'rally') deployPowerSquad(dispatch,assignment,ownerOf(assignment.bank),outbound,units);
+
+function stepSquad(decision: string | undefined,context: RegroupContext,units: readonly (Creep | null)[],
+  haulers: readonly HaulerView[],{ attacker,healer,recovery,store,cargo }: Engagement) {
+  const { state,dispatch,assignment,homeRoom,depot,outbound } = context;
+  const bank = assignment.bank, owner = ownerOf(bank);
+  if (decision === 'travel' || decision === 'rally') deployPowerSquad(dispatch,assignment,owner,outbound,units);
+  if (decision === 'engage' && attacker && healer) engage(dispatch,owner,bank,attacker,healer);
+  if (decision === 'collect' && 'ruin' in recovery) collectPower({ store,dispatch,owner,bank },haulers,recovery.ruin,cargo);
+  if (decision === 'return') {
+    const loaded = new Set(haulers.filter(item => item.cargo > 0).map(item => item.unit.id));
+    escortHome(state,dispatch,homeRoom,depot,bank,units.filter(unit => unit && !loaded.has(unit.id)));
+    returnPower({ store,dispatch,owner,bank },haulers,depot);
+  }
 }
 
 function squadReturned(home: string,cargo: number,units: readonly (Creep | null)[]) {
@@ -83,7 +98,7 @@ function routeFromOwnedHome(state: StatePort,home: Room | undefined,origin: stri
   return home?.controller?.my ? powerReturnRoute(state,home,origin,phase === 'return') : undefined;
 }
 
-function escortHome(state: StatePort,dispatch: Dispatch,home: Room | undefined,depot: ActionView['depot'],
+function escortHome(state: StatePort,dispatch: Dispatch,home: Room | undefined,depot: RegroupContext['depot'],
   bank: string,units: readonly (Creep | null)[]) {
   if (!home?.controller?.my || !depot?.my) return;
   for (const unit of units) {
@@ -95,32 +110,24 @@ function escortHome(state: StatePort,dispatch: Dispatch,home: Room | undefined,d
   }
 }
 
-interface ActionView {
-  attacker: Creep | null;
-  healer: Creep | null;
-  hauler: Creep | null;
-  depot: StructureStorage | StructureTerminal | null;
-  route: RoutePolicy | undefined;
-  recovery: ReturnType<typeof observePowerBankRecovery>;
-}
-function issueDecision(decision: string | undefined,{ attacker,healer,hauler,depot,recovery,route }: ActionView,
-  bank: string,store: Store,dispatch: Dispatch,cargo: number) {
-  const owner = ownerOf(bank);
-  if (decision === 'engage' && attacker && healer) engage(dispatch,owner,bank,attacker,healer);
-  if (decision === 'collect' && hauler && 'ruin' in recovery) collect(store,dispatch,owner,hauler,recovery.ruin,cargo);
-  if (decision === 'return' && route) deposit(store,dispatch,owner,hauler,depot,bank,cargo,route);
-}
-function collect(store: Store,dispatch: Dispatch,owner: string,hauler: Creep,ruinId: string,cargo: number) {
-  const saved = store.read(), ruin = Game.getObjectById(ruinId as Id<Ruin>);
-  if (!saved || !ruin) return;
-  const amount = Math.min(ruin.store.getUsedCapacity(RESOURCE_POWER),saved.targetPower-saved.delivered-cargo);
-  if (amount > 0) createCreepActions(hauler,owner,dispatch.arbiter).withdraw(ruin,RESOURCE_POWER,amount);
-}
-function deposit(store: Store,dispatch: Dispatch,owner: string,hauler: Creep | null,depot: ActionView['depot'],bank: string,cargo: number,route: RoutePolicy) {
-  if (hauler && depot?.my && cargo) returnCargo(store,dispatch,owner,hauler,depot,bank,cargo,route);
+function observeHaulers(state: StatePort,home: Room | undefined,plan: PowerAssignment,phase: string) {
+  const units = haulerIds(plan).map(creep);
+  const views = units.flatMap(unit => unit?.my ? [{ unit,cargo: unit.store.getUsedCapacity(RESOURCE_POWER),
+    route: routeFromOwnedHome(state,home,unit.pos.roomName,phase) }] : []);
+  return { units,views,status: haulStatus(units,views,plan),safe: views.length > 0 && views.every(view => !!view.route),
+    cargo: views.reduce((sum,view) => sum+view.cargo,0) };
 }
 
-function canBreakBank(damage: number,recovery: ActionView['recovery'],attacker: Creep | null,healer: Creep | null) {
+function haulStatus(units: readonly (Creep | null)[],views: readonly HaulerView[],plan: PowerAssignment): ExpeditionView['haul'] {
+  if (views.length !== units.length) return 'lost';
+  const target = plan.targetRoom ?? plan.home;
+  const ready = plan.formation
+    ? formationHaulers(plan.formation).every((tile,index) => onTile(views[index]!.unit,target,tile))
+    : views.every(({ unit }) => unit.pos.isNearTo(new RoomPosition(plan.x,plan.y,target)));
+  return ready ? 'ready' : 'moving';
+}
+
+function canBreakBank(damage: number,recovery: Engagement['recovery'],attacker: Creep | null,healer: Creep | null) {
   if (damage <= 0) return false;
   if (!('hits' in recovery)) return true;
   const attackTicks = Math.ceil(recovery.hits/damage);
@@ -134,15 +141,12 @@ function observeCombat(attacker: Creep | null,healer: Creep | null,bank: RoomPos
     : attacker.pos.isNearTo(bank) && healer.pos.isNearTo(attacker);
   return { damage: intactPairDamage(attacker,healer),status: ready ? 'ready' as const : 'moving' as const };
 }
-function observeHaul(hauler: Creep | null,x: number,y: number,home: string,plan: PowerAssignment) {
-  if (!hauler?.my) return 'lost';
-  const ready = plan.formation ? atTile(hauler,plan,'hauler') : hauler.pos.isNearTo(new RoomPosition(x,y,home));
-  return ready ? 'ready' : 'moving';
-}
-
-function atTile(unit: Creep,plan: PowerAssignment,role: 'attacker' | 'healer' | 'hauler') {
+function atTile(unit: Creep,plan: PowerAssignment,role: 'attacker' | 'healer') {
   const tile = plan.formation?.[role];
-  return !!tile && unit.pos.roomName === (plan.targetRoom ?? plan.home) && unit.pos.x === tile.x && unit.pos.y === tile.y;
+  return !!tile && onTile(unit,plan.targetRoom ?? plan.home,tile);
+}
+function onTile(unit: Creep,room: string,tile: { x: number; y: number }) {
+  return unit.pos.roomName === room && unit.pos.x === tile.x && unit.pos.y === tile.y;
 }
 
 function engage(dispatch: Dispatch,owner: string,id: string,attacker: Creep,healer: Creep): void {
@@ -150,19 +154,4 @@ function engage(dispatch: Dispatch,owner: string,id: string,attacker: Creep,heal
   if (!bank) return;
   dispatch.arbiter.issue(attacker.name,owner,['combat'],() => attacker.attack(bank),code => code === OK);
   dispatch.arbiter.issue(healer.name,owner,['combat'],() => healer.heal(attacker),code => code === OK);
-}
-
-function returnCargo(store: Store,dispatch: Dispatch,owner: string,hauler: Creep,depot: StructureStorage | StructureTerminal,bank: string,cargo: number,route: RoutePolicy) {
-  if (!hauler.pos.isNearTo(depot)) {
-    dispatch.activate();
-    dispatch.movement.move(hauler,{ owner,destination: movementPosition(depot.pos),range: 1,
-      policy: route });
-    return;
-  }
-  const amount = Math.min(cargo,depot.store.getFreeCapacity(RESOURCE_POWER));
-  if (!amount) return;
-  const tick = Game.time;
-  const attempt: TransferAttempt = { id: hauler.id+':'+tick,requestKey: bank,tick,unit: hauler.id,target: depot.id,
-    kind: 'transfer',room: depot.pos.roomName,resource: RESOURCE_POWER,amount,cargoBefore: cargo };
-  if (store.stageDeposit(attempt)) createCreepActions(hauler,owner,dispatch.arbiter).transfer(depot,RESOURCE_POWER,amount);
 }

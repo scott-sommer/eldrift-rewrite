@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { TerrainMatrix } = require('screeps-server-mockup');
 
-async function seedCrossRoomBank(server,bot,deploy,recruit,vision) {
+async function seedCrossRoomBank(server,bot,deploy,recruit,vision,multi) {
   await server.world.addRoom('E0N1');
   for (const room of ['W0N1','E0N1']) await server.world.setTerrain(room,new TerrainMatrix());
   await server.world.addRoomObject('E0N1','controller',20,20,{ user: null,level: 0 });
@@ -12,7 +12,7 @@ async function seedCrossRoomBank(server,bot,deploy,recruit,vision) {
     user: bot.id,store: {},storeCapacity: 1000000,hits: 10000,hitsMax: 10000,
   });
   await server.world.addRoomObject('E0N1','powerBank',4,25,{
-    hits: 1200,hitsMax: 2000000,store: { power: 750 },decayTime: 201,
+    hits: 1200,hitsMax: 2000000,store: { power: multi ? 1500 : 750 },decayTime: multi ? 550 : 201,
   });
   if (vision) await server.world.addRoomObject('W0N1','observer',17,15,{
     user: bot.id,hits: 500,hitsMax: 500,
@@ -23,9 +23,9 @@ async function seedCrossRoomBank(server,bot,deploy,recruit,vision) {
   });
   if (recruit) {
     for (let i = 0; i < 55; i++) await server.world.addRoomObject('W0N1','extension',5+i%10,5+Math.floor(i/10),{
-      user: bot.id,store: { energy: 50 },storeCapacityResource: { energy: 50 },hits: 1000,hitsMax: 1000,
+      user: bot.id,store: { energy: multi ? 200 : 50 },storeCapacityResource: { energy: multi ? 200 : 50 },hits: 1000,hitsMax: 1000,
     });
-    await db['rooms.objects'].update({ room: 'E0N1',type: 'powerBank' },{ $set: { decayTime: 400 } });
+    await db['rooms.objects'].update({ room: 'E0N1',type: 'powerBank' },{ $set: { decayTime: multi ? 550 : 400 } });
     return;
   }
   for (const [name,x,y,parts,capacity] of [
@@ -38,7 +38,7 @@ async function seedCrossRoomBank(server,bot,deploy,recruit,vision) {
   });
 }
 
-function verifyCrossRoomBank(memory,evidence,deploy,recruit,automatic,vision,vanished) {
+function verifyCrossRoomBank(memory,evidence,deploy,recruit,automatic,vision,vanished,multi) {
   const report = memory.crossRoomPower;
   evidence.crossRoomPower = report;
   assert.deepEqual(evidence.errors,[]);
@@ -62,6 +62,23 @@ function verifyCrossRoomBank(memory,evidence,deploy,recruit,automatic,vision,van
     assert.ok(memory.powerBankObserverReceipts.some(receipt => receipt.request.owner !== 'power-expeditions'
       && receipt.outcome === 'observed' && receipt.completedAt < handoff.completedAt));
     assert.ok(report.rows.every(row => !row.witness));
+  }
+  if (multi) {
+    assert.equal(report.adoption,null);
+    assert.equal(report.preexistingRecruits,0);
+    assert.equal(report.formation.extraHaulers.length,1);
+    const engagement = report.rows.find(row => row.phase === 'engage');
+    const positions = [report.formation.attacker,report.formation.healer,report.formation.hauler,...report.formation.extraHaulers];
+    assert.deepEqual(engagement.tiles,positions.map(tile => [tile.x,tile.y]));
+    assert.ok(report.rows.some(row => row.cargo === 750 && row.extraCargo === 750));
+    const complete = report.rows.find(row => row.phase === 'complete');
+    assert.deepEqual([complete.hauler,complete.extraRoom],['W0N1','W0N1']);
+    assert.equal(complete.stored,1500);
+    assert.equal(complete.delivered,1500);
+    const transfers = report.rows.flatMap(row => row.transfers);
+    assert.deepEqual(transfers.map(transfer => transfer.amount),[750,750]);
+    assert.equal(new Set(transfers.map(transfer => transfer.unit)).size,2);
+    return;
   }
   if (automatic) assert.equal(report.adoption,null);
   else assert.equal(report.adoption.status,recruit ? 'queued' : 'adopted',JSON.stringify(report.adoption));

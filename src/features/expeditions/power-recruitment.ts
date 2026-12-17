@@ -3,7 +3,7 @@ import type { SpawnRequest } from '../../capabilities/spawning/request';
 import type { StatePort, StateSchema } from '../../persistence/versioned-state';
 import { peekState, updateState } from '../../persistence/versioned-state';
 import type { PowerFormation } from './power-assignments';
-import { validPowerFormation } from './power-assignments';
+import { expeditionRoles, validPowerFormation } from './power-assignments';
 
 export interface PowerRecruitment {
   bank: string;
@@ -14,7 +14,7 @@ export interface PowerRecruitment {
   formation: PowerFormation;
   expiresAt: number;
   protectedEnergy: number;
-  orders: readonly [SpawnRequest,SpawnRequest,SpawnRequest];
+  orders: readonly SpawnRequest[];
 }
 export const powerRecruitOwner = (bank: string) => 'power-recruit:'+bank;
 export const powerRecruitName = (bank: string,role: string) => powerRecruitOwner(bank)+':'+role;
@@ -34,11 +34,12 @@ function validRecruitment(value: unknown): value is PowerRecruitment {
 }
 
 function validOrders(plan: PowerRecruitment): boolean {
-  if (!Array.isArray(plan.orders) || plan.orders.length !== 3) return false;
+  const roles = expeditionRoles(plan.formation);
+  if (!Array.isArray(plan.orders) || plan.orders.length !== roles.length) return false;
   return plan.orders.every((order,index) => {
     try {
       validateRequest(order);
-      const role = ['attacker','healer','hauler'][index]!;
+      const role = roles[index]!;
       return order.room === plan.home && order.owner === powerRecruitOwner(plan.bank)
         && order.id === powerRecruitName(plan.bank,role) && order.name === order.id && order.expiresAt <= plan.expiresAt;
     } catch {

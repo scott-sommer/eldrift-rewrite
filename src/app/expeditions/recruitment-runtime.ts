@@ -48,13 +48,14 @@ export function createNativePowerRecruitment(state: StatePort,dispatch: Dispatch
 
 function advanceRecruitment(state: StatePort,dispatch: Dispatch,plan: PowerRecruitment): boolean {
   if (!availableHome(state,plan)) return true;
-  const [attacker,healer,hauler] = plan.orders.map(observedRecruit);
-  if (ready(attacker) && ready(healer) && ready(hauler)) {
+  const recruits = plan.orders.map(observedRecruit);
+  if (recruits.every(ready)) {
     if (!Game.rooms[plan.target]) {
       requestPowerHandoffVision(state,plan);
       return false;
     }
-    adoptPowerExpedition(state,plan.home,plan.bank,{ attacker: attacker.name,healer: healer.name,hauler: hauler.name,formation: plan.formation });
+    const [attacker,healer,hauler,...extraHaulers] = recruits.map(unit => unit.name);
+    adoptPowerExpedition(state,plan.home,plan.bank,{ attacker: attacker!,healer: healer!,hauler: hauler!,extraHaulers,formation: plan.formation });
     return true;
   }
   const pending = plan.orders.filter(order => !observedRecruit(order));

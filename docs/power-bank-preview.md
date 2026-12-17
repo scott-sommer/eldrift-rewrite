@@ -92,7 +92,7 @@ On 749b484 the fixture started with zero expedition recruits, reloaded at tick 4
 
 ## Automatic selection
 
-Set powerExpeditionsEnabled in the home configuration to opt in. The background job considers currently visible banks and uses the configured powerExpeditionReserve and powerExpeditionMaximumEnergyPerPower. It tries up to three candidates per eligible home, keeps at most one active recruitment or expedition per home for automatic selection, and publishes at most one new plan per scan. The planner derives an intact unboosted melee pair and a single hauler, builds a distinct formation using visible terrain and obstacles, then uses the shared measured recruitment quote. Banks requiring more than one pair, extra haulers or boosted bodies remain outside this policy.
+Set powerExpeditionsEnabled in the home configuration to opt in. The background job considers currently visible banks and uses the configured powerExpeditionReserve and powerExpeditionMaximumEnergyPerPower. It tries up to three candidates per eligible home, keeps at most one active recruitment or expedition per home for automatic selection, and publishes at most one new plan per scan. The planner derives an intact unboosted melee pair and up to six haulers, builds a distinct formation using visible terrain and obstacles, then uses the shared measured recruitment quote. Banks requiring more than one pair, more than six haulers or boosted bodies remain outside this policy.
 
 Run node tools/engine/smoke.cjs --power-bank-auto to verify selection without an operator launch call. The original autonomous fixture keeps a witness in the target room and sets the remote CPU budget to 100. The observer-only fixture below covers intermittent visibility.
 
@@ -105,3 +105,9 @@ Automatic power selection checks the normal scan interval and reacts on ticks wi
 Run node tools/engine/smoke.cjs --power-bank-vision for the observer-only expedition. The fixture uses a long routine refresh interval so the handoff must request its own sighting. Run node tools/engine/smoke.cjs --power-bank-vision-vanish to verify cancellation when the bank disappears while hidden.
 
 On 0ef40bb the observer refreshed the hidden bank at tick 125 and the expedition returned 750 power at tick 195. The vanished-bank control refreshed at tick 125 and cancelled without deployment. Smoke 78, focused 23 and quality passed. [Native observer handoff evidence](evidence/power-bank-preview.json).
+
+## Multiple haulers
+
+An operator can add extraHaulers to the formation and body request, ordered after the primary hauler. Each holds a distinct position adjacent to the bank. Automatic selection divides the expected power across the necessary haulers and rejects groups that cannot fit around the bank or meet the forecast. The expedition waits for all required bodies before engagement. Collection assigns only the remaining unattributed power and return tracks each hauler's cargo and receipt independently.
+
+Run node tools/engine/smoke.cjs --power-bank-multi-haul to verify a 1,500-power return with two haulers. The combat forecast still uses a single unboosted melee pair.

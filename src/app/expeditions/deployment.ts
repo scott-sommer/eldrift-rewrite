@@ -1,4 +1,5 @@
 import type { RoutePolicy } from '../../capabilities/movement/room-route';
+import { formationTiles } from '../../features/expeditions/power-assignments';
 import type { PowerAssignment } from '../../features/expeditions/power-assignments';
 import type { StatePort } from '../../persistence/versioned-state';
 import type { createNativeDispatch } from '../native-dispatch';
@@ -10,13 +11,13 @@ export function outboundPowerRoute(state: StatePort,home: Room | undefined,plan:
 }
 
 export function deployPowerSquad(dispatch: ReturnType<typeof createNativeDispatch>,plan: PowerAssignment,owner: string,
-  route: RoutePolicy | undefined,units: { attacker: Creep | null; healer: Creep | null; hauler: Creep | null }) {
+  route: RoutePolicy | undefined,units: readonly (Creep | null)[]) {
   if (!route || !plan.formation) return;
   const room = plan.targetRoom ?? plan.home;
-  for (const role of ['attacker','healer','hauler'] as const) {
-    const unit = units[role];
+  const tiles = formationTiles(plan.formation);
+  for (const [index,unit] of units.entries()) {
     if (!unit?.my) continue;
-    const destination = { room,...plan.formation[role] };
+    const destination = { room,...tiles[index]! };
     dispatch.activate();
     dispatch.movement.move(unit,{ owner,destination,range: 0,policy: route });
   }
