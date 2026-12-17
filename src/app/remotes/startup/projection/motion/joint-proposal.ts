@@ -4,6 +4,7 @@ import { finishJointDetours,prepareJointDetours } from './joint-detours';
 import type { ObserveJointDetours } from './joint-detours';
 import { createStartupApprovals } from '../../../../../features/remotes/startup/approvals/catalog';
 import { createNativeStartupHomeMotionCapture } from './home-project';
+import { createContinuationCorridors } from './continuation-context';
 import { createNativePaidCourierContinuation } from './continuation';
 import { observePaidMotionQuote } from './paid-quote';
 import type { StatePort } from '../../../../../persistence/versioned-state';
@@ -37,7 +38,7 @@ export function captureNativeJointProposal(state: StatePort,structures: StartupS
   if (quote.observedAt !== Game.time || !guard()) return deferred('joint-proposal-admission');
   const approvals = paidApprovals ?? createStartupApprovals(state,quote.plan.home).read().approvals;
   const snapshots = createMatrixSnapshots();
-  const compile = createNativePaidCourierContinuation(state,snapshots);
+  const compile = createNativePaidCourierContinuation(state,snapshots,createContinuationCorridors(state,snapshots));
   phase?.(paidApprovals ? 'approvals-reused' : 'approvals');
   const groups: Groups = [{ quote,options,paidNames: [],blockers: [] }];
   const couriers: CourierCapture[] = [];

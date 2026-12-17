@@ -36,16 +36,38 @@ export function measureRemoteLeg(context: Pick<RemoteEstimateContext, 'intel'>,l
 /** Capture a detached search request while visibility and topology belong to the observation. */
 export function prepareRemoteLeg(context: Pick<RemoteEstimateContext, 'intel'>,leg: RemoteLegRequest,rooms: readonly string[],maximumOps: number,
   snapshots: ReturnType<typeof createMatrixSnapshots>,guard: () => boolean) {
-  if (!guard()) return { status: 'deferred' as const,reason: 'admission' };
-  const mobility = plannedMobility(leg.body,leg.load);
-  if (!mobility.mobile) return { status: 'deferred' as const,reason: 'immobile' };
-  const matrices = prepareRemoteMatrices(context,rooms,mobility.roadCost,snapshots);
+  return createRemoteLegPreparation(context,rooms,maximumOps,snapshots)(leg,guard);
+}
+
+/** Share static matrices and action-clock terrain among legs captured in the same corridor. */
+export function createRemoteLegPreparation(context: Pick<RemoteEstimateContext,'intel'>,rooms: readonly string[],maximumOps: number,
+  snapshots: ReturnType<typeof createMatrixSnapshots>) {
+  const epoch = Game.time;
+  const matrices = new Map<number,ReturnType<typeof prepareRemoteMatrices>>();
+  const terrain = new Map<number,ReturnType<typeof capturedTerrainRates>>();
+  return (leg: RemoteLegRequest,guard: () => boolean) => {
+    if (Game.time !== epoch || !guard()) return { status: 'deferred' as const,reason: 'admission' };
+    const mobility = plannedMobility(leg.body,leg.load);
+    if (!mobility.mobile) return { status: 'deferred' as const,reason: 'immobile' };
+    const roadCost = mobility.roadCost;
+    const prepared = matrices.get(roadCost) ?? prepareRemoteMatrices(context,rooms,roadCost,snapshots);
+    matrices.set(roadCost,prepared);
+    let rates = terrain.get(roadCost);
+    if (leg.clock === 'action' && !rates) {
+      rates = capturedTerrainRates(rooms,prepared,roadCost);
+      terrain.set(roadCost,rates);
+    }
+    return bindRemoteLeg(leg,rooms,maximumOps,mobility,prepared,leg.clock === 'action' ? rates : undefined);
+  };
+}
+
+function bindRemoteLeg(leg: RemoteLegRequest,rooms: readonly string[],maximumOps: number,mobility: Extract<ReturnType<typeof plannedMobility>,{ mobile: true }>,
+  matrices: ReturnType<typeof prepareRemoteMatrices>,rates: ReturnType<typeof capturedTerrainRates> | undefined) {
   const blocked = (leg.blocked ?? []).map(point => ({ ...point }));
   const request = { origin: { ...leg.origin },destination: { ...leg.destination },range: leg.range ?? 1,allowedRooms: [...rooms],
     profile: { id: 'remote-static',plainCost: mobility.plainCost,swampCost: mobility.swampCost,maxOps: maximumOps,maxRooms: rooms.length },
     topologyVersion: JSON.stringify([matrices.version,blocked]),policyVersion: 'remote-assessment-v1' };
   const search = createNativePathSearch(legMatrices(matrices,blocked));
-  const rates = leg.clock === 'action' ? capturedTerrainRates(rooms,matrices,mobility.roadCost) : undefined;
   return { status: 'ready' as const,measure(admit: () => boolean): LegResult {
     if (!admit()) return { status: 'deferred',reason: 'admission' };
     const result = search(request);

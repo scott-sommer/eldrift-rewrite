@@ -8,7 +8,6 @@ import { paidContinuationContext } from './continuation-context';
 import { continuationRequests,continuationSpawnMatches } from './continuation-requests';
 import { copyPlain } from '../../../../../core/plain-data';
 import { createMatrixSnapshots } from '../../../../../adapters/screeps/matrix-snapshots';
-import { prepareRemoteLeg } from '../../../assessment/travel';
 import { createNativePaidCourierOpening } from '../../motion-observation/native-opening';
 import { createMotionTerrain } from './terrain';
 import { nativeMotionEnvironment } from './native-terrain';
@@ -19,7 +18,7 @@ import type { PaidUnitContext } from '../../motion-observation/model';
 import type { PaidCourierContinuationResult,PaidCourierContinuationOptions } from './continuation-model';
 import { stageContinuationLegs } from './continuation-search';
 /** Before dispatch, after paid qualification. Compiles facts only; no geometry/job/finance writes. */
-export function createNativePaidCourierContinuation(state: StatePort,snapshots = createMatrixSnapshots()) {
+export function createNativePaidCourierContinuation(state: StatePort,snapshots = createMatrixSnapshots(),corridors?: Parameters<typeof paidContinuationContext>[7]) {
   const observe = createNativePaidCourierOpening(state);
   function bindObservation(input: PaidUnitContext,config: Readonly<RuntimeConfig>,guard: () => boolean = () => true) {
     const epoch = Game.time,context = copyPlain(input),current = observe(context,guard);
@@ -28,9 +27,9 @@ export function createNativePaidCourierContinuation(state: StatePort,snapshots =
     const basis = current.opening;
     if (!continuationSpawnMatches(context,basis)) return { status: 'deferred' as const,reason: 'continuation-spawn-placement' };
     if (minimumBatch > context.paid.capacity) return { status: 'deferred' as const,reason: 'continuation-batch' };
-    const admitted = paidContinuationContext(state,context,basis,config,snapshots,guard);
+    const admitted = paidContinuationContext(state,context,basis,config,snapshots,guard,undefined,corridors);
     if (admitted.status === 'deferred') return admitted;
-    const { facts,rooms,matrices,version } = admitted;
+    const { rooms,matrices,version,prepareLeg } = admitted;
     function prepare(options: PaidCourierContinuationOptions,quote?: NativeMotionQuote) {
       if (Game.time !== epoch) return { status: 'deferred' as const,reason: 'continuation-observation-expired' };
       if (!guard()) return { status: 'deferred' as const,reason: 'budget' };
@@ -39,7 +38,7 @@ export function createNativePaidCourierContinuation(state: StatePort,snapshots =
       const retained = retainedOpeningLeg(requests[3]!,options.retainedOpening?.(basis.observed.unit,requests[3]!.destination),terrain,guard);
       const recurring = retainedRecurringLegs(quote,epoch,rooms,matrices.version,requests);
       const stages = stageContinuationLegs(requests,recurring,terrain,
-        request => prepareRemoteLeg(facts,{ ...request,clock: 'action' },rooms,config.remoteMaximumPathOps,snapshots,guard),retained);
+        request => prepareLeg({ ...request,clock: 'action' },guard),retained);
       if (stages.status !== 'ready') return stages;
       return { status: 'ready' as const,advance(admit: () => boolean,maximumLegs?: number): PaidCourierContinuationResult | { status: 'pending' } {
         const measured = stages.advance(admit,maximumLegs);
@@ -62,7 +61,7 @@ export function createNativePaidCourierContinuation(state: StatePort,snapshots =
       if (Game.time !== epoch || !guard() || !requests) return undefined;
       const environment = nativeMotionEnvironment(matrices,rooms);
       const searches = [requests[1]!,requests[2]!].map(request =>
-        prepareRemoteLeg(facts,{ ...request,clock: 'action' },rooms,config.remoteMaximumPathOps,snapshots,guard));
+        prepareLeg({ ...request,clock: 'action' },guard));
       return function* begin(primary: PaidCourierContinuation,admit: () => boolean): ReturnType<typeof stagePaidExitDetour> {
         if (primary.observedAt !== epoch || primary.unit !== basis.observed.unit ||
           primary.source !== context.cohort.source || primary.topologyVersion !== matrices.version) return primary;
