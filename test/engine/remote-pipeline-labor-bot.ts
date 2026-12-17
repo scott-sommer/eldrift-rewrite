@@ -45,11 +45,8 @@ export function loop(): void {
     runtime = undefined;
     memory.pipelineJointResetAt = Game.time;
   }
-  runtime ??= createNativeBot({ ...movementProbe(), ...startupTraceOptions(),observeJointRoute: recordJointRoute,observeMovement: recordJointTraffic,...((Memory as ConfiguredPipelineMemory).pipelineConfiguredMode ? {} : { remoteBirths: pipelineServicePolicy }),...pipelineEnergyPolicy() });
+  runtime ??= createNativeBot({ ...movementProbe(), ...startupTraceOptions(),observeJointRoute: recordJointRoute,observeMovement: recordJointTraffic,...((Memory as ConfiguredPipelineMemory).pipelineConfiguredMode ? {} : { remoteBirths: pipelineServicePolicy }),spawnEnergyPolicy: 'spawn-first-range-id-v1' });
   runPipeline(() => withPipelinePathProbe(() => withPipelineServiceProbe(() => withSharedMovementTrace(runtime!))),before,probe);
-}
-function pipelineEnergyPolicy() {
-  return (Memory as PipelineLaborMemory).pipelineAutomaticLaborMode ? {} : { spawnEnergyPolicy: 'spawn-first-range-id-v1' as const };
 }
 function recordJointRoute(...choice: Parameters<typeof recordJointGuidance>): void {
   const [name,variant] = choice;
