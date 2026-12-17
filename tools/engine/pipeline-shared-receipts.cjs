@@ -150,4 +150,4 @@ function compareScoutDispatch(memory,scout) {
     return { tick: scout.epoch+frame.tick,forecast: frame.requests,actual };
   });
 }
-module.exports = { compareOccupiedGoalPrefix,compareProspectiveReceipts,verifySharedReceipts,compareSharedMotion };
+module.exports = { observedReceipts,compareOccupiedGoalPrefix,compareProspectiveReceipts,verifySharedReceipts,compareSharedMotion };

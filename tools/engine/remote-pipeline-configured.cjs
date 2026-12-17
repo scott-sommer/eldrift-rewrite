@@ -1,5 +1,6 @@
 const { summarizeJointCpu } = require('./pipeline-joint-cpu.cjs');
 const { compareJointTrajectory } = require('./pipeline-joint-trajectory.cjs');
+const { verifyJointRoomWithdrawal } = require('./pipeline-joint-withdrawal.cjs');
 const { compareProspectiveReceipts } = require('./pipeline-shared-receipts.cjs');
 const { verifySharedHome,verifySharedDeadlineProbe } = require('./pipeline-shared-home.cjs');
 const assert = require('node:assert/strict');
@@ -65,6 +66,7 @@ function verifyJointAdmission(memory,evidence) {
     assert.equal(approvals.filter(row => row.source === approval.source).length,1,'guidance recovery must not republish a cohort');
   }
   if (memory.pipelineJointReceiptMode) verifyJointReceipts(memory,evidence.nativeJointAdmission,approval);
+  if (memory.pipelineJointWithdrawalMode) verifyJointRoomWithdrawal(memory,evidence.nativeJointAdmission,approval);
 }
 function verifyJointReceipts(memory,evidence,approval) {
   const forecast = (memory.pipelineJointReceiptForecasts ?? []).find(row => row.source === approval.source && row.epoch === approval.observedAt);

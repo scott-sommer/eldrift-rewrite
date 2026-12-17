@@ -1,3 +1,4 @@
+import { remoteFleetIdentity } from '../../src/features/remotes/fleet/identity';
 import { observePathActor } from './pipeline-path-probe';
 import type { RemoteStartupProbe } from '../../src/app/remotes/startup/model';
 import { openState, saveState } from '../../src/persistence/versioned-state';
@@ -15,11 +16,27 @@ export function configuredStartupSettings(variant: ConfiguredPipelineMemory['pip
 /** Change only ordinary configuration; cleanup and fresh proposals remain production responsibilities. */
 export function changeConfiguredPolicy(state: StatePort, memory: ConfiguredPipelineMemory): void {
   requestRefusedRevisit(state,memory);
+  withdrawJointRoom(state,memory);
   if (memory.pipelineConfiguredVariant !== 'changed' || ![45,70].includes(Game.time)) return;
   const record = openState(state,'operator/config',operatorSchema);
   record.empire = { ...record.empire as object,remoteStartupMinimumMargin: Game.time === 45 ? 1000000 : 0 };
   saveState(state,'operator/config',operatorSchema,record);
   (memory.pipelineConfiguredChanges ??= []).push(Game.time);
+}
+
+function withdrawJointRoom(state: StatePort,memory: ConfiguredPipelineMemory): void {
+  if (!memory.pipelineJointWithdrawalMode || memory.pipelineJointWithdrawal) return;
+  const approval = memory.pipelineSharedApprovals?.find(row => row.room === 'W0N2' && row.paidSources?.length);
+  if (!approval || Game.time <= approval.cutoff) return;
+  const courier = Object.values(Game.creeps).find(creep => {
+    const identity = remoteFleetIdentity(creep.memory.population?.owner ?? '');
+    return identity?.room === 'W0N2' && identity.kind === 'courier' && creep.pos.roomName === 'W0N2' && (creep.store.energy ?? 0) > 0;
+  });
+  if (!courier) return;
+  const record = openState(state,'operator/config',operatorSchema);
+  record.empire = { ...record.empire as object,remoteBlockedRooms: ['W0N0','W0N2','W1N1'] };
+  saveState(state,'operator/config',operatorSchema,record);
+  memory.pipelineJointWithdrawal = { tick: Game.time,name: courier.name,cargo: courier.store.energy! };
 }
 
 /** Financial refusal needs a real second observation, rather than an incidental exploration transit. */
