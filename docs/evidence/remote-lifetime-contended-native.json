@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "One native replacement wave on the longer route under a 150-energy local spawn request.",
+  "native": [
+    {
+      "scenario": "remote-fleet-lifetime-long-haul-contended",
+      "nativeSource": "97d8bcae89c5b1c7c8067bf27394123fee7589e5",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "1e7fdbc1bddc9ac395a0b43b4554f03476efaf01e0c0addf16b45310e7ed4800",
+      "rawFile": "docs/evidence/remote-lifetime-contended-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e235f5c2c0141eb6821925d7463d2d179fede6143df02067c29859cd7c14fad0",
+      "uncompressedSha256": "41979fa97a47d122ba8cca4a9733b2a4021992d0491e95becefb130443046f20"
+    }
+  ]
+}
