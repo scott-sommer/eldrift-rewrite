@@ -62,4 +62,10 @@ The expansion feature recruits one claimer through the sponsor's normal spawn qu
 
 Once the first spawn site exists, the sponsor recruits up to two workers. They travel to the target, harvest local energy and build the spawn. On completion the workers move to the ordinary builder roster and the request closes. Inspect the phases with `require('main').expansion.inspectClaims()` and `expansion.inspectBootstrap()`. Use `expansion.cancelClaim(home, target)` to stop the request.
 
-The `AutoExpand`, `Override` and `OverrideClaim` tokens are recorded. Automatic candidate selection and override-specific bootstrap behavior remain open. Controller ownership and GCL checks apply to every request.
+The `AutoExpand`, `Override` and `OverrideClaim` tokens are recorded. Override-specific bootstrap behavior remains open. Controller ownership and GCL checks apply to every request.
+
+### Automatic expansion
+
+Enable `expansionAutomaticEnabled` for eligible sponsors. Automatic expansion considers a sponsor at RCL 5 or above, or after it reaches half of RCL 3, and requires a spawn and at least 800 energy capacity. It also requires spare GCL. Existing CreateRoom markers and active expansion requests take priority.
+
+The selector reads fresh room intel collected by the existing scout, observer and visibility capture paths. It considers reachable neutral rooms and scores local sources, neighboring energy potential, route length and spacing from other colonies. The discovery depth, room count and CPU budget use `expansionSearchDepth`, `expansionSearchRooms` and `expansionSearchCpuBudget`. The chosen room uses the same durable request and bootstrap flow as a manual CreateRoom marker.

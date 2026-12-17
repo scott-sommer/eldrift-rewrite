@@ -385,7 +385,7 @@
     "source": "`spawner.js`, `role.claimer.js`, `room.layout.js`, `utilV2.js`, `expansion.manager.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "marker intake, native controller claim, planned first spawn and sponsor-funded worker handoff; AutoExpand and Override behavior remain partial",
+    "implementationStatus": "marker intake, automatic selection, native controller claim, planned first spawn and sponsor-funded worker handoff; Override behavior remains partial",
     "sourceCandidates": [
       {
         "file": "expansion.manager.js",

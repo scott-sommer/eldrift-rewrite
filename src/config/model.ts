@@ -1,3 +1,5 @@
+import { expansionDefaults } from './expansion';
+import type { ExpansionConfig } from './expansion';
 import { legacyMarketPrices } from './market';
 import type { MarketPrice } from './market';
 import { workerBoostDefaults } from './worker-boosts';
@@ -16,7 +18,7 @@ import { constructionDefaults } from './construction';
 import type { ConstructionConfig } from './construction';
 import { planningDefaults } from './planning';
 import type { PlanningConfig } from './planning';
-export interface RuntimeConfig extends WorkerBoostConfig, LabConfig, RemoteConfig, PlanningConfig, ConstructionConfig, IntelConfig, ScoutConfig, ObserverConfig {
+export interface RuntimeConfig extends ExpansionConfig, WorkerBoostConfig, LabConfig, RemoteConfig, PlanningConfig, ConstructionConfig, IntelConfig, ScoutConfig, ObserverConfig {
   marketTradeEnabled: boolean;
   marketCreditReserve: number;
   marketEnergyReserve: number;
@@ -147,7 +149,7 @@ export const defaults: Readonly<RuntimeConfig> = Object.freeze({
   nukerSupplyEnabled: false,nukerSupplyEnergyReserve: 300000,nukerSupplyGhodiumReserve: 0,
   powerProcessingEnabled: false,powerProcessingEnergyReserve: 300000,
   powerExpeditionsEnabled: false,powerExpeditionMinimumPairs: 1,powerExpeditionCombatBoosts: false,powerExpeditionBoostTimeout: 40,powerExpeditionReserve: 300,powerExpeditionMaximumEnergyPerPower: 4,
-  ...workerBoostDefaults, ...labDefaults, ...remoteDefaults, ...planningDefaults, ...constructionDefaults, ...intelDefaults, ...scoutDefaults, ...observerDefaults,
+  ...expansionDefaults, ...workerBoostDefaults, ...labDefaults, ...remoteDefaults, ...planningDefaults, ...constructionDefaults, ...intelDefaults, ...scoutDefaults, ...observerDefaults,
   recoverySupportEnabled: true,
   recoverySupportReserve: 0,
   recoverySupportBodyBudget: 2600,

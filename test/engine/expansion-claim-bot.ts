@@ -1,20 +1,20 @@
+import { createIntelStore } from '../../src/features/intel/store';
 import { workOwner } from '../../src/features/work/identity';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
 import { operatorSchema } from '../../src/features/operator/state';
 import { updateState } from '../../src/persistence/versioned-state';
 import { expansion, loop as botLoop } from '../../src/main';
 
+declare const automaticExpansionScenario: boolean | undefined;
 declare const expansionBootstrapScenario: boolean | undefined;
 
 export function loop() {
-  const home = 'W0N1', target = 'E0N1', controller = Game.rooms[target]!.controller!;
+  const automatic = typeof automaticExpansionScenario !== 'undefined' && automaticExpansionScenario;
+  const home = 'W0N1', target = automatic ? 'W1N1' : 'E0N1', controller = Game.rooms[target]!.controller!;
   const bootstrap = typeof expansionBootstrapScenario !== 'undefined' && expansionBootstrapScenario;
-  if (Game.time === 1) {
-    if (bootstrap) configureBootstrap();
-    controller.pos.createFlag('CreateRoom:W0N1:AutoExpand:E0N1');
-    new RoomPosition(8,20,target).createFlag('CreateRoom:W0N1:OverrideClaim');
-  }
+  if (Game.time === 1) initializeScenario(controller,automatic,bootstrap);
   botLoop();
+  if (automatic && Game.time % 50 === 15) observeAutomaticInputs(home,target);
   const row = {
     tick: Game.time,gcl: Game.gcl.level,owned: !!controller.my,
     sponsorOwned: !!Game.rooms[home]?.controller?.my,
@@ -27,6 +27,19 @@ export function loop() {
   if (bootstrap && Game.time > 85) return;
   const memory = Memory as Memory & { expansionClaim?: (typeof row)[] };
   (memory.expansionClaim ??= []).push(row);
+}
+
+function initializeScenario(controller: StructureController,automatic: boolean,bootstrap: boolean) {
+  if (automatic) {
+    updateState(createMemoryPort(() => Memory),'operator/config',operatorSchema,current => ({
+      data: { ...current,empire: { expansionAutomaticEnabled: true,expansionSearchDepth: 2,expansionSearchCpuBudget: 100,
+        intelEnabled: true,intelCaptureInterval: 1,intelCaptureCpuBudget: 100,backgroundCpuFraction: 1 } },result: undefined,
+    }));
+    return;
+  }
+  if (bootstrap) configureBootstrap();
+  controller.pos.createFlag('CreateRoom:W0N1:AutoExpand:E0N1');
+  new RoomPosition(8,20,controller.pos.roomName).createFlag('CreateRoom:W0N1:OverrideClaim');
 }
 
 function configureBootstrap() {
@@ -66,4 +79,12 @@ function observeBootstrap(roomName: string) {
     if (creep.memory.population?.owner !== 'expansion-worker:' + roomName || report.workers.includes(creep.name)) continue;
     report.workers.push(creep.name);
   }
+}
+
+function observeAutomaticInputs(home: string,target: string) {
+  const memory = Memory as Memory & { automaticInputs?: unknown[] };
+  const state = createMemoryPort(() => Memory);
+  (memory.automaticInputs ??= []).push({ tick: Game.time,capacity: Game.rooms[home]?.energyCapacityAvailable,
+    exits: Game.map.describeExits(home),status: Game.map.getRoomStatus(target),
+    intel: createIntelStore(state).peek(target,Game.time) });
 }

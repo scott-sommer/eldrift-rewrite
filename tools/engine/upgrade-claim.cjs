@@ -1,16 +1,17 @@
 const assert = require('node:assert/strict');
 const { TerrainMatrix } = require('screeps-server-mockup');
 const { upgradeCycleWorld } = require('./upgrade-cycle.cjs');
-async function upgradeClaimWorld(server, bot) {
+async function upgradeClaimWorld(server, bot, target = 'E0N1') {
+  const west = target === 'W1N1';
   await upgradeCycleWorld(server, bot);
   const { db } = await server.world.load();
-  await db['rooms.objects'].update({ room: 'W0N1', type: 'spawn' }, { $set: { x: 47, y: 22 } });
+  await db['rooms.objects'].update({ room: 'W0N1', type: 'spawn' }, { $set: { x: west ? 2 : 47, y: 22 } });
   await db.users.update({ _id: bot.id }, { $set: { gcl: 0 } });
-  await server.world.addRoom('E0N1');
-  await server.world.setTerrain('E0N1', new TerrainMatrix());
-  await db['rooms.objects'].removeWhere({ room: 'E0N1', type: 'controller' });
-  await server.world.addRoomObject('E0N1', 'controller', 4, 20, { level: 0, user: null });
-  await server.world.addRoomObject('E0N1', 'creep', 4, 21, { user: bot.id, name: 'observer',
+  await server.world.addRoom(target);
+  await server.world.setTerrain(target, new TerrainMatrix());
+  await db['rooms.objects'].removeWhere({ room: target, type: 'controller' });
+  await server.world.addRoomObject(target, 'controller', west ? 45 : 4, 20, { level: 0, user: null });
+  await server.world.addRoomObject(target, 'creep', west ? 45 : 4, 21, { user: bot.id, name: 'observer',
     body: [{ type: 'move', hits: 100 }], hits: 100, hitsMax: 100, fatigue: 0, store: {}, storeCapacity: 0, spawning: false, ageTime: 1500 });
 }
 async function releaseUpgradeGcl(server, bot, index) {
