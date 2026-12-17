@@ -1,0 +1,44 @@
+{
+  "issue": "ED-33",
+  "scope": "Native terminal Hunt, hostile-before-core targeting, allied exclusion, room reversal across reload and cancellation recall with mission and remote-defense controls",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 540,
+    "targeted": 9,
+    "targetedMilliseconds": 316,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "mission-hunt",
+      "nativeSource": "53cae38f97a576d759f038bc58b4ab4967c7b0cc",
+      "expectedStatus": "passed",
+      "bundleSha256": "381795eb1726b1acc2cf24f1ee4325fb546ddaa7827a85def284a5d20ddbcd50",
+      "rawFile": "docs/evidence/mission-hunt-hunt-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "93d8ebc4b1f3dd2ff1a32650924f83d1d0256ce26ffe0247d9d9802b6bf8d6bb",
+      "uncompressedSha256": "569e1e1f802773c299d9e5cc9c4a325acf738e3462256652e0400a25e3f756d2"
+    },
+    {
+      "scenario": "mission-run",
+      "nativeSource": "53cae38f97a576d759f038bc58b4ab4967c7b0cc",
+      "expectedStatus": "passed",
+      "bundleSha256": "537284272538569196d2c802f2da7fad38621081eff515353ec41a390370c695",
+      "rawFile": "docs/evidence/mission-run-hunt-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6a6977ca569e115d6b91b027e6585191e62fc1728b2ac78ca2583c79f1ffa4d4",
+      "uncompressedSha256": "8f86ac98b894cdc41762b30c4c35e3ceef74b5d1a61a30199f6d0858cdee05dc"
+    },
+    {
+      "scenario": "remote-defense",
+      "nativeSource": "53cae38f97a576d759f038bc58b4ab4967c7b0cc",
+      "expectedStatus": "passed",
+      "bundleSha256": "26a6beadd6098a95a12c3f9a1279ca074f06ca10176eb13f47413339474cc492",
+      "rawFile": "docs/evidence/remote-defense-hunt-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3ab987f4930546fc6c676a52dab325f3d0b6a272c1a45f53aa843385c313cb40",
+      "uncompressedSha256": "9c3bd2fc39fa4c19e8ec02d7d41e07dac9a82bfdce596e2baabd1405d246df4c"
+    }
+  ]
+}
