@@ -1,0 +1,26 @@
+{
+  "issue": "ED-29",
+  "scope": "Native remote admission with an occupied saved home approach and an unoccupied storage delivery tile, paired with the ordinary layout control.",
+  "native": [
+    {
+      "scenario": "remote-refill-admission-contested",
+      "nativeSource": "ee1f4b240ad68e333af0826db7be3d500bb9f179",
+      "expectedStatus": "passed",
+      "bundleSha256": "bd36667e4a8fe0a2a20c32012bbe7a4a113701647b6384a36fecda0481b0f14b",
+      "rawFile": "docs/evidence/startup-native-home-approach-remote-refill-admission-contested.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c2cde9dad3c6e8f1db1aa1fb01ef7f078859f15e9c13602f5348f70835758bd9",
+      "uncompressedSha256": "9e45dcb6734c4fb7a2150d77b38cde271f317f76e7ccbb8e5515d9a25904c71e"
+    },
+    {
+      "scenario": "remote-refill-admission",
+      "nativeSource": "ee1f4b240ad68e333af0826db7be3d500bb9f179",
+      "expectedStatus": "passed",
+      "bundleSha256": "bd36667e4a8fe0a2a20c32012bbe7a4a113701647b6384a36fecda0481b0f14b",
+      "rawFile": "docs/evidence/startup-native-home-approach-remote-refill-admission.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a01ecc6491a0bcc4445e89ea1995ec826cd143e83d6529414a8277bebb52cb79",
+      "uncompressedSha256": "2a3574f103865c27e977d9984e6aa6d055b5769f877d7130ef5540fc0e18f6cd"
+    }
+  ]
+}
