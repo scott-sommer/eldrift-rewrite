@@ -341,6 +341,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "1ec097470394da1a130d2b0457323e211af7d38435bd9d4caec4f645acbc6d37",
       "uncompressedSha256": "1c8e9f541e31cfe7df04b33fcabf1aa82f0a0e447449a5df704c28e5be12acf6"
+    },
+    {
+      "scenario": "power-bank-full-health",
+      "nativeSource": "4041f3b26d28ec1966be106b8ee9fba713ab611d",
+      "expectedStatus": "passed",
+      "bundleSha256": "10ba737e81d5f3b02c8d429b8f6f69a6e9c63aafa560e3750408681297c53af9",
+      "rawFile": "docs/evidence/power-bank-full-health.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0f7173d6514e1fe1a6869427ecd459e42190d5c62376184b16683f633f06e4da",
+      "uncompressedSha256": "779f0f2d444acd689e4180940f1bafb7a7ffe25ac0593d5627c82b944afba10d"
+    },
+    {
+      "scenario": "power-processing",
+      "nativeSource": "4041f3b26d28ec1966be106b8ee9fba713ab611d",
+      "expectedStatus": "passed",
+      "bundleSha256": "5947180d277aec3be99729317cfd7dd0f2559b622195ff64a57bb6eede969d57",
+      "rawFile": "docs/evidence/power-spawn-processing.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "eb7f24a82841cc387353ddcd48e219352c00d620af6e7d949b64efefc096c3ed",
+      "uncompressedSha256": "6ff052d088ba07838bc837ded6737d48c5ce4705e7498d2a566d8cb2c527901b"
     }
   ]
 }

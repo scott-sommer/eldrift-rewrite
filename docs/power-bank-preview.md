@@ -145,3 +145,7 @@ Set powerProcessingEnabled on the empire or owned-room configuration to run an a
 The native fixture starts with one power in the processor and three in storage. It checks the initial pause, resumes processing, and verifies both the account credit and the final warehouse reserve. Run node tools/engine/smoke.cjs --power-processing.
 
 The full-health bank qualification uses a seeded 2,000,000-hit bank, a 5,000-tick nominal decay window and a 750-power drop. Opt-in automatic recruitment targets that drop under a fixture energy-per-power ceiling of 20. Run node tools/engine/smoke.cjs --power-bank-full-health. This fixture does not represent the larger drops that require more spawn funding or logistics capacity.
+
+On 4041f3b the full-health fixture survived a reload at tick 800 during engagement, broke the bank with 981 strikes, and confirmed 750 delivered power at tick 1369. Across 1550 ticks, the private engine reported p95 CPU of 8 ms per tick and peak serialized Memory of 502,935 bytes including fixture history. This is fixture-specific performance evidence. The processor fixture credited four power to the account and left the 300,000-energy warehouse reserve intact. Smoke 78, focused 20, quality and five engine-report tests passed. [Native full-health and processing evidence](evidence/power-bank-preview.json).
+
+ED-35 remains open for the separate keeper patrol and extraction cycle, its respawn and casualty handling, and native interruption and recovery qualification. These power results also leave larger stock and funding configurations unqualified.
