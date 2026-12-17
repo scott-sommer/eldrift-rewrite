@@ -20,6 +20,7 @@ const validators: { [K in ConfigKey]: (value: unknown) => boolean } = {
   recoverySupportTravelTicks: value => bounded(value, 1400) && Number.isInteger(value),
   recoverySupportLifetime: value => bounded(value, 100000) && Number.isInteger(value) && Number(value) >= 1,
   distributorRefillPlacementEnabled: value => typeof value === 'boolean',
+  distributorRefillForecastCpuBudget: value => bounded(value,100),
   distributorSpawningEnabled: value => typeof value === 'boolean',
   distributorTarget: value => bounded(value, 20) && Number.isInteger(value),
   distributorBodyBudget: value => bounded(value, 2100) && Number.isInteger(value) && Number(value) >= 150,

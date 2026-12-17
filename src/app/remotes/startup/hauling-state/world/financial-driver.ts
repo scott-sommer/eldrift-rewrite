@@ -77,6 +77,7 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
       usable();
       return copyPlain({ format: 1,input,physical: world.checkpoint(),financial: timeline.checkpoint() });
     },
+    snapshot() { usable(); return world.snapshot(); },
     result() { usable(); return timeline.result(); },
   };
 }

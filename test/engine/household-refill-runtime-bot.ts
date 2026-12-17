@@ -14,7 +14,7 @@ const state = createMemoryPort(() => Memory);
 export function loop(): void {
   const memory = Memory as Memory & { refillRuntime?: ReturnType<typeof observe>[]; refillRuntimeForecast?: ReturnType<typeof forecastOrdinaryRefill> };
   const spawn = Game.spawns.Spawn1!;
-  if (Game.time === 1) initialize(spawn);
+  if (Game.time === 1) initialize(spawn,(Memory as Memory & { tightRefillDeadline?: boolean }).tightRefillDeadline ? 27 : 35);
   const pending = Game.time === 3 ? createLogisticsRequests(state,home).pending(Game.time) : undefined;
   if (pending) enableDistributor();
   runtime();
@@ -27,13 +27,13 @@ export function loop(): void {
   }
 }
 
-function initialize(spawn: StructureSpawn): void {
+function initialize(spawn: StructureSpawn,expiresAt: number): void {
   const settings = openState(state,'operator/config',operatorSchema);
   settings.empire = { logisticsEnabled: true,energyRequestsEnabled: true,recoveryEnabled: false,
-    distributorSpawningEnabled: false,distributorRefillPlacementEnabled: true,distributorTarget: 1,distributorBodyBudget: 150 };
+    distributorSpawningEnabled: false,distributorRefillPlacementEnabled: true,distributorRefillForecastCpuBudget: 65,distributorTarget: 1,distributorBodyBudget: 150 };
   saveState(state,'operator/config',operatorSchema,settings);
   createSpawnQueue(state,home).submit({ id: buyer,name: buyer,owner: 'refill-buyer',room: home,
-    body: ['move','move','move','move'],priority: 0,readyAt: 1,expiresAt: 35,
+    body: ['move','move','move','move'],priority: 0,readyAt: 1,expiresAt,
     placement: { spawn: spawn.id,exit: { room: home,x: spawn.pos.x,y: spawn.pos.y-1 } } });
 }
 

@@ -3,7 +3,8 @@ const automaticLaborUnderfunded = process.argv.includes('--automatic-household-l
 const automaticLaborQueue = process.argv.includes('--automatic-household-labor-queued-remote');
 const automaticLabor = automaticLaborQueue || automaticLaborUnderfunded || process.argv.includes('--automatic-household-labor');
 const { householdRefillWorld,verifyHouseholdRefill,verifyHouseholdRefillRuntime } = require('./household-refill-calendar.cjs');
-const householdRefillRuntime = process.argv.includes('--household-refill-runtime');
+const tightRefillDeadline = process.argv.includes('--household-refill-runtime-tight');
+const householdRefillRuntime = tightRefillDeadline || process.argv.includes('--household-refill-runtime');
 const householdRefillCalendar = householdRefillRuntime || process.argv.includes('--household-refill-calendar');
 const { createPipelineTelemetry } = require('./pipeline-telemetry.cjs');
 const { verifyConfiguredPipeline } = require('./remote-pipeline-configured.cjs');
@@ -492,6 +493,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (automaticLaborQueue) modules.main += '\nMemory.automaticLaborQueueMode = true;';
   if (nativeLaborKind) modules.main = await actionBundle(root,'native-labor-bot')+'\nMemory.nativeLaborHomeLost = '+JSON.stringify(nativeLaborMode === 'build-home-loss')+'; Memory.nativeLaborUnknown = '+JSON.stringify(nativeLaborMode === 'build-unknown')+'; Memory.nativeLaborIncoming = '+JSON.stringify(nativeLaborMode === 'build-incoming')+'; Memory.nativeLaborLoaded = '+JSON.stringify(nativeLaborMode === 'build-loaded-cancel')+'; Memory.nativeLaborFault = '+JSON.stringify(nativeLaborMode === 'build-before-intent' ? 'before' : nativeLaborMode === 'build-after-intent' ? 'after' : null)+'; Memory.nativeLaborKind = '+JSON.stringify(nativeLaborKind)+'; Memory.nativeLaborComplete = '+JSON.stringify(nativeLaborComplete)+'; Memory.nativeLaborCancel = '+JSON.stringify(['build-cancel','build-loaded-cancel'].includes(nativeLaborMode))+'; Memory.nativeLaborTravel = '+JSON.stringify(nativeLaborMode === 'upgrade-travel')+';';
   if (householdRefillCalendar) modules.main = await actionBundle(root,householdRefillRuntime ? 'household-refill-runtime-bot' : 'household-refill-calendar-bot');
+  if (tightRefillDeadline) modules.main += '\nMemory.tightRefillDeadline = true;';
   if (process.argv.includes('--spawn-preflight')) modules.main = await actionBundle(root, 'spawn-preflight-bot');
   if (process.argv.includes('--spawn-contention')) modules.main = await actionBundle(root, 'spawn-contention-bot');
   if (process.argv.includes('--stations')) modules.main = await actionBundle(root, 'stations-bot');
@@ -1253,7 +1255,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   }
   if (automaticLabor) await verifyAutomaticLabor(memory,evidence,server,automaticLaborUnderfunded,automaticLaborQueue);
   if (nativeLaborKind) verifyNativeLabor(memory,evidence,nativeLaborKind,nativeLaborComplete,nativeLaborMode === 'upgrade-travel',nativeLaborMode === 'build-cancel',nativeLaborMode === 'build-before-intent' ? 'before' : nativeLaborMode === 'build-after-intent' ? 'after' : undefined,nativeLaborMode === 'build-loaded-cancel',nativeLaborMode === 'build-incoming',nativeLaborMode === 'build-unknown',nativeLaborMode === 'build-home-loss');
-  if (householdRefillRuntime) verifyHouseholdRefillRuntime(memory,evidence);
+  if (householdRefillRuntime) verifyHouseholdRefillRuntime(memory,evidence,tightRefillDeadline);
   else if (householdRefillCalendar) verifyHouseholdRefill(memory,evidence);
   if (process.argv.includes('--spawn-preflight')) verifySpawnPreflight(memory,evidence);
   if (process.argv.includes('--spawn-contention')) verifyContention(memory,evidence);

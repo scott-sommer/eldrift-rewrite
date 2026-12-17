@@ -37,7 +37,7 @@ function verifyHouseholdRefill(memory,evidence) {
   assert.equal(proof.result.births.find(birth => birth.request === 'refill-buyer').startAt+1,buyer.tick);
 }
 
-function verifyHouseholdRefillRuntime(memory,evidence) {
+function verifyHouseholdRefillRuntime(memory,evidence,tightDeadline = false) {
   const rows = memory.refillRuntime;
   evidence.householdRefillRuntime = rows;
   evidence.householdRefillRuntimeForecast = memory.refillRuntimeForecast;
@@ -45,6 +45,12 @@ function verifyHouseholdRefillRuntime(memory,evidence) {
   assert.deepEqual(evidence.messages,[]);
   assert.deepEqual(memory.stampReloads,[11]);
   const placement = rows.find(row => row.placement)?.placement;
+  if (tightDeadline) {
+    assert.equal(placement,undefined);
+    assert.ok(rows.every(row => !row.buyer));
+    assert.ok(rows.some(row => row.carrier?.cargo > 0));
+    return;
+  }
   assert.ok(placement,'the live distributor spawn request uses selected refill geometry');
   assert.ok(rows.some(row => row.carrier?.cargo > 0),'ordinary logistics must pick up refill stock');
   const birth = rows.find(row => row.buyer);

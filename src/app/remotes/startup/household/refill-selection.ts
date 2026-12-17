@@ -26,7 +26,7 @@ export function createNativeRefillSelection(state: StatePort,maximumOps: number)
     const { room,storage,spawn,buyer } = context;
     const supply = refillSupply(carrier,buyer,spawn);
     if (!supply) return deferred('refill-demand');
-    const plan = selectRoute(room,spawn,storage,carrier.body);
+    const plan = selectHouseholdRefillRoute(room,spawn,storage,carrier.body);
     if (!plan) return deferred('refill-service');
     const result = quote(base,{ ...supply,observedAt: Game.time,plan,
       request: { ...carrier,placement: { spawn: spawn.id,exit: plan.spawn.exit } },
@@ -73,7 +73,7 @@ function refillSupply(carrier: RefillDemand['carrier'],buyer: SpawnRequest,spawn
   return { energy,trips };
 }
 
-function selectRoute(room: Room,spawn: StructureSpawn,storage: StructureStorage,body: readonly BodyPart[]): HouseholdTravelPlan | undefined {
+export function selectHouseholdRefillRoute(room: Room,spawn: StructureSpawn,storage: StructureStorage,body: readonly BodyPart[]): HouseholdTravelPlan | undefined {
   const origin = movementPosition(spawn.pos), source = movementPosition(storage.pos);
   const standable = (point: typeof origin) => canStandAt(room,point);
   const exit = selectWorkService(origin,source,1,point => standable(point)
