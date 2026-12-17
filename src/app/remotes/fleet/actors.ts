@@ -1,3 +1,4 @@
+import { createFleetEvacuation } from './evacuation';
 import { clearLostRemoteFleetQueues } from './lost-home-queues';
 import { nativeRemoteActorGroups } from './actor-roster';
 import type { RemoteServiceMovement } from '../service-movement';
@@ -44,6 +45,7 @@ function runHomeActors(state: StatePort, dispatch: ReturnType<typeof createNativ
   const deadline = Game.cpu.getUsed()+policy.remoteWorkerCpuBudget, guard = () => parentGuard() && Game.cpu.getUsed() < deadline;
   const profiles = createRemoteFleetStore(state,home).read().actors, assignments = createRemoteAssignmentStore(state), cursor = createRemoteActorCursor(state,home);
   const ownedHome = Game.rooms[home]?.controller?.my === true;
+  const evacuation = createFleetEvacuation(state,dispatch,home,policy,definitions);
   let deferred: boolean;
   function admittedGuard(): boolean { const available = guard(); if (!available) deferred = true; return available; }
   const cycles = createActorCycles({ state,dispatch,home,policy,definitions,guard: admittedGuard,...(serviceMovement ? { serviceMovement } : {}),...(services?.trace ? { trace: (owner: string,unit: string,phase: string) => traceActor(services,profiles.find(profile => profile.owner === owner),unit,phase) } : {}) });
@@ -55,7 +57,10 @@ function runHomeActors(state: StatePort, dispatch: ReturnType<typeof createNativ
     const lease = selected !== null && active(creep,profile,policy) ? resolveRemoteFleetAssignment(assignments,profile!,Game.time) : undefined;
     const demand = lease && remoteAssignmentDemands(lease,Game.time).find((item): item is RemoteMiningDemand => item.kind === 'mine' && item.source === identity.source);
     deferred = false; traceActor(services,profile,creep.name,'execute');
-    cycles(owner,identity.kind,service).run(creep,demand);
+    if (!evacuation.continue(creep,admittedGuard)) {
+      cycles(owner,identity.kind,service).run(creep,demand);
+      if (!ownedHome) evacuation.start(creep,admittedGuard);
+    }
     traceActor(services,profile,creep.name,'done');
     if (deferred) { traceActor(services,profile,creep.name,'yield'); break; }
     cursor.save(creep.name);
