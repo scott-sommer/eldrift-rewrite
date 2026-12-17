@@ -1,0 +1,34 @@
+{
+  "issue": "ED-33",
+  "scope": "Native exact mission markers and console import, typed options, unchanged re-import, conflicting marker rejection and persisted plan after reload and marker deletion",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 539,
+    "targeted": 17,
+    "targetedMilliseconds": 322,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "mission-plan",
+      "nativeSource": "3af1f1de489ece3017416bc13ccd81ef6aab2035",
+      "expectedStatus": "passed",
+      "bundleSha256": "47b49bcf8eeafa9be36a9ea1e62cb0800af8807bbb77b3f4ecd87e562f632821",
+      "rawFile": "docs/evidence/mission-plan-mission-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a2eb662583d302a17af28780134f03497e6261d647e410ccbe5d784836ceee82",
+      "uncompressedSha256": "8d7aa6df22c4176c1d28e04b759116afe69819f3438954c05577ca283e984649"
+    },
+    {
+      "scenario": "legacy-box",
+      "nativeSource": "3af1f1de489ece3017416bc13ccd81ef6aab2035",
+      "expectedStatus": "passed",
+      "bundleSha256": "e258bc88f0f975c8002d41959e1fdba4dabdd1a0d186d7f8e1b93a907f08d62c",
+      "rawFile": "docs/evidence/legacy-box-mission-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "fdd972ccbf1af6ebfa5b932de4c23db4ca976102a0c51a9132efcf43f5cd9cb6",
+      "uncompressedSha256": "9ad65c55ab1cc84997d9298049b0cf137061f26ce56b70c8a57c9a138a1a43b3"
+    }
+  ]
+}
