@@ -1,3 +1,4 @@
+import { prepareJointServiceInput } from '../projection/motion/joint-service-input';
 import { assessStartupHomeSource } from '../../../../capabilities/economy/startup/home/assessment';
 import type { StartupScheduledBirth } from '../../../../capabilities/economy/startup/spawn-model';
 import { createSharedStartupPlanningJob } from '../../../../features/remotes/startup/planning/home-job';
@@ -97,7 +98,7 @@ function advanceCandidate(state: StatePort,home: string,job: Pending,current: Ec
     if (compiled.status === 'pending') return 'pending';
     if (compiled.status === 'deferred') return 'rejected';
     const planner = createSharedStartupPlanningJob(state,home);
-    const input = { ...compiled.input,avoidOccupiedCourierGoals: true as const };
+    const input = prepareJointServiceInput(compiled.input);
     const forecast = createJointForecast(planner,input,current.query.source,current.query.observedAt,current.query.binding,job.deadline);
     if (!forecast) return 'rejected';
     job.input = input;
