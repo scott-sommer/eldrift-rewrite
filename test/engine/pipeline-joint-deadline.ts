@@ -2,6 +2,8 @@ import { assessStartupHomeSource } from '../../src/capabilities/economy/startup/
 import type { StartupReturnPolicy } from '../../src/capabilities/economy/startup/assessment';
 import type { StartupHomeProjectInput } from '../../src/capabilities/economy/startup/home/model';
 import { createSharedStartupPlanningJob } from '../../src/features/remotes/startup/planning/home-job';
+import { createJointDeadlineProfiler } from './pipeline-joint-deadline-profiler';
+import type { DeadlineSliceCpu } from './pipeline-joint-deadline-profiler';
 import type { StatePort } from '../../src/persistence/versioned-state';
 
 type Planner = ReturnType<typeof createSharedStartupPlanningJob>;
@@ -9,11 +11,17 @@ type Result = NonNullable<ReturnType<Planner['result']>>;
 interface JointDeadline {
   home: string; source: string; epoch: number; deadline: number; horizon: number; maximumFrames: number; policy: StartupReturnPolicy;
   binding: string; revision: number; through: number; openingCpu: number; compileCpu: number; status: string;
-  slices: { tick: number; status: string; through: number; cpu: number; recovered: boolean }[];
+  slices: { tick: number; status: string; through: number; cpu: number; recovered: boolean; timing: DeadlineSliceCpu }[];
   completedAt?: number; finalizeCpu?: number; released?: boolean; result?: ReturnType<typeof summarize>;
 }
 interface DeadlineMemory extends Memory { pipelineJointDeadline?: JointDeadline }
 let planner: Planner | undefined;
+let profiler: ReturnType<typeof createJointDeadlineProfiler> | undefined;
+
+function openPlanner(state: StatePort,home: string): Planner {
+  profiler = createJointDeadlineProfiler(state);
+  return createSharedStartupPlanningJob(profiler.port,home);
+}
 
 export function startJointDeadline(state: StatePort,source: string,epoch: number,input: StartupHomeProjectInput,
   policy: StartupReturnPolicy,maximumFrames: number,compileCpu: number): void {
@@ -25,7 +33,7 @@ export function startJointDeadline(state: StatePort,source: string,epoch: number
   if (!Number.isSafeInteger(first) || first < 1) throw new Error('Joint forecast requires a future birth deadline');
   const deadline = epoch+first,binding = 'joint-proposal:'+source+':'+epoch;
   const started = Game.cpu.getUsed();
-  planner = createSharedStartupPlanningJob(state,home);
+  planner = openPlanner(state,home);
   const opened = planner.start(planner.read().revision,{ binding,observedAt: epoch,expiresAt: deadline-1 },input);
   memory.pipelineJointDeadline = { home,source,epoch,deadline,horizon: cash.horizon,maximumFrames,policy,binding,compileCpu,
     revision: opened.status === 'saved' ? opened.revision : 0,through: 0,
@@ -36,20 +44,21 @@ export function advanceJointDeadline(state: StatePort): void {
   const proof = (Memory as DeadlineMemory).pipelineJointDeadline;
   if (!proof || proof.status !== 'planning' || Game.time <= proof.epoch) return;
   const recovered = Game.time === proof.epoch+3;
-  if (recovered || !planner) planner = createSharedStartupPlanningJob(state,proof.home);
+  if (recovered || !planner) planner = openPlanner(state,proof.home);
   const started = Game.cpu.getUsed();
   const command = { revision: proof.revision,tick: Game.time,binding: proof.binding };
   if (Game.time >= proof.deadline) {
     proof.status = 'deadline'; proof.released = planner.withdraw(command); return;
   }
-  let checks = 0;
-  const progress = planner.advance(command,proof.maximumFrames,() => Game.cpu.getUsed()-started < 4 && (!recovered || checks++ === 0));
+  const sample = profiler!.sample(started,recovered);
+  const progress = planner.advance(command,proof.maximumFrames,sample.guard);
   const cpu = Game.cpu.getUsed()-started;
+  const timing = sample.finish(cpu);
   if (progress.status !== 'deferred') {
     proof.through = progress.through;
     if (progress.frames > 0) proof.revision++;
   }
-  proof.slices.push({ tick: Game.time,status: progress.status,through: proof.through,cpu,recovered });
+  proof.slices.push({ tick: Game.time,status: progress.status,through: proof.through,cpu,recovered,timing });
   if (progress.status === 'complete') finish(proof,planner,{ ...command,revision: proof.revision });
 }
 

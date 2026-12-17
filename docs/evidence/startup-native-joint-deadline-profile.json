@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "180-tick joint checkpoint phase timing diagnostic",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-deadline-startup-probe",
+      "nativeSource": "d5f69d11a7a3362aec0cf5146e086a816350502c",
+      "expectedStatus": "passed",
+      "workingTreeModified": true,
+      "bundleSha256": "97968dd8fc20c6887b48eab48061713da74c42889c068e4d75da19496b203bf4",
+      "rawFile": "docs/evidence/startup-native-joint-deadline-profile.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4d251fa01d6a103c58b9bc5b108a3ac3f870e9c7ad2b1605c8395117bf8483c4",
+      "uncompressedSha256": "10798a2b6d9932a18d00d080f3fc11ebf52c952993e6350027aa2e82e686cd28"
+    }
+  ]
+}

@@ -1,5 +1,17 @@
 const { verifySharedReceipts,compareSharedMotion } = require('./pipeline-shared-receipts.cjs');
 const assert = require('node:assert/strict');
+function verifySharedDeadlineProbe(memory,evidence) {
+  const proof = memory.pipelineJointDeadline, synchronous = memory.pipelineJointProposal;
+  evidence.sharedDeadlineProbe = { proof,synchronous };
+  assert.equal(memory.pipelineRows.length,180);
+  assert.equal(proof?.status,'complete');
+  assert.ok(proof.completedAt < proof.deadline,'joint forecast must finish before the first planned birth');
+  assert.equal(proof.released,true);
+  assert.equal(proof.result.through,proof.horizon+1);
+  assert.ok(proof.slices.some(slice => slice.recovered && slice.timing.stateRead > 0));
+  assert.ok(proof.slices.some(slice => slice.timing.stateWrite > 0));
+  for (const key of ['bank','births','assessment','sources']) assert.deepEqual(proof.result[key],synchronous[key]);
+}
 function verifySharedHome(memory,evidence) {
   const approvals = memory.pipelineSharedApprovals ?? [], rows = memory.pipelineRows, births = memory.pipelineBirths, last = rows.at(-1);
   evidence.sharedHome = { approvals,rows,births,remoteReceipts: memory.pipelineRemote,serviceCalls: memory.pipelineServiceCalls,reloads: memory.stampReloads,physicalOpenings: memory.pipelineSharedMotion,routeExecution: memory.pipelineSharedRoutes,outsideReplay: memory.pipelineOutsideReplay,dispatchReplay: memory.pipelineDispatchReplay,predictedDispatch: memory.pipelinePredictedDispatch,predictedDispatchReplay: memory.pipelinePredictedDispatchReplay,courierVisits: memory.pipelineCourierVisits,prospectiveScout: memory.pipelineProspectiveScout,scoutNavigation: memory.pipelineScoutNavigation,reflectedWithdrawal: memory.pipelineReflectedWithdrawal,planning: memory.pipelineSharedPlanning,approvalMotion: memory.pipelineApprovalMotion,approvalTraffic: memory.pipelineApprovalTraffic,jointProposal: memory.pipelineJointProposal,approvalNavigation: memory.pipelineApprovalNavigation,jointTraffic: memory.pipelineJointTraffic,jointDeadline: memory.pipelineJointDeadline };
@@ -30,4 +42,4 @@ function verifySharedHome(memory,evidence) {
   compareSharedMotion(memory,evidence);
   verifySharedReceipts(memory,evidence);
 }
-module.exports = { verifySharedHome };
+module.exports = { verifySharedHome,verifySharedDeadlineProbe };

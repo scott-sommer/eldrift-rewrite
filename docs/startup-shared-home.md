@@ -380,3 +380,11 @@ Incremental verification passed 77 smoke tests and 28 targeted startup tests. Th
 The existing admission path approved the candidate at tick 107, eight ticks before the diagnostic finished. The engine recorded all 1,000 ticks without bot errors and failed the exact production receipt comparison. See the [native deadline evidence](evidence/startup-native-joint-deadline.json).
 
 A follow-up measurement retained the command revision and frame count from the planner responses, removing two full state reads per slice from the diagnostic. The forecast still matched the synchronous results, released its checkpoint, and finished at tick 116. The mean command time was 5.85 ms, 18 of 19 command slices exceeded 5 ms, and the cold slice took 8.96 ms. Extra diagnostic reads alone cannot explain the CPU overrun. This sample comes from the live checkpoint of the follow-up campaign.
+
+## Checkpoint phase timing
+
+The follow-up 1,000-tick campaign finished without bot errors and again failed the exact native receipt assertion. An independent 180-tick diagnostic measured the planner command with state-port read and write timings and recorded when the last frame guard ran. The joint forecast finished at tick 114 of 127, released its checkpoint, and matched the synchronous result. Twelve of 17 commands exceeded 5 ms.
+
+Warm advancing commands spent a median 1.09 ms after the last guard, with a maximum of 1.70 ms. The median total time inside the state port was 0.32 ms for reads and 0.12 ms for writes. Post-guard time also includes checkpoint materialization and persistence-layer validation. Cold recovery used 5.82 ms without advancing a frame or writing state. Warm commands need more headroom after the guard, and cold recovery needs independent attention.
+
+The short probe now checks the deadline, cold recovery, checkpoint release and synchronous equality directly. It passed on a repeat run with the same finish tick. Thirteen of 17 commands exceeded 5 ms, warm post-guard time reached 1.95 ms, and cold recovery took 6.16 ms. The 1,000-tick production receipt gate remains in the full campaign. See the [native phase profile](evidence/startup-native-joint-deadline-profile.json).

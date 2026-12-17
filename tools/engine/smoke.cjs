@@ -1102,7 +1102,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (reservationVision) verifyReservationVision(memory,evidence);
   if (remotePipeline && !remotePipelineCalibration) verifyRemotePipeline(memory,evidence,remotePipelineLabor);
   if (remotePipelineService && !remotePipelineCalibration) verifyPipelineService(memory,evidence);
-  if (remotePipelineConfigured) verifyConfiguredPipeline(memory,evidence);
+  if (remotePipelineConfigured) verifyConfiguredPipeline(memory,evidence,tickCount === 180 && process.argv.includes('--startup-probe'));
   if (remotePipelineApproval) verifyPipelineApproval(memory,evidence);
   if (remotePipelineGeometry) verifyPipelineGeometry(memory,evidence);
   if (remotePipelineEconomicChange) verifyPipelineEconomicChange(memory,evidence);
