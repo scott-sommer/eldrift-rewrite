@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Two-room CPU repeats after reusing shared home facts in joint capture",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-home-reuse-initial",
+      "nativeSource": "dac3021e935a5c94b1be6f8db401f366f73a7218",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "dc7053d1c6f4aba5242306afcf96c4a6b1078528ba45f71e09fcb8bee8adf98d",
+      "rawFile": "docs/evidence/startup-native-joint-multi-room-home-reuse-initial.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "9b3c58442f5e9ecce96bf0ffb1432fa15982730a80b2b2528819cbf12052b188",
+      "uncompressedSha256": "3223d89b6bf70f99be5de7061f8368a546c67a464e69865b582b5e9108cb1e3d"
+    },
+    {
+      "scenario": "configured-shared-joint-home-reuse-repeat",
+      "nativeSource": "1c447ef240cd8ae1542b372c11d0e9b041a30346",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "ebf98e631b78580f1f6c7869a6d28e621b16d9023f618c01ef532a0ba57b01a6",
+      "rawFile": "docs/evidence/startup-native-joint-multi-room-home-reuse-repeat.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d4048df0bfa5e5422676391126efa957aa9c3b4ae4bcf43ef825a83432abbe1a",
+      "uncompressedSha256": "8ac917b87a7041d381ed636652e05e99a489d353bd4eecd822382a68e492d2db"
+    }
+  ]
+}
