@@ -8,9 +8,20 @@ const schema: StateSchema<{ after: string | null }> = { owner: 'remotes',version
 export function createRemoteActorCursor(state: StatePort, scope = 'empire') {
   const key = stateKey('remoteActors',scope);
   const read = () => (peekState(state,key,schema) ?? schema.initial()).after;
-  return { read,order<T extends { name: string }>(input: readonly T[]): T[] {
-    return actorsAfter(input,read());
-  },save(after: string): void {
+  const order = <T extends { name: string }>(input: readonly T[]): T[] => actorsAfter(input,read());
+  function save(after: string): void {
     updateState(state,key,schema,current => ({ result: undefined,...(current.after === after ? {} : { data: { after } }) }));
-  } };
+  }
+  function visit<T extends { name: string }>(input: readonly T[], complete: (actor: T) => boolean): void {
+    let last: string | undefined;
+    try {
+      for (const actor of order(input)) {
+        if (!complete(actor)) break;
+        last = actor.name;
+      }
+    } finally {
+      if (last !== undefined) save(last);
+    }
+  }
+  return { read,order,save,visit };
 }

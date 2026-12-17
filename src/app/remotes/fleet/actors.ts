@@ -53,8 +53,8 @@ function runHomeActors(state: StatePort, dispatch: ReturnType<typeof createNativ
   let deferred: boolean;
   function admittedGuard(): boolean { const available = guard(); if (!available) deferred = true; return available; }
   const cycles = createActorCycles({ state,dispatch,home,policy,definitions,guard: admittedGuard,...(serviceMovement ? { serviceMovement } : {}),...(services?.trace ? { trace: (owner: string,unit: string,phase: string) => traceActor(services,profiles.find(profile => profile.owner === owner),unit,phase) } : {}) });
-  for (const creep of cursor.order(creeps)) {
-    if (!guard()) { traceActor(services,profiles.find(actor => actor.owner === creep.memory.population!.owner),creep.name,'deferred'); break; }
+  cursor.visit(creeps,creep => {
+    if (!guard()) { traceActor(services,profiles.find(actor => actor.owner === creep.memory.population!.owner),creep.name,'deferred'); return false; }
     const owner = creep.memory.population!.owner, identity = remoteFleetIdentity(owner)!, profile = profiles.find(actor => actor.owner === owner);
     traceActor(services,profile,creep.name,'begin');
     const selected = ownedHome ? actorService(profile,policy,services) : null, service = fleetServiceOptions(selected);
@@ -68,9 +68,9 @@ function runHomeActors(state: StatePort, dispatch: ReturnType<typeof createNativ
       if (!ownedHome) evacuation.start(creep,admittedGuard);
     }
     traceActor(services,profile,creep.name,'done');
-    if (deferred) { traceActor(services,profile,creep.name,'yield'); break; }
-    cursor.save(creep.name);
-  }
+    if (deferred) traceActor(services,profile,creep.name,'yield');
+    return !deferred;
+  });
 }
 function active(creep: Creep, profile: RemoteFleetProfile | undefined, config: Readonly<RuntimeConfig>): boolean {
   return !!profile?.desired && remoteFleetWorkEnabled(config)
