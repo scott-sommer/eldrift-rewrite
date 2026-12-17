@@ -1,0 +1,41 @@
+{
+  "issue": "ED-39",
+  "scope": "Native automatic expansion from fresh room intelligence, GCL gate, spawn admission and ownership confirmation, with manual and Upgrade Room claim controls",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 18,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "automatic-expansion",
+      "nativeSource": "f452a2744d95b65abb86cacbb3e5404832cd6e6c",
+      "expectedStatus": "passed",
+      "bundleSha256": "ac76459c6876a4b4da0a2ae62330d078b63f58ac2595ec9646e89b9c43d1ed3b",
+      "rawFile": "docs/evidence/automatic-expansion-automatic-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c7f03e0dd3dab1e2475fbc2f8ae729d770a968367b01daa7ca6613817931bd7d",
+      "uncompressedSha256": "7393e2a3d3c87fe20d92f053a603532a3416c9fc328445501c956e3dddbcddd1"
+    },
+    {
+      "scenario": "expansion-claim",
+      "nativeSource": "f452a2744d95b65abb86cacbb3e5404832cd6e6c",
+      "expectedStatus": "passed",
+      "bundleSha256": "e8ec167e627c5b3ae536852de000c989dbde81e50bac1dfa4d9e87eb0e03d112",
+      "rawFile": "docs/evidence/expansion-claim-automatic-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "cffbacc69b18fa9df35467b9378c2898d7d770158ac66143a86fa36b6da31131",
+      "uncompressedSha256": "06a8d7896a5442e1b0a8591da545daf7091a48ef574624fde26e6fc8addb7ccd"
+    },
+    {
+      "scenario": "upgrade-claim",
+      "nativeSource": "f452a2744d95b65abb86cacbb3e5404832cd6e6c",
+      "expectedStatus": "passed",
+      "bundleSha256": "049afccd84b26a743de28d12ef986f20acf82ac163e55133b18f2815a77ab414",
+      "rawFile": "docs/evidence/upgrade-claim-automatic-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "67903438c18aa2ec5180d51e8f7d5289039c0ede167d3ccbebb6b0f2ea70baa1",
+      "uncompressedSha256": "7b9e0536a918a0f18457bc86e84ad3df15ede5bbecb61398cd1018a252ddd339"
+    }
+  ]
+}
