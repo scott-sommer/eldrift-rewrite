@@ -1,3 +1,4 @@
+import { remoteFleetOwner } from '../../src/features/remotes/fleet/identity';
 import { occupiedGoalRequests } from '../../src/capabilities/economy/startup/courier-trips/traffic-recovery';
 import { assessStartupHomeSource } from '../../src/capabilities/economy/startup/home/assessment';
 import { projectCourierDispatch } from '../../src/capabilities/economy/startup/home/courier-dispatch';
@@ -313,4 +314,37 @@ test('occupied service goals do not suppress an exit-tile departure',() => {
   const recovering = { ...trip,transit,recoveringTraffic: true as const };
   const occupants = [{ unit: 'blocker',position: goal }];
   expect(occupiedGoalRequests([recovering],[opening.plan],[transit],occupants,[transit.unit])).toEqual([transit.unit]);
+});
+
+test('couriers from different remote rooms compete with home construction for one bank',() => {
+  const input = startupHomeBirthInput(),home = input.spawning.room;
+  const east = [{ room: home,x: 48,y: 1 },{ room: 'E0N1',x: 0,y: 1 },{ room: 'E0N1',x: 1,y: 1 }];
+  const north = [{ room: home,x: 47,y: 1 },{ room: 'W0N2',x: 47,y: 49 },{ room: 'W0N2',x: 47,y: 48 }];
+  const exits = [{ room: home,x: 49,y: 1 },{ room: home,x: 47,y: 0 }];
+  input.spawning.requests = input.spawning.requests.map((request,index) => {
+    const source = input.sources[index]!,route = source.motion.routes[0]!;
+    const [station,entry,collection] = (index === 0 ? east : north) as [typeof east[number],typeof east[number],typeof east[number]];
+    const owner = remoteFleetOwner({ home,room: collection.room,source: source.id,kind: 'courier' });
+    const empty = { ...route.empty,owner,origin: station,path: [entry,collection] };
+    const loaded = { ...route.loaded,owner,origin: collection,path: [exits[index]!,station] };
+    source.motion.routes = [{ ...route,approach: empty,empty,loaded }];
+    source.motion.terrain = [station,entry,collection,exits[index]!].map(position => ({ position,rate: 2 }));
+    return { ...request,owner };
+  });
+  input.spawning.cash = { ...input.spawning.cash,homeEnergy: 250,flows: [
+    { id: 'build-extension',kind: 'home-construction',energy: 55,firstTick: 2,interval: null,occurrences: 1 },
+  ] };
+
+  const contended = createStartupHomeProject(input);
+  contended.advance(6);
+  const resumed = createStartupHomeProject(input,JSON.parse(JSON.stringify(contended.checkpoint())));
+  const available = createStartupHomeProject({ ...input,spawning: { ...input.spawning,cash: { ...input.spawning.cash,flows: [] } } });
+  for (const project of [contended,resumed]) project.advance(25);
+  available.advance(31);
+  expect(resumed.result()).toEqual(contended.result());
+  expect(available.result().spawning.births.map(birth => birth.request)).toEqual(['request:0','request:1']);
+  const { spawning,sources } = contended.result();
+  expect(spawning.births.map(birth => birth.request)).toEqual(['request:0']);
+  expect(spawning.cash).toMatchObject({ birthEnergy: 100,homeConstructionEnergy: 55,endingEnergy: 95 });
+  expect(sources.map(source => source.projectReturn.birthEnergy)).toEqual([100,0]);
 });
