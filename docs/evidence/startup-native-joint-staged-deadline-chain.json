@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared deadline forecast consumes staged home assembly and sequential detour output",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-staged-deadline-chain",
+      "nativeSource": "6c0f7eaa56226404eaad1b6e5561fb3769dc2e78",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "24c716742408a63c649a0e67130b3aaec81489b1d62637cd8567bfbfed471c7d",
+      "rawFile": "docs/evidence/startup-native-joint-staged-deadline-chain.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "9b1b106e54d5f1e990c78996f7bd95fc63d658fb0ee88ad2be1b7bbbc1b10b76",
+      "uncompressedSha256": "f1e101b6a480c24451df3f5c30d032bd45785b02fb3aee110ef78ad952042341"
+    }
+  ]
+}
