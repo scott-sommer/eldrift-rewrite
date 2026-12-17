@@ -8,7 +8,11 @@ async function remotePipelineWorld(server,bot,labor = false,calibration = false,
   await db['rooms.objects'].removeWhere({ room: 'E0N1',type: 'creep' });
   if (calibration) await db['rooms.objects'].update({ room: 'E0N1',type: 'container' },{ $set: { nextDecayTime: 100 } });
   if (shared) {
-    await server.world.addRoomObject('E0N1','source',10,25,{ energy: 1500,energyCapacity: 1500,ticksToRegeneration: 300 });
+    // Keep the previously observed low-return source order reproducible across database resets.
+    await db['rooms.objects'].removeWhere({ room: 'E0N1',type: 'source',x: 6,y: 25 });
+    const source = { energy: 1500,energyCapacity: 1500,ticksToRegeneration: 300 };
+    await server.world.addRoomObject('E0N1','source',6,25,{ ...source,_id: 'f7591cd7652f4cd' });
+    await server.world.addRoomObject('E0N1','source',10,25,{ ...source,_id: '23f81cd76381466' });
     await server.world.addRoomObject('E0N1','container',9,25,{ store: { energy: 0 },storeCapacity: 2000,hits: 250000,hitsMax: 250000,nextDecayTime: 100 });
   }
   if (labor) await server.world.addRoomObject('W0N1','constructionSite',46,26,{ user: bot.id,structureType: 'road',progress: 297,progressTotal: 300 });

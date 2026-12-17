@@ -55,9 +55,22 @@ function project({ source,epoch,input,policy }: Candidate) {
   const simulation = createStartupHomeProject(input),horizon = input.spawning.cash.horizon;
   const count = Math.min(93,horizon+1);
   const frames = projectFrames(simulation,count);
-  simulation.advance(horizon+1-count);
+  const tail = sampleRemainingFrames(simulation,count,horizon+1);
   const result = simulation.result();
-  return { status: 'ready' as const,source,epoch,horizon,frames,bank: result.spawning.cash,assessment: assessStartupHomeSource(result,source,horizon,policy),
+  return { status: 'ready' as const,source,epoch,horizon,frames,tail,bank: result.spawning.cash,assessment: assessStartupHomeSource(result,source,horizon,policy),
     births: result.spawning.births,openings: input.sources.map(group => ({ source: group.id,paid: group.initial?.couriers.map(courier => ({ request: courier.id,remainingSpawnTicks: courier.remainingSpawnTicks })) ?? [] })),
     sources: result.sources.map(group => ({ source: group.id,projectReturn: group.projectReturn,receipts: group.delivery.receipts.map(({ request,tick,energy }) => ({ request,tick: epoch+tick,energy })) })) };
+}
+
+
+function sampleRemainingFrames(simulation: ReturnType<typeof createStartupHomeProject>,through: number,end: number) {
+  const samples = [];
+  while (through < end) {
+    const [frame] = projectFrames(simulation,1);
+    samples.push(frame!);
+    const skipped = Math.min(7,end-through-1);
+    simulation.advance(skipped);
+    through += skipped+1;
+  }
+  return samples;
 }
