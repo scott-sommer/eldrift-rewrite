@@ -1,0 +1,40 @@
+{
+  "issue": "ED-29",
+  "scope": "Clean matched native incumbent refill replays at 100 and 500 CPU, retaining exact paid births and settled deposits.",
+  "native": [
+    {
+      "scenario": "remote-refill-admission-incumbent --incumbent-standard-cpu",
+      "cpuAllowance": 100,
+      "cpu": {
+        "p50": 53,
+        "p95": 106,
+        "maximum": 195
+      },
+      "ticks": 800,
+      "nativeSource": "efde986410d812d0bcadbcdd4d442b8b5bde0317",
+      "expectedStatus": "passed",
+      "bundleSha256": "8dcb9f4e69fa2c8ebf010a2b160613a71eea0a02e2f22ac488ee3dfb392b7441",
+      "rawFile": "docs/evidence/startup-native-approval-cache-standard.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d19c4fce42f38c38a98af67e0248bbfea7ad166d32b3bdf12f1479ef0117ef0f",
+      "uncompressedSha256": "8a754a62278d01713fd383ba63fecbda7c4dc9e962cee0e8c05c08600035790d"
+    },
+    {
+      "scenario": "remote-refill-admission-incumbent",
+      "cpuAllowance": 500,
+      "cpu": {
+        "p50": 52,
+        "p95": 105,
+        "maximum": 185
+      },
+      "ticks": 800,
+      "nativeSource": "efde986410d812d0bcadbcdd4d442b8b5bde0317",
+      "expectedStatus": "passed",
+      "bundleSha256": "8dcb9f4e69fa2c8ebf010a2b160613a71eea0a02e2f22ac488ee3dfb392b7441",
+      "rawFile": "docs/evidence/startup-native-approval-cache-diagnostic.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f72b7b64f3e821f1f8fd2da1944e7e0c798edea2cf93c574ab2356f72e149775",
+      "uncompressedSha256": "cd8d46dd7acfe8e9075b8cb91728f8a4bc7d7e9029d3de79bef75c5afdcea871"
+    }
+  ]
+}
