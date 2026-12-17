@@ -14,9 +14,10 @@ import { startupEconomicPolicy } from './policy';
 import type { StatePort } from '../../../../persistence/versioned-state';
 import type { RemoteFleetProfile } from '../../../../features/remotes/fleet/model';
 import type { RuntimeConfig } from '../../../../config/model';
-import type { PaidMotionApproval,StartupStructures, RemoteStartupProbe } from '../model';
+import type { StartupPlanningQuery } from '../../../../features/remotes/startup/planning/model';
+import type { PaidMotionApproval,RemoteStartupProposalObservation,StartupStructures,RemoteStartupProbe } from '../model';
 /** Observe and freeze a future cohort; no queue publication or spending authority. */
-export function prepareEconomicProposal(state: StatePort, structures: StartupStructures, profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>, guard: () => boolean, trace: RemoteStartupProbe) {
+export function prepareEconomicProposal(state: StatePort, structures: StartupStructures, profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>, guard: () => boolean, trace: RemoteStartupProbe,stageJoint?: (query: StartupPlanningQuery,observation: RemoteStartupProposalObservation) => void) {
   trace(profile,'geometry:enter');
   const plan = createNativeStartupGeometry(state)(profile); trace(profile,plan ? 'geometry:ready' : 'geometry:missing');
   if (!plan || !guard()) return undefined;
@@ -40,6 +41,8 @@ export function prepareEconomicProposal(state: StatePort, structures: StartupStr
   if (query.observedAt+config.remoteStartupPlanningLead >= query.expiresAt) return undefined;
   const selections = createStartupSelections(state,profile.home);
   if (!selections.publish(selections.read().revision,Game.time,{ generation: profile.generation,binding,expiresAt: query.expiresAt,quote })) return undefined;
-  trace(profile,'proposal:selected',{ quote,options,input: projected.input,paidApprovals,roster,...(workforce ? { workforce } : {}) });
+  const observation = { quote,options,input: projected.input,paidApprovals,roster,...(workforce ? { workforce } : {}) };
+  stageJoint?.(query,observation);
+  trace(profile,'proposal:selected',observation);
   return query;
 }

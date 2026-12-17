@@ -1,5 +1,6 @@
 import { startupQueueHasUnpaidCohort } from '../../../../features/remotes/startup/queue-fence';
 import { observeStartupBirths } from '../../../../adapters/screeps/startup-birth-observation';
+import type { EconomicJointAdmission } from './joint-admission';
 import type { EconomicApprovalReader } from './context';
 import type { EconomicProposalStaging } from './staging';
 import { createStartupPlanningJob } from '../../../../features/remotes/startup/planning/runner';
@@ -14,7 +15,7 @@ import type { RuntimeConfig } from '../../../../config/model';
 import type { RemoteFleetProfile } from '../../../../features/remotes/fleet/model';
 import type { StartupStructures, RemoteStartupProbe } from '../model';
 type StartupGuard = () => boolean;
-export function prepareEconomicCohort(state: StatePort, structures: StartupStructures, profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>, guard: StartupGuard, trace: RemoteStartupProbe, staging: EconomicProposalStaging, readApproval: EconomicApprovalReader): boolean {
+export function prepareEconomicCohort(state: StatePort, structures: StartupStructures, profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>, guard: StartupGuard, trace: RemoteStartupProbe, staging: EconomicProposalStaging, readApproval: EconomicApprovalReader,joint?: EconomicJointAdmission): boolean {
   trace(profile,'prepare:enter');
   const approvals = createStartupApprovals(state,profile.home), approved = approvedEconomicContext(state,profile,config,readApproval);
   if (approved) {
@@ -26,12 +27,13 @@ export function prepareEconomicCohort(state: StatePort, structures: StartupStruc
   const pending = pendingEconomicContext(state,profile,config,guard);
   if (!pending) {
     if (!missingStartupBirths(state,profile,config) || !canStartHomeJob(state,profile)) return false;
-    const proposal = prepareEconomicProposal(state,structures,profile,config,guard,trace);
+    const proposal = prepareEconomicProposal(state,structures,profile,config,guard,trace,
+      (query,observation) => joint?.stage(query,observation,config,guard));
     if (proposal) staging.stage(profile.home,proposal);
     return false;
   }
   trace(profile,'pending:ready');
-  const accepted = advanceEconomicProposal(state,profile.home,pending,config,guard);
+  const accepted = advanceEconomicProposal(state,profile.home,pending,config,guard,joint);
   trace(profile,accepted ? 'advance:accepted' : 'advance:waiting'); return accepted;
 }
 export function canStartHomeJob(state: StatePort, profile: Readonly<RemoteFleetProfile>): boolean {

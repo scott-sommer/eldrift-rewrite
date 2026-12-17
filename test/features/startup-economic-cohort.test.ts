@@ -27,6 +27,25 @@ test('cooperative planning survives reset and publishes once before the future a
   const admit = createStartupForecastAdmission(f.state,f.home,f.approvals.result); expect(admit(profile,request,f.context)).toBe(false);
   f.at(21); expect(admit(profile,request,f.context)).toBe(true);
 });
+test('joint admission withholds publication until the selected paid births agree',() => {
+  for (const matches of [true,false]) {
+    const f = economicCohortFixture(),config = { ...f.config,remoteStartupJointForecast: true };
+    let ready = false;
+    const gate = { stage: vi.fn(),cancel: vi.fn(),advance: () => ready ? 'ready' as const : 'pending' as const,
+      matches: vi.fn(() => matches) };
+    for (const tick of [2,3,4,5]) {
+      f.at(tick);
+      expect(advanceEconomicProposal(f.state,f.home,f.context,config,() => true,gate)).toBe(false);
+    }
+    expect(f.approvals.read().approvals).toEqual([]);
+    expect(createSpawnQueue(f.state,f.home).list()).toEqual([]);
+    ready = true; f.at(6);
+    expect(advanceEconomicProposal(f.state,f.home,f.context,config,() => true,gate)).toBe(matches);
+    expect(gate.matches).toHaveBeenCalledOnce();
+    expect(gate.cancel).toHaveBeenCalledOnce();
+    expect(createSpawnQueue(f.state,f.home).list()).toHaveLength(matches ? 2 : 0);
+  }
+});
 test('missed planning deadline or changed binding discards an unpaid proposal without approval',() => {
   for (const changed of [false,true]) {
     const f = economicCohortFixture(); f.at(changed ? 2 : 21); if (changed) f.context.binding = 'changed';

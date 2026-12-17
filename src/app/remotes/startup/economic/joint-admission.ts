@@ -1,0 +1,131 @@
+import { assessStartupHomeSource } from '../../../../capabilities/economy/startup/home/assessment';
+import type { StartupScheduledBirth } from '../../../../capabilities/economy/startup/spawn-model';
+import { createSharedStartupPlanningJob } from '../../../../features/remotes/startup/planning/home-job';
+import { planningContextKey } from '../../../../features/remotes/startup/planning/validation';
+import type { StartupPlanningQuery } from '../../../../features/remotes/startup/planning/model';
+import type { RuntimeConfig } from '../../../../config/model';
+import type { StatePort } from '../../../../persistence/versioned-state';
+import type { RemoteStartupProposalObservation,StartupStructures } from '../model';
+import { captureNativeJointProposal } from '../projection/motion/joint-proposal';
+import { createJointCompilation } from '../projection/motion/joint-scheduler';
+import type { EconomicExecutionContext } from './context';
+import { createJointForecast } from './joint-forecast';
+
+type Planner = ReturnType<typeof createSharedStartupPlanningJob>;
+type Guard = () => boolean;
+type Status = 'unrequired' | 'rejected' | 'pending' | 'ready';
+interface Pending {
+  key: string;
+  deadline: number;
+  compile: ReturnType<typeof createJointCompilation>;
+  forecast?: NonNullable<ReturnType<typeof createJointForecast>>;
+  planner?: Planner;
+  opened?: boolean;
+  births?: readonly StartupScheduledBirth[];
+}
+
+/** A shared physical forecast can veto publication. Queue and payment authority still belong to their existing owners. */
+export function createEconomicJointAdmission(state: StatePort,structures: StartupStructures) {
+  const pending = new Map<string,Pending>();
+  return {
+    stage(query: StartupPlanningQuery,observation: RemoteStartupProposalObservation,config: Readonly<RuntimeConfig>,guard: Guard): void {
+      const home = query.input.project.spawning.room;
+      if (!required(query,config)) return;
+      pruneExpired(pending);
+      if (pending.size >= 128 && !pending.has(home)) return;
+      const budget = withinBudget(guard,5),capture = captureNativeJointProposal(state,structures,config,observation,budget);
+      if (capture.status !== 'prepared' || !budget()) return;
+      const first = Math.min(...observation.options.births.map(birth => birth.request.readyAt));
+      const deadline = Math.min(query.expiresAt,query.observedAt+first);
+      if (deadline <= Game.time) return;
+      release(pending.get(home));
+      pending.set(home,{ key: planningContextKey(query),deadline,compile: createJointCompilation(capture,5) });
+    },
+    advance(current: EconomicExecutionContext,config: Readonly<RuntimeConfig>,guard: Guard): Status {
+      const { query } = current,home = query.input.project.spawning.room;
+      if (!required(query,config)) return 'unrequired';
+      const job = pending.get(home);
+      if (!job || job.key !== planningContextKey(query) || Game.time >= job.deadline) return 'rejected';
+      const status = advanceCandidate(state,home,job,current,config.remoteStartupFrames,withinBudget(guard,4));
+      if (status === 'rejected') { release(job); pending.delete(home); }
+      return status;
+    },
+    cancel(current: EconomicExecutionContext): void {
+      const { query } = current,home = query.input.project.spawning.room,job = pending.get(home);
+      if (job?.key !== planningContextKey(query)) return;
+      release(job);
+      pending.delete(home);
+    },
+    matches(current: EconomicExecutionContext,births: readonly StartupScheduledBirth[]): boolean {
+      const { query } = current,job = pending.get(query.input.project.spawning.room);
+      return !!job?.births && job.key === planningContextKey(query) && sameCohortBirths(query,job.births,births);
+    },
+  };
+}
+
+function pruneExpired(pending: Map<string,Pending>): void {
+  for (const [home,job] of pending) {
+    if (Game.time < job.deadline) continue;
+    release(job);
+    pending.delete(home);
+  }
+}
+
+function release(job: Pending | undefined): void {
+  if (job?.forecast && job.planner) job.forecast.withdraw(job.planner,Game.time);
+}
+
+function advanceCandidate(state: StatePort,home: string,job: Pending,current: EconomicExecutionContext,frames: number,guard: Guard): Status {
+  if (job.births) return 'ready';
+  if (!guard()) return 'pending';
+  if (!job.forecast) {
+    const compiled = job.compile.advance(Game.time,job.deadline,guard);
+    if (compiled.status === 'pending') return 'pending';
+    if (compiled.status === 'deferred') return 'rejected';
+    const planner = createSharedStartupPlanningJob(state,home);
+    const forecast = createJointForecast(planner,compiled.input,current.query.source,current.query.observedAt,current.query.binding,job.deadline);
+    if (!forecast) return 'rejected';
+    job.planner = planner;
+    job.forecast = forecast;
+  }
+  return advanceForecast(job,job.forecast,job.planner!,current,frames,guard);
+}
+
+function advanceForecast(job: Pending,forecast: NonNullable<Pending['forecast']>,planner: Planner,current: EconomicExecutionContext,frames: number,guard: Guard): Status {
+  if (!job.opened) {
+    const opened = forecast.open(Game.time,guard);
+    if (opened.status === 'saved') { job.opened = true; return 'pending'; }
+    return opened.reason === 'admission' ? 'pending' : 'rejected';
+  }
+  const progress = forecast.advance(planner,Game.time,frames,guard);
+  if (progress.status === 'deferred') return progress.reason === 'admission' ? 'pending' : 'rejected';
+  if (progress.status !== 'complete') return 'pending';
+  const result = forecast.result(planner,Game.time);
+  forecast.withdraw(planner,Game.time);
+  if (!result) return 'rejected';
+  const assessment = assessStartupHomeSource(result,current.query.source,current.query.input.project.spawning.cash.horizon,current.policy);
+  if (assessment.status !== 'assessed' || !assessment.accepted) return 'rejected';
+  job.births = result.spawning.births;
+  return 'ready';
+}
+
+function sameCohortBirths(query: StartupPlanningQuery,joint: readonly StartupScheduledBirth[],single: readonly StartupScheduledBirth[]): boolean {
+  const participants = [...query.input.project.workers,...query.input.couriers].map(worker => worker.request);
+  return participants.every(request => {
+    const expected = single.find(birth => birth.request === request);
+    const actual = joint.find(birth => birth.request === request);
+    return !!expected && !!actual && actual.startAt === expected.startAt && actual.activeAt === expected.activeAt &&
+      actual.spawn === expected.spawn && actual.cost === expected.cost;
+  });
+}
+
+function required(query: StartupPlanningQuery,config: Readonly<RuntimeConfig>): boolean {
+  return config.remoteStartupJointForecast && !!query.input.shared?.cohorts.length;
+}
+
+function withinBudget(guard: Guard,maximum: number): Guard {
+  const started = Game.cpu.getUsed();
+  return () => guard() && Game.cpu.getUsed()-started < maximum;
+}
+
+export type EconomicJointAdmission = ReturnType<typeof createEconomicJointAdmission>;

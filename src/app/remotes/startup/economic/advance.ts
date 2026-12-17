@@ -6,24 +6,41 @@ import { publishStartupCohort } from '../../../../features/remotes/startup/publi
 import { cleanupStartupCohort } from '../../../../features/remotes/startup/candidates/cohort-cleanup';
 import type { StatePort } from '../../../../persistence/versioned-state';
 import type { RuntimeConfig } from '../../../../config/model';
+import type { EconomicJointAdmission } from './joint-admission';
 import type { EconomicExecutionContext } from './context';
 /** One cooperative home job; queue publication precedes approval, so a partial publication is never payable. */
-export function advanceEconomicProposal(state: StatePort, home: string, current: EconomicExecutionContext, config: Readonly<RuntimeConfig>, guard: () => boolean): boolean {
-  const planner = createStartupPlanningJob(state,home), { query } = current;
-  const deadline = firstCohortDeadline(current);
-  if (current.binding !== query.binding || Game.time >= deadline || Game.time > query.expiresAt || !startupQueueMatches(state,home,query,{ births: current.births })) { discardEconomicProposal(state,home,current); return false; }
-  const planning = current.planning ?? planner.inspect(), record = planning.record, horizon = query.input.project.spawning.cash.horizon;
-  let completed = record.job?.checkpoint.tick === horizon+1 ? planning.result(query) : undefined;
-  if (!completed && record.clock !== Game.time) {
-    const progress = planning.advance({ ...query,expectedRevision: record.revision },config.remoteStartupFrames,guard);
-    if (progress.status === 'complete') completed = progress.result;
-  }
-  if (!completed || !guard()) return false;
+export function advanceEconomicProposal(state: StatePort, home: string, current: EconomicExecutionContext, config: Readonly<RuntimeConfig>, guard: () => boolean,joint?: EconomicJointAdmission): boolean {
+  const { query } = current,deadline = firstCohortDeadline(current);
+  const discard = (): false => { joint?.cancel(current); discardEconomicProposal(state,home,current); return false; };
+  if (current.binding !== query.binding || Game.time >= deadline || Game.time > query.expiresAt || !startupQueueMatches(state,home,query,{ births: current.births })) return discard();
+  const jointStatus = joint?.advance(current,config,guard) ?? noJointStatus(current,config);
+  if (jointStatus === 'rejected') return discard();
+  const completed = completeEconomicPlanning(state,home,current,config.remoteStartupFrames,guard);
+  if (!completed || !guard() || jointStatus === 'pending') return false;
+  if (jointStatus === 'ready' && !joint?.matches(current,completed.spawning.births)) return discard();
   if (!cohortStartsBeforeExpiry(completed.spawning.births,current) || !assessCompletedStartupPlanning(completed,query,current.policy).accepted) return false;
-  if (!startupQueueMatches(state,home,query,{ births: current.births })) { discardEconomicProposal(state,home,current); return false; }
-  const published = publishStartupCohort(state,home,query,new Set(Object.keys(Game.creeps)));
-  if (published !== 'published') { discardEconomicProposal(state,home,current); return false; }
+  if (!startupQueueMatches(state,home,query,{ births: current.births })) return discard();
+  return publishEconomicProposal(state,home,current,discard,joint);
+}
+
+function completeEconomicPlanning(state: StatePort,home: string,current: EconomicExecutionContext,frames: number,guard: () => boolean) {
+  const { query } = current,planning = current.planning ?? createStartupPlanningJob(state,home).inspect();
+  const record = planning.record, horizon = query.input.project.spawning.cash.horizon;
+  if (record.job?.checkpoint.tick === horizon+1) return planning.result(query);
+  if (record.clock === Game.time) return undefined;
+  const progress = planning.advance({ ...query,expectedRevision: record.revision },frames,guard);
+  return progress.status === 'complete' ? progress.result : undefined;
+}
+
+function noJointStatus(current: EconomicExecutionContext,config: Readonly<RuntimeConfig>) {
+  return config.remoteStartupJointForecast && current.query.input.shared?.cohorts.length ? 'rejected' : 'unrequired';
+}
+
+function publishEconomicProposal(state: StatePort,home: string,current: EconomicExecutionContext,discard: () => false,joint?: EconomicJointAdmission): boolean {
+  const { query } = current,published = publishStartupCohort(state,home,query,new Set(Object.keys(Game.creeps)));
+  if (published !== 'published') return discard();
   const approvals = createStartupApprovals(state,home);
+  joint?.cancel(current);
   return approvals.capture({ query,quote: current.quote,rooms: current.rooms,policy: current.policy },approvals.read().revision) === 'saved';
 }
 export function discardEconomicProposal(state: StatePort, home: string, current: EconomicExecutionContext): void {
