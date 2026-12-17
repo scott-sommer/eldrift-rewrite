@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native joint compiler phase timing and separate peer-route diagnostic cost",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-compiler-phases",
+      "nativeSource": "7d31611e2abd232b6cc2624653ef64acc9bdbb73",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "2aa989871d1c292e5725fbda0650582846cbe73340541723808d1abb92810471",
+      "rawFile": "docs/evidence/startup-native-joint-compiler-phases.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "126f63cce0df295134ee4f1c3f5ab266c6da90263c765714e2c0aa8fa4a651f9",
+      "uncompressedSha256": "1414348fc8edad1b3e22be4ac6edfedd98730f07efc55e6f4fee90f84ea0eecc"
+    }
+  ]
+}

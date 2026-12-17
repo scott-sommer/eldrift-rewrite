@@ -418,3 +418,9 @@ Two isolated 180-tick diagnostics passed on the same bundle. Both reached frame 
 The shared planning job can yield between encoding, decoding, input preparation, project creation, and checkpoint capture. The durable job first appears on a successful write, and each resumed opening is checked against the saved revision and original proposal expiry. The synchronous start entry point still uses these same stages.
 
 Both isolated 180-tick probes opened on tick 98, completed all 301 frames at tick 113 of 127, matched the synchronous forecast, and released the checkpoint. Opening had two slices per run, with maxima of 3.64 and 3.24 ms. Both runs had 15 forecast commands, including cold recovery, with maxima of 4.16 and 4.19 ms. The compiler diagnostic still took 30.61 and 30.82 ms, and these runs do not establish production admission or receipt parity. See [both staged opening runs](evidence/startup-native-joint-staged-opening.json).
+
+## Joint compiler phase timing
+
+The clean 180-tick probe timed the live joint compiler at 24.41 ms including configuration lookup and diagnostics. The paid courier route phase took 9.50 ms, including 3.15 ms for diagnostic-only peer-route measurement and recording. Shared home projection took 8.42 ms, paid observation took 3.66 ms, approval lookup and setup took 1.94 ms, and collection detours took 0.63 ms. The two largest phases still exceed 5 ms even after accounting for the diagnostic-only route work. These numbers are from one run, and subtracting diagnostic time estimates rather than independently measures the non-diagnostic route cost.
+
+The forecast completed at tick 111 of 127 and matched the synchronous control. Its highest advance command took 4.33 ms. Compiler timing remains separate from that forecast command budget. See the [native compiler profile](evidence/startup-native-joint-compiler-phases.json).
