@@ -1,0 +1,51 @@
+{
+  "issue": "ED-32",
+  "scope": "Threat-tier defender birth boost scheduling, native lab confirmation, optional shortage fallback, pending action gate and reload, with worker birth-boost and rampart controls",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 4,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "home-defense-boost",
+      "nativeSource": "06ff143cb771e9b55ee22529cbfedd3d5cf90b80",
+      "expectedStatus": "passed",
+      "bundleSha256": "9ee37a43695322b6f7fe3769c2ff3e0381410253358660607d07c663ec278adf",
+      "rawFile": "docs/evidence/home-defense-boost-defender-boost-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c3f990fabcaacc66498aca0a06e5936479d99cd7efb2e6c27294140a71f531d5",
+      "uncompressedSha256": "9edc1f7412670a8061d495936f740b5dab2a1ed87934137dd1fba15b54200efc"
+    },
+    {
+      "scenario": "home-defense-boost-shortage",
+      "nativeSource": "06ff143cb771e9b55ee22529cbfedd3d5cf90b80",
+      "expectedStatus": "passed",
+      "bundleSha256": "e7add57fbe439701f0d3cd7ba21462910bc83c1966397c6aad42ee9c71b39de3",
+      "rawFile": "docs/evidence/home-defense-boost-shortage-defender-boost-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "de9b1cf7667fd8f86097d48c2ef56e902bc995f649c6f130be593ef1ae2e3703",
+      "uncompressedSha256": "5970b492771e6d7100cad485c74d7de74895f8dd267820529309b856c2a36d78"
+    },
+    {
+      "scenario": "boost-birth",
+      "nativeSource": "015fbed4c68ddac74f5bad1e7643778270ced68b",
+      "expectedStatus": "passed",
+      "bundleSha256": "7f8e6b5e6739a657567d422309ec3411cee879ba8cb190eeeecdff9f0a032998",
+      "rawFile": "docs/evidence/boost-birth-defender-boost-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "76bfdaf2f1d8b079546714d7372f7941509122abbd7bd683081f14209f57609a",
+      "uncompressedSha256": "e91c70a7f9c70ed3649d626503ee2b9cac540319752c0098e5af459ca9eb0faf"
+    },
+    {
+      "scenario": "home-defense-ramparts",
+      "nativeSource": "015fbed4c68ddac74f5bad1e7643778270ced68b",
+      "expectedStatus": "passed",
+      "bundleSha256": "ab0c7096e7a6bb70712b5942c04491f4a5e4d49a15b69e45b2c541f1f61f748c",
+      "rawFile": "docs/evidence/home-defense-ramparts-defender-boost-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "9c626b0b894d5d198d84b9a5908ea4f1ac818f7821cd3d6041825e7af4ed4983",
+      "uncompressedSha256": "4d9e6a355cc3d869f52224ad4e88fcf18d6de9000c26ca243f0881691ffcc79e"
+    }
+  ]
+}
