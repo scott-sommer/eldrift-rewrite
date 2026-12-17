@@ -63,3 +63,9 @@ Call require('main').expeditions.adoptPowerBank(home, bankId, { attacker, healer
 The native acceptance scenario supplies a prepositioned squad in one owned room. Automatic squad recruitment, cross-room routes and rendezvous movement remain separate work.
 
 The normal-loop run on 7367485 broke the bank, recovered its attributed ruin, staged a deposit with zero credited delivery, and confirmed 750 power after the reload at tick 23. Smoke 78, focused 12, Lizard and the fixture control passed. A concurrent engine attempt failed during storage startup. The source-qualified run executed serially. [Native dispatch evidence](evidence/power-bank-preview.json).
+
+## Returning from another room
+
+The adoption command also accepts a visible bank outside the owned home, with the squad already assembled at the bank. Admission requires a known-safe corridor and measures the loaded leg from the hauler's current tile to the selected home depot. The runtime checks current and retained intel before dispatching return movement. On recall it may leave an unsafe origin, while the remaining corridor and home destination must still be admitted. The expedition keeps ownership until surviving members are back in the home room and pending cargo has settled.
+
+Run node tools/engine/smoke.cjs --power-bank-cross-room to exercise the loaded return from E0N1 to W0N1 with a code reload during travel. Outbound deployment and automatic recruitment remain open.

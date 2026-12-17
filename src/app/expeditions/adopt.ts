@@ -1,6 +1,7 @@
 import { createMatrixSnapshots } from '../../adapters/screeps/matrix-snapshots';
 import { movementPosition } from '../../adapters/screeps/movement-traffic';
-import { nativeScoutIntelPorts } from '../native-scout-policy';
+import { routeIntel } from '../native-power-bank-route';
+import { powerReturnRoute } from './return-route';
 import { measureRemoteLeg } from '../remotes/assessment/travel';
 import type { StatePort } from '../../persistence/versioned-state';
 import { createPowerAssignments } from '../../features/expeditions/power-assignments';
@@ -11,10 +12,10 @@ import { intactPairDamage } from './paired-combat';
 
 export interface AssignedActors { attacker: string; healer: string; hauler: string }
 
-/** Explicitly adopt an already assembled squad at a bank inside its owned home. */
+/** Explicitly adopt an already assembled squad at a bank with a safe route to its owned home. */
 export function adoptPowerExpedition(state: StatePort,home: string,id: string,actors: AssignedActors) {
   const room = Game.rooms[home], bank = Game.getObjectById(id as Id<StructurePowerBank>);
-  if (!room?.controller?.my || bank?.structureType !== STRUCTURE_POWER_BANK || bank.pos.roomName !== home) return refused('home-bank');
+  if (!room?.controller?.my || bank?.structureType !== STRUCTURE_POWER_BANK) return refused('missing-home-or-bank');
   const depot = room.storage ?? room.terminal;
   if (!depot?.my || depot.store.getFreeCapacity(RESOURCE_POWER) < bank.power) return refused('home-depot');
   const squad = assembledSquad(bank,actors);
@@ -34,8 +35,10 @@ function persistAdoption(state: StatePort,bank: StructurePowerBank,depot: Struct
   { attacker,healer,hauler }: { attacker: Creep; healer: Creep; hauler: Creep }) {
   const damagePerTick = intactPairDamage(attacker,healer), tick = Game.time;
   if (!damagePerTick) return refused('combat-hit-back');
-  const travel = measureRemoteLeg(nativeScoutIntelPorts(state),{ origin: movementPosition(hauler.pos),destination: movementPosition(depot.pos),
-    body: hauler.body.map(part => part.type),load: bank.power,clock: 'action' },[bank.pos.roomName],2000,createMatrixSnapshots(),
+  const route = powerReturnRoute(state,depot.room,bank.pos.roomName,false);
+  if (!route?.allowedRooms) return refused('return-corridor');
+  const travel = measureRemoteLeg(routeIntel(state),{ origin: movementPosition(hauler.pos),destination: movementPosition(depot.pos),
+    body: hauler.body.map(part => part.type),load: bank.power,clock: 'action' },[...route.allowedRooms],2000,createMatrixSnapshots(),
   () => Game.cpu.getUsed() < Game.cpu.tickLimit);
   if (travel.status !== 'complete') return refused(travel.reason);
   const returnTicks = travel.ticks;
@@ -45,7 +48,7 @@ function persistAdoption(state: StatePort,bank: StructurePowerBank,depot: Struct
   });
   if (start.status !== 'started') return start;
   const store = createPowerExpeditionStore(state,bank.id), assignments = createPowerAssignments(state);
-  if (store.read() || !assignments.add({ bank: bank.id,home: bank.pos.roomName,x: bank.pos.x,y: bank.pos.y,depot: depot.id,
+  if (store.read() || !assignments.add({ bank: bank.id,home: depot.pos.roomName,targetRoom: bank.pos.roomName,x: bank.pos.x,y: bank.pos.y,depot: depot.id,
     attacker: attacker.id,healer: healer.id,hauler: hauler.id })) return refused('assignment-conflict');
   if (store.start(start.state)) return { status: 'adopted' as const,quote: start.quote };
   assignments.remove(bank.id);

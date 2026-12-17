@@ -55,7 +55,7 @@ function measureRoute(state: StatePort,home: Room,bank: StructurePowerBank,spawn
     outbound: outbound.allowedRooms,inbound: inbound.allowedRooms,combatTicks: combat.ticks,haulTicks: haul.ticks,returnTicks: returning.ticks,capacity };
 }
 
-function routeIntel(state: StatePort) {
+export function routeIntel(state: StatePort) {
   const retained = nativeScoutIntelPorts(state), captured = new Map<string,IntelRecord>();
   return { ...retained,intel(room: string) {
     const previous = captured.get(room);

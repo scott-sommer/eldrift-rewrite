@@ -4,6 +4,7 @@ import { peekState, updateState } from '../../persistence/versioned-state';
 export interface PowerAssignment {
   bank: string;
   home: string;
+  targetRoom?: string;
   x: number;
   y: number;
   attacker: string;
@@ -22,6 +23,7 @@ function validAssignment(value: unknown): value is PowerAssignment {
   if (!value || typeof value !== 'object') return false;
   const assignment = value as PowerAssignment;
   return [assignment.bank,assignment.home,assignment.depot,...actorsOf(assignment)].every(id => typeof id === 'string' && !!id)
+    && (assignment.targetRoom === undefined || typeof assignment.targetRoom === 'string' && !!assignment.targetRoom)
     && [assignment.x,assignment.y].every(n => Number.isInteger(n) && n >= 0 && n < 50);
 }
 const schema: StateSchema<PowerAssignment[]> = { owner: 'power-expedition-assignments',version: 1,initial: () => [],migrations: {},valid };

@@ -1,0 +1,42 @@
+const assert = require('node:assert/strict');
+const { TerrainMatrix } = require('screeps-server-mockup');
+
+async function seedCrossRoomBank(server,bot) {
+  await server.world.addRoom('E0N1');
+  for (const room of ['W0N1','E0N1']) await server.world.setTerrain(room,new TerrainMatrix());
+  await server.world.addRoomObject('E0N1','controller',20,20,{ user: null,level: 0 });
+  await server.driver.activateRoom(['W0N1','E0N1']);
+  const { db } = await server.world.load();
+  await db['rooms.objects'].update({ room: 'W0N1',type: 'controller' },{ $set: { level: 8,downgradeTime: 100000 } });
+  await server.world.addRoomObject('W0N1','storage',46,25,{
+    user: bot.id,store: {},storeCapacity: 1000000,hits: 10000,hitsMax: 10000,
+  });
+  await server.world.addRoomObject('E0N1','powerBank',4,25,{
+    hits: 1200,hitsMax: 2000000,store: { power: 750 },decayTime: 201,
+  });
+  for (const [name,x,y,parts,capacity] of [
+    ['bank-attacker',3,25,['move','move','attack','attack'],0],
+    ['bank-healer',3,26,['move','move','heal','heal','heal'],0],
+    ['bank-hauler',5,25,[...Array(15).fill('carry'),...Array(15).fill('move')],750],
+  ]) await server.world.addRoomObject('E0N1','creep',x,y,{
+    user: bot.id,name,body: parts.map(type => ({ type,hits: 100 })),store: {},storeCapacity: capacity,
+    hits: 100*parts.length,hitsMax: 100*parts.length,spawning: false,fatigue: 0,ageTime: 1500,
+  });
+}
+
+function verifyCrossRoomBank(memory,evidence) {
+  const report = memory.crossRoomPower;
+  evidence.crossRoomPower = report;
+  assert.deepEqual(evidence.errors,[]);
+  assert.equal(report.adoption.status,'adopted',JSON.stringify(report.adoption));
+  const outboundCargo = report.rows.find(row => row.hauler === 'E0N1' && row.cargo === 750);
+  const arrived = report.rows.find(row => row.hauler === 'W0N1' && row.cargo === 750);
+  assert.ok(outboundCargo && arrived && arrived.tick > outboundCargo.tick);
+  assert.ok(evidence.powerBankCrossRoomReload > outboundCargo.tick && evidence.powerBankCrossRoomReload <= arrived.tick);
+  const finished = report.rows.find(row => row.phase === 'complete');
+  assert.ok(finished && finished.tick > arrived.tick);
+  assert.deepEqual([finished.attacker,finished.healer,finished.hauler],['W0N1','W0N1','W0N1']);
+  assert.equal(finished.stored,750);
+  assert.equal(finished.delivered,750);
+}
+module.exports = { seedCrossRoomBank,verifyCrossRoomBank };
