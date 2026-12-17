@@ -23,7 +23,7 @@ function pairTransfers(effects: readonly EnergyEffect[],identity: RefillIdentity
   let pending: EnergyTransferEffect | undefined,last = identity.epoch-1;
   for (const effect of effects) {
     if (!energyForCarrier(effect,identity.unit) || !effect.amount) continue;
-    if (effect.issuedAt <= last || effect.settledAt !== effect.issuedAt+1) return undefined;
+    if (!validClock(effect,last)) return undefined;
     last = effect.issuedAt;
     const phase = refillPhase(effect,identity);
     if (phase === 'pickup' && !pending) {
@@ -34,6 +34,10 @@ function pairTransfers(effects: readonly EnergyEffect[],identity: RefillIdentity
     } else return undefined;
   }
   return pending ? undefined : transfers;
+}
+
+function validClock(effect: EnergyTransferEffect,previous: number): boolean {
+  return effect.issuedAt > previous && effect.settledAt === effect.issuedAt+1;
 }
 
 function refillPhase(effect: EnergyTransferEffect,{ source,unit,destination }: RefillIdentity) {
