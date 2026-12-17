@@ -1,3 +1,4 @@
+import { createJointForecast } from '../../src/app/remotes/startup/economic/joint-forecast';
 import { expect,test,vi } from 'vitest';
 import * as wire from '../../src/features/remotes/startup/planning/home-job-input';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
@@ -30,6 +31,24 @@ test('shared home planning resumes from detached state and fences stale or expir
   expect(restored.read()).toMatchObject({ revision: 4,job: null });
 });
 
+test('the joint forecast stops at the first birth and releases only its own revision',() => {
+  const memory = {},state = createMemoryPort(() => memory);
+  const input = startupHomeBirthInput(),source = input.sources[0]!.id;
+  input.spawning.requests = input.spawning.requests.map(request => ({ ...request,readyAt: 4 }));
+  const planner = createSharedStartupPlanningJob(state,input.spawning.room);
+  const forecast = createJointForecast(planner,input,source,10,'joint');
+  if (!forecast) throw new Error('Expected a future birth');
+  expect(forecast.deadline).toBe(14);
+  expect(forecast.open(11,() => true)).toMatchObject({ status: 'saved',revision: 1 });
+  expect(forecast.advance(planner,11,8,() => true)).toEqual({ status: 'deferred',reason: 'admission' });
+  const restored = createSharedStartupPlanningJob(state,input.spawning.room);
+  expect(forecast.advance(restored,12,8,() => true)).toMatchObject({ status: 'advanced',through: 8 });
+  expect(forecast.advance(restored,14,23,() => true)).toEqual({ status: 'deferred',reason: 'expired' });
+  expect(forecast.result(restored,14)).toBeUndefined();
+  expect(forecast.withdraw(restored,14)).toBe(true);
+  expect(forecast.withdraw(restored,14)).toBe(false);
+  expect(restored.read()).toMatchObject({ revision: 3,job: null });
+});
 test('a competing revision discards speculative warm progress',() => {
   const state = createMemoryPort(() => memory),memory = {};
   const first = createSharedStartupPlanningJob(state,'W0N1'),other = createSharedStartupPlanningJob(state,'W0N1');
