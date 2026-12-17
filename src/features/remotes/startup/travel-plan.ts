@@ -3,7 +3,7 @@ import type { BodyPart } from '../../../capabilities/spawning/body';
 import type { StartupTravelPlan, StartupTravelLegRequest } from './travel-model';
 /** Fixed service tiles keep successive trips comparable; current runtime movement must explicitly adopt this strategy. */
 export function startupTravelLegs(plan: StartupTravelPlan): StartupTravelLegRequest[] {
-  validatePlan(plan); const minerLoad = capacity(plan.miner), courierLoad = capacity(plan.courier);
+  validateStartupTravelPlan(plan); const minerLoad = capacity(plan.miner), courierLoad = capacity(plan.courier);
   return [
     { kind: 'miner-approach',origin: plan.spawn.exit,destination: plan.station,range: 0,body: plan.miner,load: 0 },
     { kind: 'miner-return',origin: plan.station,destination: plan.endpoint.deposit,range: 0,body: plan.miner,load: minerLoad },
@@ -12,7 +12,7 @@ export function startupTravelLegs(plan: StartupTravelPlan): StartupTravelLegRequ
     { kind: 'courier-loaded',origin: plan.collection,destination: plan.endpoint.deposit,range: 0,body: plan.courier,load: courierLoad,blocked: [plan.station] },
   ];
 }
-function validatePlan(plan: StartupTravelPlan): void {
+export function validateStartupTravelPlan(plan: StartupTravelPlan): void {
   if (plan.home === plan.room || ![plan.source,plan.spawn.id,plan.endpoint.id].every(id => typeof id === 'string' && id.length > 0 && id.length <= 240)) throw new Error('Invalid startup travel identity');
   for (const point of [plan.spawn.position,plan.spawn.exit,plan.station,plan.collection,plan.endpoint.position,plan.endpoint.deposit]) {
     if (!validWorldPosition(point)) throw new Error('Invalid startup travel position');
