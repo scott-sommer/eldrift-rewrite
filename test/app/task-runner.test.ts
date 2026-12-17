@@ -58,3 +58,24 @@ test('checkpoint refuses a replaced head before effects and preserves its queued
   expect(effects).toBe(0);
   expect(openState(port,'tasks/miner',schema).queue.map(item => item.id)).toEqual(['replacement','successor']);
 });
+
+test('opted-in steady tasks skip unchanged writes and still persist retry progress', () => {
+  const memory = {}, statePort = createMemoryPort(() => memory);
+  let tick = 1, writes = 0;
+  const port = { read: statePort.read,write: (...args: Parameters<typeof statePort.write>) => {
+    writes++;
+    statePort.write(...args);
+  } };
+  const behaviors = { mine: { phases: ['work'],skipUnchangedSave: true as const,validPayload: (value: unknown) => value === 'source',
+    handlers: () => ({ work: () => tick === 1 ? { status: 'running' as const } : { status: 'blocked' as const,retryAt: 4,reason: 'occupied' } }) } };
+  const schema = taskSchema('miner',behaviors), state = openState(port,'tasks/miner',schema);
+  state.queue.push({ id: 'one',kind: 'mine',phase: 'work',payload: 'source',retries: 0,wakeAt: 0,expiresAt: 20 });
+  saveState(port,'tasks/miner',schema,state);
+  const initialWrites = writes, run = createTaskRunner(port,behaviors,() => tick);
+  expect(run('miner',{})?.status).toBe('running');
+  expect(writes).toBe(initialWrites);
+  tick = 2;
+  expect(run('miner',{})?.status).toBe('blocked');
+  expect(writes).toBe(initialWrites+1);
+  expect(openState(port,'tasks/miner',schema).queue[0]).toMatchObject({ retries: 1,wakeAt: 4 });
+});

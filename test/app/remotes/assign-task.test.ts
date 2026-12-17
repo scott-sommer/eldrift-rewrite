@@ -12,7 +12,7 @@ function fixture() {
   const apply = (tick: number,plans = [plan]) => assignments.reconcile({ home: 'W0N1',tick,lifetime: 100,plans,expectedRevision: assignments.read().revision });
   apply(10);
   const demand = (tick: number) => remoteAssignmentDemands(assignments.read().assignments[0]!,tick)[0]!;
-  const write = vi.spyOn(state,'write');
+  const write = vi.spyOn(state,'writeValidated');
   const run = (tick: number,lifetime: number) => assignRemoteTask(state,definitions,'remote-mine','miner',demand(tick),tick,lifetime);
   const task = () => (state.read('tasks/miner') as { data: { queue: { id: string; expiresAt: number; payload: { token: { expiresAt: number } } }[] } }).data.queue[0]!;
   return { state,assignments,plan,apply,demand,write,run,task,reset: () => { root = JSON.parse(JSON.stringify(root)); } };
