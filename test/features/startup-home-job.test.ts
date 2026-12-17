@@ -1,0 +1,30 @@
+import { expect,test } from 'vitest';
+import { createMemoryPort } from '../../src/adapters/screeps/memory';
+import { createSharedStartupPlanningJob } from '../../src/features/remotes/startup/planning/home-job';
+import { createStartupHomeProject } from '../../src/capabilities/economy/startup/home/project';
+import { startupHomeBirthInput } from '../fixtures/startup-home';
+
+test('shared home planning resumes from detached state and fences stale or expired work',() => {
+  let memory = {};
+  const state = createMemoryPort(() => memory),input = startupHomeBirthInput();
+  const expected = createStartupHomeProject(input);
+  expected.advance(31);
+  const planner = createSharedStartupPlanningJob(state,'W0N1');
+  const context = { binding: 'opening',observedAt: 10,expiresAt: 20 };
+  expect(planner.start(0,context,input)).toEqual({ status: 'saved',revision: 1 });
+  input.spawning.cash.homeEnergy = 0;
+  const command = { revision: 1,tick: 11,binding: context.binding };
+  expect(planner.advance(command,8,() => false)).toEqual({ status: 'deferred',reason: 'admission' });
+  expect(planner.advance(command,8)).toMatchObject({ status: 'advanced',through: 8 });
+  memory = JSON.parse(JSON.stringify(memory));
+  const restored = createSharedStartupPlanningJob(state,'W0N1');
+  expect(restored.result({ ...command,revision: 2 })).toBeUndefined();
+  expect(restored.advance(command,23)).toEqual({ status: 'deferred',reason: 'conflict' });
+  expect(restored.advance({ ...command,revision: 2,binding: 'different' },23)).toEqual({ status: 'deferred',reason: 'binding' });
+  expect(restored.advance({ ...command,revision: 2,tick: 21 },23)).toEqual({ status: 'deferred',reason: 'expired' });
+  expect(restored.advance({ ...command,revision: 2,tick: 12 },23)).toMatchObject({ status: 'complete',through: 31 });
+  expect(restored.result({ ...command,revision: 3,tick: 12 })).toEqual(expected.result());
+  expect(restored.withdraw({ ...command,revision: 2,tick: 21 })).toBe(false);
+  expect(restored.withdraw({ ...command,revision: 3,tick: 21 })).toBe(true);
+  expect(restored.read()).toMatchObject({ revision: 4,job: null });
+});

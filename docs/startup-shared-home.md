@@ -231,3 +231,12 @@ The native adapter binds the opening-derived courier rotation and scout program 
 In `engine-6PjKfR` the 17-frame prefix matched all recorded courier visit orders, the scout's positions and fatigue, all four couriers' positions, and the three receipts at ticks 191, 199 and 202. The baseline gave identical receipts. This sample shows the two prospective inputs can compose, with no marginal receipt change from the added inputs in this window. Separately, the retained-route baseline matched all nine receipts across the 48-frame fixed-route window in this run.
 
 The 1,000-tick engine run completed with zero bot errors. The longer production approval calendar still failed exact comparison. Quality, 76 smoke cases, 22 targeted home and transit cases, and four telemetry checks passed. See the [composed native evidence](evidence/startup-native-operational-prefix.json).
+
+
+## Durable shared planning job
+
+The shared projector now has a per-home scratch job that saves a detached input and checkpoint in versioned state. Revision, binding and expiry guard reads and updates. A caller can reopen the job and advance a bounded number of frames without using newer observations to reconstruct the original input. Results become available at the full horizon. Publication, cash admission and spawning remain with their existing owners.
+
+The native fixture captured the tick-190 input and reopened the scratch job after native work on each following tick. In `engine-Xd7Cf7` it advanced through frames 4, 10, 18, 26, 32, 40 and 48 and released the scratch state after completion. Home cash and source receipts matched the uninterrupted forecast. The guard checked CPU before each frame. End-to-end slice measurements, including reopening and intervening state work, ranged from 5.81 to 8.11 ms. Strict 5 ms qualification still requires reducing or budgeting restoration and serialization. The fixture only compares privately computed results. It leaves the production approval owner in place.
+
+Quality, 76 smoke tests and 13 targeted tests passed. The native run completed 1,000 ticks without bot errors and still failed the exact production approval-calendar check. See the [shared planning report](evidence/startup-native-shared-planning-job.json).

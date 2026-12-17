@@ -1,3 +1,4 @@
+import { createSharedPlanningProbe } from './pipeline-shared-planning';
 import { watchScoutNavigation } from './pipeline-scout-navigation';
 import { projectScoutPrefix } from './pipeline-prospective-scout';
 import { observeReflectedWithdrawal } from './pipeline-reflected-withdrawal';
@@ -26,6 +27,7 @@ interface SharedMotionMemory extends Memory {
 
 type Movement = ReturnType<typeof createMovementService>;
 let nativeMovement: Movement | undefined;
+let sharedPlanning: ReturnType<typeof createSharedPlanningProbe> | undefined;
 let outsideReplay: ReturnType<typeof createOutsideTrafficReplay> | undefined;
 let commands: { name: string; destination: Parameters<Movement['move']>[1]['destination']; result: ReturnType<Movement['move']> }[] = [];
 
@@ -35,6 +37,8 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
   watchScoutNavigation(movement);
   const outside = createOutsideTrafficReplay(state);
   outsideReplay = outside;
+  const planning = createSharedPlanningProbe(state);
+  sharedPlanning = planning;
   return {
     before: () => {
       commands = [];
@@ -43,6 +47,7 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
         return creep ? movement.retainedRoute(creep,destination,0) : undefined;
       },(input,compilations) => {
         fixed.seed(compilations);
+        planning.seed(input);
         const dispatch = outside.seed(input,compilations.map(compilation => compilation.unit));
         (Memory as SharedMotionMemory).pipelineProspectiveScout = projectScoutPrefix(state,movement,input,dispatch);
       });
@@ -62,6 +67,7 @@ function traceTick(): boolean { return Game.time >= sharedRouteStart && Game.tim
 
 export function observeSharedTraffic() {
   if (!nativeMovement || !traceTick()) return undefined;
+  sharedPlanning?.tick();
   const batch = nativeMovement.observedTraffic();
   if (!batch) return { commands };
   outsideReplay?.observe(batch);

@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Bounded native shared forecast scratch job with durable reopening between slices",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-planning-job",
+      "nativeSource": "609a640cfebcf5273d48a18303ab63c639e91274",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "8277628594aad7b6bd2e475f2de2ee1b4c0b6ea4bd60ff543bec461c2aca2e59",
+      "rawFile": "docs/evidence/startup-native-shared-planning-job.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "02b5552e632e2ea84a017dceb1c32edb5fa0d74bdd8dc3494699eb50a65296c7",
+      "uncompressedSha256": "639d8039dc1a566fa465f2c8510096a362d57eab545957265a2844155d8ed69d"
+    }
+  ]
+}
