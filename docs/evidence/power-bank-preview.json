@@ -71,6 +71,36 @@
       "rawEncoding": "gzip",
       "rawSha256": "c6a1176612697f1add71f627976dd3a064f48bc9210f32a8046c5984a0333b36",
       "uncompressedSha256": "4f583ce137f1e384fd6489fd7ac8fa2897a05fbe27782455e63e2289c3b8c759"
+    },
+    {
+      "scenario": "power-bank-observer",
+      "nativeSource": "3192122f18cbc5aa75f6d8a57bd4b7e2151e5cfd",
+      "expectedStatus": "passed",
+      "bundleSha256": "62d445b28f8f06c0d47456c770731e01c8226a0d00f18da39a9b001ad0e76681",
+      "rawFile": "docs/evidence/power-bank-cross-room-route.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "373f8f92f09c79e607827d07e24b91c752b4b50599d785ec9e5b2b993ecf2f22",
+      "uncompressedSha256": "56806a2b8b42d8d40c1ffd87c415e43e007583ace6acb7cf44bb41e84d4d5a48"
+    },
+    {
+      "scenario": "power-bank-preview",
+      "nativeSource": "3192122f18cbc5aa75f6d8a57bd4b7e2151e5cfd",
+      "expectedStatus": "passed",
+      "bundleSha256": "4442ee43fc0c757b105b7a9b06475b992a5e1b940781a7857be2936d15aef207",
+      "rawFile": "docs/evidence/power-bank-route-preview-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0c93210fe27fd4cd3794483f38e7f198a3939a4a5ef15c69212884a0ad4b817d",
+      "uncompressedSha256": "72685a443a78db8bffff491146d09488a33b3e6faacddd0493eaffb67ef58f3f"
+    },
+    {
+      "scenario": "observer-runtime",
+      "nativeSource": "3192122f18cbc5aa75f6d8a57bd4b7e2151e5cfd",
+      "expectedStatus": "passed",
+      "bundleSha256": "acb045e71ab6767ef4ecbe48602b0135d5327b4ba425d8dc31bfd81da52de17d",
+      "rawFile": "docs/evidence/power-bank-route-observer-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b0a10cfc04c981af5efaf8637a13bea850e521a8c955340dbcd8558c5ca63cc8",
+      "uncompressedSha256": "bc4509dacaaf26f68e8e4a7561baaf5129ef9fefe020ec4a7364b2c1015f927a"
     }
   ]
 }
