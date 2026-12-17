@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Prospective measured two-trip household refill on a fixed native route, with a subsequent SDK birth funded by the deposits. Automatic refill scheduling and productive remote traffic are outside this fixture.",
+  "native": [
+    {
+      "scenario": "household-refill-calendar",
+      "nativeSource": "db39a174786d41eadf1c1749e93e3f1c26b628fb",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "5d5037ae47aa78eb1b413d339a4d26c2dc36053c2bbdecbc698c3a5706c6cf93",
+      "rawFile": "docs/evidence/startup-native-household-refill-calendar.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "2166bcdebf9738701b5ea990788f5d243eceb6c83a914f9ca4f4feb68582d279",
+      "uncompressedSha256": "694f80e0acbca2e5bbaa1d76e7c554699f8217815017dda1afd961e994c188f6"
+    }
+  ]
+}
