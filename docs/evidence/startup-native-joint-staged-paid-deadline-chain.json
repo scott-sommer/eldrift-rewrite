@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared deadline forecast consumes every staged paid route, staged home assembly and sequential detour output",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-staged-paid-deadline-chain",
+      "nativeSource": "c145436332279ba57ae6678c21f37ce11d792a09",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "e0fce76155c285a0ba434d1e4f8bdf7430f21457ed3e01e5fd62b0dc0236db2e",
+      "rawFile": "docs/evidence/startup-native-joint-staged-paid-deadline-chain.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "020353331f60c0a815c3d4e2696af42f6177bc0d230534257c1c7e4eebba2766",
+      "uncompressedSha256": "5633a6fa95447ca86b2152703bea6339caab2ee65967501c2785d0d7000967cd"
+    }
+  ]
+}
