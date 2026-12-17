@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "410-tick planned miner route control with strict comparison of the full 301-frame forecast receipt calendar",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-planned-miner-horizon",
+      "nativeSource": "9a928372274795ea85225c54a061e16691311df9",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "8e83bff9470ff1a8e47f4489e106a6754d2dbcfbe271ec67dbfa96fcd322c6ae",
+      "rawFile": "docs/evidence/startup-native-joint-planned-miner-horizon.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "aa5c733d130a7a6dba1952f384179a9e6f2d795f6f8955dcda92b063deff50f8",
+      "uncompressedSha256": "104ed07834f769b97fbe726994941738490ee3ff5d5db4afd47c51c7e278d065"
+    }
+  ]
+}
