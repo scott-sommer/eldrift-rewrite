@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Enabled native guidance restored after bot runtime recreation from matching approval and durable variant markers",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-guidance-recovery",
+      "nativeSource": "827e45c6b7973ade1acb944db3236c78f87c854d",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "181b20187416a7d576a6ecd1268f122ecde8a504d0232e3bbe39726b90cccff6",
+      "rawFile": "docs/evidence/startup-native-joint-guidance-reset.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "dd0422ba60470bf8d1fe8fbf328c0b775dcd669d4fec3bd1e089570359888838",
+      "uncompressedSha256": "b0a92d0c59641f7e1312dcf848072161c090d9ad9ae7cc3266d508696fe28459"
+    }
+  ]
+}
