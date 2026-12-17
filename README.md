@@ -4,7 +4,7 @@ A capability-preserving rewrite of Eldrift-Directive. Implemented colony, logist
 
 ## Local development
 
-Use Node 24.22.1 and npm 11.19.1 in E:\dev\personal\screeps\eldrift-rewrite.
+Run all builds and tests on the Windows development machine. Use Node 24.22.1 and npm 11.19.1 in E:\dev\personal\screeps\eldrift-rewrite.
 
 - npm ci: install the locked dependencies.
 - npm run typecheck: strict TypeScript checks.
