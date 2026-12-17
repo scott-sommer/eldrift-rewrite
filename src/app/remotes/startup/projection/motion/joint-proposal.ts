@@ -64,11 +64,11 @@ export function captureNativeJointProposal(state: StatePort,structures: StartupS
   return { status: 'prepared' as const,observedAt: quote.observedAt,couriers,home: home.begin,detours };
 }
 
-/** Synchronous reference for a joint capture. Each diagnostic stage can replay the same captured inputs. */
-export function compileNativeJointProposal(state: StatePort,structures: StartupStructures,config: Readonly<RuntimeConfig>,
-  proposal: RemoteStartupProposalObservation,guard: () => boolean = () => true,probe?: Probe,phase?: Phase,observeHome?: ObserveHomeAssembly,observeDetours?: ObserveJointDetours) {
-  const captured = captureNativeJointProposal(state,structures,config,proposal,guard,phase);
-  if (captured.status !== 'prepared') return captured;
+export type JointCapture = Extract<ReturnType<typeof captureNativeJointProposal>,{ status: 'prepared' }>;
+
+/** Synchronous diagnostic reference. A probe reserves the original searches for cross-tick scheduling. */
+export function finishNativeJointReference(captured: JointCapture,guard: () => boolean,probe?: Probe,phase?: Phase,
+  observeHome?: ObserveHomeAssembly,observeDetours?: ObserveJointDetours) {
   const paid = finishPaidRoutes(captured.couriers,guard,probe);
   if (paid.status !== 'ready') return paid;
   phase?.(paid.reused ? 'paid-routes-reused' : 'paid-routes');

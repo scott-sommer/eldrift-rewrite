@@ -1,3 +1,4 @@
+import { createJointCompilation } from '../../../src/app/remotes/startup/projection/motion/joint-scheduler';
 import * as travel from '../../../src/app/remotes/assessment/travel';
 import { preparePaidMinerArrival } from '../../../src/app/remotes/startup/projection/motion/miner-arrival';
 import { stageContinuationLegs } from '../../../src/app/remotes/startup/projection/motion/continuation-search';
@@ -51,6 +52,17 @@ function fixture() {
   vi.stubGlobal('Game',{ ...Game,map: { getRoomTerrain: () => ({ get: () => 0 }) } }); vi.stubGlobal('TERRAIN_MASK_SWAMP',2);
   return { ...f,quote,environment: { topology: 'topology',rate: () => 2 as const } };
 }
+test('joint compilation expires without running late work and touches each phase once per tick',() => {
+  const slice = vi.fn(),detours = vi.fn(function* () { yield; throw new Error('late collection work'); });
+  const scheduler = createJointCompilation({ status: 'prepared',observedAt: 10,couriers: [],detours,
+    home() { throw new Error('unadmitted home work'); } },5,{ slice });
+  expect(scheduler.advance(10,12,() => true)).toEqual({ status: 'pending' });
+  const admitted = () => slice.mock.calls.length < 2;
+  expect(scheduler.advance(11,12,admitted)).toEqual({ status: 'pending' });
+  expect(scheduler.advance(11,12,() => true)).toEqual({ status: 'pending' });
+  expect(scheduler.advance(12,12,() => true)).toEqual({ status: 'deferred',reason: 'deadline' });
+  expect(slice.mock.calls.map(([sample]) => sample.phase)).toEqual(['paid','collection']);
+});
 test('native geometry compiles isolated normalized routes, native exit terrain and planned-name ordering',() => {
   const f = fixture(),result = createNativeStartupMotionGeometry(f.state)(f.quote,f.options.births);
   expect(result.status).toBe('ready'); if (result.status !== 'ready') return;

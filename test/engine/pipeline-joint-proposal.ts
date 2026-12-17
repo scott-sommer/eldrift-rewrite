@@ -1,5 +1,4 @@
-import { advanceStagedHomeAssembly,seedStagedHomeAssembly,seedStagedJointDetours } from './pipeline-staged-home-assembly';
-import { advanceStagedPaidSearch,seedStagedPaidSearch } from './pipeline-staged-paid-search';
+import { advanceStagedHomeAssembly,seedStagedCompilation } from './pipeline-staged-home-assembly';
 import { seedPlannedCouriers } from './pipeline-planned-courier-control';
 import { seedPlannedMiner } from './pipeline-planned-miner-control';
 import { projectProspectiveMiner } from './pipeline-prospective-miner';
@@ -8,7 +7,9 @@ import { advanceJointDeadline,startJointDeadline } from './pipeline-joint-deadli
 import { assessStartupHomeSource } from '../../src/capabilities/economy/startup/home/assessment';
 import { startupEconomicPolicy } from '../../src/app/remotes/startup/economic/policy';
 import type { JointCompilePhase } from '../../src/app/remotes/startup/projection/motion/joint-proposal';
-import { compileNativeJointProposal } from '../../src/app/remotes/startup/projection/motion/joint-proposal';
+import { captureNativeJointProposal,finishNativeJointReference } from '../../src/app/remotes/startup/projection/motion/joint-proposal';
+import type { PaidCourierContinuation } from '../../src/app/remotes/startup/projection/motion/continuation-model';
+import { encodeHomeJobInput } from '../../src/features/remotes/startup/planning/home-job-input';
 import { seedJointTraffic } from './pipeline-approval-traffic';
 import { recordApprovalRoutes } from './pipeline-approval-navigation';
 import { projectFrames } from './pipeline-home-frames';
@@ -45,14 +46,23 @@ function compose(state: StatePort,proposal: RemoteStartupProposalObservation) {
   const { quote } = proposal;
   const config = resolveConfig(configurationFor(peekState(state,'operator/config',operatorSchema) ?? {},quote.plan.home),Game.time).values;
   const timing = createCompileTiming();
-  const compiled = compileNativeJointProposal(state,{ availableEnergy: (_home,energy) => energy },config,proposal,() => true,(group,opening,expected,measure,prepare,beginExit) => {
+  const context = { policy: startupEconomicPolicy(config),maximumFrames: config.remoteStartupFrames,compileTiming: timing.result };
+  const capture = captureNativeJointProposal(state,{ availableEnergy: (_home,energy) => energy },config,proposal,() => true,timing.mark);
+  if (capture.status !== 'prepared') return { ...context,compiled: capture };
+  let expectedHome = '';
+  const paid = new Map<string,PaidCourierContinuation>();
+  const compiled = finishNativeJointReference(capture,() => true,(group,opening,expected,measure) => {
     const started = Game.cpu.getUsed();
     const withPeerStation = measure({ blocked: [quote.plan.station] });
     recordApprovalRoutes(quote.observedAt,group.plan.station,quote.plan.station,opening,withPeerStation);
     timing.result.peerDiagnostic += Game.cpu.getUsed()-started;
-    seedStagedPaidSearch(opening,expected,prepare,beginExit);
-  },timing.mark,seedStagedHomeAssembly,seedStagedJointDetours);
-  return { compiled,policy: startupEconomicPolicy(config),maximumFrames: config.remoteStartupFrames,compileTiming: timing.result };
+    paid.set(expected.unit,expected);
+  },timing.mark,(_begin,input) => { expectedHome = encodeHomeJobInput(input); });
+  if (compiled.status === 'captured') {
+    const first = Math.min(...proposal.options.births.map(birth => birth.request.readyAt));
+    seedStagedCompilation(capture,expectedHome,compiled.input,paid,quote.observedAt+first);
+  }
+  return { ...context,compiled };
 }
 
 function createCompileTiming() {
@@ -67,7 +77,7 @@ function createCompileTiming() {
 
 export function finishJointProposal(state: StatePort): void {
   advanceJointDeadline(state);
-  const stagedInput = advanceStagedHomeAssembly(advanceStagedPaidSearch());
+  const stagedInput = advanceStagedHomeAssembly();
   if (stagedInput && pendingDeadline) {
     const { source,epoch,policy,maximumFrames,compileCpu } = pendingDeadline;
     pendingDeadline = undefined;
