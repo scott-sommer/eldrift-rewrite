@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Shared native home fleet and spawn queue observation across source projections",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-shared-home-roster",
+      "nativeSource": "c0c0e280efa8bb8da3bb69f7bee3b808cecd3bb9",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "75eddd00b72418a484b3ef12943a1d02afb09bc5a448f51c4ec6a2acf152d6b0",
+      "rawFile": "docs/evidence/startup-native-joint-shared-home-roster.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "070767f3d4d30670006989d48f45375322cb7297c8caa08b2e5fb654d39e41b2",
+      "uncompressedSha256": "7f1e23971cfaea2ca512c3355f12ea97ec34600212ec7c8083a6df3b545f4fe4"
+    }
+  ]
+}
