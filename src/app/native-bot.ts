@@ -63,7 +63,7 @@ import { createMemoryPort } from '../adapters/screeps/memory';
 type NativeMovement = ReturnType<typeof createNativeDispatch>['movement'];
 export interface NativeBotOptions {
   observeRemoteActorSlice?: Parameters<typeof createNativeRemoteWorkers>[7];
-  observeMovement?: (batch: NonNullable<ReturnType<NativeMovement['observedTraffic']>>) => void; remoteServiceMovement?: RemoteServiceMovementFactory; remoteBirths?: RemoteFleetBirthPolicy; remoteStartupProbe?: RemoteStartupProbe; observeJointRoute?: Parameters<typeof createJointServiceRoutes>[3]; spawnEnergyPolicy?: typeof explicitSpawnEnergyPolicy }
+  observeMovement?: (batch: NonNullable<ReturnType<NativeMovement['observedTraffic']>>, submitted: NativeMovement['submittedTraffic']) => void; remoteServiceMovement?: RemoteServiceMovementFactory; remoteBirths?: RemoteFleetBirthPolicy; remoteStartupProbe?: RemoteStartupProbe; observeJointRoute?: Parameters<typeof createJointServiceRoutes>[3]; spawnEnergyPolicy?: typeof explicitSpawnEnergyPolicy }
 /** One composition root; injected planning policy shares ordinary recruitment and final dispatch. */
 export function createNativeBot(options: NativeBotOptions = {}) {
   const constructionLedger = createConstructionReservationLedger();
@@ -111,7 +111,7 @@ export function createNativeBot(options: NativeBotOptions = {}) {
   }, beforeTick, () => { dispatch.flush();
     if (options.observeMovement) {
       const batch = dispatch.movement.observedTraffic();
-      if (batch) options.observeMovement(batch);
+      if (batch) options.observeMovement(batch,dispatch.movement.submittedTraffic);
     }
     observeSpawnLoad(); });
 

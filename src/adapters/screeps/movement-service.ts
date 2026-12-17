@@ -80,7 +80,7 @@ export function createMovementService(arbiter: Arbiter = createActionArbiter(() 
   }
   return {
     watchNavigation(observer: NonNullable<typeof observeNavigation>) { observeNavigation = observer; },
-    retainedRouteDetails,prepareRoute,
+    retainedRouteDetails,prepareRoute,submittedTraffic: dispatch.submitted,
     retainedRoute: (creep: Creep,destination: Position,range: number) => retainedRouteDetails(creep,destination,range)?.path,
     follow(creep: Creep,command: MovementCommand,plan: TransitPlan,index: number) {
       if (!reserve(creep,command)) return { status: 'blocked' as const,reason: 'movement-already-requested',retryAt: Game.time+1 };

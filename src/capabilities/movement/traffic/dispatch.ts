@@ -8,7 +8,7 @@ type Settlement = (unit: string, tick: number, outcome: 'issued' | 'traffic-bloc
 export function createTrafficDispatch(ports: TrafficPorts, settle: Settlement) {
   const authority = createTrafficAuthority(ports);
   let flushed: number | undefined;
-  return {
+  return { submitted: authority.submitted,
     submit(request: TrafficRequest): MovementIntent {
       const result = authority.submit(request);
       return result === 'queued' ? { status: 'queued' } : { status: 'blocked', reason: `traffic-${result}` };

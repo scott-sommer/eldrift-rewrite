@@ -3,14 +3,16 @@ import type { RemoteStartupProbe } from '../../src/app/remotes/startup/model';
 
 interface TimingMemory extends Memory { pipelineCourierTiming?: boolean }
 const first = 165, last = 285;
-type Movement = Parameters<NonNullable<NativeBotOptions['observeMovement']>>[0];
+type MovementObserver = NonNullable<NativeBotOptions['observeMovement']>;
+type Movement = Parameters<MovementObserver>[0];
+type SubmittedLookup = Parameters<MovementObserver>[1];
 interface TimingFrame {
   tick: number;
   budget: { phase: string; cpu: number }[];
   slices?: { start: number; deadline: number; home?: string }[];
   actors?: { phase: string; cpu: number }[];
   traffic?: Movement;
-  deniedUnits?: { unit: string; name: string; room: string; x: number; y: number }[];
+  deniedUnits?: { unit: string; name: string; room: string; x: number; y: number; request?: ReturnType<SubmittedLookup> }[];
 }
 let frame: TimingFrame | undefined;
 function current(): TimingFrame | undefined {
@@ -39,14 +41,14 @@ export const observeRemoteActorSlice: NonNullable<NativeBotOptions['observeRemot
   if (slices.length < 8) slices.push({ start,deadline,...(home ? { home } : {}) });
 };
 
-export function observeCourierTraffic(batch: Movement): void {
+export function observeCourierTraffic(batch: Movement,submitted: SubmittedLookup): void {
   const evidence = current();
   if (!evidence) return;
   evidence.traffic = batch;
   const conflicts = batch.resolution.denied.filter(entry => entry.reason === 'destination-conflict');
   if (conflicts.length) evidence.deniedUnits = conflicts.flatMap(({ unit }) => {
     const creep = Game.getObjectById(unit as Id<Creep>);
-    return creep ? [{ unit,name: creep.name,room: creep.pos.roomName,x: creep.pos.x,y: creep.pos.y }] : [];
+    return creep ? [{ unit,name: creep.name,room: creep.pos.roomName,x: creep.pos.x,y: creep.pos.y,request: submitted(unit) }] : [];
   });
 }
 

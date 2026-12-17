@@ -32,8 +32,12 @@ export function createTrafficAuthority(ports: TrafficPorts, maximum = 1000) {
       if (requests.has(request.unit)) return 'duplicate';
       if (requests.size >= maximum) return 'capacity';
       validateSubmission(request);
-      requests.set(request.unit, { ...request, from: { ...request.from }, to: { ...request.to }, ...(request.via ? { via: { ...request.via } } : {}) });
+      requests.set(request.unit, copyRequest(request));
       return 'queued';
+    },
+    submitted(unit: string): TrafficRequest | undefined {
+      const request = tick === ports.clock() ? requests.get(unit) : undefined;
+      return request && copyRequest(request);
     },
     flush(): TrafficBatch | undefined {
       synchronize();
@@ -48,6 +52,9 @@ export function createTrafficAuthority(ports: TrafficPorts, maximum = 1000) {
       return result;
     },
   };
+}
+function copyRequest(request: TrafficRequest): TrafficRequest {
+  return { ...request,from: { ...request.from },to: { ...request.to },...(request.via ? { via: { ...request.via } } : {}) };
 }
 function validateSubmission(request: TrafficRequest): void {
   if (!request.unit || !request.owner || !Number.isFinite(request.priority)) throw new Error('Invalid traffic request');
