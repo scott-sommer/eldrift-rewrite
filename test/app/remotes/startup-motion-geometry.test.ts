@@ -1,3 +1,4 @@
+import { retainedRecurringLegs } from '../../../src/app/remotes/startup/projection/motion/retained-recurring';
 import { observedOpeningBookings } from '../../../src/app/remotes/startup/projection/motion/opening-bookings';
 import { taskScope } from '../../../src/persistence/tasks/scope';
 import { logisticsPool } from '../../../src/capabilities/logistics/request';
@@ -226,4 +227,16 @@ test('a reflected withdrawal releases its exact stock claim without creating new
   expect(booking?.paid[0]?.opening.pickupBooking).toBeUndefined();
   delete paid.basis.reflectedEffect;
   expect(observedOpeningBookings(f.state,quote,[paid])?.restoredStock).toBe(0);
+});
+
+
+test('paid recurring legs require the current quote, ordered rooms and exact movement request',() => {
+  const { quote } = fixture();
+  const requests = startupTravelLegs(quote.plan).slice(2);
+  expect(retainedRecurringLegs(quote,quote.observedAt,quote.rooms,'topology',requests)).toEqual(quote.legs.slice(2));
+  expect(retainedRecurringLegs(quote,quote.observedAt+1,quote.rooms,'topology',requests)).toEqual([]);
+  expect(retainedRecurringLegs(quote,quote.observedAt,[...quote.rooms].reverse(),'topology',requests)).toEqual([]);
+  expect(retainedRecurringLegs(quote,quote.observedAt,quote.rooms,'changed',requests)).toEqual([]);
+  const altered = requests.map(leg => ({ ...leg,blocked: [...(leg.blocked ?? []),quote.plan.spawn.exit] }));
+  expect(retainedRecurringLegs(quote,quote.observedAt,quote.rooms,'topology',altered)).toEqual([]);
 });

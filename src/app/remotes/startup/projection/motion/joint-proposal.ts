@@ -10,10 +10,11 @@ import type { RuntimeConfig } from '../../../../../config/model';
 import type { PaidHomeGroup } from '../../home-observation/model';
 import type { RemoteStartupProposalObservation,StartupStructures } from '../../model';
 import type { PaidCourierContinuation,PaidCourierContinuationResult,PaidCourierContinuationOptions } from './continuation-model';
+import type { NativeMotionQuote } from './model';
 import type { Position } from '../../../../../capabilities/movement/step';
 
 type Probe = (group: PaidHomeGroup,opening: PaidCourierContinuation,measure: (options: PaidCourierContinuationOptions) => PaidCourierContinuationResult) => void;
-export type JointCompilePhase = 'approvals' | 'paid-observation' | 'paid-observation-reused' | 'paid-routes' | 'home-projection' | 'collection-detours';
+export type JointCompilePhase = 'approvals' | 'paid-observation' | 'paid-observation-reused' | 'paid-routes' | 'paid-routes-reused' | 'home-projection' | 'collection-detours';
 type Groups = Parameters<ReturnType<typeof createNativeStartupHomeMotionCapture>>[0][number][];
 
 /** Compile the proposed and previously paid cohorts against one observation and home economy. */
@@ -32,9 +33,9 @@ export function compileNativeJointProposal(state: StatePort,structures: StartupS
     const peer = observePaidMotionQuote(state,group,config,structures,guard,snapshots,approval.quote);
     phase?.(paidObservationPhase(peer,approval.quote));
     if (peer.status !== 'complete') return deferred('paid-travel:'+peer.reason);
-    const paid = compilePaidRoutes(compile,group,config,quote.plan.spawn.exit,guard,probe);
-    phase?.('paid-routes');
+    const paid = compilePaidRoutes(compile,group,config,quote.plan.spawn.exit,guard,peer,probe);
     if (paid.status !== 'ready') return paid;
+    phase?.(paid.couriers.some(courier => courier.retainedRecurring) ? 'paid-routes-reused' : 'paid-routes');
     groups.push({ quote: peer,options: { ...options,births: [] },paid: paid.couriers,blockers: [],
       paidMiners: { names: cohort.workers.filter(worker => worker.body.includes('work')).map(worker => worker.request),maximumOps: config.remoteMaximumPathOps } });
   }
@@ -58,13 +59,13 @@ function paidObservationPhase(peer: ReturnType<typeof observePaidMotionQuote>,ap
 }
 
 function compilePaidRoutes(compile: ReturnType<typeof createNativePaidCourierContinuation>,group: PaidHomeGroup,config: Readonly<RuntimeConfig>,
-  selectedExit: Position,guard: () => boolean,probe?: Probe) {
+  selectedExit: Position,guard: () => boolean,peer: NativeMotionQuote,probe?: Probe) {
   const couriers: PaidCourierContinuation[] = [];
   for (const worker of group.cohort.workers.filter(worker => !worker.body.includes('work'))) {
     const bound = compile.bindObservation({ ...group,paid: worker },config,guard);
     if (bound.status !== 'ready') return deferred(worker.request+':'+bound.reason);
     const { measure } = bound;
-    const opening = measure({ blocked: [] });
+    const opening = measure({ blocked: [] },peer);
     if (opening.status !== 'ready') return deferred(worker.request+':'+opening.reason);
     probe?.(group,opening.compilation,measure);
     couriers.push(bound.bindExitDetour(opening.compilation,selectedExit));

@@ -9,7 +9,7 @@ import type { StartupBirthProposal } from '../model';
 import type { NativeMotionQuote,NativeMotionGeometry,MotionGeometryEnvironment } from './model';
 /** Compile physical geometry only; home obligations and financial authority remain separate. */
 export function compileStartupMotionGeometry(quote: NativeMotionQuote,births: readonly StartupBirthProposal[],environment: MotionGeometryEnvironment,guard: () => boolean): NativeMotionGeometry {
-  if (!validCompleteStartupTravel(quote,quote.plan.home) || !matchingTopology(quote,environment.topology)) return { status: 'deferred',reason: 'motion-topology' };
+  if (!validCompleteStartupTravel(quote,quote.plan.home) || !matchingStartupMotionTopology(quote,environment.topology)) return { status: 'deferred',reason: 'motion-topology' };
   const requests = startupTravelLegs(quote.plan),terrain = createMotionTerrain(environment);
   const refusal = collectGeometry(quote,requests,terrain,guard);
   if (refusal) return { status: 'deferred',reason: refusal };
@@ -24,7 +24,7 @@ export function compileStartupMotionGeometry(quote: NativeMotionQuote,births: re
   if (!guard()) return { status: 'deferred',reason: 'budget' };
   return { status: 'ready',observedAt: quote.observedAt,quoteIdentity: quote.identity,geometry: { routes,terrain: terrain.result() } };
 }
-function matchingTopology(quote: NativeMotionQuote,topology: string): boolean {
+export function matchingStartupMotionTopology(quote: NativeMotionQuote,topology: string): boolean {
   try {
     const identity: unknown = JSON.parse(quote.identity);
     if (!Array.isArray(identity) || typeof identity[1] !== 'string') return false;

@@ -4,7 +4,7 @@ import type { PaidCourierOpening } from '../../motion-observation/opening-model'
 import type { Position } from '../../../../../capabilities/movement/step';
 export interface PaidCourierContinuation {
   observedAt: number; unit: string; source: string; routeVersion: string; topologyVersion: string;
-  basis: PaidCourierOpening; retainedOpening?: boolean; initial: StartupInitialCourier; opening: StartupProjectCourierOpening;
+  basis: PaidCourierOpening; retainedOpening?: boolean; retainedRecurring?: number; initial: StartupInitialCourier; opening: StartupProjectCourierOpening;
   route: StartupProjectMotionInput['routes'][number]; terrain: StartupProjectMotionInput['terrain'];
 }
 export type PaidCourierContinuationResult = { status: 'ready'; compilation: PaidCourierContinuation } | { status: 'deferred'; reason: string };
