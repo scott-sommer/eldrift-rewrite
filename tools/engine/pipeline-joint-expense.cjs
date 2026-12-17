@@ -8,6 +8,7 @@ function selectJointExpenseApproval(memory,evidence,initial) {
   assert.ok(expense && initial && expense.approvalEpoch === initial.observedAt,
     'inject expense after the original cross-room approval');
   assert.equal(expense.cost,50,'ordinary dispatch must pay the local expense');
+  assert.ok(expense.parkedAt > expense.paidAt,'the fixture expense must clear the courier lane');
   assert.ok(expense.paidAt >= expense.tick && expense.paidAt < Math.min(...initial.births.map(row => row.startAt)),
     'payment must precede original remote births');
   assert.ok(initial.births.every(birth => !memory.pipelineBirths[birth.request]),
