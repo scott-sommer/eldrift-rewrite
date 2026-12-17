@@ -45,3 +45,13 @@ The private native engine ran six ticks on the full packaged bot from eba8118, s
 The previous bundle was built with pinned esbuild from an archived Git tree for eba8118, using the same bundle, CommonJS, neutral platform and ES2022 settings. Build the candidate with npm run build, then run node tools/engine/rehearse-rollback.cjs with the previous full commit SHA and previous bundle path. The harness uses a fresh world and the regular engine port.
 
 This fixture covers a recent rewrite-to-rewrite downgrade on one bootstrap room. Legacy conversion, rollback after live production or construction progress and recovery of a multi-room colony remain unverified.
+
+## Manual construction preview
+
+The legacy flag handler in utilV2.js records source flag, room position, level and priority. Its explicit queue helper records source manual by default. The layout merger in room.layout.js writes generated placements with source roomPlan. The offline preview maps explicit flag and manual entries into rewrite operator placement candidates and reports roomPlan entries for regeneration. It reports other origins, invalid coordinates or room bindings, unsupported types and duplicate placements for review. Duplicate placements are withheld together.
+
+```powershell
+node tools/memory/preview-legacy-placements.mjs Memory.json preview.json road container spawn
+```
+
+Supply the structure types admitted by the target environment. The preview includes the original Memory hash and exact entry paths. Existing output files are refused. The preview does not write Memory or enable construction. Candidate activation still needs ordinary planner checks for current terrain, structure coexistence, quotas and plan ownership. A fixture following the legacy format verified one retained flag, one generated placement and one ambiguous origin. Two focused cases cover those classifications, preservation of source bytes in memory, duplicate refusal and room mismatch. Smoke and quality passed. Live import and remaining legacy namespace mappings remain open.
