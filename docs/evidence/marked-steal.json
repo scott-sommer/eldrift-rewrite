@@ -1,0 +1,34 @@
+{
+  "issue": "ED-39",
+  "scope": "Steal recruitment and prioritized dropped power, container energy and ruin mineral return to sponsor storage; Transfer hauling regression",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 508,
+    "targeted": 12,
+    "targetedMilliseconds": 246,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "marked-steal",
+      "nativeSource": "c0eda27ea75688bd71fe38aa8b9184881afb19de",
+      "expectedStatus": "passed",
+      "bundleSha256": "8da1b22078b53c2f69c948504156b81e3534ce5c34feaa3cd56a83279d5848de",
+      "rawFile": "docs/evidence/marked-steal-steal-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a923783a81bb6f419868f36bb0e5d3b4440bfaa24877142c3cfa782833fb202e",
+      "uncompressedSha256": "4a7453c35c977f34f2ee551bc97a6ff0ca475342bb7dea82697b04635cdbc2f2"
+    },
+    {
+      "scenario": "marked-transfer",
+      "nativeSource": "c0eda27ea75688bd71fe38aa8b9184881afb19de",
+      "expectedStatus": "passed",
+      "bundleSha256": "45deb9540f42f38de4a7fae085ed1bc8153afc42a7b307dd458e067c5ffe84d0",
+      "rawFile": "docs/evidence/marked-transfer-steal-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "8efed4eb557a6761a64f0df137989f440ea8cc7aa6f96ddac308a254b20afe6e",
+      "uncompressedSha256": "ef414f3e4e3f984d89348384430e8fd724ceb5f0d11db9af95ca35406e61aef3"
+    }
+  ]
+}
