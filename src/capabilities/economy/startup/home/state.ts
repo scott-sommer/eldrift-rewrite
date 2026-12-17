@@ -31,13 +31,19 @@ export function startupHomeDue(saved: StartupHomeCheckpoint | undefined) {
   return due;
 }
 
+function* openFreshStartupHomeState(input: ReturnType<typeof prepareStartupHomeProject>) {
+  const timeline = createStartupProjectTimeline(startupHomeTimelineInput(input));
+  const sink = createStartupSink(input.sink,input.spawning.cash);
+  yield;
+  const sources = yield* openStartupHomeSources(input);
+  return { saved: undefined,timeline,sink,sources };
+}
+
 export function* openStartupHomeState(input: ReturnType<typeof prepareStartupHomeProject>,checkpoint: unknown) {
-  const restored = checkpoint === undefined ? undefined : yield* restoreStartupHomeCheckpoint(input,checkpoint);
-  const saved = restored?.saved;
-  const timeline = restored?.timeline ?? createStartupProjectTimeline(startupHomeTimelineInput(input));
-  const sink = restored?.sink ?? createStartupSink(input.sink,input.spawning.cash),births: StartupScheduledBirth[] = [...(saved?.timeline.births ?? [])];
+  const { saved,timeline,sink,sources } = checkpoint === undefined
+    ? yield* openFreshStartupHomeState(input)
+    : yield* restoreStartupHomeCheckpoint(input,checkpoint);
+  const births: StartupScheduledBirth[] = [...(saved?.timeline.births ?? [])];
   const outside = createHomeOutsideMotion(input.outsideMotion,saved?.outside);
-  if (!restored) yield;
-  const sources = restored?.sources ?? (yield* openStartupHomeSources(input)),due = startupHomeDue(saved);
-  return { saved,timeline,sink,births,outside,sources,due };
+  return { saved,timeline,sink,births,outside,sources,due: startupHomeDue(saved) };
 }
