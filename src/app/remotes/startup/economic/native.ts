@@ -1,3 +1,4 @@
+import type { Position } from '../../../../capabilities/movement/step';
 import type { createMovementService } from '../../../../adapters/screeps/movement-service';
 import { readStartupServiceGeometry } from '../../../../features/remotes/startup/approvals/service-geometry';
 import type { PublishJointRoutes } from './advance';
@@ -16,13 +17,13 @@ import type { RemoteFleetProfile } from '../../../../features/remotes/fleet/mode
 import type { RemoteFleetBirthPolicy, RemoteStartupProbe, StartupStructures } from '../model';
 type StartupGuard = () => boolean;
 /** Configured adapter composition; facts, geometry, forecast, publication and payment keep their existing owners. */
-export function createNativeEconomicStartup(state: StatePort, structures: StartupStructures, trace?: RemoteStartupProbe,publishRoutes?: PublishJointRoutes,movement?: Pick<ReturnType<typeof createMovementService>,'retainedRoute' | 'prepareRoute'>): RemoteFleetBirthPolicy {
+export function createNativeEconomicStartup(state: StatePort, structures: StartupStructures, trace?: RemoteStartupProbe,publishRoutes?: PublishJointRoutes,movement?: Pick<ReturnType<typeof createMovementService>,'retainedRoute' | 'prepareRoute'>,approvedOpening?: (creep: Creep,destination: Position) => readonly Position[] | undefined): RemoteFleetBirthPolicy {
   const staging = createEconomicProposalStaging(state), views = createEconomicApprovalViews(profile => matchingEconomicApproval(state,profile),profile => readStartupServiceGeometry(state,profile.home,profile,Game.time));
   const joint = createEconomicJointAdmission(state,structures,trace && ((profile,stage) => trace(profile,'joint:detail:'+stage)),
     movement && {
       retainedOpening(unit,destination) {
         const creep = Game.getObjectById(unit as Id<Creep>);
-        return creep ? movement.retainedRoute(creep,destination,0) : undefined;
+        return creep ? approvedOpening?.(creep,destination) ?? movement.retainedRoute(creep,destination,0) : undefined;
       },
       prepareNativeOpening(unit,destination,policy,avoid) {
         const creep = Game.getObjectById(unit as Id<Creep>);

@@ -6,7 +6,7 @@ import { createTransitPlan } from '../../../../capabilities/movement/transit/pla
 import { validStaticPath } from '../../../../capabilities/movement/static-path';
 import { withinRange } from '../../../../capabilities/movement/path-model';
 import { movementPosition } from '../../../../adapters/screeps/movement-traffic';
-import type { MovementCommand } from '../../../../adapters/screeps/movement-service';
+import type { Position } from '../../../../capabilities/movement/step';
 import type { StatePort } from '../../../../persistence/versioned-state';
 import type { RuntimeConfig } from '../../../../config/model';
 import { jointRouteCursor } from './joint-route-variants';
@@ -27,14 +27,14 @@ export function createApprovedCourierGuidance(state: StatePort,config: (home: st
     cache.set(home,{ through: Game.time+9,approvals });
     return approvals;
   }
-  return (creep: Creep,command: MovementCommand): Guidance | undefined => {
+  return (creep: Creep,destination: Position): Guidance | undefined => {
     const owner = creep.memory.population?.owner ?? '',identity = remoteFleetIdentity(owner);
     if (identity?.kind !== 'courier' || !config(identity.home).remoteStartupJointForecast) return;
     const lease = assignments.owner(identity.room,Game.time);
     if (!lease || lease.home !== identity.home || !lease.plan.sources.includes(identity.source)) return;
     const approval = approvalsFor(identity.home).find(row => matches(row,identity,lease.generation));
     if (!approval || !approvedWorker(approval,creep,owner)) return;
-    return approvedStep(approval,creep,owner,command);
+    return approvedStep(approval,creep,owner,destination);
   };
 }
 function matches(approval: Approval,identity: Identity,generation: number): boolean {
@@ -49,12 +49,12 @@ function approvedWorker(approval: Approval,creep: Creep,owner: string): boolean 
     && birth.activeAt+approval.job.observedAt <= Game.time);
 }
 
-function approvedStep(approval: Approval,creep: Creep,owner: string,command: MovementCommand): Guidance | undefined {
+function approvedStep(approval: Approval,creep: Creep,owner: string,destination: Position): Guidance | undefined {
   const { quote } = approval;
   if (JSON.stringify(creep.body.map(part => part.type)) !== JSON.stringify(quote.plan.courier)) return;
   const variant = creep.store.getUsedCapacity(RESOURCE_ENERGY) > 0 ? 'loaded' : 'empty';
   const index = variant === 'loaded' ? 4 : 3,request = startupTravelLegs(quote.plan)[index]!,path = quote.legs[index]?.path;
-  if (!withinRange(request.destination,command.destination,0) || !path || !validStaticPath(request.origin,path,request.destination)) return;
+  if (!withinRange(request.destination,destination,0) || !path || !validStaticPath(request.origin,path,request.destination)) return;
   const plan = createTransitPlan({ unit: creep.id,order: creep.name,owner,priority: 0,weight: 0,
     recovery: quote.plan.courier.filter(part => part === 'move').length*2,origin: request.origin,path });
   const cursor = jointRouteCursor(plan,movementPosition(creep.pos));

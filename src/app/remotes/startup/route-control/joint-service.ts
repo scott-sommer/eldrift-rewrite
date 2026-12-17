@@ -90,7 +90,7 @@ export function createJointServiceRoutes(state: StatePort,movement: Pick<Movemen
     if (command.range !== 0 || fallback.has(creep.id)) return movement.move(creep,command);
     const admitted = admittedProgram(creep);
     if (!admitted) {
-      const next = approved(creep,command);
+      const next = approved(creep,command.destination);
       if (!next) return movement.move(creep,command);
       const result = movement.follow(creep,command,next.plan,next.index);
       if (result.status === 'running') { dispatched.add(creep.id); observe?.(creep.name,next.variant,next.plan.path[next.index]); }
@@ -118,7 +118,12 @@ export function createJointServiceRoutes(state: StatePort,movement: Pick<Movemen
     if (result.status === 'blocked' && result.reason !== 'fatigue') directlyBlocked.add(creep.id);
     return result;
   }
-  return { publish,move,before };
+  function approvedOpening(creep: Creep,destination: TransitPlan['origin']) {
+    if (fallback.has(creep.id) || admittedProgram(creep)) return undefined;
+    const next = approved(creep,destination);
+    return next?.plan.path.slice(next.index);
+  }
+  return { publish,move,before,approvedOpening };
 }
 
 function homeRoutes(snapshot: JointRouteSnapshot,input: StartupHomeProjectInput): HomeRoutes {
