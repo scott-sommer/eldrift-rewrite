@@ -55,14 +55,15 @@ export function createKeeperRecruitment(state: StatePort) {
         return schema.valid(data) ? { data,result: true } : { result: false };
       });
     },
-    replaceWorkerOrder(room: string,index: 0 | 1,previous: string,order: SpawnRequest) {
+    replaceOrder(room: string,crew: 'combat' | 'work',index: 0 | 1,previous: string,order: SpawnRequest) {
       return updateState(state,key,schema,current => {
         const plan = current.find(entry => entry.room === room);
-        const work = plan?.extraction;
-        if (!work || work.orders[index].id !== previous) return { result: false };
-        const orders: [SpawnRequest,SpawnRequest] = [...work.orders];
+        const selected = crew === 'combat' ? plan?.orders : plan?.extraction?.orders;
+        if (!plan || !selected || selected[index].id !== previous) return { result: false };
+        const orders: [SpawnRequest,SpawnRequest] = [...selected];
         orders[index] = order;
-        const data = current.map(entry => entry === plan ? { ...entry,extraction: { ...work,orders } } : entry);
+        const next = crew === 'combat' ? { ...plan,orders } : { ...plan,extraction: { ...plan.extraction!,orders } };
+        const data = current.map(entry => entry === plan ? next : entry);
         return schema.valid(data) ? { data,result: true } : { result: false };
       });
     },

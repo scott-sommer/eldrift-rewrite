@@ -99,6 +99,14 @@ export function createKeeperAssignments(state: StatePort) {
         return { data: current.map(item => item === plan ? next : item),result: true };
       });
     },
+    recall(room: string,unit: string) {
+      return updateState(state,key,schema,current => {
+        const plan = current.find(item => item.room === room);
+        if (!plan || !keeperActive(plan) || plan.phase === 'recall' || !keeperActors(plan).includes(unit)) return { result: false };
+        const data = current.map(item => item === plan ? { ...item,phase: 'recall' as const } : item);
+        return { data,result: true };
+      });
+    },
     advance(plan: KeeperAssignment,tick: number,phase: KeeperAssignment['phase']) {
       return updateState(state,key,schema,current => {
         const actual = current.find(item => item.room === plan.room);

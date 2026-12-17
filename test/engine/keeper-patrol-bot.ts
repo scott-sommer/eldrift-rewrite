@@ -12,6 +12,7 @@ interface PatrolRow {
   observations: number;
   minerId: string | null; haulerId: string | null;
   attackerId: string | null; healerId: string | null;
+  combatRelief?: { incumbent: string | null; successor: string | null; home: boolean; spawning: boolean };
   relief?: { incumbent: string | null; successor: string | null; home: boolean; spawning: boolean; cargo: number };
   homeOwned: boolean;
   energyStored: number; haulerHydrogen: number;
@@ -22,6 +23,7 @@ interface PatrolReport { adopted: boolean; extraction?: boolean; rows: PatrolRow
 export function loop(): void {
   const memory = Memory as Memory & { keeperPatrol?: PatrolReport };
   const homeLoss = (globalThis as { keeperHomeLoss?: boolean }).keeperHomeLoss === true;
+  const combatRelief = (globalThis as { keeperCombatRelief?: boolean }).keeperCombatRelief === true;
   const relief = (globalThis as { keeperRelief?: boolean }).keeperRelief === true;
   const crew = (globalThis as { keeperCrew?: boolean }).keeperCrew === true;
   const observer = (globalThis as { keeperObserver?: boolean }).keeperObserver === true;
@@ -36,7 +38,7 @@ export function loop(): void {
     const extraction = (globalThis as { keeperExtraction?: boolean }).keeperExtraction === true;
     const retreat = (globalThis as { keeperRetreat?: boolean }).keeperRetreat === true;
     const adopted = recruit
-      ? expeditions.queueKeeperPatrol(home,target,{ attacker: ['move','attack'],healer: ['move','heal'],duration: crew ? 130 : 75,protectedEnergy: 50, ...(crew ? { extraction: crewRequest() } : {}) })
+      ? expeditions.queueKeeperPatrol(home,target,{ attacker: ['move','attack'],healer: ['move','heal'],duration: crew ? 130 : combatRelief ? 100 : 75,protectedEnergy: 50, ...(crew ? { extraction: crewRequest() } : {}) })
       : expeditions.adoptKeeperPatrol(home,target,'keeper-truck','keeper-trailer',extraction ? 70 : retreat ? 8 : 14);
     memory.keeperPatrol = { adopted,rows: [] };
     if (extraction && !crew) {
@@ -50,7 +52,8 @@ export function loop(): void {
   }
   botLoop();
   const status = expeditions.inspectKeeperPatrol(target,2);
-  const workforce = expeditions.inspectKeeperRecruitment(target)?.extraction;
+  const recruits = expeditions.inspectKeeperRecruitment(target);
+  const workforce = recruits?.extraction;
   const worker = (index: number,id?: string) => id ? Game.getObjectById(id as Id<Creep>)
     : Game.creeps[workforce?.orders[index]?.name ?? ''];
   const work = status.plan?.extraction;
@@ -58,6 +61,8 @@ export function loop(): void {
     : [Game.creeps['keeper-miner'],Game.creeps['keeper-hauler']];
   const incumbent = Game.creeps['keeper-recruit:W4N4:1:hauler'];
   const successor = workforce && Game.creeps[workforce.orders[1].name];
+  const healer = Game.creeps['keeper-recruit:W4N4:1:healer'];
+  const nextHealer = recruits && Game.creeps[recruits.orders[1].name];
   memory.keeperPatrol.rows.push({ tick: Game.time,phase: status.plan?.phase ?? null,
     ...(recruit ? { spawn: { energy: Game.rooms[home]?.energyAvailable,requests: createSpawnQueue(createMemoryPort(() => Memory),home).list(),
       units: Object.values(Game.creeps).map(creep => [creep.name,creep.pos.roomName,creep.spawning]),busy: Game.spawns.KeeperSpawn?.spawning } } : {}),
@@ -66,6 +71,8 @@ export function loop(): void {
     minerId: workers[0]?.id ?? null,haulerId: workers[1]?.id ?? null,
     attackerId: status.plan?.attacker ?? null,healerId: status.plan?.healer ?? null,
     attackerRoom: crewRoom(status.plan?.attacker),healerRoom: crewRoom(status.plan?.healer),
+    ...(combatRelief ? { combatRelief: { incumbent: healer?.id ?? null,successor: nextHealer?.id ?? null,
+      home: healer?.pos.roomName === home,spawning: nextHealer?.spawning ?? false } } : {}),
     ...(relief ? { relief: { incumbent: incumbent?.id ?? null,successor: successor?.id ?? null,
       home: incumbent?.pos.roomName === home,spawning: successor?.spawning ?? false,
       cargo: incumbent?.store.getUsedCapacity() ?? 0 } } : {}),

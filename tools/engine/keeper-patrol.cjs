@@ -54,6 +54,7 @@ function verifyKeeperPatrol(memory,evidence,retreat,extraction) {
   assert.deepEqual(evidence.errors,[]);
   assert.equal(report.adopted,true);
   if (evidence.keeperHomeLoss) return verifyHomeLoss(report,evidence);
+  if (evidence.keeperCombatRelief) return verifyCombatRelief(report,evidence.keeperCombatRelief);
   if (evidence.keeperRelief) return verifyRelief(report,evidence.keeperRelief);
   if (evidence.keeperCrewLoss) return verifyCrew(report,evidence);
   if (evidence.keeperRecruitLoss) return verifyRecruitment(report,evidence);
@@ -98,6 +99,20 @@ function verifyHomeLoss(report,evidence) {
   assert.equal(recovered.stored,loaded);
   assert.deepEqual(recovered.cargo,[0,0]);
   assert.ok(report.rows.filter(row => row.tick > loss.tick && row.energy >= 0).every(row => row.energy === loss.energy));
+}
+function verifyCombatRelief(report,{ tick,deathAt,id }) {
+  const rows = report.rows.filter(row => row.tick >= tick && row.tick < deathAt);
+  const before = rows.find(row => row.healerId === id && row.combatRelief.successor !== id && row.combatRelief.spawning);
+  const homecoming = rows.find(row => row.phase === 'recall' && row.healerId === id && row.attackerRoom === home && row.healerRoom === home);
+  const handoff = rows.find(row => row.healerId && row.healerId !== id && row.phase === 'travel');
+  const returned = rows.find(row => handoff && row.tick > handoff.tick && row.phase === 'standby');
+  assert.ok(before && homecoming && handoff && returned,JSON.stringify(rows.map(row =>
+    [row.tick,row.phase,row.attackerRoom,row.healerRoom,row.healerId,row.combatRelief])));
+  assert.ok(homecoming.tick < handoff.tick);
+  assert.equal(handoff.attackerId,before.attackerId);
+  assert.equal(handoff.combatRelief.incumbent,id);
+  assert.equal(handoff.combatRelief.home,true);
+  assert.equal(returned.healerRoom,target);
 }
 function verifyRelief(report,{ tick,deathAt,id }) {
   const lookahead = report.rows.filter(row => row.tick >= tick && row.tick < deathAt);

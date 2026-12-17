@@ -11,6 +11,7 @@ import type { createNativeDispatch } from '../native-dispatch';
 import type { EmpireFeature } from '../runtime-model';
 import { requestExpeditionVision } from '../expeditions/vision';
 import { assignKeeperExtraction } from './extraction-operator';
+import { keeperCombatRelief } from './combat-relief';
 import { keeperWorkerRelief,observedRecruit,requestKeeperBirths } from './worker-relief';
 import { adoptKeeperPatrol } from './operator';
 import { keeperCorridor } from './route';
@@ -66,17 +67,27 @@ function waitingOrders(plan: KeeperRecruitment,patrol: KeeperAssignment | undefi
   const work = patrol.extraction;
   const assigned = new Set(work ? [work.miner,work.hauler] : []);
   const workers = plan.extraction?.orders.filter(order => !assigned.has(observedRecruit(order)?.id ?? '')) ?? [];
-  return [...(keeperActive(patrol) ? [] : plan.orders),...workers];
+  const combat = plan.orders.filter(order => !keeperActive(patrol) || ![patrol.attacker,patrol.healer].includes(observedRecruit(order)?.id ?? ''));
+  return [...combat,...workers];
 }
 
 function runCampaign(state: StatePort,dispatch: Dispatch,plan: KeeperRecruitment,patrol: KeeperAssignment | undefined,
   context: Context,queue: ReturnType<typeof createSpawnQueue>) {
   if (!patrol || (!keeperActive(patrol) && !patrol.extraction)) {
     recruit(state,dispatch,plan,context,queue);
-  } else if (keeperActive(patrol) && patrol.phase !== 'recall' && plan.extraction) {
-    if (patrol.extraction) keeperWorkerRelief(state,dispatch,plan,patrol,queue);
-    else recruitWorkers(state,dispatch,plan,context,queue);
+    return;
   }
+  if (!keeperActive(patrol) || patrol.phase === 'recall') return;
+  const config = context.rooms.get(plan.home)?.values;
+  if (config && keeperCombatRelief(state,dispatch,plan,patrol,queue,config)) return;
+  advanceWorkers(state,dispatch,plan,patrol,context,queue);
+}
+
+function advanceWorkers(state: StatePort,dispatch: Dispatch,plan: KeeperRecruitment,patrol: KeeperAssignment,
+  context: Context,queue: ReturnType<typeof createSpawnQueue>) {
+  if (!plan.extraction) return;
+  if (patrol.extraction) keeperWorkerRelief(state,dispatch,plan,patrol,queue);
+  else recruitWorkers(state,dispatch,plan,context,queue);
 }
 
 function recruitWorkers(state: StatePort,dispatch: Dispatch,plan: KeeperRecruitment,context: Context,queue: ReturnType<typeof createSpawnQueue>) {

@@ -39,8 +39,12 @@ function stage(state: StatePort,plan: KeeperRecruitment,work: KeeperExtraction,i
   const remaining = plan.expiresAt-Game.time;
   const lead = CREEP_SPAWN_TIME*order.body.length+work.exitTicks+work.approachTicks;
   if (remaining <= lead || !replacementDue(ttl,order.body.length,work.exitTicks+work.approachTicks,3)) return;
+  stageKeeperRelief(state,plan,'work',index,order);
+}
+
+export function stageKeeperRelief(state: StatePort,plan: KeeperRecruitment,crew: 'work' | 'combat',index: 0 | 1,order: SpawnRequest) {
   const name = order.name.replace(/:relief:[0-9]+$/,'')+':relief:'+Game.time;
-  createKeeperRecruitment(state).replaceWorkerOrder(plan.room,index,order.id,{ ...order,name,id: name,readyAt: Game.time });
+  return createKeeperRecruitment(state).replaceOrder(plan.room,crew,index,order.id,{ ...order,name,id: name,readyAt: Game.time });
 }
 
 function canHandoff(state: StatePort,home: string,work: KeeperExtraction,incumbent: Creep,successor: Creep) {
