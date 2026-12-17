@@ -60,6 +60,16 @@
           }
         ]
       }
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing",
+      "nativeSource": "e62ed4254ee051c3096a06efac887a8e12b831ca",
+      "expectedStatus": "failed",
+      "bundleSha256": "84645d4903f57ba9496151dcdb82a0e42f8c333f8e33087ae77c59f8061e1a4a",
+      "rawFile": "docs/evidence/startup-native-courier-conflicts.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "204a662fdc02de94c04938f4cace49ad35093635e2d3047191fceee2d6edc6c1",
+      "uncompressedSha256": "6817310bb01d80d69287466efc83fbadf80acdd1d14a5626e546340463f72c59"
     }
   ]
 }
