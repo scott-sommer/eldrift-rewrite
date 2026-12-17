@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native checkpoint capacity sizing with cached immutable encoded input length",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-checkpoint-capacity",
+      "nativeSource": "28b827b90bda1b71961265cb6a819a1ebed77f33",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "8d129277679fc52381171e0dad6c51286b28fd671648482af4c61f1b7a58121c",
+      "rawFile": "docs/evidence/startup-native-joint-checkpoint-capacity.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6cb7217e99118eb83d988249da6dc263e1855dc054c7e28c2dcac1c226bab789",
+      "uncompressedSha256": "28d52608efa371b7e365f9315fd4bfac34a34ac3807eee97db9cf8e28ef25e52"
+    }
+  ]
+}
