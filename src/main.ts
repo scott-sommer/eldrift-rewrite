@@ -1,3 +1,4 @@
+import { createExpansionOperator } from './app/expansion/operator';
 import { createMemoryPort } from './adapters/screeps/memory';
 import { createNativeRemoteFlags } from './app/native-remote-flags';
 import { createNativeTerminalOperator } from './app/native-terminal-operator';
@@ -18,6 +19,7 @@ export const rooms = createNativeRoomOperator();
 export const expeditions = createNativeExpeditionOperator();
 
 export const terminals = createNativeTerminalOperator();
+export const expansion = createExpansionOperator(createMemoryPort(() => Memory));
 export const remotes = createNativeRemoteFlags(createMemoryPort(() => Memory));
 
 function installConsoleCommands() {
@@ -30,7 +32,8 @@ function installConsoleCommands() {
 
 export function loop() {
   installConsoleCommands();
-  const console = Game as Game & { processBuildFlags?: typeof construction.processBuildFlags };
+  const console = Game as Game & { processClaimFlags?: typeof expansion.processClaimFlags; processBuildFlags?: typeof construction.processBuildFlags };
+  console.processClaimFlags ??= expansion.processClaimFlags;
   console.processBuildFlags ??= construction.processBuildFlags;
   run();
 }

@@ -53,3 +53,11 @@ An explicit reservation can receive a controller-only lease through the regular 
 Place `Build:<structureType>:<room>[:rcl]` at the requested tile in a visible owned room. Numbered Build prefixes support multiple markers. The room token must match the marker's room and the optional RCL is an integer from 1 to 8, defaulting to 1.
 
 `Game.processBuildFlags()` or `require('main').construction.processBuildFlags()` stages valid placements with operator priority. The periodic scan also processes them on ticks where the tick number modulo 50 is 47, subject to the local tick CPU budget. The regular planner validates and commits placements before the construction executor can act. The marker stays while a placement is staged and is removed on a subsequent scan after the placement commits. Invalid and conflicting markers remain for review.
+
+## CreateRoom claims
+
+Place `CreateRoom:<home>` at the target controller. The sponsor must be owned, and visible targets must be eligible neutral controllers. Use `Game.processClaimFlags()` to process markers immediately or let the normal periodic scan process them. Accepted requests are saved before the flags are consumed. A sponsor and a target can each participate in at most one outstanding expansion claim.
+
+The expansion feature recruits one claimer through the sponsor's normal spawn queue when global control capacity is available. The claimer travels to the controller and shares controller action admission with other policies. The feature closes its claim request when ownership is observed. Inspect or cancel requests with `require('main').expansion.inspectClaims()` and `expansion.cancelClaim(home, target)`.
+
+The `AutoExpand`, `Override` and `OverrideClaim` tokens are recorded. Automatic candidate selection, override-specific bootstrap behavior, and sponsor-funded first-spawn construction remain open. Controller ownership and GCL checks apply to every request.
