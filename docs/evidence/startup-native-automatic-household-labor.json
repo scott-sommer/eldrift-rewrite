@@ -1,0 +1,39 @@
+{
+  "issue": "ED-29",
+  "scope": "Automatic selection, prospective funding, guarded native birth and settled construction in the full bot. Protected reserve refusal and existing guarded labor are controls. Joint remote admission is outside the fixture.",
+  "native": [
+    {
+      "scenario": "automatic-household-labor",
+      "nativeSource": "492feac8e01af2bf88010b49837c876b6812d728",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "7340079a631fb3fe5601065f1d9628d1bf25628f9bd3a7b0bb8859f2644f6404",
+      "rawFile": "docs/evidence/startup-native-automatic-household-labor.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "296977f5e01f4ef7055ec3450930cb8ef96f4623e9975b9287f2d63abb500431",
+      "uncompressedSha256": "9a7a2a349579c65bc15e2dec4326b9ad2b3088df4abceee37da4ffed2116c4d2"
+    },
+    {
+      "scenario": "automatic-household-labor-underfunded",
+      "nativeSource": "492feac8e01af2bf88010b49837c876b6812d728",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "262c70dc9a754e521317e34ff4f4c367969cbe18317cc2d4f5ff0a9087d29777",
+      "rawFile": "docs/evidence/startup-native-automatic-household-labor-reserve-refusal.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "195fe670eef3433f00628136d57b875d45cba5ac193374e494c1c8cf9f0dffb9",
+      "uncompressedSha256": "457424a305cf70a120f276891a849c66823fb625bdce775321bc8bc11d63c6e6"
+    },
+    {
+      "scenario": "household-labor-build-complete",
+      "nativeSource": "492feac8e01af2bf88010b49837c876b6812d728",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "bc9a7ba01bd366b50d3115fca011158231b97edb5dd1aec40a7f64a1a83b3ae9",
+      "rawFile": "docs/evidence/startup-native-automatic-household-labor-guarded-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f3a19d26a18f35a2fd21bc4f74f98230f6474f61af9cd3f2b645dca0f6f8d893",
+      "uncompressedSha256": "6e7bb945bb959ebc7a81a7f80f59965ae878dc1e02c9586aed22cece7f5d10df"
+    }
+  ]
+}

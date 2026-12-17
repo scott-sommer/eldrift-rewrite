@@ -280,3 +280,7 @@ The1000-tick remote pipeline now includes a published200-energy home worker, con
 ## Selected remote service boundary
 
 Source5624c10 connects optional selected startup geometry to actual remote mining reservations and fixed-service hauling. The1000-tick combined native policy verifies563 harvests/71 withdrawals/70 productive transfers against planned positions and endpoint identities, with realized491 surplus after3750 ordinary births+200 home birth+3 work. Ordinary transport/mining regressions pass. See remote-selected-service.md/evidence/remote-selected-service.json; exact travel/calendar and prospective whole-project calibration remain open, so the earlier539 policy result is not substituted for this run.
+
+## Automatic startup builder
+
+Set `workerStartupLaborEnabled` to true to authorize the full bot to plan a bounded, unboosted startup builder job. The setting defaults to false. It also requires ordinary worker execution and spawning, a positive builder target, an eligible spawn, storage, and 200 available spawning energy. The planner keeps `remoteStartupEnergyReserve` protected and uses the existing worker task and spawn admission. It selects work using the normal dependency-aware assessment. If planning defers, ordinary recruitment proceeds under its existing policy. See [native qualification](evidence/startup-native-automatic-household-labor.json).
