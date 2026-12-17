@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native paid courier route compilation resumed one measured leg per tick against captured observations",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-staged-paid-search",
+      "nativeSource": "bbb54dbbc2429ec943bd9819df200273dca5ba48",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "abc1a22ebbfa272386900ed30aa839d937644550acd812a9184672e463b8af33",
+      "rawFile": "docs/evidence/startup-native-joint-staged-paid-search.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e07ab1bdee67ccae9d9dd946748ac3b6597e907433c4ac336277c170cd3e3fe9",
+      "uncompressedSha256": "1856698fb6e4093e76f1341fe86c167434de528daa53cb9c8b47d15b1944a655"
+    }
+  ]
+}
