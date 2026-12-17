@@ -1,0 +1,44 @@
+{
+  "issue": "ED-33",
+  "scope": "Native mission recruitment, persistent rally and formation progress, completion, cancellation, and recall with ownership release; plan and box regression controls",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 566,
+    "targeted": 17,
+    "targetedMilliseconds": 278,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "mission-run",
+      "nativeSource": "bb46efbaf5c0bb56b1833693d97851ffde641a92",
+      "expectedStatus": "passed",
+      "bundleSha256": "feaafecd860eb9f24429bcf35a58af1d87024615c9684842f56d71d9b651702f",
+      "rawFile": "docs/evidence/mission-run-mission-run-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "5bbf9fb6cb409e9a9fa1d903bee0eb3a2bad631461324d35a373e9a836da3468",
+      "uncompressedSha256": "6d48024e764b2b57f7deab36e4001fe42dd6c2b056ce13073198a7f7d1918741"
+    },
+    {
+      "scenario": "mission-plan",
+      "nativeSource": "bb46efbaf5c0bb56b1833693d97851ffde641a92",
+      "expectedStatus": "passed",
+      "bundleSha256": "d28cdaa68321a30376062232cf8cee75b0657ddb9854fc6f737c09408adde0b7",
+      "rawFile": "docs/evidence/mission-plan-mission-run-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "60e1f80880bb0481126e69e2aa7a649cb9025c50a584d9dc44a4de6450ddf15b",
+      "uncompressedSha256": "fec4df83a296a5266e628bc1abed8399e47b80fa07a9eedd5cfabaa1b0baa674"
+    },
+    {
+      "scenario": "legacy-box",
+      "nativeSource": "bb46efbaf5c0bb56b1833693d97851ffde641a92",
+      "expectedStatus": "passed",
+      "bundleSha256": "28c5f541e9644281bf69d1095158ea4d76aa391a27f41e2dddf51777607338a3",
+      "rawFile": "docs/evidence/legacy-box-mission-run-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "9e6bba706781affd275eeead88f50423a7983900020e9cd0c4ac2b006b3d9050",
+      "uncompressedSha256": "b092e000c32ed3d9871cc497b70e7fa05287c637f84ea5167e772601d6c37c67"
+    }
+  ]
+}
