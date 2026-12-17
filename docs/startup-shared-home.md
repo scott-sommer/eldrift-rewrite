@@ -248,3 +248,9 @@ The planner can reuse its in-VM simulation when the durable revision, binding, i
 In `engine-uYc607`, warm slices took 1.49 to 2.59 ms and advanced eight frames each. Forced recovery took 5.81 ms and advanced four frames. Opening took 4.17 ms and final result retrieval and withdrawal took 0.83 ms. The job completed all 48 frames, matched the uninterrupted forecast for home cash and all nine source receipts, and released the checkpoint. This private fixture made no payments. Cold recovery still exceeds the 5 ms slice target.
 
 Quality, 76 smoke cases and 14 targeted cases passed. The engine completed 1,000 ticks without bot errors and failed the production approval calendar's exact settled-receipt comparison. See the [native planning evidence](evidence/startup-native-shared-planning-warm.json).
+
+## Reusing validated recovery state
+
+Checkpoint recovery passes the validated timeline, sink and source runtime objects directly to the frame loop. Input binding, cross-component accounting, and traffic occupancy checks still run before the restored project can advance.
+
+On clean source `ab904ea`, `engine-qyefJj` measured warm slices from 1.40 to 2.91 ms. Forced cold recovery advanced eight frames in 5.22 ms, compared with four frames in 5.81 ms in the previous run. The cold slice still exceeded the 5 ms target. The completed projection matched the uninterrupted home cash and all 9 source receipts, then released the checkpoint. The 1,000-tick run recorded zero bot errors and failed the exact production approval receipt comparison. Quality, 76 smoke cases and 14 targeted cases passed. See the [native recovery evidence](evidence/startup-native-shared-planning-recovery.json).

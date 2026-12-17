@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared forecast after reusing validated checkpoint state",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-planning-job",
+      "nativeSource": "ab904ea330c8eee88bb6afab65075135e825d7c4",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "cbe52477d5731bef5ed7467a6d1728af5599c61286a3239cd66b77d46e0e83ea",
+      "rawFile": "docs/evidence/startup-native-shared-planning-recovery.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "9b6bc77a09a537a508b6719cc86074e2c08ea66b08360a4153e2cf943d5caf62",
+      "uncompressedSha256": "5713ca39e6671121e32b4c849d1bc6305db028a1fe88eaeb7729ed7118ae90c3"
+    }
+  ]
+}
