@@ -24,6 +24,7 @@ import { peekState } from '../../src/persistence/versioned-state';
 interface Candidate { proposal: RemoteStartupProposalObservation; source: string; epoch: number; input: StartupHomeProjectInput; policy: ReturnType<typeof startupEconomicPolicy>; maximumFrames: number; compileCpu: number; compileTiming: ReturnType<typeof createCompileTiming>['result'] }
 interface JointMemory extends Memory { pipelineJointProposal?: ReturnType<typeof project> | { status: 'deferred'; epoch: number; reason: string } }
 let pending: Candidate | undefined;
+let pendingDeadline: Pick<Candidate,'source' | 'epoch' | 'policy' | 'maximumFrames' | 'compileCpu'> | undefined;
 
 /** Build from the production proposal observation, before later engine outcomes are available. */
 export function captureJointProposal(state: StatePort,proposal: RemoteStartupProposalObservation): void {
@@ -65,17 +66,31 @@ function createCompileTiming() {
 }
 
 export function finishJointProposal(state: StatePort): void {
-  advanceStagedHomeAssembly();
-  advanceStagedPaidSearch();
   advanceJointDeadline(state);
+  const stagedInput = advanceStagedHomeAssembly();
+  if (stagedInput && pendingDeadline) {
+    const { source,epoch,policy,maximumFrames,compileCpu } = pendingDeadline;
+    pendingDeadline = undefined;
+    startJointDeadline(state,source,epoch,stagedInput,policy,maximumFrames,compileCpu);
+  }
+  advanceStagedPaidSearch();
   if (!pending) return;
   const candidate = pending; pending = undefined;
   try {
-    startJointDeadline(state,candidate.source,candidate.epoch,candidate.input,candidate.policy,candidate.maximumFrames,candidate.compileCpu);
+    beginDeadline(state,candidate);
     (Memory as JointMemory).pipelineJointProposal = project(candidate);
     seedJointTraffic(candidate.source,candidate.epoch,candidate.input);
   }
   catch (error) { (Memory as JointMemory).pipelineJointProposal = { status: 'deferred',epoch: candidate.epoch,reason: String(error) }; }
+}
+
+function beginDeadline(state: StatePort,candidate: Candidate): void {
+  const { source,epoch,policy,maximumFrames,compileCpu } = candidate;
+  if ((Memory as Memory & { pipelinePlannedCourierHorizon?: boolean }).pipelinePlannedCourierHorizon) {
+    pendingDeadline = { source,epoch,policy,maximumFrames,compileCpu };
+    return;
+  }
+  startJointDeadline(state,source,epoch,candidate.input,policy,maximumFrames,compileCpu);
 }
 
 function project({ proposal,source,epoch,input,policy,compileTiming }: Candidate) {

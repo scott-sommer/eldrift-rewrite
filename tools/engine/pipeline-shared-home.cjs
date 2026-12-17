@@ -47,7 +47,8 @@ function verifyPlannedMiner(memory,forecast,couriers) {
     assert.ok(home.slices.length >= 3 && home.slices[0].tick > home.observedAt,'source assembly must cross native ticks');
     const detours = memory.pipelineStagedJointDetours;
     assert.equal(detours?.matches,true,'later detour measurements must match the synchronous home input');
-    assert.ok(detours.slices.length >= 4 && detours.slices[0].tick > detours.observedAt,'detour measurement must cross native ticks');
+    assert.ok(detours.slices.length >= 4 && detours.slices[0].tick > home.completedAt,'detours must start from the staged home input');
+    assert.equal(memory.pipelineJointDeadline?.openingSlices[0]?.tick,detours.completedAt,'deadline planner must open from the staged detour result');
   }
   const frameOrder = (a,b) => a.tick-b.tick || a.request.localeCompare(b.request);
   const predicted = forecast.sources.flatMap(group => group.receipts).sort(frameOrder);

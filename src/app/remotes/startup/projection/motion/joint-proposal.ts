@@ -51,7 +51,7 @@ export function compileNativeJointProposal(state: StatePort,structures: StartupS
   const assembled = finishJointDetours(detours(guard),guard);
   if (!assembled) return deferred('budget');
   phase?.('collection-detours');
-  observeDetours?.(() => detours(() => true),assembled,projected.observedAt);
+  observeDetours?.(captured => detours(() => true,captured),assembled,projected.observedAt);
   return { ...projected,input: assembled };
 }
 

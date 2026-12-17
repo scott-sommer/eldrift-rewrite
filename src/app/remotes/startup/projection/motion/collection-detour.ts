@@ -45,7 +45,7 @@ export function prepareCollectionDetours(state: StatePort,quote: NativeMotionQuo
     const search = prepareRemoteLeg(context,{ ...request,origin,blocked: [...(request.blocked ?? []),...blocked],clock: 'action' },rooms,maximumOps,snapshots,guard);
     if (search.status === 'ready') bypasses.push({ name,prefix,origin,search });
   }
-  return (admit: () => boolean) => measureCollectionDetours(motion,bypasses,createMotionTerrain(environment),admit);
+  return (admit: () => boolean,captured: StartupProjectMotionInput) => measureCollectionDetours(captured,bypasses,createMotionTerrain(environment),admit);
 }
 
 function* measureCollectionDetours(motion: StartupProjectMotionInput,bypasses: readonly PreparedBypass[],

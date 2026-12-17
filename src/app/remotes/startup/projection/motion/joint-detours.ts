@@ -11,9 +11,10 @@ export function prepareJointDetours(state: StatePort,input: StartupHomeProjectIn
   maximumOps: number,guard: () => boolean,snapshots: ReturnType<typeof createMatrixSnapshots>) {
   const depotRooms = [...new Set(input.sources.flatMap(source => source.motion.routes.map(route => route.empty.origin.room)))];
   const depot = prepareDepotDetours(state,depotRooms,snapshots);
-  const source = input.sources.find(item => item.id === quote.plan.source);
+  const selected = quote.plan.source;
+  const source = input.sources.find(item => item.id === selected);
   const collection = source && prepareCollectionDetours(state,quote,source.motion,peers,maximumOps,guard,snapshots);
-  return (admit: () => boolean) => bindJointDetours(input,quote.plan.source,depot,collection,admit);
+  return (admit: () => boolean,captured = input) => bindJointDetours(captured,selected,depot,collection,admit);
 }
 
 export type JointDetourStages = ReturnType<typeof bindJointDetours>;
@@ -25,13 +26,13 @@ export function finishJointDetours(assembly: JointDetourStages,guard: () => bool
   return undefined;
 }
 
-export type ObserveJointDetours = (begin: () => JointDetourStages,input: StartupHomeProjectInput,observedAt: number) => void;
+export type ObserveJointDetours = (begin: (captured: StartupHomeProjectInput) => JointDetourStages,input: StartupHomeProjectInput,observedAt: number) => void;
 
 function* bindJointDetours(input: StartupHomeProjectInput,selected: string,depot: ReturnType<typeof prepareDepotDetours>,
   collection: ReturnType<typeof prepareCollectionDetours>,guard: () => boolean) {
   const sources: StartupHomeProjectInput['sources'][number][] = [];
   for (const source of input.sources) {
-    const motion = source.id === selected && collection ? yield* collection(guard) : source.motion;
+    const motion = source.id === selected && collection ? yield* collection(guard,source.motion) : source.motion;
     sources.push({ ...source,motion: depot(motion,guard) });
     yield;
   }

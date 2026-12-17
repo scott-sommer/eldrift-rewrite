@@ -1,44 +1,68 @@
 import type { HomeMotionAssembly,ObserveHomeAssembly } from '../../src/app/remotes/startup/projection/motion/home-project';
-import type { ObserveJointDetours } from '../../src/app/remotes/startup/projection/motion/joint-detours';
+import type { JointDetourStages,ObserveJointDetours } from '../../src/app/remotes/startup/projection/motion/joint-detours';
 import type { StartupHomeProjectInput } from '../../src/capabilities/economy/startup/home/model';
 import { encodeHomeJobInput } from '../../src/features/remotes/startup/planning/home-job-input';
 
-type ProofKey = 'pipelineStagedHomeAssembly' | 'pipelineStagedJointDetours';
 interface AssemblyProof { observedAt: number; completedAt?: number; matches?: boolean; slices: { tick: number; cpu: number }[] }
-interface StagedAssemblyMemory extends Memory,Partial<Record<ProofKey,AssemblyProof>> {
+interface StagedAssemblyMemory extends Memory {
+  pipelineStagedHomeAssembly?: AssemblyProof;
+  pipelineStagedJointDetours?: AssemblyProof;
   pipelinePlannedCourierHorizon?: boolean;
 }
-type Assembly = Generator<unknown,StartupHomeProjectInput | undefined,unknown>;
-const pending = new Map<ProofKey,{ assembly: Assembly; expected: string }>();
+type PendingHome = { assembly: HomeMotionAssembly; expected: string };
+type PendingDetours = { begin: (input: StartupHomeProjectInput) => JointDetourStages; expected: string };
+let home: PendingHome | undefined;
+let detours: PendingDetours | undefined;
+let stagedDetours: JointDetourStages | undefined;
 
-export const seedStagedHomeAssembly: ObserveHomeAssembly = (begin,input,observedAt) =>
-  seedStagedInput('pipelineStagedHomeAssembly',() => finishHome(begin()),input,observedAt);
-
-export const seedStagedJointDetours: ObserveJointDetours = (begin,input,observedAt) =>
-  seedStagedInput('pipelineStagedJointDetours',begin,input,observedAt);
-
-function* finishHome(assembly: HomeMotionAssembly): Assembly {
-  const result = yield* assembly;
-  return result.status === 'captured' ? result.input : undefined;
-}
-
-function seedStagedInput(key: ProofKey,begin: () => Assembly,input: StartupHomeProjectInput,observedAt: number): void {
+export const seedStagedHomeAssembly: ObserveHomeAssembly = (begin,input,observedAt) => {
   const memory = Memory as StagedAssemblyMemory;
-  if (!memory.pipelinePlannedCourierHorizon || memory[key]) return;
-  pending.set(key,{ assembly: begin(),expected: encodeHomeJobInput(input) });
-  memory[key] = { observedAt,slices: [] };
+  if (!memory.pipelinePlannedCourierHorizon || memory.pipelineStagedHomeAssembly) return;
+  home = { assembly: begin(),expected: encodeHomeJobInput(input) };
+  memory.pipelineStagedHomeAssembly = { observedAt,slices: [] };
+};
+
+export const seedStagedJointDetours: ObserveJointDetours = (begin,input,observedAt) => {
+  const memory = Memory as StagedAssemblyMemory;
+  if (!memory.pipelinePlannedCourierHorizon || memory.pipelineStagedJointDetours) return;
+  detours = { begin,expected: encodeHomeJobInput(input) };
+  memory.pipelineStagedJointDetours = { observedAt,slices: [] };
+};
+
+export function advanceStagedHomeAssembly(): StartupHomeProjectInput | undefined {
+  const memory = Memory as StagedAssemblyMemory;
+  if (home && memory.pipelineStagedHomeAssembly) {
+    const assembled = advanceHome(home,memory.pipelineStagedHomeAssembly);
+    if (assembled && detours) stagedDetours = detours.begin(assembled);
+    return undefined;
+  }
+  if (!detours || !stagedDetours || !memory.pipelineStagedJointDetours) return undefined;
+  return advanceDetours(detours,stagedDetours,memory.pipelineStagedJointDetours);
 }
 
-export function advanceStagedHomeAssembly(): void {
-  for (const [key,{ assembly,expected }] of pending) {
-    const proof = (Memory as StagedAssemblyMemory)[key];
-    if (!proof || Game.time <= proof.observedAt) continue;
-    const start = Game.cpu.getUsed(),stage = assembly.next();
-    if (stage.done) {
-      proof.completedAt = Game.time;
-      proof.matches = !!stage.value && encodeHomeJobInput(stage.value) === expected;
-      pending.delete(key);
-    }
-    proof.slices.push({ tick: Game.time,cpu: Game.cpu.getUsed()-start });
-  }
+function advanceHome(job: PendingHome,proof: AssemblyProof): StartupHomeProjectInput | undefined {
+  if (Game.time <= proof.observedAt) return undefined;
+  const started = Game.cpu.getUsed(),stage = job.assembly.next();
+  recordSlice(proof,started);
+  if (!stage.done) return undefined;
+  home = undefined;
+  proof.completedAt = Game.time;
+  const input = stage.value.status === 'captured' ? stage.value.input : undefined;
+  proof.matches = !!input && encodeHomeJobInput(input) === job.expected;
+  return proof.matches ? input : undefined;
+}
+
+function advanceDetours(job: PendingDetours,assembly: JointDetourStages,proof: AssemblyProof): StartupHomeProjectInput | undefined {
+  const started = Game.cpu.getUsed(),stage = assembly.next();
+  recordSlice(proof,started);
+  if (!stage.done) return undefined;
+  detours = undefined;
+  stagedDetours = undefined;
+  proof.completedAt = Game.time;
+  proof.matches = encodeHomeJobInput(stage.value) === job.expected;
+  return proof.matches ? stage.value : undefined;
+}
+
+function recordSlice(proof: AssemblyProof,started: number): void {
+  proof.slices.push({ tick: Game.time,cpu: Game.cpu.getUsed()-started });
 }
