@@ -21,9 +21,13 @@ test('the measured depot departure clears the archived deadlock and survives res
   expect(checkpoint.sources.flatMap(source => source.trips).find(trip => trip.request === 'ed-W0N1-9'))
     .toMatchObject({ detouring: 'depot',transit: { position: exit } });
   const restored = createStartupHomeProject(recovered,checkpoint);
+  restored.advance(1);
+  const rejoined = restored.checkpoint().sources.flatMap(source => source.trips).find(trip => trip.request === 'ed-W0N1-9');
+  expect(rejoined?.transit).toMatchObject({ index: 2,position: { room: 'W0N1',x: 48,y: 25 } });
+  expect(rejoined?.detouring).toBeUndefined();
   forecast.advance(171);
-  restored.advance(171);
+  restored.advance(170);
   expect(restored.result()).toEqual(forecast.result());
   expect(baseline.result().spawning.cash.deliveredEnergy).toBe(1064);
-  expect(restored.result().spawning.cash.deliveredEnergy).toBe(2408);
+  expect(restored.result().spawning.cash.deliveredEnergy).toBe(2894);
 });

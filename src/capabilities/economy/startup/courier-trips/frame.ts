@@ -1,4 +1,4 @@
-import { chooseDepotDeparture } from './depot-departure';
+import { chooseDepotDeparture,finishDepotDeparture } from './depot-departure';
 import { occupiedGoalRequests,recoveryTrips } from './traffic-recovery';
 import { chooseDetour,detourPlan } from './exit-detour';
 import { advanceTransitFrame } from '../../../movement/transit/frame';
@@ -25,7 +25,7 @@ export function advanceStartupCourierTripFrame(routes: readonly StartupCourierRo
   const active = workers.filter(worker => tick >= routeOf(routes,worker.request).activeAt && tick < worker.expiresAt);
   const trips = active.map(worker => {
     const route = routeOf(routes,worker.request);
-    const trip = previous.find(item => item.request === worker.request) ?? opening(route);
+    const trip = finishDepotDeparture(previous.find(item => item.request === worker.request) ?? opening(route));
     const selected = chooseDetour(route,trip,ports.routeTileReserved,tick,true);
     const collection = chooseDetour(route,selected,ports.collectionTileOccupied,tick,'collection');
     return chooseDepotDeparture(route,collection,routes,previous,tick);
@@ -42,7 +42,7 @@ export function advanceStartupCourierTripFrame(routes: readonly StartupCourierRo
     const trip = next.find(item => item.request === worker.request);
     return !!trip && frame >= trip.serviceAt && trip.transit.arrivedAt !== undefined && frame >= trip.transit.arrivedAt;
   });
-  return { trips: next.map((trip,index) => transition(routeOf(routes,trip.request),trip,active[index]!,tick,cargo[index]!)),
+  return { trips: next.map((trip,index) => finishDepotDeparture(transition(routeOf(routes,trip.request),trip,active[index]!,tick,cargo[index]!))),
     outside: moved.states.slice(active.length) };
 }
 function requestedActors(active: readonly StartupCourierState[],outside: OutsideTransit | undefined,admitted?: readonly string[]): string[] | undefined {
