@@ -3,10 +3,10 @@ import { movementPosition } from '../../../../adapters/screeps/movement-traffic'
 import { withinRange } from '../../../../capabilities/movement/path-model';
 import type { Position } from '../../../../capabilities/movement/step';
 import { jointRouteCursor } from './joint-route-variants';
-import type { Guidance,Traffic } from './joint-route-variants';
+import type { Guidance,Traffic,Variants } from './joint-route-variants';
 
 export interface CollectionSite { source: string; service: Position; owner: string; minimumBatch: number }
-export interface ServiceTrafficProgram { collection?: CollectionSite; active?: Guidance }
+export interface ServiceTrafficProgram { collection?: CollectionSite; active?: Guidance; route: Variants }
 
 export function observeJointRouteTraffic(creep: Creep,goal: Position,programs: ReadonlyMap<string,ServiceTrafficProgram>,queuedCollectors: ReadonlySet<string>): Traffic {
   const exits = spawnExitAvoidance(creep.name,goal);
@@ -17,10 +17,22 @@ export function observeJointRouteTraffic(creep: Creep,goal: Position,programs: R
     household: point => creepsAt(point).some(other => !programs.has(other.name)),
     inboundNext(point) {
       const inbound = creepsAt(point).find(courier => courier.store.getUsedCapacity(RESOURCE_ENERGY) > 0 && programs.has(courier.name));
-      const active = inbound && programs.get(inbound.name)?.active;
-      return active?.plan.path[jointRouteCursor(active.plan,point)];
+      const program = inbound && programs.get(inbound.name);
+      return program && nextInboundStep(program,point);
     },
   };
+}
+
+export function nextInboundStep(program: ServiceTrafficProgram,point: Position): Position | undefined {
+  const depot = program.route.loaded.path.at(-1);
+  if (!depot) return undefined;
+  const candidates = [program.active?.plan,program.route.loaded,program.route.depotArrival];
+  for (const plan of candidates) {
+    if (!plan || !withinRange(plan.path.at(-1) ?? plan.origin,depot,0)) continue;
+    const index = jointRouteCursor(plan,point);
+    if (index >= 0 && index < plan.path.length) return plan.path[index];
+  }
+  return undefined;
 }
 
 export function atJointCollection(creep: Creep,site: CollectionSite | undefined): boolean {

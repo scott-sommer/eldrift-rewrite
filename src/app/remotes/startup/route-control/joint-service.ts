@@ -19,7 +19,7 @@ import type { StartupPlanningQuery } from '../../../../features/remotes/startup/
 
 type Movement = ReturnType<typeof createMovementService>;
 interface Program extends ServiceTrafficProgram {
-  owner: string; generation: number; route: Variants;
+  owner: string; generation: number;
   opening?: { plan: TransitPlan; phase: 'collect' | 'deliver' };
   initialDone?: boolean;
   recoveringTraffic?: boolean;

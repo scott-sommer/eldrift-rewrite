@@ -1,3 +1,4 @@
+import { nextInboundStep } from '../../../src/app/remotes/startup/route-control/joint-route-traffic';
 import { selectJointGuidance } from '../../../src/app/remotes/startup/route-control/joint-route-variants';
 import { discoverHomeRecovery } from '../../../src/app/remotes/startup/home-observation/recovery';
 import { createPaidCourierRouteStore } from '../../../src/features/remotes/startup/routes/store';
@@ -70,4 +71,16 @@ test('joint guidance reconsiders exit protection after the depot departure rejoi
   const prior = { variant: 'depot' as const,plan: depotDetour,index: 1 };
   expect(selectJointGuidance(route,undefined,prior,departure,goal,traffic)).toMatchObject({ variant: 'depot',index: 1 });
   expect(selectJointGuidance(route,undefined,prior,rejoin,goal,traffic)).toEqual({ variant: 'exit-empty',plan: exit,index: 2 });
+});
+
+test('a courier can see an inbound depot step before its peer submits movement',() => {
+  const depot = { room: 'W0N1',x: 10,y: 10 },inbound = { ...depot,x: 11 };
+  const origin = { ...depot,x: 12 },outside = { ...inbound,y: 9 };
+  const loaded = { unit: 'peer',owner: 'remote',priority: 0,origin,path: [inbound,depot],weight: 1,recovery: 2 };
+  const empty = { ...loaded,origin: depot,path: [inbound,origin] };
+  const route = { request: 'peer',approach: empty,empty,loaded,depotArrival: { ...loaded,path: [outside,depot] } };
+  expect(nextInboundStep({ route },inbound)).toEqual(depot);
+  expect(nextInboundStep({ route,active: { variant: 'empty',plan: empty,index: 1 } },inbound)).toEqual(depot);
+  expect(nextInboundStep({ route },outside)).toEqual(depot);
+  expect(nextInboundStep({ route },depot)).toBeUndefined();
 });
