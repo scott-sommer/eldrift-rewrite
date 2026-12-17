@@ -153,3 +153,9 @@ Use the exact `formation` marker. Set `flag.memory.boxLength` from 1 through 12,
 The box holds while an assigned member is fatigued. Adjacent translations in one room use a grouped request to shared traffic so a blocked member stalls the group. Units use normal pathing to assemble, rotate or cross rooms, then recover their assigned positions. The destination footprint must fit inside the room exits. This marker moves existing units. Recruitment, attack and heal policies remain separate.
 
 The legacy `controller.js` calls `formation.js` directly for this exact marker. `mission.js` calls `formations.js` for Rally, Form, Train and Portal stages. `squad.tnt.js` separately coordinates truck and trailer pursuit, escort, patrol and bank rally. The current box scenario does not qualify those mission or paired tactics. Slot replacement is covered by a targeted unit check.
+
+## Legacy mission plans
+
+Create zero-indexed contiguous stages using `Miss:<plan>:<stage>:<type>` markers, then call `Game.createMissionPlan(plan)`. Use one primary marker per stage. Supported primary forms are `Rally`, `Form:<formation>:<direction>[:fpos]`, `Train:<formation>`, `Claim`, `Portal`, `Hunt:<comma-separated-rooms>[:structures]` and `Sign`. Form directions are the four cardinal Screeps constants. Add `Tar` or numbered `Tar` markers with an optional label in the same room to attach positions to Form or Train.
+
+Inspect saved plans with `require('main').missions.inspectPlans()`. Repeating an identical import returns `existing`. A valid changed set replaces the saved plan. Missing stages, conflicting primary markers, and malformed options leave the previous plan intact. Markers stay in place for editing. The rewrite preserves Sign as a typed stage, which the old parser recognized but omitted when compiling. Plan intake and storage are implemented. Mission spawning, stage execution and formation catalogue resolution remain open.

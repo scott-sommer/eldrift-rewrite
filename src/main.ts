@@ -1,3 +1,4 @@
+import { createMissionOperator } from './app/missions/operator';
 import { createSignOperator } from './app/signing/operator';
 import { createPatrolOperator } from './app/defense/patrol-operator';
 import { createExpansionOperator } from './app/expansion/operator';
@@ -23,8 +24,13 @@ export const expeditions = createNativeExpeditionOperator();
 export const terminals = createNativeTerminalOperator();
 export const expansion = createExpansionOperator(createMemoryPort(() => Memory));
 export const defense = createPatrolOperator(createMemoryPort(() => Memory));
+export const missions = createMissionOperator(createMemoryPort(() => Memory));
 export const signing = createSignOperator(createMemoryPort(() => Memory));
 export const remotes = createNativeRemoteFlags(createMemoryPort(() => Memory));
+
+function installMissionCommand() {
+  (Game as Game & { createMissionPlan?: typeof missions.createMissionPlan }).createMissionPlan ??= missions.createMissionPlan;
+}
 
 function installVassalCommand() {
   (Game as Game & { processVassals?: typeof remotes.processVassals }).processVassals ??= remotes.processVassals;
@@ -41,6 +47,7 @@ function installConsoleCommands() {
 export function loop() {
   installConsoleCommands();
   installVassalCommand();
+  installMissionCommand();
   const console = Game as Game & { processPatrol?: typeof defense.processPatrol; processSignFlag?: typeof signing.processSignFlag; processClaimFlags?: typeof expansion.processClaimFlags; processBuildFlags?: typeof construction.processBuildFlags };
   console.processSignFlag ??= signing.processSignFlag;
   console.processPatrol ??= defense.processPatrol;

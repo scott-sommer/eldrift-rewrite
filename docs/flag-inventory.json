@@ -1455,7 +1455,7 @@
     "source": "`mission.js`, exposed from `consoleCommands.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "not ported",
+    "implementationStatus": "partial: exact marker compilation and durable storage; see docs/evidence/mission-plan.json; mission execution remains ED-33",
     "sourceCandidates": [
       {
         "file": "assaultCreeps.js",
