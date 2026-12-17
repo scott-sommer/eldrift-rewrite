@@ -37,3 +37,11 @@ node tools/memory/rollback-package.mjs restore artifacts/pre-upgrade artifacts/r
 Each destination must be a new directory. Restore checks both payload hashes and sizes before creating output. Keep the capture directory available until a private-world rehearsal has verified restart behavior. Rehearsal must account for world effects after the snapshot, including births, movement, construction and transfers.
 
 The offline package check at 85290426990a1bff62da63f5417a0606073bc8a1 restored a 44,810-byte historical fixture and a 1,976,266-byte packaged CommonJS bundle byte for byte. The Memory fixture SHA-256 was `465fdd2097bdea86c44dcfa05e2ecabf27d69de60a2671d368d59393a3c0970e` and the bundle SHA-256 was `4465b9fb50336c507c7f3ea731a248f20a77985188139a9df80a40d055313ec6`. The tool rejected an existing output directory and refused a one-byte change to the Memory fixture before creating output. Smoke and the packaged startup check passed. The fixture and bundle exercised file recovery only. Native rollback of a matched historical colony and continued control remain open.
+
+## Native package restore rehearsal
+
+The private native engine ran six ticks on the full packaged bot from eba8118, six ticks on f33a14e, then ten ticks on the restored previous bundle. The host restored the exact backed-up Memory before the first restored tick. The operator background setting remained disabled, an unrelated sentinel survived, a candidate-only marker disappeared and the owned spawn remained present. The engine clock continued across both replacements, ending at tick 23 with no runtime errors. [Source-qualified evidence](evidence/native-package-rollback.json).
+
+The previous bundle was built with pinned esbuild from an archived Git tree for eba8118, using the same bundle, CommonJS, neutral platform and ES2022 settings. Build the candidate with npm run build, then run node tools/engine/rehearse-rollback.cjs with the previous full commit SHA and previous bundle path. The harness uses a fresh world and the regular engine port.
+
+This fixture covers a recent rewrite-to-rewrite downgrade on one bootstrap room. Legacy conversion, rollback after live production or construction progress and recovery of a multi-room colony remain unverified.

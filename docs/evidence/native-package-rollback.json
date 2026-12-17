@@ -1,0 +1,16 @@
+{
+  "issue": "ED-44",
+  "scope": "In-place code and Memory restore on a disposable native room, with the world clock continuing.",
+  "native": [
+    {
+      "scenario": "rehearse-rollback",
+      "nativeSource": "f33a14e4b43d14c845d0713fa4a69a15de8a7527",
+      "expectedStatus": "passed",
+      "bundleSha256": "4465b9fb50336c507c7f3ea731a248f20a77985188139a9df80a40d055313ec6",
+      "rawFile": "docs/evidence/native-package-rollback.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "08869490df5006af373fc6afce9f5b7b5bf24d56234d1222525a846087d79693",
+      "uncompressedSha256": "95f8529540ebb80678a4739a79127712454bc2e5039698c818b9fb4708c36486"
+    }
+  ]
+}
