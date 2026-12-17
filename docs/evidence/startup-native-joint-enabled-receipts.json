@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Full enabled production receipt observation with natural movement. Verifier passes coverage and payment while recording differences from the forecast.",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-enabled-receipt-comparison",
+      "nativeSource": "ca5ce4d92667ae7f1c3f0fe1787c3879353f22c4",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "271c4a395ed5e0161b1a1b5922adfab350f9e7dd70777fd35371f173e4d7458f",
+      "rawFile": "docs/evidence/startup-native-joint-enabled-receipts.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0584bed5556669a1853522fe5928bcdf2f20d9b85935a8b9e68ced90c3f75aee",
+      "uncompressedSha256": "07c7cf8c20ec7ea981cacd8b870c7fee8433ef67067028e093fab99e6993df07"
+    }
+  ]
+}
