@@ -1,0 +1,31 @@
+{
+  "issue": "ED-39",
+  "scope": "Safe marker activation at strict range with ally exclusion, persistent markers, available-charge consumption, and shared controller lifecycle control",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 5,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "safe-mode-flags",
+      "nativeSource": "7a0555e13f4721be4c572efca48c7888f09e4d3f",
+      "expectedStatus": "passed",
+      "bundleSha256": "c1daf6168ee03b85f014a6117ab58ba1ec6f6b3001e7bb6ebbda01eee186aaa4",
+      "rawFile": "docs/evidence/safe-mode-flags-safety-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c3d18ec087e483ccf509831f8c872471c8659c7e1482e5f2b154b98325a3e0d0",
+      "uncompressedSha256": "38a03bc7102c4f521f3b310b5c44b4d6af6ec6cbe83d7af05dd8bd525b952995"
+    },
+    {
+      "scenario": "upgrade-cycle",
+      "nativeSource": "7a0555e13f4721be4c572efca48c7888f09e4d3f",
+      "expectedStatus": "passed",
+      "bundleSha256": "cc5b81624ee9fb15f883cc275e6136cf876fed34f66987e92869f535f62cab39",
+      "rawFile": "docs/evidence/upgrade-cycle-safety-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "5a63601bdb8aeac83b106f50edfabc29229c897056b690b75fbb82842f7de339",
+      "uncompressedSha256": "e40e15f53838c4e5ab8729688b54b76aee169bde0d93e02562cec6e6dc04670b"
+    }
+  ]
+}
