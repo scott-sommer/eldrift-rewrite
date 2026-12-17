@@ -2,13 +2,17 @@ const assert = require('node:assert/strict');
 const { TerrainMatrix } = require('screeps-server-mockup');
 const home = 'W3N4', target = 'W4N4';
 
-async function seedKeeperPatrol(server,bot,extraction,depotLoss) {
+async function seedKeeperPatrol(server,bot,extraction,depotLoss,mineral) {
   for (const room of [home,target]) {
     await server.world.addRoom(room);
     await server.world.setTerrain(room,new TerrainMatrix());
   }
   await server.world.addRoomObject(home,'controller',18,20,{ user: bot.id,level: depotLoss ? 6 : 4,downgradeTime: 20000,progress: 0 });
-  await server.world.addRoomObject(target,'source',45,25,{ energy: 4000,energyCapacity: 4000 });
+  await server.world.addRoomObject(target,'source',mineral ? 43 : 45,25,{ energy: 4000,energyCapacity: 4000 });
+  if (mineral) {
+    await server.world.addRoomObject(target,'mineral',45,25,{ mineralType: 'H',mineralAmount: 4000,density: 1 });
+    await server.world.addRoomObject(target,'extractor',45,25,{ hits: 500,hitsMax: 500,cooldown: 0 });
+  }
   await server.world.addRoomObject(target,'keeperLair',44,25,{ nextSpawnTime: extraction ? 62 : 12 });
   const { db } = await server.world.load();
   const lair = await db['rooms.objects'].findOne({ room: target,type: 'keeperLair' });
@@ -18,7 +22,8 @@ async function seedKeeperPatrol(server,bot,extraction,depotLoss) {
   if (extraction) {
     await server.world.addRoomObject(home,'storage',3,25,{ user: bot.id,store: {},storeCapacity: 1000000 });
     await server.world.addRoomObject(target,'container',46,25,{ store: {},storeCapacity: 2000, hits: 250000,hitsMax: 250000 });
-    await spawn(target,46,25,'keeper-miner',bot.id,[...Array(5).fill('work'),...Array(6).fill('move'),'carry']);
+    const work = mineral ? 10 : 5;
+    await spawn(target,46,25,'keeper-miner',bot.id,[...Array(work).fill('work'),...Array(work+1).fill('move'),'carry']);
     await spawn(target,47,25,'keeper-hauler',bot.id,['move','carry']);
   }
   await server.driver.activateRoom([home,target]);
@@ -74,9 +79,17 @@ function verifyExtraction(report,evidence) {
   assert.equal(beforeRespawn.phase,'patrol');
   assert.equal(report.rows.find(row => row.tick === 62)?.keepers.length,1);
   assert.ok(report.rows.some(row => row.tick > 62 && row.exitTicks === 0));
-  assert.ok(beforeRespawn.stored >= 100);
+  assert.ok(beforeRespawn.stored >= (evidence.keeperMineral ? 50 : 100));
   assert.deepEqual(beforeRespawn.workers,[home,home]);
+  if (evidence.keeperMineral) verifyMineral(report,beforeRespawn);
   assert.ok(report.rows.filter(row => row.tick > closed.tick && row.tick <= 63).every(row => row.energy === closed.energy));
+}
+function verifyMineral(report,beforeRespawn) {
+  const changes = report.rows.filter((row,index,rows) => index > 0 && row.energy >= 0 && rows[index-1].energy > row.energy);
+  assert.ok(changes.length >= 5);
+  assert.ok(changes.slice(1).every((row,index) => row.tick-changes[index].tick >= 5));
+  assert.ok(report.rows.some(row => row.haulerHydrogen >= 50));
+  assert.equal(beforeRespawn.energyStored,0);
 }
 function verifyDepotLoss(report,evidence) {
   assert.equal(report.extraction,true);
