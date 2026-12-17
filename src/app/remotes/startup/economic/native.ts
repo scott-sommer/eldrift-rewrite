@@ -16,13 +16,19 @@ import type { RemoteFleetProfile } from '../../../../features/remotes/fleet/mode
 import type { RemoteFleetBirthPolicy, RemoteStartupProbe, StartupStructures } from '../model';
 type StartupGuard = () => boolean;
 /** Configured adapter composition; facts, geometry, forecast, publication and payment keep their existing owners. */
-export function createNativeEconomicStartup(state: StatePort, structures: StartupStructures, trace?: RemoteStartupProbe,publishRoutes?: PublishJointRoutes,movement?: Pick<ReturnType<typeof createMovementService>,'retainedRoute'>): RemoteFleetBirthPolicy {
+export function createNativeEconomicStartup(state: StatePort, structures: StartupStructures, trace?: RemoteStartupProbe,publishRoutes?: PublishJointRoutes,movement?: Pick<ReturnType<typeof createMovementService>,'retainedRoute' | 'prepareRoute'>): RemoteFleetBirthPolicy {
   const staging = createEconomicProposalStaging(state), views = createEconomicApprovalViews(profile => matchingEconomicApproval(state,profile),profile => readStartupServiceGeometry(state,profile.home,profile,Game.time));
   const joint = createEconomicJointAdmission(state,structures,trace && ((profile,stage) => trace(profile,'joint:detail:'+stage)),
-    movement && ((unit,destination) => {
-      const creep = Game.getObjectById(unit as Id<Creep>);
-      return creep ? movement.retainedRoute(creep,destination,0) : undefined;
-    }));
+    movement && {
+      retainedOpening(unit,destination) {
+        const creep = Game.getObjectById(unit as Id<Creep>);
+        return creep ? movement.retainedRoute(creep,destination,0) : undefined;
+      },
+      prepareNativeOpening(unit,destination,policy,avoid) {
+        const creep = Game.getObjectById(unit as Id<Creep>);
+        return creep && !creep.spawning ? movement.prepareRoute(creep,destination,policy,avoid) : undefined;
+      },
+    });
   function current(profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>) {
     if (config.remoteStartupPolicy !== 'economic') return undefined;
     const context = approvedEconomicContext(state,profile,config,views.current);

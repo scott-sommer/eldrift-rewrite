@@ -8,7 +8,7 @@ type Preparation = ReturnType<typeof prepareRemoteLeg>;
 
 /** Geometry is prepared at the observation. Only captured searches and their terrain run after it. */
 export function stageContinuationLegs(requests: readonly StartupTravelLegRequest[],recurring: readonly StaticTravelLeg[],
-  terrain: ReturnType<typeof createMotionTerrain>,prepare: (request: StartupTravelLegRequest) => Preparation,opening?: StaticTravelLeg,admit: () => boolean = () => true) {
+  terrain: ReturnType<typeof createMotionTerrain>,prepare: (request: StartupTravelLegRequest) => Preparation,opening?: StaticTravelLeg,admit: () => boolean = () => true,searchOpening?: (guard: () => boolean) => StaticTravelLeg | undefined) {
   const legs: StaticTravelLeg[] = [];
   const searches: Preparation[] = [];
   for (const [index,request] of requests.entries()) {
@@ -19,11 +19,17 @@ export function stageContinuationLegs(requests: readonly StartupTravelLegRequest
     searches.push(search);
   }
   let measured: StaticTravelLeg | undefined;
+  let nativeOpening = searchOpening;
   const pending = { status: 'pending' as const };
   const unavailable = { status: 'deferred' as const,reason: 'continuation-path' };
   function advanceLeg(guard: () => boolean) {
     const index = legs.length,search = searches[index]!;
     if (search.status !== 'ready') return unavailable;
+    if (index === 3 && !measured && nativeOpening) {
+      measured = nativeOpening(guard);
+      nativeOpening = undefined;
+      if (!guard()) return pending;
+    }
     if (!measured) {
       const result = search.measure(guard);
       if (result.status === 'deferred') return result.reason === 'admission' ? pending : unavailable;

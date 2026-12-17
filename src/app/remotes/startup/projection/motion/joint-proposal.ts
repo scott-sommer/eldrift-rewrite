@@ -21,7 +21,7 @@ export type BeginPaidExit = NonNullable<ReturnType<PaidBinding['prepareExitDetou
 type Probe = (group: PaidHomeGroup,opening: PaidCourierContinuation,expected: PaidCourierContinuation,measure: (options: PaidCourierContinuationOptions) => PaidCourierContinuationResult,prepare: PreparePaidSearch,beginExit: BeginPaidExit | undefined) => void;
 export type JointCompilePhase = 'approvals' | 'approvals-reused' | 'paid-observation' | 'paid-observation-reused' | 'paid-capture' | 'paid-routes' | 'paid-routes-reused' | 'detour-capture' | 'home-projection' | 'collection-detours';
 type Groups = Parameters<ReturnType<typeof createNativeStartupHomeMotionCapture>['prepare']>[0][number][];
-type RetainedOpening = PaidCourierContinuationOptions['retainedOpening'];
+type OpeningRoutes = Pick<PaidCourierContinuationOptions,'retainedOpening' | 'prepareNativeOpening'>;
 type Phase = (completed: JointCompilePhase) => void;
 
 interface CourierCapture {
@@ -35,7 +35,7 @@ interface CourierCapture {
 
 /** Capture every operand for joint work before any courier, source or detour search runs. */
 export function captureNativeJointProposal(state: StatePort,structures: StartupStructures,config: Readonly<RuntimeConfig>,
-  { quote,options,input,paidApprovals,roster,workforce }: RemoteStartupProposalObservation,guard: () => boolean,phase?: Phase,retainedOpening?: RetainedOpening) {
+  { quote,options,input,paidApprovals,roster,workforce }: RemoteStartupProposalObservation,guard: () => boolean,phase?: Phase,openingRoutes?: OpeningRoutes) {
   if (quote.observedAt !== Game.time || !guard()) return deferred('joint-proposal-admission');
   const approvals = paidApprovals ?? createStartupApprovals(state,quote.plan.home).read().approvals;
   const snapshots = createMatrixSnapshots();
@@ -54,7 +54,7 @@ export function captureNativeJointProposal(state: StatePort,structures: StartupS
       (origin,target,policy,admit) => corridors.route(config,origin,target,policy,admit),quote.facts);
     phase?.(paidObservationPhase(peer,approval.quote));
     if (peer.status !== 'complete') return deferred('paid-travel:'+peer.reason);
-    const paid = capturePaidRoutes(compile,group,config,exits,guard,peer,retainedOpening);
+    const paid = capturePaidRoutes(compile,group,config,exits,guard,peer,openingRoutes);
     if (paid.status !== 'ready') return paid;
     phase?.('paid-capture');
     couriers.push(...paid.couriers);
@@ -111,13 +111,13 @@ function scheduledExitTiles(roster: RemoteStartupProposalObservation['roster'],h
 }
 
 function capturePaidRoutes(compile: ReturnType<typeof createNativePaidCourierContinuation>,group: PaidHomeGroup,config: Readonly<RuntimeConfig>,
-  exits: readonly Position[],guard: () => boolean,peer: NativeMotionQuote,retainedOpening?: RetainedOpening) {
+  exits: readonly Position[],guard: () => boolean,peer: NativeMotionQuote,openingRoutes?: OpeningRoutes) {
   const couriers: CourierCapture[] = [];
 
   for (const worker of group.cohort.workers.filter(worker => !worker.body.includes('work'))) {
     const bound = compile.bindObservation({ ...group,paid: worker },config,guard);
     if (bound.status !== 'ready') return deferred(worker.request+':'+bound.reason);
-    const prepare = () => bound.prepare({ blocked: [],...(retainedOpening && { retainedOpening }) },peer);
+    const prepare = () => bound.prepare({ blocked: [],...openingRoutes },peer);
     const primary = prepare();
     if (primary.status !== 'ready') return deferred(worker.request+':'+primary.reason);
     couriers.push({ name: worker.request,group,primary,prepare,measure: bound.measure,beginExit: bound.prepareExitDetour(exits) });

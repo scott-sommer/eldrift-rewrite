@@ -29,7 +29,7 @@ export function createNativePaidCourierContinuation(state: StatePort,snapshots =
     if (minimumBatch > context.paid.capacity) return { status: 'deferred' as const,reason: 'continuation-batch' };
     const admitted = paidContinuationContext(state,context,basis,config,snapshots,guard,undefined,corridors);
     if (admitted.status === 'deferred') return admitted;
-    const { rooms,matrices,version,prepareLeg } = admitted;
+    const { rooms,matrices,version,prepareLeg,activeRoute } = admitted;
     function prepare(options: PaidCourierContinuationOptions,quote?: NativeMotionQuote) {
       if (Game.time !== epoch) return { status: 'deferred' as const,reason: 'continuation-observation-expired' };
       if (!guard()) return { status: 'deferred' as const,reason: 'budget' };
@@ -37,8 +37,10 @@ export function createNativePaidCourierContinuation(state: StatePort,snapshots =
       if (!requests) return { status: 'deferred' as const,reason: 'continuation-blocked-bound' };
       const retained = retainedOpeningLeg(requests[3]!,options.retainedOpening?.(basis.observed.unit,requests[3]!.destination),terrain,guard);
       const recurring = retainedRecurringLegs(quote,epoch,rooms,matrices.version,requests);
+      const native = retained ? undefined : options.prepareNativeOpening?.(basis.observed.unit,requests[3]!.destination,activeRoute,requests[3]!.blocked ?? []);
       const stages = stageContinuationLegs(requests,recurring,terrain,
-        request => prepareLeg({ ...request,clock: 'action' },guard),retained,guard);
+        request => prepareLeg({ ...request,clock: 'action' },guard),retained,guard,
+        native && (admit => retainedOpeningLeg(requests[3]!,native(),terrain,admit)));
       if (stages.status !== 'ready') return stages;
       return { status: 'ready' as const,advance(admit: () => boolean,maximumLegs?: number): PaidCourierContinuationResult | { status: 'pending' } {
         const measured = stages.advance(admit,maximumLegs);

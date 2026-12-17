@@ -69,9 +69,18 @@ export function createMovementService(arbiter: Arbiter = createActionArbiter(() 
     const view = { tick: Game.time,position: movementPosition(creep.pos),destination,range,fatigue: creep.fatigue,allowPartial: last.allowPartial ?? false };
     return navigate.remainingRoute(creep.id,view,preparation.prepare(creep,view,false,last.policy,last.avoid));
   }
+  function prepareRoute(creep: Creep,destination: Position,policy: RoutePolicy,avoid: readonly Position[]) {
+    if (!creepMobility(creep).mobile) return undefined;
+    const view = { tick: Game.time,position: movementPosition(creep.pos),destination,range: 0,fatigue: creep.fatigue,allowPartial: false };
+    const request = preparation.prepare(creep,view,false,policy,avoid);
+    return () => {
+      const result = preparation.search(request);
+      return result.status === 'complete' ? result.path : undefined;
+    };
+  }
   return {
     watchNavigation(observer: NonNullable<typeof observeNavigation>) { observeNavigation = observer; },
-    retainedRouteDetails,
+    retainedRouteDetails,prepareRoute,
     retainedRoute: (creep: Creep,destination: Position,range: number) => retainedRouteDetails(creep,destination,range)?.path,
     follow(creep: Creep,command: MovementCommand,plan: TransitPlan,index: number) {
       if (!reserve(creep,command)) return { status: 'blocked' as const,reason: 'movement-already-requested',retryAt: Game.time+1 };

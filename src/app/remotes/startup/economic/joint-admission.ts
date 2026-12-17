@@ -36,7 +36,7 @@ interface Pending {
 }
 
 /** A shared physical forecast can veto publication. Queue and payment authority still belong to their existing owners. */
-export function createEconomicJointAdmission(state: StatePort,structures: StartupStructures,observe?: (profile: Readonly<RemoteFleetProfile>,stage: Parameters<HomeJobAdvanceProbe>[0]) => void,retainedOpening?: PaidCourierContinuationOptions['retainedOpening']) {
+export function createEconomicJointAdmission(state: StatePort,structures: StartupStructures,observe?: (profile: Readonly<RemoteFleetProfile>,stage: Parameters<HomeJobAdvanceProbe>[0]) => void,openingRoutes?: Pick<PaidCourierContinuationOptions,'retainedOpening' | 'prepareNativeOpening'>) {
   const pending = new Map<string,Pending>();
   return {
     stage(query: StartupPlanningQuery,observation: RemoteStartupProposalObservation,config: Readonly<RuntimeConfig>,guard: Guard) {
@@ -44,7 +44,7 @@ export function createEconomicJointAdmission(state: StatePort,structures: Startu
       if (!required(query,config)) return 'unrequired';
       pruneExpired(pending);
       if (pending.size >= 128 && !pending.has(home)) return 'capacity';
-      const budget = withinBudget(guard,captureWorkBudget),capture = captureNativeJointProposal(state,structures,config,observation,budget,undefined,retainedOpening);
+      const budget = withinBudget(guard,captureWorkBudget),capture = captureNativeJointProposal(state,structures,config,observation,budget,undefined,openingRoutes);
       if (capture.status !== 'prepared') return capture.reason;
       if (!budget()) return 'budget';
       const first = Math.min(...observation.options.births.map(birth => birth.request.readyAt));
