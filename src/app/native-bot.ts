@@ -59,7 +59,7 @@ import { createPersistentConfiguration } from './persistent-configuration';
 import { createGamePorts } from '../adapters/screeps/runtime';
 import { createMemoryPort } from '../adapters/screeps/memory';
 
-export interface NativeBotOptions { remoteServiceMovement?: RemoteServiceMovementFactory; remoteBirths?: RemoteFleetBirthPolicy; remoteStartupProbe?: RemoteStartupProbe; observeJointRoute?: (name: string) => void; spawnEnergyPolicy?: typeof explicitSpawnEnergyPolicy }
+export interface NativeBotOptions { remoteServiceMovement?: RemoteServiceMovementFactory; remoteBirths?: RemoteFleetBirthPolicy; remoteStartupProbe?: RemoteStartupProbe; observeJointRoute?: Parameters<typeof createJointServiceRoutes>[3]; spawnEnergyPolicy?: typeof explicitSpawnEnergyPolicy }
 /** One composition root; injected planning policy shares ordinary recruitment and final dispatch. */
 export function createNativeBot(options: NativeBotOptions = {}) {
   const constructionLedger = createConstructionReservationLedger();

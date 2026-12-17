@@ -1,0 +1,39 @@
+import { spawnExitAvoidance } from '../../../../adapters/screeps/spawn-exits';
+import { movementPosition } from '../../../../adapters/screeps/movement-traffic';
+import { withinRange } from '../../../../capabilities/movement/path-model';
+import type { Position } from '../../../../capabilities/movement/step';
+import { jointRouteCursor } from './joint-route-variants';
+import type { Guidance,Traffic } from './joint-route-variants';
+
+export interface CollectionSite { source: string; service: Position; owner: string; minimumBatch: number }
+export interface ServiceTrafficProgram { collection?: CollectionSite; active?: Guidance }
+
+export function observeJointRouteTraffic(creep: Creep,goal: Position,programs: ReadonlyMap<string,ServiceTrafficProgram>,queuedCollectors: ReadonlySet<string>): Traffic {
+  const exits = spawnExitAvoidance(creep.name,goal);
+  return {
+    spawnExit: point => exits.some(exit => withinRange(point,exit,0)),
+    collection: point => creepsAt(point).some(other => other.id !== creep.id && queuedCollectors.has(other.name) && blockedCollector(other,programs.get(other.name)?.collection)),
+    occupied: point => creepsAt(point).length > 0 || (Game.rooms[point.room]?.lookForAt(LOOK_POWER_CREEPS,point.x,point.y).length ?? 0) > 0,
+    household: point => creepsAt(point).some(other => !programs.has(other.name)),
+    inboundNext(point) {
+      const inbound = creepsAt(point).find(courier => courier.store.getUsedCapacity(RESOURCE_ENERGY) > 0 && programs.has(courier.name));
+      const active = inbound && programs.get(inbound.name)?.active;
+      return active?.plan.path[jointRouteCursor(active.plan,point)];
+    },
+  };
+}
+
+export function atJointCollection(creep: Creep,site: CollectionSite | undefined): boolean {
+  return !!site && !creep.spawning && creep.memory.population?.owner === site.owner &&
+    creep.store.getUsedCapacity(RESOURCE_ENERGY) === 0 && withinRange(movementPosition(creep.pos),site.service,0);
+}
+
+function blockedCollector(creep: Creep,site: CollectionSite | undefined): boolean {
+  if (!site || !atJointCollection(creep,site)) return false;
+  const source = Game.getObjectById(site.source as Id<Source>);
+  const containers = source?.pos.findInRange(FIND_STRUCTURES,1).filter((item): item is StructureContainer =>
+    item.structureType === STRUCTURE_CONTAINER && withinRange(movementPosition(item.pos),site.service,1));
+  return containers?.length === 1 && containers[0]!.store.getUsedCapacity(RESOURCE_ENERGY) < site.minimumBatch;
+}
+
+function creepsAt(point: Position): Creep[] { return Game.rooms[point.room]?.lookForAt(LOOK_CREEPS,point.x,point.y) ?? []; }

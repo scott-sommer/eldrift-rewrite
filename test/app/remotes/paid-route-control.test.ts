@@ -1,4 +1,4 @@
-import { selectJointServicePlan } from '../../../src/app/remotes/startup/route-control/joint-service';
+import { selectJointGuidance } from '../../../src/app/remotes/startup/route-control/joint-route-variants';
 import { discoverHomeRecovery } from '../../../src/app/remotes/startup/home-observation/recovery';
 import { createPaidCourierRouteStore } from '../../../src/features/remotes/startup/routes/store';
 import { afterEach,expect,test,vi } from 'vitest';
@@ -41,11 +41,18 @@ test('released productive route remains discoverable for its original live nativ
   expect(discoverHomeRecovery(f.state,request).retainedRecovery).toEqual([]);
 });
 
-test('joint service guidance follows only the live goal from an observed route position',() => {
-  const origin = { room: 'W0N1',x: 10,y: 10 },next = { ...origin,x: 11 },destination = { ...origin,x: 12 };
-  const plan = { unit: 'courier',owner: 'remote',priority: 0,origin,path: [next,destination],weight: 1,recovery: 2 };
-  expect(selectJointServicePlan([plan],origin,destination)).toEqual({ plan,index: 0 });
-  expect(selectJointServicePlan([plan],next,destination)).toEqual({ plan,index: 1 });
-  expect(selectJointServicePlan([plan],{ ...origin,y: 11 },destination)).toBeUndefined();
-  expect(selectJointServicePlan([plan],origin,next)).toBeUndefined();
+
+test('joint guidance takes an approved exit bypass and retains it until that leg ends',() => {
+  const origin = { room: 'W0N1',x: 10,y: 10 },blocked = { ...origin,x: 11 },destination = { ...origin,x: 12 };
+  const bend = { ...blocked,y: 11 };
+  const empty = { unit: 'courier',owner: 'remote',priority: 0,origin,path: [blocked,destination],weight: 1,recovery: 2 };
+  const alternate = { ...empty,path: [bend,destination] };
+  const route = { request: 'courier',approach: empty,empty,loaded: empty,exitDetour: { empty: alternate } };
+  const no = () => false;
+  const traffic = { spawnExit: (point: typeof origin) => point.x === 11 && point.y === 10,collection: no,occupied: no,household: no,inboundNext: () => undefined };
+  const selected = selectJointGuidance(route,undefined,undefined,origin,destination,traffic);
+  expect(selected).toEqual({ variant: 'exit-empty',plan: alternate,index: 0 });
+  expect(selectJointGuidance(route,undefined,selected,bend,destination,{ ...traffic,spawnExit: no }))
+    .toEqual({ variant: 'exit-empty',plan: alternate,index: 1 });
+  expect(selectJointGuidance(route,undefined,selected,origin,blocked,traffic)).toBeUndefined();
 });

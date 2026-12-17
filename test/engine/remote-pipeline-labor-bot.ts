@@ -34,11 +34,13 @@ export function loop(): void {
   runtime ??= createNativeBot({ ...movementProbe(), ...startupTraceOptions(),observeJointRoute: recordJointRoute,...((Memory as ConfiguredPipelineMemory).pipelineConfiguredMode ? {} : { remoteBirths: pipelineServicePolicy }),spawnEnergyPolicy: 'spawn-first-range-id-v1' });
   runPipeline(() => withPipelinePathProbe(() => withPipelineServiceProbe(() => withSharedMovementTrace(runtime!))),before,probe);
 }
-function recordJointRoute(name: string): void {
+function recordJointRoute(name: string,variant: string): void {
   const memory = Memory as ConfiguredPipelineMemory;
   if (!memory.pipelineJointAdmissionMode) return;
   const moves = memory.pipelineJointRouteMoves ??= {};
   moves[name] = (moves[name] ?? 0)+1;
+  const variants = memory.pipelineJointRouteVariants ??= {};
+  variants[variant] = (variants[variant] ?? 0)+1;
 }
 function startupTraceOptions() {
   const memory = Memory as ConfiguredPipelineMemory;
