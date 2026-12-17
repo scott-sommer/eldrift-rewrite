@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native joint CPU guard headroom and residual terminal advance cost",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-cpu-headroom",
+      "nativeSource": "23d4a495823dd443ba4dc89b64f63ee60d9c124a",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "83285895377d25ac8602957c32d58b793073bec711489f0041fe3844fa191525",
+      "rawFile": "docs/evidence/startup-native-joint-cpu-headroom.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "23ef334d4fa60070883ce441a2ea669b819fc0ff7b5e60b3d9675583bf205ca2",
+      "uncompressedSha256": "a0cbb9ff59e8d955a1aeb1372e63aeb48cdf17c5fe693ffd1d973b5b8ef19003"
+    }
+  ]
+}
