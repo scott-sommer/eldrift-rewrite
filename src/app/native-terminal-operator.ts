@@ -1,3 +1,4 @@
+import { visibleForeignRecipient } from './native-terminal-endpoints';
 import { createLegacyTerminalOperator,legacySendId } from '../features/operator/legacy-terminal-sends';
 import { editOperatorRooms } from '../features/operator/room-transaction';
 import { createMemoryPort } from '../adapters/screeps/memory';
@@ -9,10 +10,14 @@ export function createNativeTerminalOperator() {
   const store = createTerminalSendStore(state);
   const owns = (room: string) => Game.rooms[room]?.controller?.my === true;
   const legacy = createLegacyTerminalOperator(state,{
-    owns,tick: () => Game.time,
+    owns,recipient: room => visibleForeignRecipient(room),tick: () => Game.time,
     entry: source => (Memory as Memory & { sendQueue?: Record<string,unknown> }).sendQueue?.[source],
     validates: resource => RESOURCES_ALL.includes(resource as ResourceConstant),
   });
+  function validRequest(request: TerminalSendRequest) {
+    return !!request && typeof request.id === 'string' && request.policy === undefined && !legacySendId(request.id)
+      && RESOURCES_ALL.includes(request.resource as ResourceConstant) && request.expiresAt > Game.time && owns(request.from);
+  }
   return {
     ...legacy,
     setDrain(room: string,enabled: boolean) {
@@ -21,10 +26,13 @@ export function createNativeTerminalOperator() {
       }) }],owns);
     },
     queue(request: TerminalSendRequest) {
-      if (request.policy !== undefined || legacySendId(request.id)) return false;
-      if (!RESOURCES_ALL.includes(request.resource as ResourceConstant) || request.expiresAt <= Game.time) return false;
-      if (!Game.rooms[request.from]?.controller?.my || !Game.rooms[request.to]?.controller?.my) return false;
+      if (!validRequest(request) || request.recipient || !owns(request.to)) return false;
       return store.submit(request);
+    },
+    queueExternal(request: Omit<TerminalSendRequest,'recipient'>,username: string) {
+      if (!validRequest(request) || typeof username !== 'string' || !username) return false;
+      const recipient = visibleForeignRecipient(request.to,username);
+      return !!recipient && store.submit({ ...request,recipient });
     },
     inspect(id: string) { return store.read().find(order => order.id === id); },
     remove(id: string) { return store.remove(id); },

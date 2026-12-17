@@ -6,7 +6,7 @@ Use `require('main').terminals.queue({ id, from, to, resource, quantity, reserve
 
 `terminals.inspect(id)` shows the sent quantity and any outstanding attempt. The queue confirms native outgoing receipts before advancing the total. An accepted intent without a matching receipt is marked uncertain after three ticks and stays available for inspection and late confirmation. The queue avoids retrying that attempt while it remains unresolved. `terminals.remove(id)` removes an order without an outstanding attempt. An issued attempt stays in the queue until it is resolved.
 
-Send admission shares the per-structure boundary and reserves source stock, transaction energy and destination capacity through the quantity ledger. Owned-room transfer orders are the current scope. Automatic market deals use the same terminal action boundary. The typed interface and the owned-room legacy console alias share the same queue.
+Send admission shares the per-structure boundary and reserves source stock, transaction energy and destination capacity through the quantity ledger. The ordinary queue accepts owned-room transfers. Use the dedicated external command for a named recipient. Automatic market deals use the same terminal action boundary. The typed interface and the owned-room legacy console alias share the same queue.
 
 Run `node tools/engine/smoke.cjs --terminal-sends` after building. The private engine verifies competing orders, cooldown, a code reload, charging the actual energy fee, filling destination capacity, and exact delivery of a 5,051-unit order in batches of 4,951 and 100. [Native evidence](evidence/terminal-sends.json) · [Screeps terminal and transaction API](https://docs.screeps.com/api/#StructureTerminal)
 
@@ -28,8 +28,14 @@ Run `node tools/engine/smoke.cjs --terminal-special` after building. The native 
 
 ## Legacy console and queued sends
 
-`Game.sendResources(sourceRoom, resourceType, amount, destination, message)` queues a transfer between visible owned rooms and returns its order ID. Identical active calls return the existing order. A conflicting call reports busy until the active order finishes or is removed. Each new legacy order has a 1,500-tick lifetime. The transaction description carries the receipt marker followed by as much of the optional message as fits within the terminal description limit. `terminals.setDrain(room, enabled)` edits only that owned room's terminal evacuation setting.
+`Game.sendResources(sourceRoom, resourceType, amount, destination, message)` queues a transfer from an owned room to a visible terminal and returns its order ID. Identical active calls return the existing order. A conflicting call reports busy until the active order finishes or is removed. Each new legacy order has a 1,500-tick lifetime. The transaction description carries the receipt marker followed by as much of the optional message as fits within the terminal description limit. `terminals.setDrain(room, enabled)` edits only that owned room's terminal evacuation setting.
 
 To migrate a single legacy entry, use `terminals.previewLegacySend(sourceRoom)` to inspect it, then `terminals.importLegacySend(sourceRoom, intent)` with the returned intent. A changed entry requires a new preview. The import leaves `Memory.sendQueue` untouched and retains a receipt for the import even after removal of the completed transfer order. One entry per source room can be imported through this operation. Other legacy state requires its own migration.
 
-Run `node tools/engine/smoke.cjs --legacy-terminal` for the console alias, replay refusal, explicit import and observed shipment after reload. The alias currently requires an owned destination. Legacy sends to other players remain a separate compatibility requirement under ED-39.
+Run `node tools/engine/smoke.cjs --legacy-terminal` for the console alias, replay refusal, explicit import and observed shipment after reload. For a foreign destination, the alias records the current terminal and account. See the explicit external control below.
+
+## Sends to another player
+
+Use `terminals.queueExternal(request, username)` to queue a transfer to another player's visible, active terminal. The request has the same fields as `terminals.queue`. The receiving terminal and controller must belong to the named account. The legacy alias records the account visible in the requested room when called. Each dispatch rechecks the terminal identity and account. A missing terminal, lost vision or a change of owner leaves the order waiting. A foreign send advances only when the outgoing receipt names the recorded recipient. These checks use the observations available in the current game tick.
+
+Run `node tools/engine/smoke.cjs --terminal-external` after building. The scenario delivers one console shipment, changes the recipient before the second shipment can pass cooldown, reloads the bot, and observes that the second shipment stays unsent. [Native evidence](evidence/terminal-sends.json)

@@ -1,3 +1,4 @@
+import { ownedTerminal,terminalRecipientMatches } from './native-terminal-endpoints';
 import { planNativeTerminalBalance } from './native-terminal-balance';
 import { logisticsPool } from '../capabilities/logistics/request';
 import { quoteTerminalBatch } from '../features/trade/terminal-batch';
@@ -32,11 +33,14 @@ function balance(state: StatePort,store: Store,actions: Actions,context: EmpireF
 function settle(store: Store,order: TerminalSendOrder) {
   const attempt = order.attempt!;
   if (Game.time <= attempt.tick) return;
-  const seen = Game.market.outgoingTransactions.some(receipt => matchingDescription(receipt.description,attempt.description)
-    && receipt.from === order.from && receipt.to === order.to && receipt.resourceType === order.resource
-    && receipt.amount === attempt.quantity && receipt.time >= attempt.tick);
+  const seen = Game.market.outgoingTransactions.some(receipt => matchingReceipt(receipt,order,attempt));
   if (seen) store.settle(order.id,attempt.tick,'observed');
   else if (!order.uncertain && Game.time-attempt.tick >= 3) store.settle(order.id,attempt.tick,'uncertain');
+}
+function matchingReceipt(receipt: Transaction,order: TerminalSendOrder,attempt: NonNullable<TerminalSendOrder['attempt']>) {
+  return matchingDescription(receipt.description,attempt.description) && receipt.from === order.from && receipt.to === order.to
+    && receipt.resourceType === order.resource && receipt.amount === attempt.quantity && receipt.time === attempt.tick
+    && (!order.recipient || receipt.recipient?.username === order.recipient.username);
 }
 function matchingDescription(description: string | undefined,identity: string) {
   return description === identity || description?.startsWith(identity+'|') === true;
@@ -44,12 +48,8 @@ function matchingDescription(description: string | undefined,identity: string) {
 function sendDescription(identity: string,message: string | undefined) {
   return message ? identity+'|'+message.slice(0,99-identity.length) : identity;
 }
-function activeTerminal(room: string) {
-  const view = Game.rooms[room], terminal = view?.terminal;
-  return view?.controller?.my && terminal?.my && terminal.isActive() ? terminal : undefined;
-}
 function dispatch(state: StatePort,store: Store,actions: Actions,order: TerminalSendOrder) {
-  const from = activeTerminal(order.from), to = activeTerminal(order.to);
+  const from = ownedTerminal(order.from), to = terminalRecipientMatches(order.to,order.recipient);
   if (!from || !to || from.cooldown > 0 || order.lastTick >= Game.time) return;
   const ledger = createQuantityReservations(state);
   const quote = reservedQuote(ledger,order,from,to);

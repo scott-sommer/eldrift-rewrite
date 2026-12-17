@@ -3,12 +3,14 @@ import { peekState,updateState } from '../../persistence/versioned-state';
 import type { StatePort,StateSchema } from '../../persistence/versioned-state';
 
 export const minimumTerminalBatch = 100;
+export interface TerminalRecipient { username: string; terminal: string }
 export interface TerminalSendRequest {
   id: string;
   from: string;
   to: string;
   resource: string;
   message?: string;
+  recipient?: TerminalRecipient;
   quantity: number;
   reserveEnergy: number;
   reserveResource?: number;
@@ -36,7 +38,7 @@ function validRoomName(room: string) {
 }
 function validOrder(order: TerminalSendOrder) {
   return !!order && validIdentity(order) && validMessage(order.message)
-    && validQuantity(order) && validAttempt(order) && validPolicy(order);
+    && validQuantity(order) && validAttempt(order) && validPolicy(order) && validRecipient(order.recipient);
 }
 function validIdentity({ id,from,to,resource }: TerminalSendOrder) {
   return /^[A-Za-z0-9_.-]{1,48}$/.test(id) && validRoomName(from) && validRoomName(to)
@@ -44,6 +46,10 @@ function validIdentity({ id,from,to,resource }: TerminalSendOrder) {
 }
 function validMessage(message: unknown) {
   return message === undefined || typeof message === 'string' && message.length <= 100;
+}
+function validRecipient(recipient: TerminalRecipient | undefined) {
+  return recipient === undefined || !!recipient && [recipient.username,recipient.terminal]
+    .every(value => typeof value === 'string' && value.length > 0 && value.length <= 100);
 }
 function validPolicy(order: TerminalSendOrder) {
   return (order.policy === undefined || order.policy === 'balance')

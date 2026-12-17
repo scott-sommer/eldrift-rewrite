@@ -3,7 +3,7 @@ import { stateKey } from '../../persistence/state-key';
 import { peekState,updateState } from '../../persistence/versioned-state';
 import type { StatePort,StateSchema } from '../../persistence/versioned-state';
 import { createTerminalSendStore,minimumTerminalBatch } from '../trade/terminal-orders';
-import type { TerminalSendRequest } from '../trade/terminal-orders';
+import type { TerminalRecipient,TerminalSendRequest } from '../trade/terminal-orders';
 
 const lifetime = 1500;
 interface Ports {
@@ -11,6 +11,7 @@ interface Ports {
   entry(source: string): unknown;
   validates(resource: string): boolean;
   owns(room: string): boolean;
+  recipient(room: string): TerminalRecipient | undefined;
 }
 interface LegacySend { resourceType: string; amount: number; destination: string; message?: string }
 const markerSchema: StateSchema<{ intent: string }> = {
@@ -35,7 +36,7 @@ export function createLegacyTerminalOperator(state: StatePort,ports: Ports) {
     if (raw === undefined || raw === null) return { status: 'empty' as const };
     const request = makeRequest(ports,from,raw,'legacy-import-'+from);
     if (!request) return { status: 'refused' as const };
-    const intent = framedIdentity([from,request.to,request.resource,String(request.quantity),request.message ?? '']);
+    const intent = transferIdentity(request);
     const marker = peekState(state,stateKey('legacy-terminal-import',from),markerSchema);
     if (marker?.intent) return { status: marker.intent === intent ? 'imported' as const : 'conflict' as const,id: request.id };
     return { status: 'ready' as const,intent,request };
@@ -54,9 +55,11 @@ export function createLegacyTerminalOperator(state: StatePort,ports: Ports) {
 }
 function makeRequest(ports: Ports,from: string,raw: unknown,id: string): TerminalSendRequest | undefined {
   if (!validEntry(raw) || !ports.validates(raw.resourceType) || from === raw.destination) return;
-  if (!ports.owns(from) || !ports.owns(raw.destination)) return;
+  if (!ports.owns(from)) return;
+  const recipient = ports.recipient(raw.destination);
+  if (!ports.owns(raw.destination) && !recipient) return;
   return { id,from,to: raw.destination,resource: raw.resourceType,quantity: raw.amount,
-    message: raw.message ?? '',reserveEnergy: 0,expiresAt: ports.tick()+lifetime };
+    message: raw.message ?? '',reserveEnergy: 0,expiresAt: ports.tick()+lifetime,...(recipient ? { recipient } : {}) };
 }
 function validEntry(value: unknown): value is LegacySend {
   if (!value || typeof value !== 'object') return false;
@@ -68,6 +71,9 @@ function validMessage(message: unknown) {
   return message === undefined || typeof message === 'string' && message.length <= 100;
 }
 function sameTransfer(left: TerminalSendRequest,right: TerminalSendRequest) {
-  return left.from === right.from && left.to === right.to && left.resource === right.resource && left.quantity === right.quantity
-    && (left.message ?? '') === (right.message ?? '');
+  return transferIdentity(left) === transferIdentity(right);
+}
+function transferIdentity(request: TerminalSendRequest) {
+  const { from,to,resource,quantity,message,recipient } = request;
+  return framedIdentity([from,to,resource,String(quantity),message ?? '',...(recipient ? [recipient.username,recipient.terminal] : [])]);
 }

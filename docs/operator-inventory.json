@@ -224,10 +224,10 @@
     "handler": "sendResources",
     "source": "consoleCommands.js",
     "line": 704,
-    "status": "Owned-room compatibility verified in private engine",
+    "status": "Owned and visible foreign terminal compatibility verified in private engine",
     "targetIssue": "ED-39",
     "proposedOwner": "features/trade",
-    "disposition": "Game.sendResources delegates to typed terminal orders; explicit legacy queue import available",
+    "disposition": "Game.sendResources delegates to receipt-confirmed terminal orders with receiver checks and explicit queue import",
     "requiredTests": [
       "valid operation and observable effect",
       "invalid or missing targets",
