@@ -7,9 +7,9 @@ import type { NativeMotionQuote } from './model';
 
 /** Estimate service readiness from the observed paid miner's position and its remaining fatigue. */
 export interface PaidMinerApproach { names: readonly string[]; maximumOps: number }
-export function observePaidMinerArrival(state: StatePort,quote: NativeMotionQuote,paid: PaidMinerApproach | undefined,guard: () => boolean): StartupMinerArrival | undefined {
+export function observePaidMinerArrival(state: StatePort,quote: NativeMotionQuote,paid: PaidMinerApproach | undefined,guard: () => boolean,snapshots = createMatrixSnapshots()): StartupMinerArrival | undefined {
   if (!paid?.names.length) return undefined;
-  const admitted = new Set(paid.names),intel = createIntelStore(state),snapshots = createMatrixSnapshots();
+  const admitted = new Set(paid.names),intel = createIntelStore(state);
   return worker => {
     if (!admitted.has(worker.name) || !quote.rooms.includes(worker.position.room) || !guard()) return undefined;
     const body = worker.body.map(part => part.type);

@@ -8,9 +8,9 @@ import type { StatePort } from '../../../../persistence/versioned-state';
 import type { StartupStructures } from '../model';
 import type { NativeStartupTravelRequest, StartupTravelOptions } from './model';
 /** Exact, fixed-tile static strategy; persists completed legs, never reserves capital or grants execution authority. */
-export function createNativeStartupTravel(state: StatePort, structures: StartupStructures, inputOptions: StartupTravelOptions) {
+export function createNativeStartupTravel(state: StatePort, structures: StartupStructures, inputOptions: StartupTravelOptions, snapshots = createMatrixSnapshots()) {
   const options = { ...inputOptions }; validateOptions(options);
-  const snapshots = createMatrixSnapshots(), observe = createStartupTravelContext(state,structures,options);
+  const observe = createStartupTravelContext(state,structures,options);
   return (input: NativeStartupTravelRequest, maximumLegs = 5, guard: () => boolean = () => true) => {
     validateRequest(input,maximumLegs); const request = copyPlain(input), context = observe(request,guard);
     if (context.status !== 'ready') return { ...context,completedLegs: 0 };

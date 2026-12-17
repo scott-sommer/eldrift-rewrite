@@ -14,10 +14,10 @@ type Route = StartupProjectMotionInput['routes'][number];
 type Terrain = StartupProjectMotionInput['terrain'][number];
 
 /** Observe only the depot room. Capture local departure and equal-cost arrival bridges. */
-export function bindDepotDetours(state: StatePort,motion: StartupProjectMotionInput,guard: () => boolean): StartupProjectMotionInput {
+export function bindDepotDetours(state: StatePort,motion: StartupProjectMotionInput,guard: () => boolean,snapshots = createMatrixSnapshots()): StartupProjectMotionInput {
   if (!motion.routes.length || !guard()) return motion;
   const rooms = [...new Set(motion.routes.map(route => route.empty.origin.room))],intel = createIntelStore(state);
-  const matrices = prepareRemoteMatrices({ intel: room => intel.peek(room,Game.time).record },rooms,1,createMatrixSnapshots());
+  const matrices = prepareRemoteMatrices({ intel: room => intel.peek(room,Game.time).record },rooms,1,snapshots);
   const environment = nativeMotionEnvironment(matrices,rooms);
   const terrain = new Map(motion.terrain.map(fact => [tileKey(fact.position),fact]));
   const routes = motion.routes.map(route => {

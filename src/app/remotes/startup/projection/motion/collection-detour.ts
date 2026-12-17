@@ -18,11 +18,11 @@ interface PeerService { collection: Position; station: Position }
 
 /** Capture an alternative only for fixed legs that cross another source's service tile. */
 export function bindCollectionDetours(state: StatePort,quote: NativeMotionQuote,motion: StartupProjectMotionInput,
-  peers: readonly PeerService[],maximumOps: number,guard: () => boolean): StartupProjectMotionInput {
+  peers: readonly PeerService[],maximumOps: number,guard: () => boolean,snapshots = createMatrixSnapshots()): StartupProjectMotionInput {
   const first = motion.routes[0];
   if (!first || !peers.length || !guard()) return motion;
   const intel = createIntelStore(state),context = { intel: (room: string) => intel.peek(room,Game.time).record };
-  const snapshots = createMatrixSnapshots(),rooms = [...quote.rooms];
+  const rooms = [...quote.rooms];
   const matrices = prepareRemoteMatrices(context,rooms,1,snapshots);
   const terrain = createMotionTerrain(nativeMotionEnvironment(matrices,rooms));
   const avoided = new Set(peers.map(peer => tileKey(peer.collection)));

@@ -6,7 +6,7 @@ import { prepareRemoteMatrices } from '../../../src/app/remotes/assessment/matri
 import type { RemoteEstimateContext } from '../../../src/features/remotes/assessment-model';
 import { managementFixture } from '../../fixtures/remote-management';
 vi.mock('../../../src/app/remotes/assessment/travel',() => ({ measureRemoteLeg: vi.fn() }));
-vi.mock('../../../src/app/remotes/assessment/matrices',() => ({ prepareRemoteMatrices: vi.fn(() => ({ version: 'topology-a',matrix: () => false })) }));
+vi.mock('../../../src/app/remotes/assessment/matrices',() => ({ prepareRemoteMatrices: vi.fn(() => ({ version: 'topology-a',matrix: () => false,cost: () => undefined })) }));
 afterEach(() => vi.clearAllMocks());
 function fixture() {
   const state = createMemoryPort(() => (root)), root = {}, f = managementFixture(); let admitted = true;
@@ -31,7 +31,7 @@ test('body policy changes discard cached legs before further measurement', () =>
   f.context.request.economics = { ...f.context.request.economics,riskPerTick: 1 };
   f.run(); expect(measureRemoteLeg).toHaveBeenCalledTimes(2);
   expect(vi.mocked(measureRemoteLeg).mock.calls[1]?.[1].body).toEqual(f.context.request.economics.miner.body);
-  f.resume(); vi.mocked(prepareRemoteMatrices).mockReturnValueOnce({ version: 'changed',matrix: () => false });
+  f.resume(); vi.mocked(prepareRemoteMatrices).mockReturnValueOnce({ version: 'changed',matrix: () => false,cost: () => undefined });
   f.run(); expect(vi.mocked(measureRemoteLeg).mock.calls[2]?.[1].body).toEqual(f.context.request.economics.miner.body);
 });
 

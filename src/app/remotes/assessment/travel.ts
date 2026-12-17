@@ -52,7 +52,6 @@ function legMatrices(matrices: ReturnType<typeof prepareRemoteMatrices>, blocked
 }
 
 function terrainRate(point: Position, matrices: ReturnType<typeof prepareRemoteMatrices>, roadCost: number): 1 | 2 | 10 {
-  const matrix = matrices.matrix(point.room);
-  if (matrix && matrix.get(point.x,point.y) === roadCost) return 1;
+  if (matrices.cost(point.room,point.x,point.y) === roadCost) return 1;
   return Game.map.getRoomTerrain(point.room).get(point.x,point.y) & TERRAIN_MASK_SWAMP ? 10 : 2;
 }

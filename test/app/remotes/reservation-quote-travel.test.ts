@@ -7,7 +7,7 @@ import { prepareRemoteMatrices } from '../../../src/app/remotes/assessment/matri
 import { bufferedReserver } from '../../../src/capabilities/spawning/reservation-recipes';
 import type { ReservationTravelContext } from '../../../src/app/remotes/reservation/quote-context';
 vi.mock('../../../src/app/remotes/assessment/travel',() => ({ measureRemoteLeg: vi.fn() }));
-vi.mock('../../../src/app/remotes/assessment/matrices',() => ({ prepareRemoteMatrices: vi.fn(() => ({ version: 'topology',matrix: () => false })) }));
+vi.mock('../../../src/app/remotes/assessment/matrices',() => ({ prepareRemoteMatrices: vi.fn(() => ({ version: 'topology',matrix: () => false,cost: () => undefined })) }));
 afterEach(() => vi.clearAllMocks());
 function fixture() {
   const root = {}, state = createMemoryPort(() => root); let admitted = true;
@@ -31,7 +31,7 @@ test('controller and topology changes invalidate measured legs, while pricing-on
   const f = fixture(); f.run(); f.resume(); f.run(); f.resume(); f.context.request.minimumBufferTicks = 200;
   f.run(); expect(vi.mocked(measureRemoteLeg)).toHaveBeenCalledTimes(2);
   f.context.controller.position.x = 20; f.resume(); expect(f.run().status).toBe('deferred'); expect(vi.mocked(measureRemoteLeg)).toHaveBeenCalledTimes(3);
-  f.resume(); vi.mocked(prepareRemoteMatrices).mockReturnValueOnce({ version: 'new-topology',matrix: () => false }); f.run(); expect(vi.mocked(measureRemoteLeg)).toHaveBeenCalledTimes(4);
+  f.resume(); vi.mocked(prepareRemoteMatrices).mockReturnValueOnce({ version: 'new-topology',matrix: () => false,cost: () => undefined }); f.run(); expect(vi.mocked(measureRemoteLeg)).toHaveBeenCalledTimes(4);
 });
 test('controller progress retains CAS/clock fencing and rejects corrupt over-capacity or negative leg state',() => {
   const f = fixture(); f.run(); const store = createReservationTravelProgress(f.state,'W0N1','E0N1'), record = store.read();

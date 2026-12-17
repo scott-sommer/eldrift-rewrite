@@ -21,11 +21,15 @@ test('matrix snapshots share static work, isolate movers and refresh every tick'
 });
 test('searches receive cloned matrices rather than mutable shared snapshots', () => {
   const value = 1;
+  let clones = 0;
   const snapshots = createMatrixSnapshots(() => ({
     visible: true, version: 'v1',
-    matrix: { clone: () => ({ get: () => value }) } as unknown as CostMatrix,
+    matrix: { get: () => value,clone: () => { clones++; return { get: () => value }; } } as unknown as CostMatrix,
   }), () => 1);
   const prepared = snapshots.prepare(['W0N0'], { roadCost: 1, avoidUnits: false });
+  expect(prepared.cost('W0N0',20,20)).toBe(value);
+  expect(prepared.cost('unseen',20,20)).toBeUndefined();
+  expect(clones).toBe(0);
   expect(prepared.matrix('W0N0')).not.toBe(prepared.matrix('W0N0'));
   expect(prepared.matrix('unseen')).toBeUndefined();
 

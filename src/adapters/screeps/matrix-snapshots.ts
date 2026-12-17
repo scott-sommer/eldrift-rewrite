@@ -23,6 +23,7 @@ export function createMatrixSnapshots(observe = observeCostMatrix, clock = () =>
       return {
         version: JSON.stringify(entries.map(([room, value]) => [room, value.version])),
         versionFor: (room: string) => matrices.get(room)?.version,
+        cost: (room: string,x: number,y: number) => matrices.get(room)?.matrix?.get(x,y),
         matrix: (room: string) => matrices.get(room)?.matrix?.clone(),
       };
     },

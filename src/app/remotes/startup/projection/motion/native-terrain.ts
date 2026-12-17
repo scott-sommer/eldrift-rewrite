@@ -2,7 +2,7 @@ import type { Position } from '../../../../../capabilities/movement/step';
 import type { prepareRemoteMatrices } from '../../../assessment/matrices';
 import type { MotionGeometryEnvironment } from './model';
 
-type PreparedMatrices = ReturnType<typeof prepareRemoteMatrices>;
+type PreparedMatrices = Pick<ReturnType<typeof prepareRemoteMatrices>,'version' | 'matrix'>;
 interface RoomGeometry {
   matrix: Exclude<ReturnType<PreparedMatrices['matrix']>,false>;
   terrain: RoomTerrain;

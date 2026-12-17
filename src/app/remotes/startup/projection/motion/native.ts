@@ -8,8 +8,8 @@ import type { StatePort } from '../../../../../persistence/versioned-state';
 import type { StartupBirthProposal } from '../model';
 import type { NativeMotionQuote,NativeMotionGeometry } from './model';
 /** Fresh terrain/topology observations; does not publish a proposal or assume other crews are absent. */
-export function createNativeStartupMotionGeometry(state: StatePort) {
-  const intel = createIntelStore(state),snapshots = createMatrixSnapshots();
+export function createNativeStartupMotionGeometry(state: StatePort,snapshots = createMatrixSnapshots()) {
+  const intel = createIntelStore(state);
   return (quote: NativeMotionQuote,births: readonly StartupBirthProposal[],guard: () => boolean = () => true): NativeMotionGeometry => {
     if (!guard()) return { status: 'deferred',reason: 'budget' };
     if (quote.observedAt !== Game.time || quote.facts.observedAt !== Game.time) return { status: 'deferred',reason: 'stale-observation' };

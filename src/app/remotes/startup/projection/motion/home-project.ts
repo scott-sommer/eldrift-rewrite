@@ -1,3 +1,4 @@
+import type { createMatrixSnapshots } from '../../../../../adapters/screeps/matrix-snapshots';
 import { remoteFleetIdentity } from '../../../../../features/remotes/fleet/identity';
 import { prepareStartupHomeProject } from '../../../../../capabilities/economy/startup/home/input';
 import type { StartupHomeProjectInput,StartupHomeSourceInput } from '../../../../../capabilities/economy/startup/home/model';
@@ -19,8 +20,8 @@ interface SourceProjection {
 }
 
 /** Private composition over one observation and one initial home economy. */
-export function createNativeStartupHomeMotionProjection(state: StatePort) {
-  const project = createNativeStartupMotionProjection(state);
+export function createNativeStartupHomeMotionProjection(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>) {
+  const project = createNativeStartupMotionProjection(state,snapshots);
   return (groups: readonly SourceProjection[],guard: () => boolean = () => true) => {
     if (!guard()) return deferred('budget');
     const ordered = [...groups].sort((a,b) => a.quote.plan.source.localeCompare(b.quote.plan.source));

@@ -13,5 +13,6 @@ export function prepareRemoteMatrices(context: Pick<RemoteEstimateContext, 'inte
   }
   const versions = [...new Set(rooms)].sort().map(room => [room,live.versionFor(room) ?? room+':'+retained.get(room)!.version]);
   return { version: JSON.stringify(versions),
+    cost: (room: string,x: number,y: number) => live.cost(room,x,y) ?? retained.get(room)?.matrix.get(x,y),
     matrix: (room: string) => live.matrix(room) ?? retained.get(room)?.matrix.clone() ?? false };
 }

@@ -14,8 +14,8 @@ import type { PaidUnitContext } from '../../motion-observation/model';
 import type { PaidCourierContinuationResult,PaidCourierContinuationOptions } from './continuation-model';
 import type { StaticTravelLeg } from '../../../../../capabilities/movement/path-model';
 /** Before dispatch, after paid qualification. Compiles facts only; no geometry/job/finance writes. */
-export function createNativePaidCourierContinuation(state: StatePort) {
-  const observe = createNativePaidCourierOpening(state),snapshots = createMatrixSnapshots();
+export function createNativePaidCourierContinuation(state: StatePort,snapshots = createMatrixSnapshots()) {
+  const observe = createNativePaidCourierOpening(state);
   function bindObservation(input: PaidUnitContext,config: Readonly<RuntimeConfig>,guard: () => boolean = () => true) {
     const epoch = Game.time,context = copyPlain(input),current = observe(context,guard);
     if (current.status === 'deferred') return current;

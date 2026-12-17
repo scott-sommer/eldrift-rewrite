@@ -4,7 +4,7 @@ import type { RemoteLegRequest } from '../../../../src/app/remotes/assessment/tr
 import type { createMatrixSnapshots } from '../../../../src/adapters/screeps/matrix-snapshots';
 const controls = vi.hoisted(() => ({ searches: [] as { range: number; blockedCost: number }[] }));
 vi.mock('../../../../src/adapters/screeps/travel-estimate',() => ({ plannedMobility: () => ({ mobile: true,roadCost: 1,plainCost: 1,swampCost: 5 }) }));
-vi.mock('../../../../src/app/remotes/assessment/matrices',() => ({ prepareRemoteMatrices: () => ({ version: 'topology',matrix: () => {
+vi.mock('../../../../src/app/remotes/assessment/matrices',() => ({ prepareRemoteMatrices: () => ({ version: 'topology',cost: () => 0,matrix: () => {
   const values = new Map<string,number>(); return { set: (x: number,y: number,cost: number) => values.set(x+':'+y,cost),get: (x: number,y: number) => values.get(x+':'+y) ?? 0 };
 } }) }));
 vi.mock('../../../../src/adapters/screeps/path-search',() => ({ createNativePathSearch: (matrix: (room: string) => { get(x: number,y: number): number }) => (request: { range: number; destination: RemoteLegRequest['destination'] }) => {
