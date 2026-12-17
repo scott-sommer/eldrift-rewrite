@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native joint compiler comparison with same-tick paid courier observation reuse",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-paid-observation-reuse",
+      "nativeSource": "307d9ca5c78adf50643cdb34d129b916ee288e62",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "49007ae37d20d2856e4c65044dc25fe67a5e4e2e0d176c6b80f31bb5ecdeb89e",
+      "rawFile": "docs/evidence/startup-native-joint-paid-observation-reuse.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "185a7ef0d2a88399b053a4d154ac39ebbb33435cc26c758388327687370251ee",
+      "uncompressedSha256": "7fb5d4d95ab09be51fe93cf269604bc665d08d5adc3647e2b59578252ab0c383"
+    }
+  ]
+}
