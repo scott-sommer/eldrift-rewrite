@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { TerrainMatrix } = require('screeps-server-mockup');
 
-async function seedCrossRoomBank(server,bot,deploy) {
+async function seedCrossRoomBank(server,bot,deploy,recruit) {
   await server.world.addRoom('E0N1');
   for (const room of ['W0N1','E0N1']) await server.world.setTerrain(room,new TerrainMatrix());
   await server.world.addRoomObject('E0N1','controller',20,20,{ user: null,level: 0 });
@@ -18,6 +18,13 @@ async function seedCrossRoomBank(server,bot,deploy) {
     user: bot.id,name: 'bank-witness',body: [{ type: 'move',hits: 100 }],store: {},storeCapacity: 0,
     hits: 100,hitsMax: 100,spawning: false,fatigue: 0,ageTime: 1500,
   });
+  if (recruit) {
+    for (let i = 0; i < 55; i++) await server.world.addRoomObject('W0N1','extension',5+i%10,5+Math.floor(i/10),{
+      user: bot.id,store: { energy: 50 },storeCapacityResource: { energy: 50 },hits: 1000,hitsMax: 1000,
+    });
+    await db['rooms.objects'].update({ room: 'E0N1',type: 'powerBank' },{ $set: { decayTime: 400 } });
+    return;
+  }
   for (const [name,x,y,parts,capacity] of [
     ['bank-attacker',3,25,['move','move','attack','attack'],0],
     ['bank-healer',3,26,['move','move','heal','heal','heal'],0],
@@ -28,18 +35,24 @@ async function seedCrossRoomBank(server,bot,deploy) {
   });
 }
 
-function verifyCrossRoomBank(memory,evidence,deploy) {
+function verifyCrossRoomBank(memory,evidence,deploy,recruit) {
   const report = memory.crossRoomPower;
   evidence.crossRoomPower = report;
   assert.deepEqual(evidence.errors,[]);
-  assert.equal(report.adoption.status,'adopted',JSON.stringify(report.adoption));
+  assert.equal(report.adoption.status,recruit ? 'queued' : 'adopted',JSON.stringify(report.adoption));
   const outboundCargo = report.rows.find(row => row.hauler === 'E0N1' && row.cargo === 750);
   const arrived = report.rows.find(row => row.hauler === 'W0N1' && row.cargo === 750);
   assert.ok(outboundCargo && arrived && arrived.tick > outboundCargo.tick);
   if (deploy) {
     const first = report.rows[0], engagement = report.rows.find(row => row.phase === 'engage');
-    assert.deepEqual([first.attacker,first.healer,first.hauler],['W0N1','W0N1','W0N1']);
-    assert.equal(first.phase,'travel');
+    assert.deepEqual([first.attacker,first.healer,first.hauler],recruit ? ['W0N1',null,null] : ['W0N1','W0N1','W0N1']);
+    assert.equal(first.phase,recruit ? null : 'travel');
+    if (recruit) {
+      assert.equal(report.preexistingRecruits,0);
+      const ready = report.rows.find(row => row.phase === 'travel');
+      assert.ok(ready && evidence.powerBankCrossRoomReload < ready.tick);
+      assert.deepEqual([ready.attacker,ready.healer,ready.hauler],['W0N1','W0N1','W0N1']);
+    }
     assert.ok(engagement && evidence.powerBankCrossRoomReload < engagement.tick);
     assert.deepEqual(engagement.tiles,[[3,25],[3,26],[5,25]]);
     assert.ok(report.rows.filter(row => row.tick < engagement.tick).every(row => row.bankHits === 1200));

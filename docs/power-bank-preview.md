@@ -79,3 +79,11 @@ Supply a formation in the adoptPowerBank actor argument when the named creeps ar
 Run node tools/engine/smoke.cjs --power-bank-deploy to exercise deployment from W0N1, reload in transit, engagement in E0N1 and receipt-confirmed return to W0N1. This entry point requires existing creeps and a visible bank. Automatic recruitment and autonomous dispatch remain open.
 
 On 46c151e the outbound scenario reloaded at tick 6, engaged at tick 18 with all three creeps on their assigned tiles, and finished at tick 48 with 750 confirmed power. The existing cross-room return case passed as a control. Smoke 78, focused 12 and quality passed. [Native deployment evidence](evidence/power-bank-preview.json).
+
+## Recruiting a squad through the home spawn queue
+
+Use queuePowerBankSquad(home, bankId, request) to authorize recruitment for a visible bank. The request supplies the formation, bodies and outboundTicks for attacker, healer and hauler, loaded returnTicks, maximumEnergyPerPower and protectedEnergy. The spawn forecast must fit the existing queue, available energy, bank decay, combat endurance and cargo capacity. The returned quote uses the operator's supplied travel estimates. After all three creeps activate, adoption measures the actual outbound and loaded return legs before dispatch.
+
+The durable recruitment journal publishes missing orders through the shared home queue. Final spawn admission checks the journal identity and body, expiry, current corridor and remaining energy above the reserve. Recruit identity comes from the spawn's population record. Once all three recruits are ready, the journal hands them to the existing deployment runtime. Inspect an active journal with inspectPowerRecruitment(bankId) and the deployed expedition with inspectPowerExpedition(bankId).
+
+Run node tools/engine/smoke.cjs --power-bank-recruit to exercise the full operator-authorized sequence. The fixture uses a 100-unit remote CPU budget for the initial forecast and retains the ordinary production default. Automatic bank selection and crew composition remain open.

@@ -1,4 +1,4 @@
-import { openState, saveState } from '../../persistence/versioned-state';
+import { openState, saveState, updateState } from '../../persistence/versioned-state';
 import type { StatePort } from '../../persistence/versioned-state';
 import { stateKey } from '../../persistence/state-key';
 import type { SpawnRequest } from '../../capabilities/spawning/request';
@@ -18,6 +18,12 @@ export function createSpawnQueue(port: StatePort, room: string) {
       }
       state.requests.push(request);
       saveState(port, key, schema, state);
+    },
+    submitMissing(requests: readonly SpawnRequest[]): void {
+      updateState(port,key,schema,current => {
+        const additions = requests.filter(request => !current.requests.some(existing => existing.id === request.id));
+        return additions.length ? { data: { requests: [...current.requests,...additions] },result: undefined } : { result: undefined };
+      });
     },
     cancel(id: string, owner: string): boolean {
       const state = read();

@@ -1,3 +1,5 @@
+import { createPowerRecruitment } from '../features/expeditions/power-recruitment';
+import { queuePowerBankSquad } from './expeditions/queue-recruitment';
 import { adoptPowerExpedition } from './expeditions/adopt';
 import { createPowerExpeditionStore } from '../features/expeditions/power-expedition-store';
 import { observePowerBankRecovery } from './native-power-bank-recovery';
@@ -14,6 +16,10 @@ export function createNativeExpeditionOperator() {
   const state = createMemoryPort(() => Memory);
   const intel = createIntelStore(state);
   return {
+    inspectPowerRecruitment(bank: string) { return createPowerRecruitment(state).read().find(plan => plan.bank === bank); },
+    queuePowerBankSquad(home: string,bank: string,request: Parameters<typeof queuePowerBankSquad>[3]) {
+      return queuePowerBankSquad(state,home,bank,request);
+    },
     adoptPowerBank(home: string,bank: string,actors: Parameters<typeof adoptPowerExpedition>[3]) {
       return adoptPowerExpedition(state,home,bank,actors);
     },

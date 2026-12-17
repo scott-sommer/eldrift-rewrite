@@ -42,7 +42,7 @@ function quoteNativeLaunch(state: StatePort,home: Room,bank: StructurePowerBank,
   const end = Math.min(Game.cpu.getUsed()+config.remoteCpuBudget,Game.cpu.tickLimit);
   const { orders,roster } = plannedRoster(queue,homeName,bank.id,horizon,request.roster);
   const spawning = forecast(home,spawns,[...queue,...orders],request.protectedEnergy,horizon);
-  return { home: homeName,observedAt: tick,...quotePowerLaunch({ id: bank.id,observedAt: tick,...bankFacts },
+  return { home: homeName,observedAt: tick,priority: orders[0]?.priority ?? 0,...quotePowerLaunch({ id: bank.id,observedAt: tick,...bankFacts },
     tick,spawning,roster,policy,() => Game.cpu.getUsed() < end) };
 }
 
