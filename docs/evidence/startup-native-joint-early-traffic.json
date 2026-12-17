@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native courier movement trace around the first shared receipt discrepancy",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-early-traffic",
+      "nativeSource": "2a5f47b54298ac89035f58706d8239a7c00786c5",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "4950ef8ab8fac113365384b775728f05d5ec0fa161a77efb9ccd35e74cb5b622",
+      "rawFile": "docs/evidence/startup-native-joint-early-traffic.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7d89f894e8c98c522b6621ab6de7fc2b7fdcc4627338c1e33dc9297c237a6a28",
+      "uncompressedSha256": "566f697501c5799c29048ec27f4b8393ec4aded9cdc3ef31a11b4b0d42eeb6fc"
+    }
+  ]
+}

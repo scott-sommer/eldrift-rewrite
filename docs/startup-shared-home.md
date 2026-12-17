@@ -436,3 +436,9 @@ The matched native diagnostic reduced the paid-route phase from 9.50 to 6.94 ms.
 Motion compilation reuses the terrain handle and private matrix for each admitted room, and common home economy comparison serializes its reference once. The clean probe matched the preceding run's recorded trajectory samples, openings, bank, source receipt calendars and assessments. The cooperative forecast matched its synchronous control and finished at tick 112 of 127, with a 4.20 ms maximum advance command.
 
 Shared home projection took 7.25 ms compared with 7.64 ms in the preceding probe. Total compiler time changed from 21.49 to 21.22 ms while paid routing increased from 6.94 to 7.53 ms. This pair shows little net timing change. The combined live compiler still needs a budget boundary beyond these local reductions. See the [native comparison](evidence/startup-native-joint-room-geometry.json).
+
+## First shared receipt discrepancy
+
+The 180-tick startup probe now captures native service navigation, traffic arbitration and SDK outcomes together from ticks 160 through 175. The probe uses ordinary runtime routes in this window, before the fixture activates its fixed routes at tick 190.
+
+Courier 8 submitted a move at tick 164 and traffic denied it because a dependency could not move. On tick 165 its navigator returned an incomplete path with retry at tick 166, so it supplied no move for the predicted swap. Courier 6 did submit a move at tick 165, but the traffic solver denied it because a dependency could not move. Both resumed at tick 166. Courier 6 transferred 56 at tick 173, the tick the forecast had already assigned to settlement. This identifies a missing native navigator refusal ahead of the traffic solver in the first disputed service cycle. The trace does not show which path constraint made the search incomplete. See the [native trace](evidence/startup-native-joint-early-traffic.json).
