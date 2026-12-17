@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Cross-tick detached source assembly compared against synchronous shared-home input in the native engine",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-staged-home-assembly",
+      "nativeSource": "d8bee9344a2f11374054b79133b516b03f79b896",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "fce6b3ee4605f6b58a26638b179f2a9645fb3d292a228abc938612628e7c216a",
+      "rawFile": "docs/evidence/startup-native-joint-staged-home-assembly.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a08bbf36cd47f69208864dd5865fba915473a5de6985a341f3e03f34e66badd1",
+      "uncompressedSha256": "a218b64d89e23b4f5ca9b32d97b57935092596bee7a802aa972a4a132e8ba7f7"
+    }
+  ]
+}
