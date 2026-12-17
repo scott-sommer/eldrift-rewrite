@@ -53,3 +53,5 @@ The native fixture on f140f86 used a seeded, prepositioned team. It observed 20 
 The expedition store stages a power transfer on the return tick before the caller issues the intent. Each hauler may stage one transfer per tick, and pending transfers plus confirmed delivery cannot exceed the expedition target. The following tick settles eligible receipts against the exact source, destination, resource and amount reported by the engine. Receipt removal, cumulative accounting and the lifecycle transition share a single state update, so a second call in the same tick cannot repeat a decision or count a receipt twice. Missing or mismatched events leave the delivery unconfirmed.
 
 The prepositioned private-engine fixture now executes the saved lifecycle decisions and reloads code after the deposit intent. The fleet and its home destination are still supplied by the fixture.
+
+On 1f75305 the fixture staged and issued the deposit with zero credited delivery, reloaded the bot at tick 23, then credited the confirmed 750 power and finished exactly once. [Native receipt and reload evidence](evidence/power-bank-preview.json).

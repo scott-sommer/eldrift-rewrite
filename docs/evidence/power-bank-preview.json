@@ -131,6 +131,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "b8b312a36176e6c4b1f7ca2981c9cc5e70dfc00396feb850b1e95834fd82883c",
       "uncompressedSha256": "c59111de65e2774dbe66aa6e118ebacd96862a30d4b41d96b94869ff263573d1"
+    },
+    {
+      "scenario": "power-bank-preview",
+      "nativeSource": "1f75305fd27f81e1744c1f8a3fcae96f520e0492",
+      "expectedStatus": "passed",
+      "bundleSha256": "3421c036a943abfa5cc166fff96352a6b5d0d8d2d177ccdc43f75a95c4c16aa4",
+      "rawFile": "docs/evidence/power-bank-deposit-reload.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0f506d54497b138918be589c78e87458d1f549744c9290dab76d870d99ade2ce",
+      "uncompressedSha256": "85dd69f856d1066c706de2db69a43580a7b700f35e3304dc30dfedf3e939f93c"
     }
   ]
 }
