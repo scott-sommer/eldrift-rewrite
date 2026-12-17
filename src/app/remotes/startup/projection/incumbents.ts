@@ -1,16 +1,14 @@
-import { createRemoteFleetStore } from '../../../../features/remotes/fleet/store';
 import { remoteFleetIdentity } from '../../../../features/remotes/fleet/identity';
-import type { StatePort } from '../../../../persistence/versioned-state';
 import type { RemoteFleetProfile } from '../../../../features/remotes/fleet/model';
 import type { StartupInitialState, StartupInitialCourier, StartupInitialMiner } from '../../../../capabilities/economy/startup/initial-model';
 import type { StartupWorkerFacts } from '../facts-model';
 import type { NativeStartupQuote, NativeStartupProjectionOptions } from './model';
 export type StartupMinerArrival = (worker: StartupWorkerFacts) => number | undefined;
 /** Imports observed healthy lives at known service endpoints; no guessed on-route ETA. */
-export function observeStartupIncumbents(state: StatePort, quote: NativeStartupQuote, options: NativeStartupProjectionOptions,minerArrival?: StartupMinerArrival) {
+export function observeStartupIncumbents(profiles: readonly RemoteFleetProfile[],quote: NativeStartupQuote,options: NativeStartupProjectionOptions,minerArrival?: StartupMinerArrival) {
   const station = quote.facts.station.facts;
   const initial: StartupInitialState = { containerEnergy: station.status === 'ready' ? station.availableEnergy : 0,miner: null,couriers: [] };
-  const couriers: StartupInitialCourier[] = [], profiles = createRemoteFleetStore(state,quote.plan.home).read().actors;
+  const couriers: StartupInitialCourier[] = [];
   for (const worker of quote.facts.workers) {
     const context = workerContext(profiles,quote,worker);
     if (!context || !adoptWorker(initial,couriers,quote,worker,context,options.incumbentMinimumBatch,minerArrival)) return refused();

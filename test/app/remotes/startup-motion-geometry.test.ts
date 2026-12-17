@@ -154,7 +154,10 @@ test('native source projections share one cash and spawn queue from a consistent
   const paid = paidOpening(f,second),first = group(f.quote,'-a'),other = { ...group(second,'-b'),paid: [paid] };
   f.quote.facts.workers.push(...second.facts.workers);
   const project = createNativeStartupHomeMotionProjection(f.state);
+  const read = vi.spyOn(f.state,'read');
   const ready = project([other,first]);
+  expect(read.mock.calls.filter(([key]) => key === 'spawning/W0N1')).toHaveLength(1);
+  expect(read.mock.calls.filter(([key]) => key === 'remoteFleet/W0N1')).toHaveLength(1);
   if (ready.status !== 'ready') throw new Error(ready.reason);
   expect(ready.input.spawning.cash.homeEnergy).toBe(cost);
   expect(ready.input.spawning.requests.map(request => request.id)).toEqual(['future-courier-a','future-courier-b']);

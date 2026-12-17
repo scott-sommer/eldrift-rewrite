@@ -1,3 +1,4 @@
+import type { StartupHomeRoster } from '../home-roster';
 import type { createMatrixSnapshots } from '../../../../../adapters/screeps/matrix-snapshots';
 import { observePaidMinerArrival } from './miner-arrival';
 import type { PaidMinerApproach } from './miner-arrival';
@@ -16,7 +17,7 @@ import { createNativeStartupMotionGeometry } from './native';
 import type { NativeMotionGeometry,NativeMotionQuote } from './model';
 
 /** A private executable projection for fresh measured routes and an explicit stationary occupancy calendar. */
-export function createNativeStartupMotionProjection(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>) {
+export function createNativeStartupMotionProjection(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>,roster?: StartupHomeRoster) {
   const compile = createNativeStartupMotionGeometry(state,snapshots);
   return (quote: NativeMotionQuote,options: NativeStartupProjectionOptions,blockers: StartupProjectMotionInput['blockers'],
     guard: () => boolean = () => true,paid: readonly PaidCourierContinuation[] = [],paidMiners?: PaidMinerApproach): NativeStartupProjection => {
@@ -24,7 +25,7 @@ export function createNativeStartupMotionProjection(state: StatePort,snapshots?:
     const workers = paidMotionWorkers(quote,paid);
     if (!workers) return { status: 'deferred',reason: 'motion-incumbent-binding' };
     if (paidBirthCollision(options,paid)) return { status: 'deferred',reason: 'motion-incumbent-birth' };
-    const projected = createNativeStartupProjectionInput(state,() => ({ status: 'ready',workers }),observePaidMinerArrival(state,quote,paidMiners,guard,snapshots))(quote,options,guard);
+    const projected = createNativeStartupProjectionInput(state,() => ({ status: 'ready',workers }),observePaidMinerArrival(state,quote,paidMiners,guard,snapshots),roster)(quote,options,guard);
     if (projected.status !== 'ready') return projected;
     if (projected.input.initial?.couriers.length) return { status: 'deferred',reason: 'motion-incumbent-opening' };
     const measured = compile(quote,options.births,guard);
