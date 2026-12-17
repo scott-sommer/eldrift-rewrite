@@ -42,14 +42,15 @@ export function loop(): void {
 function recordJointRoute(name: string,variant: string): void {
   const memory = Memory as ConfiguredPipelineMemory;
   if (!memory.pipelineJointAdmissionMode) return;
+  const variants = memory.pipelineJointRouteVariants ??= {};
+  variants[variant] = (variants[variant] ?? 0)+1;
+  if (variant === 'hold') return;
   const moves = memory.pipelineJointRouteMoves ??= {};
   moves[name] = (moves[name] ?? 0)+1;
   if (memory.pipelineJointResetAt !== undefined && Game.time >= memory.pipelineJointResetAt) {
     const resumed = memory.pipelineJointPostResetMoves ??= {};
     resumed[name] ??= Game.time;
   }
-  const variants = memory.pipelineJointRouteVariants ??= {};
-  variants[variant] = (variants[variant] ?? 0)+1;
 }
 function startupTraceOptions() {
   const memory = Memory as ConfiguredPipelineMemory;

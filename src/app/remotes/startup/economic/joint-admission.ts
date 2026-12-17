@@ -93,9 +93,10 @@ function advanceCandidate(state: StatePort,home: string,job: Pending,current: Ec
     if (compiled.status === 'pending') return 'pending';
     if (compiled.status === 'deferred') return 'rejected';
     const planner = createSharedStartupPlanningJob(state,home);
-    const forecast = createJointForecast(planner,compiled.input,current.query.source,current.query.observedAt,current.query.binding,job.deadline);
+    const input = { ...compiled.input,avoidOccupiedCourierGoals: true as const };
+    const forecast = createJointForecast(planner,input,current.query.source,current.query.observedAt,current.query.binding,job.deadline);
     if (!forecast) return 'rejected';
-    job.input = compiled.input;
+    job.input = input;
     job.planner = planner;
     job.forecast = forecast;
   }

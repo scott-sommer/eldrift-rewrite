@@ -1,6 +1,6 @@
 import { readJointRouteSnapshot,writeJointRouteSnapshot } from './joint-service-snapshot';
 import type { JointRouteSnapshot } from './joint-service-snapshot';
-import { atJointCollection,observeJointRouteTraffic } from './joint-route-traffic';
+import { atJointCollection,jointGoalOccupied,observeJointRouteTraffic } from './joint-route-traffic';
 import type { ServiceTrafficProgram } from './joint-route-traffic';
 import { restoreJointGuidance,selectJointGuidance } from './joint-route-variants';
 import type { Guidance,RouteVariant,Variants } from './joint-route-variants';
@@ -10,6 +10,8 @@ import { remoteFleetIdentity } from '../../../../features/remotes/fleet/identity
 import type { RuntimeConfig } from '../../../../config/model';
 import { movementPosition } from '../../../../adapters/screeps/movement-traffic';
 import type { createMovementService,MovementCommand } from '../../../../adapters/screeps/movement-service';
+import { congestionDenial } from '../../../../capabilities/movement/traffic/model';
+import { withinRange } from '../../../../capabilities/movement/path-model';
 import type { TransitPlan } from '../../../../capabilities/movement/transit/model';
 import type { StartupHomeProjectInput,StartupHomeSourceInput } from '../../../../capabilities/economy/startup/home/model';
 import type { StartupPlanningQuery } from '../../../../features/remotes/startup/planning/model';
@@ -19,16 +21,17 @@ interface Program extends ServiceTrafficProgram {
   owner: string; generation: number; route: Variants;
   opening?: { plan: TransitPlan; phase: 'collect' | 'deliver' };
   initialDone?: boolean;
+  recoveringTraffic?: boolean;
 }
-interface GuidanceMarker { epoch: number; initialDone: boolean; variant: RouteVariant }
+interface GuidanceMarker { epoch: number; initialDone: boolean; variant: RouteVariant; recoveringTraffic?: true }
 declare global { interface CreepMemory { startupJointGuidance?: GuidanceMarker } }
 interface HomeRoutes { epoch: number; expiresAt: number; programs: ReadonlyMap<string,Program> }
 
 /** Recoverable guidance for already-approved productive service. The movement dispatcher retains native legality and traffic authority. */
 export function createJointServiceRoutes(state: StatePort,movement: Pick<Movement,'move' | 'follow' | 'observedTraffic'>,
-  config: (home: string) => Readonly<RuntimeConfig>,observe?: (name: string,variant: Guidance['variant']) => void) {
+  config: (home: string) => Readonly<RuntimeConfig>,observe?: (name: string,variant: Guidance['variant'] | 'hold') => void) {
   const assignments = createRemoteAssignmentStore(state),homes = new Map<string,HomeRoutes>(),loaded = new Set<string>();
-  const dispatched = new Set<string>(),recovering = new Set<string>(),directlyBlocked = new Set<string>();
+  const dispatched = new Set<string>(),recovering = new Set<string>(),fallback = new Set<string>(),directlyBlocked = new Set<string>();
   let observedAt = -1;
   let collectors = new Set<string>(),queuedCollectors = new Set<string>();
   function publish(query: StartupPlanningQuery,input: StartupHomeProjectInput): void {
@@ -41,11 +44,14 @@ export function createJointServiceRoutes(state: StatePort,movement: Pick<Movemen
     if (observedAt === Game.time) return;
     observedAt = Game.time;
     recovering.clear();
-    for (const unit of directlyBlocked) recovering.add(unit);
+    fallback.clear();
+    for (const unit of directlyBlocked) fallback.add(unit);
     directlyBlocked.clear();
     const batch = movement.observedTraffic(Game.time-1);
     for (const denial of batch?.resolution.denied ?? []) {
-      if (dispatched.has(denial.unit)) recovering.add(denial.unit);
+      if (!dispatched.has(denial.unit)) continue;
+      const deferred = congestionDenial(denial.reason) ? recovering : fallback;
+      deferred.add(denial.unit);
     }
     dispatched.clear();
     queuedCollectors = collectors;
@@ -79,7 +85,7 @@ export function createJointServiceRoutes(state: StatePort,movement: Pick<Movemen
     return homes.get(home);
   }
   function move(creep: Creep,command: MovementCommand) {
-    if (command.range !== 0 || recovering.has(creep.id)) return movement.move(creep,command);
+    if (command.range !== 0 || fallback.has(creep.id)) return movement.move(creep,command);
     const admitted = admittedProgram(creep);
     if (!admitted) return movement.move(creep,command);
     const { program,routes } = admitted;
@@ -88,8 +94,16 @@ export function createJointServiceRoutes(state: StatePort,movement: Pick<Movemen
     const next = selectJointGuidance(program.route,initialRoute(program,creep),program.active,
       movementPosition(creep.pos),command.destination,traffic);
     if (!next) return movement.move(creep,command);
+    updateRecovery(program,command.destination,recovering.has(creep.id));
     program.active = next;
     saveMarker(creep,routes.epoch,program,next.variant);
+    return follow(creep,command,program,next);
+  }
+  function follow(creep: Creep,command: MovementCommand,program: Program,next: Guidance) {
+    if (program.recoveringTraffic && jointGoalOccupied(creep,command.destination)) {
+      observe?.(creep.name,'hold');
+      return { status: 'blocked' as const,reason: 'incomplete-path',retryAt: Game.time+1 };
+    }
     const result = movement.follow(creep,command,next.plan,next.index);
     if (result.status === 'running') { dispatched.add(creep.id); observe?.(creep.name,next.variant); }
     if (result.status === 'blocked' && result.reason !== 'fatigue') directlyBlocked.add(creep.id);
@@ -114,14 +128,22 @@ function restoreMarker(creep: Creep,epoch: number,program: Program): void {
   const marker = creep.memory.startupJointGuidance;
   if (program.active || marker?.epoch !== epoch) return;
   program.initialDone = marker.initialDone === true;
+  program.recoveringTraffic = marker.recoveringTraffic === true;
   const active = restoreJointGuidance(program.route,program.opening?.plan,marker.variant);
   if (active) program.active = active;
 }
 
 function saveMarker(creep: Creep,epoch: number,program: Program,variant: RouteVariant): void {
   const marker = creep.memory.startupJointGuidance,initialDone = program.initialDone === true;
-  if (marker?.epoch === epoch && marker.variant === variant && marker.initialDone === initialDone) return;
-  creep.memory.startupJointGuidance = { epoch,variant,initialDone };
+  const recoveringTraffic = program.recoveringTraffic === true;
+  if (marker?.epoch === epoch && marker.variant === variant && marker.initialDone === initialDone &&
+    (marker.recoveringTraffic === true) === recoveringTraffic) return;
+  creep.memory.startupJointGuidance = { epoch,variant,initialDone,...(recoveringTraffic ? { recoveringTraffic: true } : {}) };
+}
+
+function updateRecovery(program: Program,destination: TransitPlan['origin'],denied: boolean): void {
+  const plan = program.active?.plan,goal = plan?.path.at(-1) ?? plan?.origin;
+  program.recoveringTraffic = !!goal && withinRange(goal,destination,0) && (denied || program.recoveringTraffic === true);
 }
 
 function createProgram(source: StartupHomeSourceInput,route: Variants,generation: number): Program {

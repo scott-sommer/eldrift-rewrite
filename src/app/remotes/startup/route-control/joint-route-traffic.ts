@@ -36,4 +36,9 @@ function blockedCollector(creep: Creep,site: CollectionSite | undefined): boolea
   return containers?.length === 1 && containers[0]!.store.getUsedCapacity(RESOURCE_ENERGY) < site.minimumBatch;
 }
 
+export function jointGoalOccupied(creep: Creep,goal: Position): boolean {
+  const powerCreeps = Game.rooms[goal.room]?.lookForAt(LOOK_POWER_CREEPS,goal.x,goal.y) ?? [];
+  return [...creepsAt(goal),...powerCreeps].some(occupant => occupant.id !== creep.id);
+}
+
 function creepsAt(point: Position): Creep[] { return Game.rooms[point.room]?.lookForAt(LOOK_CREEPS,point.x,point.y) ?? []; }
