@@ -1,0 +1,36 @@
+{
+  "issue": "ED-29",
+  "scope": "Pre-publication ordinary distributor placement with exact live stock and receipt reconciliation, early-buyer fallback, and fixed-route regression.",
+  "native": [
+    {
+      "scenario": "household-refill-runtime",
+      "nativeSource": "38bed84cf47653ecb1da8cd07399826f2f7eb476",
+      "expectedStatus": "passed",
+      "bundleSha256": "bcf00484e9357d111e670865a70120cf0232b4818e04c51db6a2ea1c6bfc4e67",
+      "rawFile": "docs/evidence/startup-native-prospective-refill-placement-household-refill-runtime.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "8ff3f4a8e088cae695d54d1145efa491c83842e21e5d49affef662b3a34d70a8",
+      "uncompressedSha256": "cfaefc65b8db0889744f04d69835144cfb1f821b976b624956f2f0b74c241549"
+    },
+    {
+      "scenario": "household-refill-runtime-tight",
+      "nativeSource": "38bed84cf47653ecb1da8cd07399826f2f7eb476",
+      "expectedStatus": "passed",
+      "bundleSha256": "f6816069705509f9fcc05aaf2353edbe3f04a04d4663df32cca5e747430264f6",
+      "rawFile": "docs/evidence/startup-native-prospective-refill-placement-household-refill-runtime-tight.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b63b52f26f535e10c5a1fabccecfc244927010c55010f35eadde9fd1e50af7fb",
+      "uncompressedSha256": "a15c9909d1223cdb946430aeed9770d1b4b3791912028e6becdaf3815fb202f5"
+    },
+    {
+      "scenario": "household-refill-calendar",
+      "nativeSource": "38bed84cf47653ecb1da8cd07399826f2f7eb476",
+      "expectedStatus": "passed",
+      "bundleSha256": "311a3fe3bba786e65e5278740b35aa61360c1545ccab29b9fc5e9a6486575c5a",
+      "rawFile": "docs/evidence/startup-native-prospective-refill-placement-household-refill-calendar.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f459404314a518abb25e70c3a990b7130f2c4e9db526b47bdb5d4311fde46024",
+      "uncompressedSha256": "049ebc9e485555b2cf1aec7a9730e17a33e70d4807a2fb0aab56c1844ffce06c"
+    }
+  ]
+}
