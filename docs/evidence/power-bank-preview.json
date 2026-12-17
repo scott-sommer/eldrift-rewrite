@@ -31,6 +31,46 @@
       "rawEncoding": "gzip",
       "rawSha256": "49ad30303a7e9d05d74ab17a5fa4d46f63fbfefb9b0493fe8de766c11a61eced",
       "uncompressedSha256": "e13cd5bf06faddfa3c5c4e11a5074dae46134e18234025da2bf9a9bfc1f0df9c"
+    },
+    {
+      "scenario": "power-bank-observer",
+      "nativeSource": "a673e19103148e1ee4a5dffae4f9cc3c20fcbd5b",
+      "expectedStatus": "failed",
+      "bundleSha256": "d0eb3f39b5d5b5510acdde37d1c3c709831616e1a02eae3b4b416b3e993af0fe",
+      "rawFile": "docs/evidence/power-bank-observer-inactive-room.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "09493350580709a729be1b3cae4519334acc8084452e21f727f3eb8a65bbc064",
+      "uncompressedSha256": "35fed8cf97619c5620ff84e4c7af1085da56b4865d130a5915584dabd275f71d"
+    },
+    {
+      "scenario": "power-bank-observer",
+      "nativeSource": "7349f2d635456b33fa303912d22ffa1af30ea88e",
+      "expectedStatus": "passed",
+      "bundleSha256": "d0eb3f39b5d5b5510acdde37d1c3c709831616e1a02eae3b4b416b3e993af0fe",
+      "rawFile": "docs/evidence/power-bank-observer.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f75fcc8b546c3702ac604f3a50bad4b8d31db1c839d3c93f2ed5ed6fb3082f9f",
+      "uncompressedSha256": "da5e7f7f6cf884cbc687051d9334a8e094a0c7f0e55540d00e968fb815d8da79"
+    },
+    {
+      "scenario": "power-bank-preview",
+      "nativeSource": "7349f2d635456b33fa303912d22ffa1af30ea88e",
+      "expectedStatus": "passed",
+      "bundleSha256": "f1f2ecc0bccc2d4aee861bd0f7236a450bef14aa16dbf0ed46f8bc47a1f0ef57",
+      "rawFile": "docs/evidence/power-bank-preview-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "2f95c3a97af4dbcbbc15cc1e0d9cb56961b9c61c20a9bf7f8146ca3598e580d9",
+      "uncompressedSha256": "8623697933f7496cc44760d47046e135c18810568975a21b0ff4b47bbfb2b84c"
+    },
+    {
+      "scenario": "observer-runtime",
+      "nativeSource": "7349f2d635456b33fa303912d22ffa1af30ea88e",
+      "expectedStatus": "passed",
+      "bundleSha256": "f7be60a77d3e25f380323fef839db570f22bb1acc4fb52b5551bd76e590da480",
+      "rawFile": "docs/evidence/power-bank-observer-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c6a1176612697f1add71f627976dd3a064f48bc9210f32a8046c5984a0333b36",
+      "uncompressedSha256": "4f583ce137f1e384fd6489fd7ac8fa2897a05fbe27782455e63e2289c3b8c759"
     }
   ]
 }
