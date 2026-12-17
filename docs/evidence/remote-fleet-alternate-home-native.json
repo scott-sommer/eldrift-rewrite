@@ -1,0 +1,39 @@
+{
+  "issue": "ED-29",
+  "scope": "Native cargo evacuation to alternate storage, with no-alternate and normal fleet controls.",
+  "native": [
+    {
+      "scenario": "remote-fleet-home-loss-alternate-home",
+      "nativeSource": "cbb5627299d530cc5a9d19cc28a412540edb7647",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "6b9581d0a73ed093b39d11f68ac07b1876cf73878d8ebfc6c8487893ac9841d7",
+      "rawFile": "docs/evidence/remote-fleet-alternate-home-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "98795292a97ac52470cac7945ab70acaaf616469cb72994257fed1c7354a02a2",
+      "uncompressedSha256": "bbd8e512ecba9a42cf985f9b71d1957f42c12255740abdcd27b8936732e4c80f"
+    },
+    {
+      "scenario": "remote-fleet-home-loss",
+      "nativeSource": "cbb5627299d530cc5a9d19cc28a412540edb7647",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "6b9581d0a73ed093b39d11f68ac07b1876cf73878d8ebfc6c8487893ac9841d7",
+      "rawFile": "docs/evidence/remote-fleet-alternate-home-native-no-alternate.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a1fb8553dd5359b62dfe01821227d691d5ecc4d786be0e48ad74cc3132830bca",
+      "uncompressedSha256": "2015faeb55fa1a1ea120f29fc1b5ecd2a21b49f8ed733dbb66e6d194a5304d87"
+    },
+    {
+      "scenario": "remote-fleet",
+      "nativeSource": "cbb5627299d530cc5a9d19cc28a412540edb7647",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "427b9191a25b8fcf04b77203a05c1dd98d23db9a545d8da80c8e258c77c133ce",
+      "rawFile": "docs/evidence/remote-fleet-alternate-home-native-normal.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c67a94c977b8525c6ec44c1548ae1032b28a2ddf7e88990d318bad04c63e98da",
+      "uncompressedSha256": "cd817260946eebb393cd590c901173606cdc0c8a1d40746943ba5dbc5332c924"
+    }
+  ]
+}
