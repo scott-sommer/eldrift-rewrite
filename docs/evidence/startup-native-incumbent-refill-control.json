@@ -1,0 +1,16 @@
+{
+  "issue": "ED-29",
+  "scope": "Native regression for the existing newly recruited distributor path after adding incumbent refill accounting and payment checks. Incumbent calendar generation is not exercised.",
+  "native": [
+    {
+      "scenario": "remote-refill-admission",
+      "nativeSource": "d52bd90478fce1e1da24d0273865c93b31560a1f",
+      "expectedStatus": "passed",
+      "bundleSha256": "3a793a20140ee72a39feea13b2306f2736204e06d2b9c950d519707827c31f0c",
+      "rawFile": "docs/evidence/startup-native-incumbent-refill-ordinary-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "058067ba200d6144ff9a5a30defde1a32eaec33baa9a23f36987c686c8dbba3f",
+      "uncompressedSha256": "902e38d31014aab0c5eeb436b7e7a511af74f8d029519123150d3d40f098eafe"
+    }
+  ]
+}
