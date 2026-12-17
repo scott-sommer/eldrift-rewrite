@@ -21,6 +21,8 @@ async function verifyAutomaticLabor(memory,evidence,server,underfunded,queuedRem
   assert.ok(proof.published && proof.birth && proof.receipt);
   assert.equal(proof.published.cost,200);
   assert.equal(proof.birth.cost,200);
+  assert.equal(proof.payment?.name,proof.published.name);
+  assert.equal(proof.payment.structures[0],proof.payment.spawn);
   assert.equal(proof.published.energy,3);
   assert.equal(proof.receipt.request,proof.published.request);
   assert.equal(proof.receipt.spent,3);

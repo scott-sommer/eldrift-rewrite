@@ -11,6 +11,7 @@ interface Proof {
   birth?: { tick: number; cost: number };
   receipt?: NonNullable<CreepMemory['startupLaborReceipt']>;
   maximumWorkers: number;
+  payment?: { name: string; spawn: string; structures: string[] };
 }
 const state = createMemoryPort(() => Memory), home = 'W0N1';
 export function loop(): void {
@@ -24,7 +25,7 @@ export function loop(): void {
     saveState(state,'operator/config',operatorSchema,config);
     if (memory.automaticLaborQueueMode) queueRemoteCommitment();
   }
-  runtime();
+  observeSpawnPayment(proof);
   const published = createNativeLaborPublication(state,home).read();
   if (published?.phase === 'queued') proof.published ??= { tick: Game.time,name: published.request.name,request: published.request.id,
     cost: bodyCost(published.request.body),energy: published.proposal.job.energy };
@@ -42,4 +43,16 @@ function queueRemoteCommitment(): void {
     room: home,body: ['carry','move'],priority: 30,readyAt: 100,expiresAt: 200,
     placement: { spawn: spawn.id,exit: { room: home,x: spawn.pos.x+1,y: spawn.pos.y } },
     admission: { kind: 'remote-startup',generation: 1,observedAt: 1 } });
+}
+
+function observeSpawnPayment(proof: Proof): void {
+  const original = StructureSpawn.prototype.spawnCreep;
+  StructureSpawn.prototype.spawnCreep = function(body,name,options) {
+    const result = original.call(this,body,name,options);
+    if (result === OK && !options?.dryRun) {
+      proof.payment = { name,spawn: this.id,structures: options?.energyStructures?.map(point => point.id) ?? [] };
+    }
+    return result;
+  };
+  try { runtime(); } finally { StructureSpawn.prototype.spawnCreep = original; }
 }
