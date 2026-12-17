@@ -1,3 +1,4 @@
+import type { sharedLaborResult } from './native-labor-shared';
 import type { QuantityClaim } from '../../src/persistence/quantities/schema';
 import type { LaborProgress } from '../../src/features/work/labor-progress';
 import type { LaborCandidatePlanningProof } from './native-labor-planning-model';
@@ -17,6 +18,7 @@ export interface NativeLaborProof {
   publication?: { publishedAt: number; acknowledgedAt?: number };
   fault?: 'before' | 'after'; interruptedAt?: number; reconstructedAt?: number;
   failureReloadedAt?: number; actorFailure?: NonNullable<CreepMemory['startupLaborFailure']>; actorReceipt?: NonNullable<CreepMemory['startupLaborReceipt']>; actorClaims?: { tick: number; allocations: { pool: string; amount: number }[] }[]; actorResult?: LaborProgress & { tick: number }; actorReloadAt?: number; stagedTask?: { root: { eldrift?: unknown }; stagedAt: number; restoredAt?: number; readOnly?: boolean }; birthQueue?: { id: string; readyAt: number; expiresAt: number; activeAt: number; reserved: boolean; removed: boolean }; planning?: LaborCandidatePlanningProof; proposal?: LaborProposalSnapshot; proposalCurrent?: boolean; proposalReadOnly?: boolean; travelQuote?: LaborTravelQuote; routeReadOnly?: boolean; checkpoint?: StartupHouseholdCheckpoint; result?: ReturnType<ReturnType<typeof createStartupHousehold>['result']>;
+  shared?: ReturnType<typeof sharedLaborResult>;
   expected?: LaborSnapshot; rows: { tick: number; actual: LaborSnapshot; expected?: LaborSnapshot; position?: { x: number; y: number; fatigue: number } }[];
   calls: { tick: number; action: string; code: number; energy: number }[]; activeAt?: number;
 }

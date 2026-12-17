@@ -1,3 +1,4 @@
+import { sharedLaborResult } from './native-labor-shared';
 import { createNativeLaborPublication } from '../../src/app/native-labor/publication';
 import { runNativeLaborTask } from './native-labor-actor';
 import { resumeLaborPlanning } from './native-labor-planning';
@@ -35,7 +36,12 @@ export function loop(): void {
   moveNativeLabor(proof,creep,tick,after,picked+spent+returned > 0);
   }
   proof.checkpoint = saved; proof.expected = expectedLabor(proof,saved);
-  if (tick === 24) proof.result = model.result();
+  if (tick === 24) {
+    proof.result = model.result();
+    if (proof.complete && !proof.cancel && !proof.fault && !proof.loaded && !proof.incoming && !proof.unknown && !proof.homeLost) {
+      proof.shared = sharedLaborResult(input);
+    }
+  }
 }
 function record(proof: NativeLaborProof, action: string, code: number, energy: number): void {
   proof.calls.push({ tick: Game.time,action,code,energy }); if (code !== OK) throw new Error('Native labor '+action+' refused: '+code);

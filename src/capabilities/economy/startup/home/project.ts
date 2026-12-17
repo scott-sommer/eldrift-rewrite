@@ -1,3 +1,4 @@
+import { householdAccounting } from './household-accounting';
 import { occupiedHomeCollections } from './collection-occupancy';
 import { startupHomeSourceReturn } from './source-return';
 import { createPlannedExitGuard } from './spawn-exits';
@@ -115,7 +116,8 @@ function assembleStartupHomeProject(input: ReturnType<typeof prepareStartupHomeP
         return { id: source.id,...result,trips: source.trips,projectReturn: startupHomeSourceReturn(source.input,births,source.settled,result.construction.completeAt,credit) };
       });
       const competingBirthEnergy = births.reduce((sum,birth) => sum+(input.competingBirths.has(birth.request) ? birth.cost : 0),0);
-      return copyPlain({ through: tick,spawning,competingBirthEnergy,sink: sink.result(),sources: results });
+      const household = householdAccounting(input.household,spawning);
+      return copyPlain({ through: tick,spawning,competingBirthEnergy,...(household ? { household } : {}),sink: sink.result(),sources: results });
     },
   };
 }

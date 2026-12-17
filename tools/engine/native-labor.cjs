@@ -36,6 +36,9 @@ function verifyNativeLabor(memory,evidence,kind,complete = false,travel = false,
   assert.equal(result.labor.jobs[0].returned,load-spent); assert.equal(result.labor.jobs[0].cargo,0);
   assert.equal(result.cash.homeConstructionEnergy,kind === 'build' ? spent : 0); assert.equal(result.cash.upkeepEnergy,kind === 'build' ? 0 : 2);
   if (complete) {
+    assert.deepEqual(proof.shared.household,{ birthEnergy: 200,constructionEnergy: 3,upkeepEnergy: 0,refilledEnergy: 0,fulfilled: true });
+    assert.equal(proof.shared.endingEnergy,proof.rows.at(-1).actual.bank);
+    assert.deepEqual(proof.shared.assessment.rejected,['delivery','recovery-deadline']);
     const cargo = { pool: 'logistics:'+JSON.stringify(['capacity',proof.actorResult.worker]),amount: 50 };
     assert.deepEqual(proof.actorClaims.find(row => row.tick === 10).allocations,[cargo,{ pool: 'logistics:'+JSON.stringify(['stock',proof.proposal.input.source,'energy']),amount: 3 }]);
     assert.deepEqual(proof.actorClaims.find(row => row.tick === 11).allocations,[cargo,{ pool: 'logistics:'+JSON.stringify(['work',proof.proposal.input.order.id,'build']),amount: 3 }]);

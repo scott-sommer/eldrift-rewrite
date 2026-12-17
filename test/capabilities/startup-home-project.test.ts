@@ -4,6 +4,7 @@ import { occupiedGoalRequests } from '../../src/capabilities/economy/startup/cou
 import { assessStartupHomeSource } from '../../src/capabilities/economy/startup/home/assessment';
 import { projectCourierDispatch } from '../../src/capabilities/economy/startup/home/courier-dispatch';
 import { expect,test } from 'vitest';
+import { startupLaborProject } from '../fixtures/startup-labor-project';
 import { startupHomeBirthInput,startupHomeHouseholdInput,startupHomeInput } from '../fixtures/startup-home';
 import { createStartupHomeProject } from '../../src/capabilities/economy/startup/home/project';
 test('two source inventories share one sink and receipt-funded home cash ledger',() => {
@@ -246,13 +247,44 @@ test('each source must recover its own opening inventory from its own settled re
     rejected: ['delivery','recovery-deadline','final-return'] });
 });
 
-test('source return charges only the owned births and defers returns with unattributed home spending',() => {
+test('source return excludes fulfilled household births and refills from remote performance',() => {
   const project = createStartupHomeProject(startupHomeBirthInput());
   project.advance(31);
   expect(project.result().sources.map(source => source.projectReturn.birthEnergy)).toEqual([100,100]);
   const sharedHousehold = createStartupHomeProject(startupHomeHouseholdInput());
   sharedHousehold.advance(31);
-  expect(assessStartupHomeSource(sharedHousehold.result(),'a',30,sourceReturnPolicy)).toEqual({ status: 'deferred',reason: 'unattributed-home-cost' });
+  const result = sharedHousehold.result();
+  expect(result.household).toMatchObject({ birthEnergy: 100,refilledEnergy: 50,fulfilled: true });
+  expect(assessStartupHomeSource(result,'a',30,sourceReturnPolicy)).toMatchObject({ status: 'assessed',deliveredEnergy: 32,recoveryMargin: 0 });
+});
+
+test('an unfulfilled refill schedule defers assessment even with positive remote receipts',() => {
+  const input = startupHomeHouseholdInput(), household = input.household!;
+  input.household = { ...household,redistribution: { ...household.redistribution,trips: household.redistribution.trips.map(trip => ({ ...trip,pickupAt: 5 })) } };
+  const project = createStartupHomeProject(input);
+  project.advance(31);
+  expect(assessStartupHomeSource(project.result(),'a',30,sourceReturnPolicy)).toEqual({ status: 'deferred',reason: 'unfulfilled-household' });
+});
+
+test('settled household work is charged separately and arbitrary upkeep still defers assessment',() => {
+  const labor = startupLaborProject('build'), input = startupHomeInput();
+  input.spawning = { ...labor.project.spawning,requests: labor.project.spawning.requests.filter(request => request.owner === 'home') };
+  const calendar = labor.household!;
+  const [refill] = calendar.redistribution.trips;
+  input.household = { ...calendar,redistribution: { ...calendar.redistribution,trips: [{ ...refill!,pickupAt: 15 }] } };
+  input.sink = labor.homeSink;
+  const project = createStartupHomeProject(input);
+  project.advance(12);
+  const restored = createStartupHomeProject(input,JSON.parse(JSON.stringify(project.checkpoint())));
+  restored.advance(101);
+  const result = restored.result();
+  expect(result.household).toMatchObject({ birthEnergy: 300,constructionEnergy: 10,upkeepEnergy: 0,refilledEnergy: 50,fulfilled: true });
+  const policy = { ...sourceReturnPolicy,maximumRecoveryTicks: 100 };
+  expect(assessStartupHomeSource(result,'a',100,policy)).toMatchObject({ status: 'assessed' });
+  input.spawning.cash.flows = [{ id: 'unbound-upkeep',kind: 'upkeep',spending: 'outside-spawn',energy: 1,firstTick: 0,interval: null,occurrences: 1 }];
+  const contaminated = createStartupHomeProject(input);
+  contaminated.advance(101);
+  expect(assessStartupHomeSource(contaminated.result(),'a',100,policy)).toEqual({ status: 'deferred',reason: 'unattributed-home-cost' });
 });
 
 

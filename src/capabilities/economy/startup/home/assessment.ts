@@ -12,11 +12,19 @@ export function assessStartupHomeSource(result: HomeResult,source: string,horizo
   const selected = result.sources.find(candidate => candidate.id === source);
   if (!selected) throw new Error('Missing home assessment source');
   const { cash } = result.spawning;
-  const attributedBirths = result.sources.reduce((sum,candidate) => sum+candidate.projectReturn.birthEnergy,0);
-  if (cash.birthEnergy !== attributedBirths+result.competingBirthEnergy || cash.homeConstructionEnergy > 0 || cash.upkeepEnergy > 0) {
+  if (!matchesHouseholdLedger(result)) {
     return { status: 'deferred' as const,reason: 'unattributed-home-cost' as const };
   }
+  if (result.household && !result.household.fulfilled) return { status: 'deferred' as const,reason: 'unfulfilled-household' as const };
   const assessment = assessStartupProject({ construction: selected.construction,delivery: selected.delivery,
     spawning: result.spawning,cash,projectCash: selected.projectReturn },horizon,policy,selected.projectReturn.requests,requiredLabor);
   return { status: 'assessed' as const,...assessment };
+}
+
+function matchesHouseholdLedger(result: HomeResult): boolean {
+  const { cash } = result.spawning, household = result.household;
+  const remoteBirths = result.sources.reduce((sum,candidate) => sum+candidate.projectReturn.birthEnergy,0);
+  return cash.birthEnergy === remoteBirths+result.competingBirthEnergy+(household?.birthEnergy ?? 0)
+    && cash.homeConstructionEnergy === (household?.constructionEnergy ?? 0)
+    && cash.upkeepEnergy === (household?.upkeepEnergy ?? 0);
 }
