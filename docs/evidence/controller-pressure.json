@@ -1,0 +1,44 @@
+{
+  "issue": "ED-39",
+  "scope": "Down recruitment, foreign reservation removal, sponsor reservation, foreign owned-controller downgrade and recall, with Sign and Reserve regression controls",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 529,
+    "targeted": 14,
+    "targetedMilliseconds": 473,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "controller-pressure",
+      "nativeSource": "2c0cde86b85aa03422701115a23f8f11e53ab105",
+      "expectedStatus": "passed",
+      "bundleSha256": "7242fcb0d6379e1624ffb076596b60062580da4e1fff236adb9d6c5761e08a9a",
+      "rawFile": "docs/evidence/controller-pressure-down-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6de1406f6e4381d640a34ac3cbfbf1398b93fe4aff791acf1fd6ee2c4ba5eed5",
+      "uncompressedSha256": "71e85ab034cfc268ca91ab02dbdb50e75edf94e8e3a547f6c6594e13e9f03bbe"
+    },
+    {
+      "scenario": "controller-sign",
+      "nativeSource": "2c0cde86b85aa03422701115a23f8f11e53ab105",
+      "expectedStatus": "passed",
+      "bundleSha256": "24be80c62563381eb8e19a2a1e16cb9f195859d648919b6e4d4caf75d86216b2",
+      "rawFile": "docs/evidence/controller-sign-down-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d0c2347f591507aff8bc3a2dadbd4b20343f20cc27117d60c83d2900e9546331",
+      "uncompressedSha256": "9fc54370ac6ec184b0afe96467902713224e549b3d34520b391ababae47eb284"
+    },
+    {
+      "scenario": "legacy-reserve",
+      "nativeSource": "2c0cde86b85aa03422701115a23f8f11e53ab105",
+      "expectedStatus": "passed",
+      "bundleSha256": "6742de58b99ca2152ce1b8f5fe9e9ec9b742079fd0557be688083a9022c5a98b",
+      "rawFile": "docs/evidence/legacy-reserve-down-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b7d6ea097e9683e8cd35b765876bc05518d856c6bf18b5529da1c217584e1bef",
+      "uncompressedSha256": "de656aac051358f37a1789a06206b5b33867d9312475ab4e842656dcabf8ccb2"
+    }
+  ]
+}
