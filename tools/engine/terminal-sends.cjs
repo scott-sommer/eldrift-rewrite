@@ -28,4 +28,17 @@ function verifyTerminalSends(memory,evidence) {
   assert.deepEqual([rows.at(-1).targetG,rows.at(-1).targetEnergy,rows.at(-1).sourceG],[5051,294949,0]);
   assert.equal(rows.at(-1).sourceEnergy,10000-100-report.fee);
 }
-module.exports = { seedTerminalSends,verifyTerminalSends };
+function verifyLegacyTerminal(memory,evidence) {
+  const report = memory.legacyTerminal;
+  evidence.legacyTerminal = report;
+  assert.deepEqual(evidence.errors,[]);
+  assert.ok(evidence.terminalSendsReload);
+  assert.deepEqual(report.statuses,['queued','existing','busy','refused','changed','imported','imported','true','imported']);
+  assert.deepEqual(report.receipts.map(row => row.amount),[100,200]);
+  assert.match(report.receipts[0].description,/\|console &lt;payload>/);
+  assert.match(report.receipts[1].description,/\|legacy queue$/);
+  assert.equal(report.sourceG,4751);
+  assert.equal(report.targetG,300);
+  assert.deepEqual(memory.sendQueue.W0N1,{ resourceType: 'G',amount: 200,destination: 'E0N1',message: 'legacy queue' });
+}
+module.exports = { seedTerminalSends,verifyTerminalSends,verifyLegacyTerminal };

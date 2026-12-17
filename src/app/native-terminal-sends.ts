@@ -32,11 +32,17 @@ function balance(state: StatePort,store: Store,actions: Actions,context: EmpireF
 function settle(store: Store,order: TerminalSendOrder) {
   const attempt = order.attempt!;
   if (Game.time <= attempt.tick) return;
-  const seen = Game.market.outgoingTransactions.some(receipt => receipt.description === attempt.description
+  const seen = Game.market.outgoingTransactions.some(receipt => matchingDescription(receipt.description,attempt.description)
     && receipt.from === order.from && receipt.to === order.to && receipt.resourceType === order.resource
     && receipt.amount === attempt.quantity && receipt.time >= attempt.tick);
   if (seen) store.settle(order.id,attempt.tick,'observed');
   else if (!order.uncertain && Game.time-attempt.tick >= 3) store.settle(order.id,attempt.tick,'uncertain');
+}
+function matchingDescription(description: string | undefined,identity: string) {
+  return description === identity || description?.startsWith(identity+'|') === true;
+}
+function sendDescription(identity: string,message: string | undefined) {
+  return message ? identity+'|'+message.slice(0,99-identity.length) : identity;
 }
 function activeTerminal(room: string) {
   const view = Game.rooms[room], terminal = view?.terminal;
@@ -73,7 +79,7 @@ function issue(ledger: ReturnType<typeof createQuantityReservations>,store: Stor
   if (!ledger.reserve({ id: scope,scope,owner,holder: from.id,expiresAt: Game.time+1,allocations },raw,Game.time)) return;
   const attempt = { tick: Game.time,quantity: batch.quantity,description: terminalSendDescription(order.id,Game.time) };
   if (store.begin(order.id,attempt)) {
-    const code = actions.sendTerminal(from,resource,batch.quantity,order.to,attempt.description,owner);
+    const code = actions.sendTerminal(from,resource,batch.quantity,order.to,sendDescription(attempt.description,order.message),owner);
     if (code === OK) return;
     store.settle(order.id,attempt.tick,'rejected');
   }

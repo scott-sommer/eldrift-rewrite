@@ -8,6 +8,7 @@ export interface TerminalSendRequest {
   from: string;
   to: string;
   resource: string;
+  message?: string;
   quantity: number;
   reserveEnergy: number;
   reserveResource?: number;
@@ -34,9 +35,15 @@ function validRoomName(room: string) {
   try { roomCoordinates(room); return true; } catch { return false; }
 }
 function validOrder(order: TerminalSendOrder) {
-  return !!order && /^[A-Za-z0-9_.-]{1,48}$/.test(order.id) && validRoomName(order.from) && validRoomName(order.to)
-    && order.from !== order.to && typeof order.resource === 'string' && !!order.resource
+  return !!order && validIdentity(order) && validMessage(order.message)
     && validQuantity(order) && validAttempt(order) && validPolicy(order);
+}
+function validIdentity({ id,from,to,resource }: TerminalSendOrder) {
+  return /^[A-Za-z0-9_.-]{1,48}$/.test(id) && validRoomName(from) && validRoomName(to)
+    && from !== to && typeof resource === 'string' && !!resource;
+}
+function validMessage(message: unknown) {
+  return message === undefined || typeof message === 'string' && message.length <= 100;
 }
 function validPolicy(order: TerminalSendOrder) {
   return (order.policy === undefined || order.policy === 'balance')

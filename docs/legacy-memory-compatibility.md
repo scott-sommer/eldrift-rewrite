@@ -1,6 +1,6 @@
 # Legacy memory compatibility policy
 
-Baseline: Eldrift-Directive f2bbf7e8c44addc7c426abb5458e393c9502ff5f. The rewrite owns only Memory.eldrift and its versioned namespace records. It must not clear or reinterpret other root keys. Current production startup imports no legacy state automatically. This is a policy and release contract; no legacy import/rollback rehearsal is claimed complete.
+Baseline: Eldrift-Directive f2bbf7e8c44addc7c426abb5458e393c9502ff5f. The rewrite owns only Memory.eldrift and its versioned namespace records. It must not clear or reinterpret other root keys. Current production startup imports no legacy state automatically. The terminal operator can explicitly migrate one legacy send entry per source room using a checked preview. This is a policy and release contract. Whole-colony import and rollback rehearsal remain open.
 
 ## Selection rules
 
@@ -103,3 +103,5 @@ if (review.status === 'ready') rooms.applyLegacyUpgrade('W0N1', review.intent);
 The preview is read-only. Application checks the same flag names and positions again, refuses an explicitly disabled room override, and writes only the specialist runtime setting upgradeRoomEnabled. Flags and other operator settings are retained. Reapplying the same marker is idempotent. Lifecycle, spawning, master and supply options require their own configuration.
 
 The 24-tick private scenario on 66deb53 kept the empire default disabled and enabled the specialist runtime only through the migrated room override. It recorded 6,846 controller progress, renewal and 42 boosted WORK parts with reloads at ticks 7 and 15. The ordinary Upgrade Room control also passed. [Native evidence](evidence/legacy-upgrade-flag.json).
+
+The [terminal send import](terminal-sends.md#legacy-console-and-queued-sends) keeps legacy Memory unchanged and records a durable import marker. The private fixture verifies a changed snapshot refusal and idempotence through reload, completion and order removal.

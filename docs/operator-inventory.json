@@ -224,10 +224,10 @@
     "handler": "sendResources",
     "source": "consoleCommands.js",
     "line": 704,
-    "status": "registered operator entrypoint; effect characterization pending",
+    "status": "Owned-room compatibility verified in private engine",
     "targetIssue": "ED-39",
-    "proposedOwner": "features/remotes",
-    "disposition": "preserve operation through typed adapter; characterize handler before port",
+    "proposedOwner": "features/trade",
+    "disposition": "Game.sendResources delegates to typed terminal orders; explicit legacy queue import available",
     "requiredTests": [
       "valid operation and observable effect",
       "invalid or missing targets",

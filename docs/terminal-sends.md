@@ -6,7 +6,7 @@ Use `require('main').terminals.queue({ id, from, to, resource, quantity, reserve
 
 `terminals.inspect(id)` shows the sent quantity and any outstanding attempt. The queue confirms native outgoing receipts before advancing the total. An accepted intent without a matching receipt is marked uncertain after three ticks and stays available for inspection and late confirmation. The queue avoids retrying that attempt while it remains unresolved. `terminals.remove(id)` removes an order without an outstanding attempt. An issued attempt stays in the queue until it is resolved.
 
-Send admission shares the per-structure boundary and reserves source stock, transaction energy and destination capacity through the quantity ledger. Owned-room transfer orders are the current scope. Automatic market deals use the same terminal action boundary. The current operator interface is part of the rewrite and legacy command translation remains under ED-39.
+Send admission shares the per-structure boundary and reserves source stock, transaction energy and destination capacity through the quantity ledger. Owned-room transfer orders are the current scope. Automatic market deals use the same terminal action boundary. The typed interface and the owned-room legacy console alias share the same queue.
 
 Run `node tools/engine/smoke.cjs --terminal-sends` after building. The private engine verifies competing orders, cooldown, a code reload, charging the actual energy fee, filling destination capacity, and exact delivery of a 5,051-unit order in batches of 4,951 and 100. [Native evidence](evidence/terminal-sends.json) · [Screeps terminal and transaction API](https://docs.screeps.com/api/#StructureTerminal)
 
@@ -25,3 +25,11 @@ A room with both `terminalBalanceEnabled` and `upgradeRoomEnabled` takes dedicat
 Set `terminalDrainEnabled` on a room being decommissioned to evacuate its terminal to eligible ordinary rooms. Drain the transferable minerals first while retaining the energy needed for their fees. The remaining energy is sent only when fees and minimum batch size permit. The room is excluded from other automatic supply and never serves as an automatic recipient. The flag and console bridges for legacy decommissioning intent remain under ED-39.
 
 Run `node tools/engine/smoke.cjs --terminal-special` after building. The native scenario drains minerals and energy from one room, supplies and clears unwanted minerals from a dedicated Upgrade Room, and retains terminal cooldown and receipts across a reload. [Native evidence](evidence/terminal-sends.json)
+
+## Legacy console and queued sends
+
+`Game.sendResources(sourceRoom, resourceType, amount, destination, message)` queues a transfer between visible owned rooms and returns its order ID. Identical active calls return the existing order. A conflicting call reports busy until the active order finishes or is removed. Each new legacy order has a 1,500-tick lifetime. The transaction description carries the receipt marker followed by as much of the optional message as fits within the terminal description limit. `terminals.setDrain(room, enabled)` edits only that owned room's terminal evacuation setting.
+
+To migrate a single legacy entry, use `terminals.previewLegacySend(sourceRoom)` to inspect it, then `terminals.importLegacySend(sourceRoom, intent)` with the returned intent. A changed entry requires a new preview. The import leaves `Memory.sendQueue` untouched and retains a receipt for the import even after removal of the completed transfer order. One entry per source room can be imported through this operation. Other legacy state requires its own migration.
+
+Run `node tools/engine/smoke.cjs --legacy-terminal` for the console alias, replay refusal, explicit import and observed shipment after reload. The alias currently requires an owned destination. Legacy sends to other players remain a separate compatibility requirement under ED-39.

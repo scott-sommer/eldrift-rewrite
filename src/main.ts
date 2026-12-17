@@ -4,7 +4,7 @@ import { createNativeRoomOperator } from './app/native-room-operator';
 import { createNativeConstructionOperator } from './app/native-construction-operator';
 import { createNativeIndustryOperator } from './app/native-industry-operator';
 import { createNativeBot } from './app/native-bot';
-export const loop = createNativeBot();
+const run = createNativeBot();
 
 /** Screeps console: require('main').industry.boosts; state is read only when a command is invoked. */
 export const industry = createNativeIndustryOperator();
@@ -16,3 +16,9 @@ export const rooms = createNativeRoomOperator();
 export const expeditions = createNativeExpeditionOperator();
 
 export const terminals = createNativeTerminalOperator();
+
+export function loop() {
+  const console = Game as Game & { sendResources?: typeof terminals.sendResources };
+  console.sendResources ??= terminals.sendResources;
+  run();
+}
