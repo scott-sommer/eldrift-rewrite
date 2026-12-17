@@ -1,8 +1,7 @@
 import type { NativeBotOptions } from '../../src/app/native-bot';
 import type { RemoteStartupProbe } from '../../src/app/remotes/startup/model';
 
-interface TimingMemory extends Memory { pipelineCourierTiming?: boolean }
-const first = 165, last = 285;
+export interface CourierTimingMemory extends Memory { pipelineCourierTiming?: readonly [number,number] }
 type MovementObserver = NonNullable<NativeBotOptions['observeMovement']>;
 type Movement = Parameters<MovementObserver>[0];
 type SubmittedLookup = Parameters<MovementObserver>[1];
@@ -18,7 +17,8 @@ interface TimingFrame {
 }
 let frame: TimingFrame | undefined;
 function current(): TimingFrame | undefined {
-  if (!(Memory as TimingMemory).pipelineCourierTiming || Game.time < first || Game.time > last) return undefined;
+  const window = (Memory as CourierTimingMemory).pipelineCourierTiming;
+  if (!window || Game.time < window[0] || Game.time > window[1]) return undefined;
   if (frame?.tick !== Game.time) frame = { tick: Game.time,budget: [] };
   return frame;
 }

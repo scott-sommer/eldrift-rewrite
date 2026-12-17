@@ -1,7 +1,19 @@
 const { createDepotPressure } = require('./pipeline-depot.cjs');
 const depotPressure = process.argv.includes('--pipeline-depot-pressure') ? createDepotPressure() : undefined;
 const passiveDepot = process.argv.includes('--pipeline-depot-passive');
-const courierTiming = process.argv.includes('--pipeline-courier-timing');
+const courierTiming = courierTimingWindow(process.argv);
+function courierTimingWindow(argv) {
+  const flag = '--pipeline-courier-timing';
+  const windows = argv.filter(arg => arg === flag || arg.startsWith(flag+'='));
+  if (!windows.length) return undefined;
+  if (windows.length !== 1) throw new Error('Specify one courier timing window');
+  if (windows[0] === flag) return [165,285];
+  const match = /^--pipeline-courier-timing=(\d+):(\d+)$/.exec(windows[0]);
+  if (!match) throw new Error('Expected --pipeline-courier-timing=FIRST:LAST');
+  const first = Number(match[1]), last = Number(match[2]);
+  if (first < 1 || last > 10000 || last < first || last-first > 120) throw new Error('Courier timing window must cover at most 121 ticks');
+  return [first,last];
+}
 const { remoteRefillAdmissionWorld,verifyRemoteRefillAdmission } = require('./remote-refill-admission.cjs');
 const contestedRefill = process.argv.includes('--remote-refill-admission-contested');
 const fundedSharedRefill = process.argv.includes('--remote-refill-admission-shared-funded');
@@ -456,7 +468,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (remotePipeline) modules.main = await actionBundle(root,remotePipelineLabor ? 'remote-pipeline-labor-bot' : 'remote-pipeline-bot')+'\nMemory.pipelineServiceMode = '+JSON.stringify(remotePipelineService)+'; Memory.pipelineCalibrationMode = '+JSON.stringify(remotePipelineCalibration)+'; Memory.pipelineCalibrationHorizon = '+JSON.stringify(remotePipelineCalibrationLong ? 767 : 120)+'; Memory.pipelineEconomicMode = '+JSON.stringify(remotePipelineEconomic)+'; Memory.pipelineEconomicChangeMode = '+JSON.stringify(remotePipelineEconomicChange)+'; Memory.pipelineGeometryMode = '+JSON.stringify(remotePipelineGeometry)+'; Memory.pipelineRetainedApprovalMode = '+JSON.stringify(remotePipelineApproval)+'; Memory.pipelineConfiguredMode = '+JSON.stringify(remotePipelineConfigured)+'; Memory.pipelineConfiguredVariant = '+JSON.stringify(remotePipelineConfiguredVariant)+'; Memory.pipelineConfiguredTraceMode = '+JSON.stringify(process.argv.includes('--startup-probe') || process.argv.includes('--actor-probe') || process.argv.includes('--courier-probe') || process.argv.includes('--yield-probe') || process.argv.includes('--path-probe'))+'; Memory.pipelineConfiguredActorTraceMode = '+JSON.stringify(process.argv.includes('--actor-probe') || process.argv.includes('--courier-probe') || process.argv.includes('--yield-probe') || process.argv.includes('--path-probe'))+'; Memory.pipelineConfiguredCourierTraceMode = '+JSON.stringify(process.argv.includes('--courier-probe'))+'; Memory.pipelineConfiguredYieldTraceMode = '+JSON.stringify(process.argv.includes('--yield-probe'))+'; Memory.pipelineConfiguredPathProbeMode = '+JSON.stringify(process.argv.includes('--path-probe'))+'; Memory.pipelineScoutProbeMode = '+JSON.stringify(process.argv.includes('--scout-probe'))+';';
   if (depotPressure || passiveDepot) modules.main += '\nMemory.pipelineDepotProbe = true;';
   if (passiveDepot) modules.main += '\nMemory.pipelineDepotPassive = true;';
-  if (courierTiming) modules.main += '\nMemory.pipelineCourierTiming = true;';
+  if (courierTiming) modules.main += '\nMemory.pipelineCourierTiming = '+JSON.stringify(courierTiming)+';';
   const jointReceiptHorizon = remotePipelineConfiguredVariant === 'shared' && process.argv.includes('--joint-receipts');
   if (jointReceiptHorizon) modules.main += '\nMemory.pipelineJointReceiptMode = true;';
   const jointMultiRoom = jointReceiptHorizon && process.argv.includes('--joint-multi-room');

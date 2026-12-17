@@ -5,6 +5,7 @@ import type { PipelineMemory } from './remote-pipeline-probe';
 import { recordJointTrajectory } from './pipeline-joint-trajectory';
 import { captureJointProposal,finishJointProposal } from './pipeline-joint-proposal';
 import { captureOpeningMotion,finishOpeningMotion } from './pipeline-approval-motion';
+import type { CourierTimingMemory } from './pipeline-courier-timing';
 import type { RemoteStartupProbe } from '../../src/app/remotes/startup/model';
 import { captureCourierVisit } from './pipeline-courier-dispatch';
 import { observeSharedTraffic,sharedMotionMovement } from './pipeline-shared-motion';
@@ -76,7 +77,7 @@ function startupTraceOptions() {
     };
     return { remoteStartupProbe };
   }
-  if ((memory as ConfiguredPipelineMemory & { pipelineCourierTiming?: boolean }).pipelineCourierTiming) return { remoteStartupProbe: observeCourierBudget,observeRemoteActorSlice,observeMovementPath: observeCourierPath };
+  if ((memory as ConfiguredPipelineMemory & CourierTimingMemory).pipelineCourierTiming) return { remoteStartupProbe: observeCourierBudget,observeRemoteActorSlice,observeMovementPath: observeCourierPath };
   return memory.pipelineConfiguredTraceMode ? { remoteStartupProbe: captureStartupTrace } : {};
 }
 function recordJointReceipts(joint: NonNullable<Parameters<RemoteStartupProbe>[3]>): void {
