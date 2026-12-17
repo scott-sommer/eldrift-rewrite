@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Shared compiler preserves one declared household calendar and matches the fixed native refill. The strict two-room expense regression exposed a separate incumbent depot conflict on epoch 318.",
+  "native": [
+    {
+      "scenario": "household-refill-calendar",
+      "nativeSource": "abbba40fa1ec7b3ea9e173756051670d08884183",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "6143f4717c12bad6e3a2d33e40c23f0eac0ec91dfdbefa4f27eae33db939caef",
+      "rawFile": "docs/evidence/startup-native-shared-household-calendar.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "dd40527e1b463a35cd8ba450c8c262741cc1e580d8f0c25bc6db9c7f14d6d990",
+      "uncompressedSha256": "bb1d4c7c035290abed495c86f17892d22deef5b0852097efa6523781e72e3a4b"
+    },
+    {
+      "scenario": "configured-shared-joint-scheduled-expenses",
+      "nativeSource": "abbba40fa1ec7b3ea9e173756051670d08884183",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "3db3dbec0c6eeb9c322cc85dce3e403638c338bba1173c5f7bdc09530182c76e",
+      "rawFile": "docs/evidence/startup-native-shared-household-calendar-strict-expense-miss.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6962efcc8e005ec8aced19c4888f5d4a1fba79983f16a0e12e5d6aba4d5446ef",
+      "uncompressedSha256": "65001b644ac0a632d34ec530c052b9ae726d6b98b72770c433218168553e9694"
+    }
+  ]
+}
