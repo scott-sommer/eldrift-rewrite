@@ -23,6 +23,17 @@
       "rawEncoding": "gzip",
       "rawSha256": "362fdfa6eebba6628571834a766d28c236ec0a969fd9b8b5fcb0a83ca04353bf",
       "uncompressedSha256": "5340344d447497c874ebdbe4a37ae0f1d6573a3edd0030b06444218370be326e"
+    },
+    {
+      "scenario": "configured-shared-joint-scheduled-expenses-strict-repeat",
+      "nativeSource": "d4054cbf4e17f53e4b2e1ca0e04ff2e44864559c",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "0c57068c20e2c2f5f7e9630252f7002389154e036aef896f3675b6aa96b01c87",
+      "rawFile": "docs/evidence/startup-native-joint-scheduled-exit-timing-strict-repeat.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6f8b5da02e56b58cf487a373733213a3ea83a6cc3db24f4d1f90c722c1292ea3",
+      "uncompressedSha256": "e95aca7c744c189052bc31d521c64381b4ed4dcf1c87ea236d38f3e11c968acd"
     }
   ]
 }
