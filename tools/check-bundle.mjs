@@ -12,7 +12,7 @@ assert.equal(typeof module.exports.loop, 'function');
 assert.equal(vm.runInContext("module.exports.construction.previewLegacy('W0N1').status", context), 'unavailable');
 assert.deepEqual(Object.keys(module.exports.industry.boosts).sort(), ['acknowledge','aliases','cancel','get','list','request']);
 assert.equal(vm.runInContext('module.exports.industry.boosts.list().length', context), 0);
-assert.deepEqual(Object.keys(module.exports.industry.labs).sort(), ['assignAllBoostRoles','assignBoostRoles','assignBoostRolesForRooms','clearEmpire','clearOverride','clearTemporary','configure','configureEmpire','configureMany','inspect','inspectEmpire','legacyPolicy','legacyTargets','previewAllBoostRoles','previewBoostRoles','previewBoostRolesForRooms','previewEmpire','reactionsStatus','replanStatus','requestReplan','requestReplans','setReactionsPaused','temporary']);
+assert.deepEqual(Object.keys(module.exports.industry.labs).sort(), ['assignAllBoostRoles','assignBoostRoles','assignBoostRolesForRooms','clearEmpire','clearOverride','clearTemporary','configure','configureEmpire','configureMany','inspect','inspectEmpire','legacyPolicy','legacyTargets','previewAllBoostRoles','previewBoostRoles','previewBoostRolesForRooms','previewEmpire','previewLegacyBoosts','reactionsStatus','replanStatus','requestReplan','requestReplans','setReactionsPaused','temporary']);
 assert.equal(vm.runInContext("module.exports.industry.labs.inspect('W0N1').owned", context), false);
 assert.equal(vm.runInContext('module.exports.industry.labs.inspectEmpire().ok', context), true);
 vm.runInContext('module.exports.loop(); module.exports.loop();', context, { timeout: 1000 });

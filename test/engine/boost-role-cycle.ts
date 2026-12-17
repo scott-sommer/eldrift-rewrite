@@ -38,6 +38,10 @@ export function runBoostRole(mode: BoostRoleMode): void {
 
 function configureRoles(home: string,lab: string,mode: BoostRoleMode): void {
   const request = { resource: mode === 'specialist' ? 'ZO' : 'XGH2O',mineral: mode === 'specialist' ? 30 : 60,energy: mode === 'specialist' ? 20 : 40 };
+  if ((globalThis as typeof globalThis & { legacyBoostPreview?: boolean }).legacyBoostPreview) {
+    configureLegacyRole(home,lab);
+    return;
+  }
   if (!['automatic','refused'].includes(mode)) { industry.labs.configure(home,{ labBoostRoles: [{ ...request,lab }] }); return; }
   const requests = mode === 'refused' ? [request,request] : [request], before = JSON.stringify(state.read('operator/config'));
   industry.labs.previewBoostRoles(home,requests); const dryRunUnchanged = before === JSON.stringify(state.read('operator/config'));
@@ -47,4 +51,15 @@ function configureRoles(home: string,lab: string,mode: BoostRoleMode): void {
   if (!dryRunUnchanged || !reapplyUnchanged) throw new Error('Allocation preview/replay mutated policy');
   if (mode === 'automatic' && !result.ok) throw new Error('Expected valid automatic role');
   if (mode === 'refused' && (result.ok || before !== applied)) throw new Error('Infeasible allocation must not change configuration');
+}
+
+function configureLegacyRole(home: string, lab: string): void {
+  const memory = Memory as Memory & { roomCache?: Record<string,{ labsV2: unknown[] }>; legacyBoostReport?: unknown };
+  memory.roomCache = { [home]: { labsV2: [{ labId: lab,labType: 'B',type: 'XGH2O' }] } };
+  const before = JSON.stringify(Memory);
+  const preview = industry.labs.previewLegacyBoosts(home,{ mineral: 60,energy: 40 });
+  const unchanged = JSON.stringify(Memory) === before;
+  if (preview.status !== 'ready') throw new Error('Expected owned legacy boost role');
+  const applied = industry.labs.configure(home,preview.patch);
+  memory.legacyBoostReport = { unchanged,preview,roles: applied.values.labBoostRoles };
 }
