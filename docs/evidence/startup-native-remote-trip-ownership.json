@@ -1,0 +1,119 @@
+{
+  "issue": "ED-29",
+  "scope": "Native partial depot recovery, the cross-owner reservation stall, and strict-calendar evidence after enforcing trip ownership.",
+  "native": [
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-depot-pressure",
+      "expectedStatus": "passed",
+      "nativeSource": "52c0e15253667f989b306ef63f93b3bc856c2f47",
+      "ticks": 250,
+      "bundleSha256": "596266cd747202da7e7aff0d5ad60044634d0acf024c78bd86485ba6f58698eb",
+      "rawFile": "docs/evidence/startup-native-remote-ownership-pressure.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "938c6d694a8b0398fbe40af02a5aa8075d0088a9f542aead8f026aa3f3e5087e",
+      "uncompressedSha256": "5b3b89310818db07ad526988772848e1044b9f76fc07d6ace73f76e2010e46bc",
+      "depot": {
+        "partialAt": 184,
+        "recoveredAt": 185,
+        "credited": 56
+      }
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-depot-passive",
+      "expectedStatus": "failed",
+      "nativeSource": "52c0e15253667f989b306ef63f93b3bc856c2f47",
+      "ticks": 1000,
+      "bundleSha256": "4b8d00250b773aa63d780b473c46a7c9448c7e37f97c0d2f9fd649b3125f44bb",
+      "rawFile": "docs/evidence/startup-native-remote-ownership-before.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "82757abb611192b0de0fb5d0d45ab9b1c5b71306900256a3a791cc00399468da",
+      "uncompressedSha256": "74d826297809f428f93b9b547ffbc4fbdd04ef47b0f3d594f3a0cdc023f98407",
+      "probe": {
+        "tick": 607,
+        "trigger": "stationary:ed-W0N1-5"
+      },
+      "receipts": {
+        "predicted": 53,
+        "actual": 40
+      },
+      "firstDifferentReceipt": [
+        {
+          "tick": 228,
+          "energy": 56
+        },
+        {
+          "tick": 229,
+          "energy": 56
+        }
+      ],
+      "delivered": {
+        "predicted": 3080,
+        "actual": 2340
+      }
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-depot-passive",
+      "expectedStatus": "failed",
+      "nativeSource": "70e4abcdd2f45d64328fdf33edee7388a05b3502",
+      "ticks": 1000,
+      "bundleSha256": "b3b4c4caf6299f4383f6cb69bf8b2e42a295f03deb89396a14ef22a0d98ba97e",
+      "rawFile": "docs/evidence/startup-native-remote-ownership-after-traced.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "aa0bcce332eedadcd848413e2479f100d70edb851d3485fdd9938d1007985ede",
+      "uncompressedSha256": "1aef80ab03ff6eb7ea4908949b4798cdaaff2da662a8211d9716df183cb0bbdf",
+      "probe": {
+        "ownership": {
+          "ticks": 1000,
+          "borrowedTicks": 0
+        }
+      },
+      "receipts": {
+        "predicted": 53,
+        "actual": 53
+      },
+      "firstDifferentReceipt": [
+        {
+          "tick": 262,
+          "energy": 62
+        },
+        {
+          "tick": 263,
+          "energy": 62
+        }
+      ],
+      "delivered": {
+        "predicted": 3080,
+        "actual": 3080
+      }
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry",
+      "expectedStatus": "failed",
+      "nativeSource": "70e4abcdd2f45d64328fdf33edee7388a05b3502",
+      "ticks": 1000,
+      "bundleSha256": "6aa92e8bfd350dff2a914302a579ef32e53fa2d48deb370672c6c183bc1f56ea",
+      "rawFile": "docs/evidence/startup-native-remote-ownership-after.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1381fba7d3c89b627959a012a7f341cbdbb194c5f53a4130d621de8e33ad3ca2",
+      "uncompressedSha256": "df18fcf83df8757a3e955f0683063b1d837babbb475f295d74cd00585e5e1d27",
+      "receipts": {
+        "predicted": 53,
+        "actual": 53
+      },
+      "firstDifferentReceipt": [
+        {
+          "tick": 235,
+          "energy": 56
+        },
+        {
+          "tick": 238,
+          "energy": 56
+        }
+      ],
+      "delivered": {
+        "predicted": 3080,
+        "actual": 3080
+      }
+    }
+  ]
+}
