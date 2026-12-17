@@ -1265,7 +1265,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   }
   if (process.argv.includes('--paths')) assert.deepEqual(memory.pathEvidence, { searches: [1, 1, 2], positions: [[20, 20], [21, 20], [21, 20]], statuses: ['complete', 'complete', 'complete'] });
   if (process.argv.includes('--recovery')) verifyRecovery(memory);
-  if (process.argv.includes('--traffic')) verifyTraffic(memory);
+  if (process.argv.includes('--traffic')) evidence.traffic = verifyTraffic(memory);
   if (process.argv.includes('--exits')) verifyExits(memory);
   if (process.argv.includes('--navigation')) verifyNavigation(memory);
   if (process.argv.includes('--service-recovery')) verifyServiceRecovery(memory);

@@ -4,7 +4,7 @@ import type { TrafficRequest } from '../../src/capabilities/movement/traffic/mod
 import { createActionArbiter } from '../../src/core/execution/action-arbiter';
 import { createCreepActions } from '../../src/adapters/screeps/creep-actions';
 const arbiter = createActionArbiter(() => Game.time);
-declare global { interface Memory { trafficEvidence?: { accepted: string[]; denied: unknown[]; positions: number[][]; intents: string[] } } }
+declare global { interface Memory { trafficEvidence?: { accepted: string[]; denied: unknown[]; positions: number[][]; intents: string[]; conflict: { blocked: TrafficRequest; accepted: TrafficRequest } } } }
 export function loop(): void {
   productionLoop();
   const creeps = ['a', 'b', 'c'].map(name => Game.creeps[name]!);
@@ -27,7 +27,12 @@ export function loop(): void {
     if (authority.flush() !== batch) throw new Error('Repeated flush changed the batch');
     const result = batch.resolution;
     const intents = batch.outcomes.map(outcome => 'intent' in outcome ? outcome.intent.status : 'error');
-    Memory.trafficEvidence = { accepted: result.accepted.map(request => request.unit), denied: result.denied, positions: [], intents };
+    const blocked = authority.submitted('c'), accepted = result.accepted.find(request => request.unit === 'a');
+    if (!blocked || !accepted) throw new Error('Missing traffic contenders');
+    const detached = authority.submitted('c')!;
+    detached.to.x = 0;
+    if (authority.submitted('c')!.to.x !== blocked.to.x) throw new Error('Traffic trace altered sealed request');
+    Memory.trafficEvidence = { conflict: { blocked,accepted }, accepted: result.accepted.map(request => request.unit), denied: result.denied, positions: [], intents };
   }
   Memory.trafficEvidence.positions.push(creeps.map(creep => creep.pos.x));
 }

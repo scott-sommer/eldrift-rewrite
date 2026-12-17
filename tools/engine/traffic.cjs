@@ -14,5 +14,12 @@ function verifyTraffic(memory) {
   assert.deepEqual(memory.trafficEvidence.denied, [{ unit: 'c', reason: 'destination-conflict' }]);
   assert.deepEqual(memory.trafficEvidence.positions, [[20,21,22], [21,20,22], [21,20,22]]);
   assert.deepEqual(memory.trafficEvidence.intents, ['issued', 'issued']);
+  const { blocked, accepted } = memory.trafficEvidence.conflict;
+  assert.equal(blocked.unit, 'c');
+  assert.equal(accepted.unit, 'a');
+  assert.deepEqual(blocked.from, { room: 'W0N1', x: 22, y: 20 });
+  assert.deepEqual(blocked.to, { room: 'W0N1', x: 21, y: 20 });
+  assert.deepEqual(blocked.to, accepted.to);
+  return memory.trafficEvidence;
 }
 module.exports = { trafficWorld, verifyTraffic };
