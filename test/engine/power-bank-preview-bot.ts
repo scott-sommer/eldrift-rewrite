@@ -13,5 +13,13 @@ export function loop(): void {
   const feasible = expeditions.previewPowerBanks('W0N1',fleet);
   const underfilled = expeditions.previewPowerBanks('W0N1',{ ...fleet,haul: { ...fleet.haul,capacity: 749 } });
   const unseen = expeditions.previewPowerBanks('W8N8',fleet);
-  memory.powerBankPreview = { feasible,underfilled,unseen,unchanged: before === JSON.stringify(Memory) };
+  const bank = feasible.banks?.[0];
+  const launch = bank && expeditions.previewPowerBankLaunch('W0N1',bank.observation.id,{
+    protectedEnergy: 100,policy: { rallyTicks: 2,pickupTicks: 2,damagePerTick: 100,sustainableTicks: 12,maximumEnergyPerPower: 2 },
+    roster: [
+      { id: 'a-haul',role: 'haul',body: [...Array<'carry'>(15).fill(CARRY),MOVE,MOVE,MOVE],outboundTicks: 6,returnTicks: 30 },
+      { id: 'b-combat',role: 'combat',body: [MOVE,ATTACK],outboundTicks: 10,returnTicks: 0 },
+    ],
+  });
+  memory.powerBankPreview = { feasible,underfilled,unseen,launch,unchanged: before === JSON.stringify(Memory) };
 }

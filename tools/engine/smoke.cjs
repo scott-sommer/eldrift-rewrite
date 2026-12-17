@@ -603,7 +603,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (powerBankObserver) modules.main += String.fromCharCode(10) + 'globalThis.powerBankObserver = true;';
   evidence.provenance = provenance(root, modules.main);
   const bot = await server.world.addBot({ username: 'eldrift-smoke', room: 'W0N1', x: 15, y: 15, modules });
-  if (powerBankPreview) await powerBankPreviewWorld(server);
+  if (powerBankPreview) await powerBankPreviewWorld(server,bot);
   if (constructionRemote) await constructionRemoteWorld(server, bot);
   if (constructionRun) {
     await server.world.setTerrain('W0N1', new TerrainMatrix());

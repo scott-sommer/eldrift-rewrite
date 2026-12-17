@@ -1,7 +1,12 @@
 const { TerrainMatrix } = require('screeps-server-mockup');
 const assert = require('node:assert/strict');
 
-async function powerBankPreviewWorld(server) {
+async function powerBankPreviewWorld(server,bot) {
+  const { db } = await server.world.load();
+  await db['rooms.objects'].update({ room: 'W0N1',type: 'controller' },{ $set: { level: 8,downgradeTime: 100000 } });
+  for (let i = 0; i < 20; i++) await server.world.addRoomObject('W0N1','extension',5+i%5,5+Math.floor(i/5),{
+    user: bot.id,store: { energy: 50 },storeCapacityResource: { energy: 50 },hits: 1000,hitsMax: 1000,
+  });
   await server.world.addRoomObject('W0N1','powerBank',24,25,{
     hits: 1200,hitsMax: 2000000,store: { power: 750 },decayTime: 201,
   });
@@ -12,6 +17,12 @@ function verifyPowerBankPreview(memory,evidence) {
   const report = memory.powerBankPreview;
   evidence.powerBankPreview = report;
   assert.equal(report.unchanged,true);
+  assert.equal(report.launch.status,'quoted',JSON.stringify(report.launch));
+  assert.equal(report.launch.energy,1030);
+  assert.equal(report.launch.quote.power,750);
+  assert.equal(report.launch.members[0].capacity,750);
+  assert.equal(report.launch.members[1].birth.startAt,report.launch.members[0].birth.activeAt);
+  assert.equal(report.launch.quote.deliveredAt,report.launch.quote.brokenAt+33);
   assert.equal(report.unseen.status,'unavailable');
   assert.equal(report.feasible.status,'observed');
   const [bank] = report.feasible.banks;

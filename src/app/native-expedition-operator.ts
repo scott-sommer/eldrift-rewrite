@@ -1,3 +1,4 @@
+import { previewPowerBankLaunch } from './native-power-bank-launch';
 import { previewPowerBankRoute } from './native-power-bank-route';
 import { createMemoryPort } from '../adapters/screeps/memory';
 import { createIntelStore } from '../features/intel/store';
@@ -12,6 +13,9 @@ export function createNativeExpeditionOperator() {
   return {
     previewPowerBankRoute(home: string,bank: string,bodies: Parameters<typeof previewPowerBankRoute>[3]) {
       return previewPowerBankRoute(state,home,bank,bodies);
+    },
+    previewPowerBankLaunch(home: string,bank: string,request: Parameters<typeof previewPowerBankLaunch>[3]) {
+      return previewPowerBankLaunch(state,home,bank,request);
     },
     inspectPowerBankIntel(room: string) {
       const tick = Game.time;
