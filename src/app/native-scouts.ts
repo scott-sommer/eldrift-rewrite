@@ -1,3 +1,4 @@
+import { legacyMineVision } from './native-remote-flags';
 import { createNativeFlagTargets } from '../adapters/screeps/flag-targets';
 import { createScoutPlanningBudget } from './scout-planning-budget';
 import type { StatePort } from '../persistence/versioned-state';
@@ -21,17 +22,18 @@ export function createNativeScouts(state: StatePort, dispatch: ScoutDispatch,
   let tick = -1, roster: Creep[] = [];
   const configs = new Map<string,Readonly<RuntimeConfig>>();
   function settings(home: string): Readonly<RuntimeConfig> {
-    if (!configs.has(home)) configs.set(home,configuration(home));
+    if (!configs.has(home)) configs.set(home,mineScoutSettings(home,configuration(home)));
     return configs.get(home)!;
   }
   const demand: RoomFeature = { id: 'scout-demand', urgency: 'urgent', interval: 1, run({ room, config }) {
-    const configured = config.values.scoutsEnabled || config.values.scoutSpawningEnabled;
+    const effective = mineScoutSettings(room.name,config.values);
+    const configured = effective.scoutsEnabled || effective.scoutSpawningEnabled;
     const queued = nativeScoutQueued(state,room.name);
     if (!configured && !queued) return;
     const home = Game.rooms[room.name];
     if (!home?.controller?.my) return;
-    const flag = scoutFlag(room.name,config.values);
-    if (maintainNativeScouts(state,home,config.values,queued,planning(home.name,config.values),flag?.room)) dispatch.activate();
+    const flag = scoutFlag(room.name,effective);
+    if (maintainNativeScouts(state,home,effective,queued,planning(home.name,effective),flag?.room)) dispatch.activate();
   } };
   const feature: RoomFeature = { id: 'scouts', scope: 'visible', urgency: 'urgent', interval: 1, run({ room }) {
     if (tick !== Game.time) { tick = Game.time; roster = Object.values(Game.creeps).filter(ownedScout); configs.clear(); }
@@ -85,4 +87,11 @@ function ownedScout(creep: Creep): boolean {
   if (!identity || typeof identity.owner !== 'string' || typeof identity.home !== 'string') return false;
   const home = scoutHome(identity.owner);
   return home !== undefined && home === identity.home;
+}
+
+function mineScoutSettings(home: string,config: Readonly<RuntimeConfig>): Readonly<RuntimeConfig> {
+  if (!config.remoteLegacyFlagsEnabled || !config.scoutsEnabled) return config;
+  const needsVision = legacyMineVision(home);
+  if (!needsVision.length) return config;
+  return { ...config,scoutAssignedRooms: [...new Set([...config.scoutAssignedRooms,...needsVision])].slice(0,64) };
 }

@@ -1,7 +1,12 @@
+import type { RoomSummary } from '../../intel/model';
 import { createRemoteRoomOffer, reservationSourcePolicy } from '../reservation/room-offer';
 import { copyPlain } from '../../../persistence/plain-data';
 import type { RemoteManagementPorts, RemoteManagementRecord, RemoteManagementRequest, RemoteScanBudget } from './model';
 /** Room inventory and expensive source assessment have separate per-call bounds. */
+export function scanSources(summary: RoomSummary,manual: readonly string[] | undefined) {
+  return summary.sources.filter(item => manual === undefined || manual.includes(item.id)).map(item => item.id).sort();
+}
+
 export function advanceRemoteScan(record: RemoteManagementRecord, request: RemoteManagementRequest, ports: RemoteManagementPorts,
   budget: RemoteScanBudget, guard: () => boolean): 'pending' | 'ready' | 'capacity' {
   let rooms = 0;
@@ -11,7 +16,8 @@ export function advanceRemoteScan(record: RemoteManagementRecord, request: Remot
     if (!summary?.sources.length) {
       record.reports.push({ room: candidate.room,source: '',status: 'deferred',reason: summary ? 'inventory:no-sources' : 'inventory:unknown' }); continue;
     }
-    const sourceIds = summary.sources.map(source => source.id).sort();
+    const sourceIds = scanSources(summary,candidate.manualSources);
+    if (!sourceIds.length) continue;
     if (record.offers.reduce((sum,offer) => sum+offer.sourceIds.length,0)+sourceIds.length > 128) return 'capacity';
     record.offers.push(createRemoteRoomOffer(candidate,sourceIds));
   }

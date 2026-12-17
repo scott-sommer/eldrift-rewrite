@@ -33,3 +33,11 @@ Enable `scoutLegacyFlagsEnabled` for a sponsoring room with scouting and scout s
 The existing fleet creates the scout and the same movement and intel handlers follow the marker, including cross-room movement. Moving or deleting a marker changes the next live goal without writing a separate per-creep role. This port retains the marker intent without copying the old `targetFlag` memory field.
 
 Run `node tools/engine/smoke.cjs --scout-legacy-flags` after building. A single spawned scout follows a marker into another room, captures a physical visit, survives a reload and follows the next marker after the first is removed. The private engine test includes an unrelated home prefix and an unrelated flag name. [Native evidence](evidence/scout-legacy-flags.json)
+
+## Legacy Mine flags
+
+With remote management and `remoteLegacyFlagsEnabled` enabled for the owning room, `Mine:<home>` and `Mine<number>:<home>` accept an exact energy source on the flag tile, with optional colon-delimited labels. `Game.processMiningFlags()` also records visible requests on demand. Requests are saved before consuming valid flags. Malformed flags, unmatched tiles, conflicting sponsors, and unavailable rooms leave the flag in place. Unseen targets remain pending and can enter the configured scout fleet's assigned rooms or request an observation from an enabled home observer.
+
+Manual requests get first consideration in the same economic portfolio and use the same room leases as discovery. Only the selected source IDs in their room are assessed while the request is active. Route, safety, workforce and economic checks still apply. Inspect and remove requests with `require('main').remotes.inspectMining(home)` and `remotes.removeMining(home, sourceId)`. Removing a request restores ordinary discovery for that room. Mineral and Keeper flags require their specialist paths, and separate Reserve flag translation remains open.
+
+Run `node tools/engine/smoke.cjs --legacy-mine` after building. The native fixture checks exact source leases for a visible source and a source found by the normal scout fleet, retained malformed markers, and reload. It verifies admission through the lease boundary. Existing remote workforce and mining suites cover execution from leases. [Native evidence](evidence/legacy-mine.json)

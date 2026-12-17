@@ -129,3 +129,12 @@ test('the home net threshold applies after accumulation, not to each room indepe
   expect(result.bundles).toHaveLength(2);
   expect(result.netRate).toBeCloseTo(first + second);
 });
+
+test('operator preference consumes scarce portfolio capacity without bypassing quote safety', () => {
+  const automatic = remoteOffer('E0N1',[10]);
+  const manual = { ...remoteOffer('E0N2',[30]),operatorPreferred: true };
+  const policy = portfolioPolicy({ maximumSlots: 1 });
+  expect(selectRemotePortfolio([automatic,manual],policy).bundles.map(bundle => bundle.room)).toEqual([manual.room]);
+  manual.quotes[0]!.assessment.reservation.state = 'foreign';
+  expect(selectRemotePortfolio([manual,automatic],policy).bundles.map(bundle => bundle.room)).toEqual([automatic.room]);
+});

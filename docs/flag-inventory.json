@@ -3,9 +3,9 @@
     "pattern": "`Mine:<homeRoom>`",
     "behavior": "Marks a remote mining source for `homeRoom`. Used to queue remote miners and couriers. Can also be processed manually into memory with `Game.processMiningFlags()`.",
     "source": "`room.strategy.js`, `spawner.js`, `consoleCommands.js`",
-    "evidence": "legacy README; verify against handlers",
+    "evidence": "docs/operator-behavior.md and docs/evidence/legacy-mine.json",
     "targetIssue": "ED-39",
-    "implementationStatus": "not ported",
+    "implementationStatus": "Exact neutral energy source flags qualified from scouting through lease admission",
     "sourceCandidates": [
       {
         "file": "consoleCommands.js",

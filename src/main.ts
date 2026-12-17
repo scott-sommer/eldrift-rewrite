@@ -1,3 +1,5 @@
+import { createMemoryPort } from './adapters/screeps/memory';
+import { createNativeRemoteFlags } from './app/native-remote-flags';
 import { createNativeTerminalOperator } from './app/native-terminal-operator';
 import { createNativeExpeditionOperator } from './app/native-expedition-operator';
 import { createNativeRoomOperator } from './app/native-room-operator';
@@ -16,9 +18,11 @@ export const rooms = createNativeRoomOperator();
 export const expeditions = createNativeExpeditionOperator();
 
 export const terminals = createNativeTerminalOperator();
+export const remotes = createNativeRemoteFlags(createMemoryPort(() => Memory));
 
 export function loop() {
-  const console = Game as Game & { sendResources?: typeof terminals.sendResources };
+  const console = Game as Game & { sendResources?: typeof terminals.sendResources; processMiningFlags?: typeof remotes.processMiningFlags };
   console.sendResources ??= terminals.sendResources;
+  console.processMiningFlags ??= () => remotes.processMiningFlags();
   run();
 }

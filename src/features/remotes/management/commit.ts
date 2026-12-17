@@ -1,3 +1,4 @@
+import { scanSources } from './scan';
 import { refreshAdmittedReservations } from './live-reservation';
 import { managedSourceFactsChanged } from './changed-facts';
 import { currentRoomReservation, selectedRoomController } from './reservation-admission';
@@ -22,7 +23,8 @@ export function commitRemotePortfolio(state: StatePort, record: RemoteManagement
   for (const bundle of portfolio.bundles) {
     if (!guard()) return { status: 'deferred' as const };
     const summary = ports.summary(bundle.room);
-    if (!sameInventory(summary?.sources.map(source => source.id),record.offers.find(offer => offer.room === bundle.room)!.sourceIds)) return { status: 'inventory-changed' as const };
+    const candidate = request.policy.candidates.find(item => item.room === bundle.room);
+    if (!sameInventory(summary && scanSources(summary,candidate?.manualSources),record.offers.find(offer => offer.room === bundle.room)!.sourceIds)) return { status: 'inventory-changed' as const };
     const offer = offers.find(offer => offer.room === bundle.room)!;
     plans.push({ room: bundle.room,sources: bundle.sources.map(source => source.source),infrastructure: request.policy.infrastructure,
       reserve: selectedRoomController(offer,summary,request) });

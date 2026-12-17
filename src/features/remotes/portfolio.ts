@@ -8,13 +8,19 @@ export function selectRemotePortfolio(input: RemoteRoomOffer[], inputPolicy: Rem
   const offers = copyPlain(input), policy = copyPlain(inputPolicy);
   const eligible = offers.map(offer => ({ ...offer,quotes: freshReservation(offer,policy) ? offer.quotes.filter(quote => freshQuote(quote,policy)) : [] }));
   const selected = new Map<string,RemoteBundle>();
+  const priority = eligible.filter(offer => offer.operatorPreferred);
+  const automatic = eligible.filter(offer => !offer.operatorPreferred);
+  fill(priority,selected,policy);
+  fill(automatic,selected,policy);
+  const result = totalRemotePortfolio([...selected.values()],policy);
+  return result.netRate >= policy.minimumNetYield ? result : totalRemotePortfolio([],policy);
+}
+function fill(eligible: RemoteRoomOffer[],selected: Map<string,RemoteBundle>,policy: RemotePortfolioPolicy) {
   const full = eligible.map(offer => priceRemoteBundle(offer,offer.quotes,policy))
     .filter((bundle): bundle is RemoteBundle => bundle !== undefined && bundle.complete);
   full.sort((a,b) => compareBundles(a,b,policy));
   for (const bundle of full) tryBundle(bundle,selected,policy);
   selectFragments(eligible,selected,policy);
-  const result = totalRemotePortfolio([...selected.values()],policy);
-  return result.netRate >= policy.minimumNetYield ? result : totalRemotePortfolio([],policy);
 }
 function freshReservation(offer: RemoteRoomOffer, policy: RemotePortfolioPolicy): boolean {
   return !offer.reservation || policy.tick-offer.reservation.quote.observedAt <= policy.maximumAge;

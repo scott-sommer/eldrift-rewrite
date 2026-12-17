@@ -7,7 +7,7 @@ export interface RemoteQuote {
 /** Inventory is explicit: missing assessments must not turn a partial room into a complete bundle. */
 export interface RemoteRoomCommitment { atomic: boolean; slots: number; energyPerTick: number; spawnLoad: number }
 export interface RemoteRoomOffer {
-  room: string; sourceIds: string[]; quotes: RemoteQuote[];
+  room: string; operatorPreferred?: boolean; sourceIds: string[]; quotes: RemoteQuote[];
   commitment: RemoteRoomCommitment;
   reservation?: { quote: ReservationQuote; baseCommitment: RemoteRoomCommitment } | null;
 }

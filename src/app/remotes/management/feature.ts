@@ -1,3 +1,7 @@
+import type { RuntimeConfig } from '../../../config/model';
+import type { ManualMine } from '../../../features/operator/manual-mines';
+import { createNativeRemoteFlags } from '../../native-remote-flags';
+import { createManualMineStore } from '../../../features/operator/manual-mines';
 import { limitRemoteSources } from '../capacity/feature';
 import { createNativeReservationCandidates } from '../reservation/candidates';
 import type { RemoteManagementRequest } from '../../../features/remotes/management/model';
@@ -10,6 +14,7 @@ import { nativeRemoteManagementPolicy, nativeRemoteTraversal } from './policy';
 import { createNativeRemoteManagement } from './native';
 /** Default-off registration performs no native/state reads; discovery and lease management share one caller CPU deadline. */
 export function createNativeRemoteManagementFeature(state: StatePort, committed: (request: RemoteManagementRequest, result: { assignments: RemoteAssignment[]; portfolio: RemotePortfolio }) => void = () => {}): RoomFeature {
+  const flags = createNativeRemoteFlags(state), manual = createManualMineStore(state);
   const reservationCandidates = createNativeReservationCandidates(state);
   return { id: 'remote-management',scope: 'owned',urgency: 'background',interval: 1,run(context) {
     const config = context.config.values;
@@ -19,11 +24,11 @@ export function createNativeRemoteManagementFeature(state: StatePort, committed:
     const deadline = Math.min(Game.cpu.getUsed()+config.remoteCpuBudget,Game.cpu.tickLimit*config.backgroundCpuFraction);
     const guard = () => Game.cpu.getUsed() < deadline;
     if (!guard()) return;
+    if (config.remoteLegacyFlagsEnabled) flags.processMiningFlags(home.name,config);
     const discovered = advanceNativeRemoteDiscovery(state,home.name,nativeRemoteTraversal(home,config),
       { depth: config.remoteDepth,maximumRooms: config.remoteDiscoveryRooms,refreshInterval: config.remoteDiscoveryRefresh },config.remoteDiscoveryReads,guard);
-    const policy = nativeRemoteManagementPolicy(home,discovered.rooms,config);
+    const policy = managementPolicy(home,discovered,config,manual.read());
     if (!policy || !guard()) return;
-    if (discovered.status !== 'complete' && !discovered.rooms.length) return;
     const request = { home: home.name,tick: Game.time,policy: limitRemoteSources(state,home,reservationCandidates(home,policy,config,guard),config) };
     const result = createNativeRemoteManagement(state,{ maximumRooms: config.remoteMaximumRouteRooms,maximumOps: config.remoteMaximumPathOps })
       .advance(request,{ rooms: config.remoteScanRooms,sources: config.remoteScanSources },guard);
@@ -32,3 +37,16 @@ export function createNativeRemoteManagementFeature(state: StatePort, committed:
 }
 
 function enabled(context: FeatureContext): boolean { return context.config.values.remoteManagementEnabled && context.room.owned; }
+
+function managementPolicy(home: Room,discovered: ReturnType<typeof advanceNativeRemoteDiscovery>,config: Readonly<RuntimeConfig>,manual: readonly ManualMine[]) {
+  const selected = manual.filter(item => item.home === home.name);
+  const rooms = [...new Set([...selected.map(item => item.room),...discovered.rooms])].slice(0,Math.min(64,config.remoteDiscoveryRooms));
+  if (discovered.status !== 'complete' && !rooms.length) return;
+  const policy = nativeRemoteManagementPolicy(home,rooms,config);
+  if (!policy) return;
+  for (const candidate of policy.candidates) {
+    const sources = selected.filter(item => item.room === candidate.room).map(item => item.source).sort();
+    if (sources.length) candidate.manualSources = sources;
+  }
+  return policy;
+}

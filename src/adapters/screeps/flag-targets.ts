@@ -1,3 +1,4 @@
+import { legacyFlagHome } from '../../core/geometry/legacy-flag-name';
 import type { Position } from '../../capabilities/movement/step';
 import { validateAvoidancePosition } from '../../capabilities/movement/avoidance';
 import { roomCoordinates } from '../../core/geometry/room-grid';
@@ -19,13 +20,9 @@ export function createNativeFlagTargets() {
       return selector ? resolve('selector:'+selector,name => name.includes(selector)) : undefined;
     },
     scout(home: string): Position | undefined {
-      return resolve('legacy-scout:'+home,name => legacyScoutHome(name) === home);
+      return resolve('legacy-scout:'+home,name => legacyFlagHome('Scout',name) === home);
     },
   };
-}
-function legacyScoutHome(name: string): string | undefined {
-  const [,home] = /^Scout[0-9]*:([WE](?:0|[1-9][0-9]*)[NS](?:0|[1-9][0-9]*))(?::[^:]+)*$/.exec(name) ?? [];
-  return home;
 }
 function position(value: RoomPosition): Position {
   const result = { room: value.roomName, x: value.x, y: value.y };

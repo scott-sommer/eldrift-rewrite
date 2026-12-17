@@ -19,6 +19,7 @@ function validateOffer(offer: RemoteRoomOffer, policy: RemotePortfolioPolicy, so
   roomCoordinates(offer.room);
   if (offer.room === policy.home) throw new Error('Home cannot be a remote');
   validateInventory(offer);
+  if (offer.operatorPreferred !== undefined && typeof offer.operatorPreferred !== 'boolean') throw new Error('Invalid remote operator preference');
   const quoted = new Set<string>();
   for (const quote of offer.quotes) {
     validateQuote(quote,offer,policy);

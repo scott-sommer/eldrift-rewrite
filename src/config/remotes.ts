@@ -9,6 +9,7 @@ export interface RemoteConfig extends RemoteStartupConfig {
   remoteWorkersEnabled: boolean; remoteSpawningEnabled: boolean; remoteWorkerCpuBudget: number; remoteWorkerMaximumUnits: number;
   remoteConstructionWorkersEnabled: boolean; remoteConstructionMaximumWorkers: number; remoteConstructionBodyBudget: number; remoteConstructionEnergyReserve: number;
   remoteMinimumBatch: number; remoteTripLifetime: number; remoteSpawnRequestLifetime: number;
+  remoteLegacyFlagsEnabled: boolean;
   remoteManagementEnabled: boolean; remoteMinimumRcl: number; remoteDepth: number;
   remoteDiscoveryReads: number; remoteDiscoveryRooms: number; remoteDiscoveryRefresh: number;
   remoteScanRooms: number; remoteScanSources: number; remoteCpuBudget: number;
@@ -29,7 +30,7 @@ export const remoteDefaults: Readonly<RemoteConfig> = Object.freeze({
   remoteWorkersEnabled: false,remoteSpawningEnabled: false,remoteWorkerCpuBudget: 5,remoteWorkerMaximumUnits: 40,
   remoteConstructionWorkersEnabled: false,remoteConstructionMaximumWorkers: 2,remoteConstructionBodyBudget: 300,remoteConstructionEnergyReserve: 50000,
   remoteMinimumBatch: 20,remoteTripLifetime: 200,remoteSpawnRequestLifetime: 100,
-  remoteManagementEnabled: false,remoteMinimumRcl: 3,remoteDepth: 2,
+  remoteLegacyFlagsEnabled: false,remoteManagementEnabled: false,remoteMinimumRcl: 3,remoteDepth: 2,
   remoteDiscoveryReads: 4,remoteDiscoveryRooms: 64,remoteDiscoveryRefresh: 100,
   remoteScanRooms: 2,remoteScanSources: 1,remoteCpuBudget: 5,
   remoteMaximumPathOps: 4000,remoteMaximumRouteRooms: 8,
@@ -56,7 +57,7 @@ export const remoteValidators: { [K in keyof RemoteConfig]: (value: unknown) => 
   remoteWorkersEnabled: enabled,remoteSpawningEnabled: enabled,remoteWorkerCpuBudget: value => rate(value,1000),remoteWorkerMaximumUnits: value => integer(value,0,100),
   remoteConstructionWorkersEnabled: enabled,remoteConstructionMaximumWorkers: value => integer(value,0,20),remoteConstructionBodyBudget: value => integer(value,0,3000),remoteConstructionEnergyReserve: value => integer(value,0,1000000),
   remoteMinimumBatch: value => integer(value,1,10000),remoteTripLifetime: value => integer(value,1,1000000),remoteSpawnRequestLifetime: value => integer(value,1,1000000),
-  remoteManagementEnabled: enabled,remoteMinimumRcl: value => integer(value,1,8),remoteDepth: value => integer(value,0,8),
+  remoteLegacyFlagsEnabled: enabled,remoteManagementEnabled: enabled,remoteMinimumRcl: value => integer(value,1,8),remoteDepth: value => integer(value,0,8),
   remoteDiscoveryReads: value => integer(value,0,1000),remoteDiscoveryRooms: value => integer(value,0,64),remoteDiscoveryRefresh: value => integer(value,1,1000000),
   remoteScanRooms: value => integer(value,0,64),remoteScanSources: value => integer(value,0,128),remoteCpuBudget: value => rate(value,1000),
   remoteMaximumPathOps: value => integer(value,1,100000),remoteMaximumRouteRooms: value => integer(value,1,64),
