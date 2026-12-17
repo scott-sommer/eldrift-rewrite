@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Visible native controller loss, scoped queued-birth removal and retained courier cargo.",
+  "native": [
+    {
+      "scenario": "remote-fleet-home-loss",
+      "nativeSource": "3d61fdeec488a623b89dde587854a4a0c379fb66",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "b96e714dc5f23cdc79fc0e1a4bde7d5ee1dd68e2d6a7331ab8251d0c58cf0535",
+      "rawFile": "docs/evidence/remote-fleet-home-loss-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "51e08f6ff07224b9a47a4bb9b54f8d3499e80ee34152bdef8010ca288a121f9f",
+      "uncompressedSha256": "b310548e85a2ea94e09938acef3abfef13c4822fb4ad7629390c34cf13dac2e1"
+    }
+  ]
+}
