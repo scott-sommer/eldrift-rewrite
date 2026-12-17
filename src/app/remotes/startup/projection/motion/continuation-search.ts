@@ -1,3 +1,4 @@
+import { copyPlain } from '../../../../../core/plain-data';
 import type { StaticTravelLeg } from '../../../../../capabilities/movement/path-model';
 import type { StartupTravelLegRequest } from '../../../../../features/remotes/startup/travel-model';
 import type { prepareRemoteLeg } from '../../../assessment/travel';
@@ -43,5 +44,6 @@ export function stageContinuationLegs(requests: readonly StartupTravelLegRequest
 }
 
 function retainedSearch(leg: StaticTravelLeg): Preparation {
-  return { status: 'ready',measure: () => ({ ...leg,status: 'complete' }) };
+  const retained = copyPlain(leg);
+  return { status: 'ready',measure: () => ({ ...retained,status: 'complete' }) };
 }

@@ -1,3 +1,5 @@
+import { stageContinuationLegs } from '../../../src/app/remotes/startup/projection/motion/continuation-search';
+import { createMotionTerrain } from '../../../src/app/remotes/startup/projection/motion/terrain';
 import { retainedRecurringLegs } from '../../../src/app/remotes/startup/projection/motion/retained-recurring';
 import { observedOpeningBookings } from '../../../src/app/remotes/startup/projection/motion/opening-bookings';
 import { taskScope } from '../../../src/persistence/tasks/scope';
@@ -242,4 +244,22 @@ test('paid recurring legs require the current quote, ordered rooms and exact mov
   expect(retainedRecurringLegs(quote,quote.observedAt,quote.rooms,'changed',requests)).toEqual([]);
   const altered = requests.map(leg => ({ ...leg,blocked: [...(leg.blocked ?? []),quote.plan.spawn.exit] }));
   expect(retainedRecurringLegs(quote,quote.observedAt,quote.rooms,'topology',altered)).toEqual([]);
+});
+
+
+test('paid leg stages keep captured paths when the caller changes the quote between slices',() => {
+  const { quote,environment } = fixture();
+  const requests = startupTravelLegs(quote.plan).slice(2);
+  const recurring = quote.legs.slice(2);
+  const expected = recurring[1]!.path![0]!.x;
+  const stages = stageContinuationLegs(requests,recurring,createMotionTerrain(environment),() => {
+    throw new Error('Retained legs must not search again');
+  });
+  if (stages.status !== 'ready') throw new Error(stages.reason);
+  expect(stages.advance(() => true,1)).toEqual({ status: 'pending' });
+  recurring[1]!.path![0]!.x = 50;
+  expect(stages.advance(() => true,1)).toEqual({ status: 'pending' });
+  const result = stages.advance(() => true,1);
+  if (result.status !== 'ready') throw new Error('Expected the third captured leg to complete the stage');
+  expect(result.legs[1]!.path![0]!.x).toBe(expected);
 });
