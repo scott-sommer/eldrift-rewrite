@@ -26,6 +26,7 @@ let programs = new Map<string,Route>();
 let releaseAt = 0;
 const active = new Map<string,Active>();
 const recovering = new Set<string>();
+const completedOpening = new Set<string>();
 const dispatched = new Map<string,string>();
 
 export function observePlannedCourierTraffic(batch: ReturnType<Movement['observedTraffic']>): void {
@@ -46,6 +47,7 @@ export function seedPlannedCouriers(input: StartupHomeProjectInput,births: reado
   releaseAt = epoch+input.spawning.cash.horizon+1;
   active.clear();
   recovering.clear();
+  completedOpening.clear();
 }
 
 /** Only the live service owner supplies a goal. A mismatched or off-route creep keeps ordinary navigation. */
@@ -56,9 +58,10 @@ export function followPlannedCourier(movement: Movement,creep: Creep,command: Pa
   const rows = memory.pipelinePlannedCourierMoves ??= {};
   const row = rows[creep.name] ??= { applied: 0,fallback: 0,variants: {} };
   const position = movementPosition(creep.pos);
+  const opening = openingAvailable(route,creep);
   const prior = active.get(creep.name);
   if (!prior || !targets(prior,command.destination)) recovering.delete(creep.name);
-  const base = selectRoute(route,command,position,prior);
+  const base = selectRoute(route,command,position,opening,prior);
   if (!base) {
     active.delete(creep.name);
     row.fallback++;
@@ -127,11 +130,22 @@ function withSpawnExitDetour(route: Route,base: Active,position: TransitPlan['or
   return index === undefined ? base : { variant: `exit-${base.variant}`,plan: alternate,index };
 }
 
-function selectRoute(route: Route,command: Parameters<Movement['move']>[1],position: TransitPlan['origin'],prior?: Active): Active | undefined {
+function openingAvailable(route: Route,creep: Creep): boolean {
+  const cargo = creep.store.getUsedCapacity(RESOURCE_ENERGY);
+  const serviceComplete = route.opening?.phase === 'deliver' ? cargo === 0 : cargo > 0;
+  if (serviceComplete) completedOpening.add(creep.name);
+  return !completedOpening.has(creep.name);
+}
+
+function initialVariant(candidate: Candidate): boolean {
+  return candidate.variant === 'approach' || candidate.variant === 'opening';
+}
+
+function selectRoute(route: Route,command: Parameters<Movement['move']>[1],position: TransitPlan['origin'],opening: boolean,prior?: Active): Active | undefined {
   const candidates = plannedRoutes(route);
   const preferred = prior ? [prior,...candidates.filter(item => item.plan !== prior.plan)] : candidates;
   for (const candidate of preferred) {
-    if (!targets(candidate,command.destination)) continue;
+    if ((!opening && initialVariant(candidate)) || !targets(candidate,command.destination)) continue;
     const index = cursorAt(candidate.plan,position);
     if (candidate.variant === 'depot' && index >= 2) continue;
     if (index >= 0) return { ...candidate,index };
@@ -145,7 +159,7 @@ function cursorAt(plan: TransitPlan,position: TransitPlan['origin']): number {
 
 function plannedRoutes(route: Route): Candidate[] {
   return [
-    { variant: 'opening',plan: route.opening?.plan },{ variant: 'approach',plan: route.approach },
+    { variant: 'opening',plan: route.opening?.plan },{ variant: 'approach',plan: route.opening ? undefined : route.approach },
     { variant: 'empty',plan: route.empty },{ variant: 'loaded',plan: route.loaded },
     { variant: 'depot',plan: route.depotDetour },
     { variant: 'collection-empty',plan: route.collectionDetour?.empty },{ variant: 'collection-loaded',plan: route.collectionDetour?.loaded },
