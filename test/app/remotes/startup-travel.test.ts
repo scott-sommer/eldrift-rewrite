@@ -58,6 +58,22 @@ test('constructor search limits are validated and detached from caller mutation'
   expect(() => createNativeStartupTravel(f.state,{ availableEnergy: (_home,energy) => energy },{ maximumRooms: 1,maximumOps: 100001 })).toThrow('search bound');
 });
 
+test('disposable peer quotes reuse approved paths without reading durable progress',() => {
+  const f = fixture();
+  controls.measure.mockImplementation((_context,leg) => ({ status: 'complete',ticks: 12,operations: 30,
+    arrival: { ...leg.destination },path: measuredFixturePath(leg.origin,leg.destination) }));
+  const approved = f.quote(f.request);
+  if (approved.status !== 'complete') throw new Error('Expected a complete approval');
+  const state = { read: vi.fn(() => undefined),write: vi.fn() };
+  const peer = createNativeStartupTravel(state,{ availableEnergy: (_home,energy) => energy },
+    { maximumRooms: 8,maximumOps: 4000 },undefined,{ disposable: true });
+  expect(peer(f.request,0,() => true,approved)).toMatchObject({ status: 'complete',identity: approved.identity });
+  expect(state.read).not.toHaveBeenCalled();
+  expect(state.write).not.toHaveBeenCalled();
+  controls.topology = 'changed';
+  expect(peer(f.request,0,() => true,approved)).toMatchObject({ status: 'deferred',reason: 'leg-budget' });
+  expect(state.read).toHaveBeenCalled();
+});
 test('approved physical legs are reused only against freshly matched topology and authority',() => {
   const f = fixture();
   controls.measure.mockImplementation((_context,leg) => ({

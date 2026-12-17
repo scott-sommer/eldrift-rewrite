@@ -32,6 +32,17 @@ export function createStartupTravel(state: StatePort, home: string, measure: Sta
     return { status: 'complete',identity,plan,legs: legs.map((leg,index) => ({ ...leg,kind: requests[index]!.kind })),operations: legs.reduce((sum,leg) => sum+leg.operations,0) };
   };
 }
+/** Approved geometry may be reattached to a freshly admitted disposable observation. */
+export function reuseApprovedStartupTravel(plan: StartupTravelPlan,binding: string,tick: number,guard: () => boolean,approved?: CompleteStartupTravel): StartupTravelResult | undefined {
+  if (!approved) return undefined;
+  validateBudget(plan,plan.home,binding,tick,0);
+  const requests = startupTravelLegs(plan),identity = JSON.stringify([plan,binding]);
+  if (approved.identity !== identity || approved.legs.length !== requests.length || !approved.legs.every(leg => leg.path)) return undefined;
+  const legs = retainedLegs({ identity,legs: copyPlain(approved.legs) },requests,identity);
+  if (!guard()) return { status: 'deferred',reason: 'admission',completedLegs: legs.length };
+  return { status: 'complete',identity,plan,legs: legs.map((leg,index) => ({ ...leg,kind: requests[index]!.kind })),operations: legs.reduce((sum,leg) => sum+leg.operations,0) };
+}
+
 function preferredGeometry(record: { identity: string; legs: StaticTravelLeg[] },approved: CompleteStartupTravel | undefined,identity: string,legs: number) {
   return approved?.identity === identity && approved.legs.length === legs && approved.legs.every(leg => leg.path)
     ? { identity,legs: copyPlain(approved.legs) } : record;

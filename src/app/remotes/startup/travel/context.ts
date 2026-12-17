@@ -8,9 +8,9 @@ import { bodyCost } from '../../../../capabilities/spawning/body';
 import type { StartupTravelPlan } from '../../../../features/remotes/startup/travel-model';
 import type { StatePort } from '../../../../persistence/versioned-state';
 import type { StartupStructures } from '../model';
-import type { NativeStartupTravelRequest, StartupTravelOptions } from './model';
+import type { NativeStartupTravelRequest, ObserveStartupRoute, StartupTravelOptions } from './model';
 /** Refresh authority and safety before every use of persisted geometric progress. */
-export function createStartupTravelContext(state: StatePort, structures: StartupStructures, options: StartupTravelOptions,workforce?: StartupWorkforceObservation) {
+export function createStartupTravelContext(state: StatePort, structures: StartupStructures, options: StartupTravelOptions,workforce?: StartupWorkforceObservation,observeRoute?: ObserveStartupRoute) {
   const observe = createNativeStartupFacts(state,structures,workforce), refresh = createRemoteObservationRefresh(state), intel = createIntelStore(state);
   return (request: NativeStartupTravelRequest, guard: () => boolean) => {
     const observed = observe(request.target,guard);
@@ -24,7 +24,8 @@ export function createStartupTravelContext(state: StatePort, structures: Startup
     if (Math.max(bodyCost(plan.miner),bodyCost(plan.courier)) > facts.stock.spawnCapacity) return { status: 'deferred' as const,reason: 'body-budget' };
     if (!guard()) return { status: 'deferred' as const,reason: 'admission' };
     refresh([facts.home,facts.room]);
-    const route = nativeRemoteRoute(state,facts.home,facts.room,request.traversal,options.maximumRooms,false,guard);
+    const route = observeRoute ? observeRoute(facts.home,facts.room,request.traversal,guard)
+      : nativeRemoteRoute(state,facts.home,facts.room,request.traversal,options.maximumRooms,false,guard);
     if (!route?.allowedRooms || !guard()) return { status: 'deferred' as const,reason: 'route' };
     return { status: 'ready' as const,plan,facts,rooms: [...route.allowedRooms],route: route.version,intel: (room: string) => intel.peek(room,Game.time).record };
   };

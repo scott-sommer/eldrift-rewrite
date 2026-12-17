@@ -38,7 +38,8 @@ export function captureNativeJointProposal(state: StatePort,structures: StartupS
   if (quote.observedAt !== Game.time || !guard()) return deferred('joint-proposal-admission');
   const approvals = paidApprovals ?? createStartupApprovals(state,quote.plan.home).read().approvals;
   const snapshots = createMatrixSnapshots();
-  const compile = createNativePaidCourierContinuation(state,snapshots,createContinuationCorridors(state,snapshots));
+  const corridors = createContinuationCorridors(state,snapshots);
+  const compile = createNativePaidCourierContinuation(state,snapshots,corridors);
   phase?.(paidApprovals ? 'approvals-reused' : 'approvals');
   const groups: Groups = [{ quote,options,paidNames: [],blockers: [] }];
   const couriers: CourierCapture[] = [];
@@ -46,7 +47,8 @@ export function captureNativeJointProposal(state: StatePort,structures: StartupS
     const approval = approvals.find(row => row.job.source === cohort.source && row.job.room === cohort.room && row.job.generation === cohort.generation && row.job.observedAt === cohort.observedAt && row.approvedAt === cohort.approvedAt);
     if (!approval) return deferred('missing-paid-approval');
     const group = { cohort,plan: approval.quote.plan };
-    const peer = observePaidMotionQuote(state,group,config,structures,guard,snapshots,approval.quote,workforce);
+    const peer = observePaidMotionQuote(state,group,config,structures,guard,snapshots,approval.quote,workforce,
+      (origin,target,policy,admit) => corridors.route(config,origin,target,policy,admit));
     phase?.(paidObservationPhase(peer,approval.quote));
     if (peer.status !== 'complete') return deferred('paid-travel:'+peer.reason);
     const paid = capturePaidRoutes(compile,group,config,quote.plan.spawn.exit,guard,peer);

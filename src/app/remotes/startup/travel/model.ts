@@ -7,3 +7,6 @@ export interface NativeStartupTravelRequest {
   miner: readonly BodyPart[]; courier: readonly BodyPart[]; traversal: IntelTraversalPolicy;
 }
 export interface StartupTravelOptions { maximumRooms: number; maximumOps: number }
+
+export type ObserveStartupRoute = (origin: string,target: string,policy: NativeStartupTravelRequest['traversal'],guard: () => boolean) =>
+  ReturnType<typeof import('../../native-route').nativeRemoteRoute>;
