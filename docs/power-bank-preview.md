@@ -47,3 +47,9 @@ On 336996d the private engine forecast accepted two attack parts with three heal
 Call require('main').expeditions.inspectPowerBankRecovery(bankId, room, x, y) with the saved bank identity and tile. The operator reports unseen rooms, visible empty tiles, the current bank identity, or a recoverable ruin whose original structure id matches the saved bank. The lifecycle uses its existing drop state for this confirmed recoverable cargo. The pinned engine creates a ruin after destruction. The fixture withdraws from that ruin and confirms delivery with a transfer event and the sink balance. Nearby loose power is ignored.
 
 The native fixture on f140f86 used a seeded, prepositioned team. It observed 20 successful attack intents, the original bank's destruction and ruin at tick 21, and a deposit confirmed by the transfer event and storage balance at tick 23. The attacker stayed at full health and the unrelated power pile was ignored. Smoke 78, focused 11 and quality passed. Autonomous recruitment, travel and squad execution remain open. [Native recovery evidence](evidence/power-bank-preview.json).
+
+## Confirming home delivery
+
+The expedition store stages a power transfer on the return tick before the caller issues the intent. Each hauler may stage one transfer per tick, and pending transfers plus confirmed delivery cannot exceed the expedition target. The following tick settles eligible receipts against the exact source, destination, resource and amount reported by the engine. Receipt removal, cumulative accounting and the lifecycle transition share a single state update, so a second call in the same tick cannot repeat a decision or count a receipt twice. Missing or mismatched events leave the delivery unconfirmed.
+
+The prepositioned private-engine fixture now executes the saved lifecycle decisions and reloads code after the deposit intent. The fleet and its home destination are still supplied by the fixture.

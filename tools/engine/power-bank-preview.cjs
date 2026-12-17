@@ -29,7 +29,7 @@ function verifyPowerBankPreview(memory,evidence) {
   const report = memory.powerBankPreview;
   evidence.powerBankPreview = report;
   evidence.powerBankFight = memory.powerBankFight;
-  verifyFight(memory.powerBankFight);
+  verifyFight(memory.powerBankFight,evidence.powerBankDepositReload);
   assert.equal(report.unchanged,true);
   assert.equal(report.launch.status,'quoted',JSON.stringify(report.launch));
   assert.equal(report.launch.energy,1030);
@@ -56,7 +56,7 @@ function verifyPowerBankPreview(memory,evidence) {
   });
   assert.deepEqual(report.underfilled.banks[0].quote,{ status: 'refused',reason: 'haul-capacity' });
 }
-function verifyFight(rows) {
+function verifyFight(rows,reloadedAt) {
   const [first] = rows;
   const destruction = rows.find(row => row.events.some(event => event.event === 2 && event.objectId === first.bank));
   assert.equal(rows.filter(row => row.attack === 0).length,20);
@@ -71,9 +71,18 @@ function verifyFight(rows) {
   const collected = rows.find(row => row.haul === 750);
   assert.equal(collected.tick,destruction.tick+1);
   assert.equal(collected.deposit,0);
+  assert.equal(collected.phase,'return');
+  assert.equal(collected.delivered,0);
+  assert.equal(collected.duplicateDeposit,false);
+  assert.ok(rows.every(row => row.duplicate === 'hold'));
   const delivered = rows.find(row => row.stored === 750);
   assert.equal(delivered.tick,collected.tick+1);
   assert.equal(delivered.haul,0);
+  assert.equal(delivered.tick,reloadedAt);
+  assert.equal(delivered.phase,'complete');
+  assert.equal(delivered.decision,'finish');
+  assert.ok(rows.filter(row => row.tick >= delivered.tick).every(row => row.delivered === 750));
+  assert.equal(rows.filter(row => row.decision === 'finish').length,1);
   assert.ok(delivered.events.some(event => event.event === 12 && event.data.resourceType === 'power' && event.data.amount === 750));
 }
 

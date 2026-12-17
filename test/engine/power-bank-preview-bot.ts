@@ -1,3 +1,4 @@
+import { runBankFightStep } from './power-bank-fight-step';
 import { expeditions,loop as botLoop } from '../../src/main';
 
 export function loop(): void {
@@ -46,22 +47,23 @@ function recordFight(): void {
   const bank = room.find(FIND_STRUCTURES).find(structure => structure.structureType === STRUCTURE_POWER_BANK);
   const memory = Memory as Memory & { powerBankFight?: { bank: string | undefined }[] };
   const previousBank = memory.powerBankFight?.[0]?.bank;
-  const recovery = previousBank && expeditions.inspectPowerBankRecovery(previousBank,room.name,24,25);
-  const remains = recovery && 'ruin' in recovery ? Game.getObjectById(recovery.ruin as Id<Ruin>) : null;
+  const bankId = previousBank ?? bank?.id;
+  if (!bankId) return;
+  const recovery = expeditions.inspectPowerBankRecovery(bankId,room.name,24,25);
+  const remains = 'ruin' in recovery ? Game.getObjectById(recovery.ruin as Id<Ruin>) : null;
   const mismatched = expeditions.inspectPowerBankRecovery('unrelated-bank',room.name,24,25);
   const cargo = hauler.store.getUsedCapacity(RESOURCE_POWER);
+  const result = runBankFightStep({ bankId,bank,attacker,healer,hauler,remains,storage: room.storage,sight: recovery.sight });
   const row = {
     tick: Game.time,bank: bank?.id,bankHits: bank?.hits,attackerHits: attacker?.hits,haul: cargo,
     piles: room.find(FIND_DROPPED_RESOURCES).filter(item => item.resourceType === RESOURCE_POWER)
       .map(item => ({ id: item.id,x: item.pos.x,y: item.pos.y,amount: item.amount })),
     stored: room.storage?.store.getUsedCapacity(RESOURCE_POWER),
     events: room.getEventLog().filter(event => event.event === EVENT_OBJECT_DESTROYED || event.event === EVENT_ATTACK || event.event === EVENT_TRANSFER),
-    attack: bank && attacker?.attack(bank),heal: bank && attacker && healer?.heal(attacker),
+    ...result,
     remains: remains ? { id: remains.id,bank: remains.structure.id,power: remains.store.getUsedCapacity(RESOURCE_POWER) } : undefined,
     mismatchedRemains: mismatched.sight.kind === 'drop',
-    recovery: recovery || undefined,
-    collect: !bank && remains ? hauler.withdraw(remains,RESOURCE_POWER) : undefined,
-    deposit: cargo && room.storage ? hauler.transfer(room.storage,RESOURCE_POWER) : undefined,
+    recovery,
   };
   (memory.powerBankFight ??= []).push(row);
 }

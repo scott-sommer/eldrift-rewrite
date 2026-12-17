@@ -50,3 +50,17 @@ test('recovers persisted progress after reset without duplicating same-tick deci
   expect(make().read()?.phase).toBe('engage');
   expect(make().advance({ ...view,tick: 11,sight: { kind: 'empty' } })?.decision).toBe('return');
 });
+
+test('only a matching next-tick power transfer can complete the expedition', () => {
+  const { state,view } = fixture(), memory = {};
+  const make = () => createPowerExpeditionStore(createMemoryPort(() => memory),'bank');
+  make().start(state);
+  const returned = { ...view,sight: { kind: 'empty' as const },cargo: 100 };
+  const noEvent = () => ({ tick: 11,cargo: 0,events: [{ source: 'hauler',target: 'other',resource: 'power',amount: 100 }] });
+  make().advanceWithReceipts(returned,noEvent);
+  expect(make().stageDeposit({ id: 'deposit',requestKey: 'bank',kind: 'transfer',unit: 'hauler',
+    target: 'depot',room: 'W0N1',resource: 'power',tick: 10,amount: 100,cargoBefore: 100 })).toBe(true);
+  expect(make().advanceWithReceipts({ ...returned,tick: 11,cargo: 0,returned: true },noEvent))
+    .toMatchObject({ state: { phase: 'abandoned',delivered: 0 },decision: 'finish' });
+  expect(make().read()?.homeTransfers).toBeUndefined();
+});
