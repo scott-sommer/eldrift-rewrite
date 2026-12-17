@@ -270,6 +270,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "668e68862092fbcf36f7168f63c6433284e9ab6a8cdbae5ef9e52f4084c618e9",
       "uncompressedSha256": "74a55e7a3a723a5431946b746c64907f0d5d84ad9250378ab0df442dc863d436"
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing",
+      "nativeSource": "e083fe04cc1d822917c886508a2e68dc09ffe283",
+      "expectedStatus": "failed",
+      "bundleSha256": "71e3784922adc0be61a4794b464f53443517b77516c3d71d8cc3bf2db030fa91",
+      "rawFile": "docs/evidence/startup-native-shared-room-refresh.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3f404df36357a69ab0e0e90d3dfaf5c3016b33fa026fa523f4501f120ca07b84",
+      "uncompressedSha256": "8a6ae90e2ea3f71ee157d67e23ab6760379250510c5e6367f45d3f536903abfd"
     }
   ]
 }
