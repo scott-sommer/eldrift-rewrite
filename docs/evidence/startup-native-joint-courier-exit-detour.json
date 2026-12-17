@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native courier experiment with shared detour selection driven by live spawn-exit reservations",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-courier-exit-detour",
+      "nativeSource": "f72ba2e75a86fb6addb6364fa61b58193f6c3e9d",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "c2e42d1661798c013d1ee3df44acea5704edc513bdc0ad7d491df84a28a622c4",
+      "rawFile": "docs/evidence/startup-native-joint-courier-exit-detour.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "43ee3ed6101b2a004a618e46afc349aa62fea6242772c06e0525e37da6e6399b",
+      "uncompressedSha256": "d85c3e9651c71d47f0b2643f1f84295267d6dc68d363e42256be59c9f838e346"
+    }
+  ]
+}
