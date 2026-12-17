@@ -15,6 +15,8 @@ export interface IntelTraversalPolicy {
 export interface IntelTraversalPorts {
   /** Declared only when intel() returns fresh plain-data-validated snapshots with no shared mutable references. */
   readonly detachedReads?: true;
+  /** The intel store already validated the complete record against the requested room schema. */
+  readonly schemaValidated?: true;
   intel(room: string): IntelRecord;
   /** Current map status, independently of old observed room details. */
   status(room: string): IntelRoomStatus;

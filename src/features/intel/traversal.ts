@@ -18,9 +18,9 @@ export function createIntelTraversal(ports: IntelTraversalPorts, input: IntelTra
     return deniedTraversal(reason);
   }
   function assess(room: string): IntelTraversalDecision {
-    roomCoordinates(room);
     const cached = decisions.get(room);
     if (cached) return cached;
+    roomCoordinates(room);
     if (!guard()) return refuse('admission');
     if (assessments >= policy.maximumRooms) return refuse('room-budget');
     assessments++;
@@ -35,7 +35,7 @@ export function createIntelTraversal(ports: IntelTraversalPorts, input: IntelTra
     if (status !== 'normal') return deniedTraversal('status', true);
     if (!guard()) return refuse('admission');
     const snapshot = ports.intel(room), record = ports.detachedReads ? snapshot : copyPlain(snapshot);
-    if (!intelSchema(room).valid(record)) throw new Error('Invalid traversal intel');
+    if (!ports.schemaValidated && !intelSchema(room).valid(record)) throw new Error('Invalid traversal intel');
     return decideIntelTraversal(room, record, policy, friendly, tick);
   }
   return { assess, allows: (room: string) => assess(room).status === 'allowed',
