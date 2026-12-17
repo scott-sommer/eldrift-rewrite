@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Exact cross-room completion after a competing local expense without the fixture blocking the courier lane",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-multi-room-expense-exact",
+      "nativeSource": "fa9681380823ada255f0cde8eba26dbd5fc636cf",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "da580bb96c21be9569b5e94597e379b37abf1a44f1dbf98682ba2b250e3f9ada",
+      "rawFile": "docs/evidence/startup-native-joint-multi-room-expense-exact.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3161451a036fc954719f69d424f8b4214e38b38b649eb930ce149ee05eb763c5",
+      "uncompressedSha256": "1d13319d02dcbb7b481671d3d3c6ffc8af7777e6637a11e2c962a968888fa29a"
+    }
+  ]
+}
