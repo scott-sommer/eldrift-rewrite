@@ -1,0 +1,87 @@
+import { roomCoordinates } from '../../core/geometry/room-grid';
+import { peekState,updateState } from '../../persistence/versioned-state';
+import type { StatePort,StateSchema } from '../../persistence/versioned-state';
+
+export const minimumTerminalBatch = 100;
+export interface TerminalSendRequest {
+  id: string;
+  from: string;
+  to: string;
+  resource: string;
+  quantity: number;
+  reserveEnergy: number;
+  expiresAt: number;
+}
+export interface TerminalSendAttempt { tick: number; quantity: number; description: string }
+export interface TerminalSendOrder extends TerminalSendRequest {
+  sent: number;
+  lastTick: number;
+  attempt?: TerminalSendAttempt;
+  uncertain?: true;
+}
+const key = 'terminal-sends/orders';
+const schema: StateSchema<TerminalSendOrder[]> = {
+  owner: 'terminal-sends',version: 1,initial: () => [],migrations: {},
+  valid: (value): value is TerminalSendOrder[] => Array.isArray(value) && value.length <= 64 && value.every(validOrder)
+    && new Set(value.map(order => order.id)).size === value.length,
+};
+function integer(value: number,min = 0) { return Number.isSafeInteger(value) && value >= min; }
+function validRoomName(room: string) {
+  if (typeof room !== 'string') return false;
+  try { roomCoordinates(room); return true; } catch { return false; }
+}
+function validOrder(order: TerminalSendOrder) {
+  return !!order && /^[A-Za-z0-9_.-]{1,48}$/.test(order.id) && validRoomName(order.from) && validRoomName(order.to)
+    && order.from !== order.to && typeof order.resource === 'string' && !!order.resource
+    && validQuantity(order) && validAttempt(order);
+}
+function validQuantity(order: TerminalSendOrder) {
+  return integer(order.quantity,minimumTerminalBatch) && integer(order.sent) && order.sent <= order.quantity
+    && integer(order.expiresAt) && integer(order.reserveEnergy) && integer(order.lastTick,-1);
+}
+function validAttempt(order: TerminalSendOrder) {
+  const attempt = order.attempt;
+  if (!attempt) return order.uncertain === undefined;
+  return attempt.tick === order.lastTick && integer(attempt.quantity,minimumTerminalBatch)
+    && attempt.quantity <= order.quantity-order.sent && attempt.description === terminalSendDescription(order.id,attempt.tick)
+    && (order.uncertain === undefined || order.uncertain === true);
+}
+export function terminalSendDescription(id: string,tick: number) { return 'eldrift-send:'+id+':'+tick; }
+
+export function createTerminalSendStore(state: StatePort) {
+  const change = (id: string,apply: (order: TerminalSendOrder) => TerminalSendOrder | undefined) =>
+    updateState(state,key,schema,current => {
+      const order = current.find(item => item.id === id);
+      const next = order && apply(order);
+      return next ? { data: current.map(item => item === order ? next : item),result: true } : { result: false };
+    });
+  return {
+    read: () => peekState(state,key,schema) ?? [],
+    submit(request: TerminalSendRequest) {
+      return updateState(state,key,schema,current => {
+        const data = [...current,{ ...request,sent: 0,lastTick: -1 }];
+        return schema.valid(data) ? { data,result: true } : { result: false };
+      });
+    },
+    begin(id: string,attempt: TerminalSendAttempt) {
+      return change(id,order => order.attempt || order.lastTick >= attempt.tick || order.expiresAt <= attempt.tick
+        ? undefined : { ...order,lastTick: attempt.tick,attempt });
+    },
+    settle(id: string,attemptTick: number,outcome: 'observed' | 'rejected' | 'uncertain') {
+      return change(id,order => {
+        if (order.attempt?.tick !== attemptTick) return;
+        if (outcome === 'uncertain') return { ...order,uncertain: true };
+        const next = { ...order,sent: order.sent+(outcome === 'observed' ? order.attempt.quantity : 0) };
+        delete next.attempt;
+        delete next.uncertain;
+        return next;
+      });
+    },
+    remove(id: string) {
+      return updateState(state,key,schema,current => {
+        const order = current.find(item => item.id === id);
+        return !order || order.attempt ? { result: false } : { data: current.filter(item => item !== order),result: true };
+      });
+    },
+  };
+}

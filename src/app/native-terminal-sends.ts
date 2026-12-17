@@ -1,0 +1,73 @@
+import { logisticsPool } from '../capabilities/logistics/request';
+import { quoteTerminalBatch } from '../features/trade/terminal-batch';
+import { createTerminalSendStore,terminalSendDescription } from '../features/trade/terminal-orders';
+import type { TerminalSendOrder } from '../features/trade/terminal-orders';
+import { createQuantityReservations } from '../persistence/quantities/store';
+import type { StatePort } from '../persistence/versioned-state';
+import type { createNativeStructureActions } from '../adapters/screeps/structure-actions';
+import type { EmpireFeature } from './runtime-model';
+
+type Store = ReturnType<typeof createTerminalSendStore>;
+type Actions = Pick<ReturnType<typeof createNativeStructureActions>,'sendTerminal'>;
+const owner = 'terminal-sends';
+
+export function createNativeTerminalSends(state: StatePort,actions: Actions): EmpireFeature {
+  const store = createTerminalSendStore(state);
+  return { id: owner,scope: 'empire',urgency: 'urgent',interval: 1,run() {
+    const orders = store.read();
+    for (const order of orders) {
+      if (order.attempt) settle(store,order);
+      else if (order.expiresAt > Game.time && order.sent < order.quantity) dispatch(state,store,actions,order);
+    }
+  } };
+}
+function settle(store: Store,order: TerminalSendOrder) {
+  const attempt = order.attempt!;
+  if (Game.time <= attempt.tick) return;
+  const seen = Game.market.outgoingTransactions.some(receipt => receipt.description === attempt.description
+    && receipt.from === order.from && receipt.to === order.to && receipt.resourceType === order.resource
+    && receipt.amount === attempt.quantity && receipt.time >= attempt.tick);
+  if (seen) store.settle(order.id,attempt.tick,'observed');
+  else if (!order.uncertain && Game.time-attempt.tick >= 3) store.settle(order.id,attempt.tick,'uncertain');
+}
+function activeTerminal(room: string) {
+  const view = Game.rooms[room], terminal = view?.terminal;
+  return view?.controller?.my && terminal?.my && terminal.isActive() ? terminal : undefined;
+}
+function dispatch(state: StatePort,store: Store,actions: Actions,order: TerminalSendOrder) {
+  const from = activeTerminal(order.from), to = activeTerminal(order.to);
+  if (!from || !to || from.cooldown > 0 || order.lastTick >= Game.time) return;
+  const ledger = createQuantityReservations(state);
+  const quote = reservedQuote(ledger,order,from,to);
+  if (quote) issue(ledger,store,actions,order,from,quote);
+}
+
+function reservedQuote(ledger: ReturnType<typeof createQuantityReservations>,order: TerminalSendOrder,from: StructureTerminal,to: StructureTerminal) {
+  const resource = order.resource as ResourceConstant;
+  const booked = (pool: string) => ledger.list(Game.time).flatMap(claim => claim.allocations)
+    .filter(item => item.pool === pool).reduce((sum,item) => sum+item.amount,0);
+  const stock = logisticsPool('stock',from.id,resource), energy = logisticsPool('stock',from.id,RESOURCE_ENERGY);
+  const capacity = logisticsPool('capacity',to.id);
+  const raw = { [stock]: from.store.getUsedCapacity(resource),[energy]: from.store.energy,[capacity]: to.store.getFreeCapacity() };
+  const batch = quoteTerminalBatch(order.quantity-order.sent,{ stock: raw[stock]!-booked(stock),
+    energy: raw[energy]!-booked(energy)-order.reserveEnergy,capacity: raw[capacity]!-booked(capacity),includesEnergy: stock === energy },
+  quantity => Game.market.calcTransactionCost(quantity,order.from,order.to));
+  if (!batch) return;
+  return { batch,resource,stock,energy,capacity,raw };
+}
+
+function issue(ledger: ReturnType<typeof createQuantityReservations>,store: Store,actions: Actions,order: TerminalSendOrder,
+  from: StructureTerminal,{ batch,resource,stock,energy,capacity,raw }: NonNullable<ReturnType<typeof reservedQuote>>) {
+  const amounts = new Map([[stock,batch.quantity],[capacity,batch.quantity]]);
+  amounts.set(energy,(amounts.get(energy) ?? 0)+batch.fee);
+  const scope = owner+':'+order.id+':'+Game.time;
+  const allocations = [...amounts].flatMap(([pool,amount]) => amount ? [{ pool,amount }] : []);
+  if (!ledger.reserve({ id: scope,scope,owner,holder: from.id,expiresAt: Game.time+1,allocations },raw,Game.time)) return;
+  const attempt = { tick: Game.time,quantity: batch.quantity,description: terminalSendDescription(order.id,Game.time) };
+  if (store.begin(order.id,attempt)) {
+    const code = actions.sendTerminal(from,resource,batch.quantity,order.to,attempt.description,owner);
+    if (code === OK) return;
+    store.settle(order.id,attempt.tick,'rejected');
+  }
+  ledger.releaseScope(scope);
+}

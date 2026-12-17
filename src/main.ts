@@ -1,3 +1,4 @@
+import { createNativeTerminalOperator } from './app/native-terminal-operator';
 import { createNativeExpeditionOperator } from './app/native-expedition-operator';
 import { createNativeRoomOperator } from './app/native-room-operator';
 import { createNativeConstructionOperator } from './app/native-construction-operator';
@@ -13,3 +14,5 @@ export const construction = createNativeConstructionOperator();
 export const rooms = createNativeRoomOperator();
 
 export const expeditions = createNativeExpeditionOperator();
+
+export const terminals = createNativeTerminalOperator();
