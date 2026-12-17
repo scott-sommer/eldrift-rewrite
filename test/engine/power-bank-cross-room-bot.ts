@@ -1,3 +1,4 @@
+import { observeBankProcessor,powerBankProcessing,prepareBankProcessor } from './power-bank-processing-observation';
 import { createObservationStore } from '../../src/features/intel/observation/store';
 import type { ObservationReceipt } from '../../src/features/intel/observation/model';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
@@ -21,7 +22,9 @@ export function loop(): void {
     result: undefined,
   }));
   if (Game.rooms.E0N1) memory.crossRoomPower ??= adopt();
+  prepareBankProcessor();
   botLoop();
+  observeBankProcessor();
   if (observerOnly()) memory.powerBankObserverReceipts = createObservationStore(state).read().receipts;
   const report = memory.crossRoomPower;
   if (!report) return;
@@ -41,7 +44,8 @@ function adopt(): Report {
     const state = createMemoryPort(() => Memory);
     if (!observerOnly()) updateState(state,'operator/config',operatorSchema,current => ({ data: { ...current,empire: { remoteCpuBudget: 100,powerExpeditionsEnabled: automatic(),powerExpeditionReserve: 100,powerExpeditionMinimumPairs: multiCombat() ? 2 : 1,
       powerExpeditionCombatBoosts: autoBoosted(),powerExpeditionBoostTimeout: 30,
-      powerExpeditionMaximumEnergyPerPower: fullHealth() ? 20 : 4 } },result: undefined }));
+      powerExpeditionMaximumEnergyPerPower: fullHealth() ? 20 : 4,
+      ...(powerBankProcessing() ? { logisticsEnabled: true,powerProcessingEnabled: true } : {}) } },result: undefined }));
     const preexistingRecruits = Object.keys(Game.creeps).filter(name => name.startsWith('power-recruit:')).length;
     if (automatic()) return { bank: bank.id,preexistingRecruits,adoption: null,rows: [] };
     return { bank: bank.id,preexistingRecruits,adoption: expeditions.queuePowerBankSquad('W0N1',bank.id,{
