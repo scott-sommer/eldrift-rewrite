@@ -27,11 +27,26 @@ export function advanceEconomicProposal(state: StatePort, home: string, current:
   if (jointStatus === 'rejected') { if (jointRejection) trace?.('joint:refusal:'+jointRejection); return discard(); }
   const completed = completeEconomicPlanning(state,home,current,config.remoteStartupFrames,guard);
   if (!completed || !guard() || jointStatus === 'pending') return false;
-  if (!witnessedRefillCalendar(state,current,completed.spawning.births)) return false;
+  if (!verifyRefillWitness(state,current,completed.spawning.births,trace)) return false;
   if (jointStatus === 'ready' && !joint?.matches(current,completed.spawning.births,report => trace?.('joint:receipts',report))) { trace?.('joint:birth-mismatch'); return discard(); }
-  if (!cohortStartsBeforeExpiry(completed.spawning.births,current) || !assessCompletedStartupPlanning(completed,query,current.policy).accepted) return false;
+  if (!readyForPublication(completed,current,trace)) return false;
   if (!startupQueueMatches(state,home,query,{ births: current.births })) return discard();
-  return publishEconomicProposal(state,home,current,discard,joint,publishRoutes);
+  return publishEconomicProposal(state,home,current,discard,completed.spawning.births,joint,publishRoutes);
+}
+
+function readyForPublication(completed: NonNullable<ReturnType<typeof completeEconomicPlanning>>,current: EconomicExecutionContext,
+  trace?: (phase: string) => void): boolean {
+  if (!cohortStartsBeforeExpiry(completed.spawning.births,current)) return false;
+  const result = assessCompletedStartupPlanning(completed,current.query,current.policy);
+  if (!result.accepted) trace?.('scalar:refusal:'+result.rejected.join(','));
+  return result.accepted;
+}
+
+function verifyRefillWitness(state: StatePort,current: EconomicExecutionContext,births: Parameters<typeof witnessedRefillCalendar>[2],
+  trace?: (phase: string) => void): boolean {
+  const witnessed = witnessedRefillCalendar(state,current,births);
+  if (current.query.input.household?.redistribution.trips.length) trace?.(witnessed ? 'household:witnessed' : 'household:waiting');
+  return witnessed;
 }
 
 function completeEconomicPlanning(state: StatePort,home: string,current: EconomicExecutionContext,frames: number,guard: () => boolean) {
@@ -47,15 +62,18 @@ function noJointStatus(current: EconomicExecutionContext,config: Readonly<Runtim
   return requiresEconomicJointForecast(current.query,config) ? 'rejected' : 'unrequired';
 }
 
-function publishEconomicProposal(state: StatePort,home: string,current: EconomicExecutionContext,discard: () => false,joint?: EconomicJointAdmission,publishRoutes?: PublishJointRoutes): boolean {
-  const { query } = current,published = publishStartupCohort(state,home,query,new Set(Object.keys(Game.creeps)));
-  if (published !== 'published') return discard();
+function publishEconomicProposal(state: StatePort,home: string,current: EconomicExecutionContext,discard: () => false,schedule: Parameters<typeof publishStartupCohort>[4],joint?: EconomicJointAdmission,publishRoutes?: PublishJointRoutes): boolean {
+  const { query } = current,occupied = new Set(Object.keys(Game.creeps));
+  const rollback = () => { cleanupStartupCohort(state,home,query,occupied,schedule); return discard(); };
+  const published = publishStartupCohort(state,home,query,occupied,schedule);
+  if (published !== 'published') return rollback();
   const approvals = createStartupApprovals(state,home);
   const saved = approvals.capture({ query,quote: current.quote,rooms: current.rooms,policy: current.policy },approvals.read().revision) === 'saved';
-  const routes = saved ? joint?.routeInput(current) : undefined;
+  if (!saved) return rollback();
+  const routes = joint?.routeInput(current);
   if (routes) publishRoutes?.(query,routes);
   joint?.cancel(current);
-  return saved;
+  return true;
 }
 export function discardEconomicProposal(state: StatePort, home: string, current: EconomicExecutionContext): void {
   cleanupStartupCohort(state,home,current.query,new Set(Object.keys(Game.creeps)));

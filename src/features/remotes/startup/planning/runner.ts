@@ -1,5 +1,6 @@
+import { assessStartupCandidate } from '../../../../capabilities/economy/startup/assess-candidate';
 import { copyPlain } from '../../../../core/plain-data';
-import { assessStartupProject, validateStartupReturnPolicy } from '../../../../capabilities/economy/startup/assessment';
+import { validateStartupReturnPolicy } from '../../../../capabilities/economy/startup/assessment';
 import type { StartupReturnPolicy } from '../../../../capabilities/economy/startup/assessment';
 import { PlainDataCapacityError } from '../../../../core/plain-data';
 import { StartupCheckpointCapacityError } from '../../../../capabilities/economy/startup/checkpoints/capacity';
@@ -102,5 +103,5 @@ export function assessCompletedStartupPlanning(completed: NonNullable<ReturnType
   validateStartupReturnPolicy(policy);
   const participants = new Set([...request.input.project.workers,...request.input.couriers].map(worker => worker.request));
   const requiredBirths = request.input.project.spawning.requests.filter(birth => participants.has(birth.id)).map(birth => birth.id);
-  return assessStartupProject(completed,request.input.project.spawning.cash.horizon,policy,requiredBirths,request.input.household?.labor?.jobs);
+  return assessStartupCandidate(completed,request.input,policy,requiredBirths);
 }

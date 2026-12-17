@@ -1,3 +1,5 @@
+import { startupQueueClock } from './queue-clock';
+import type { StartupScheduledBirth } from '../../../capabilities/economy/startup/spawn-model';
 import type { RemoteStartupAdmission } from '../../../capabilities/spawning/admission';
 import type { StartupObservedBirth } from './candidates/birth-admission';
 import type { SpawnRequest } from '../../../capabilities/spawning/request';
@@ -7,14 +9,15 @@ import type { StatePort } from '../../../persistence/versioned-state';
 import { spawnQueueSchema } from '../../population/spawn-schema';
 import type { StartupPlanningQuery } from './planning/model';
 /** Reject unpriced current queue spending; prior observed births are independently verified. */
-export function startupQueueMatches(state: StatePort, home: string, query: StartupPlanningQuery, options: { attempt?: Readonly<SpawnRequest>; births?: readonly StartupObservedBirth[] | undefined } = {}): boolean {
+export function startupQueueMatches(state: StatePort, home: string, query: StartupPlanningQuery, options: { attempt?: Readonly<SpawnRequest>; births?: readonly StartupObservedBirth[] | undefined; schedule?: readonly StartupScheduledBirth[] } = {}): boolean {
   if (query.input.project.spawning.room !== home || query.tick < query.observedAt) return false;
   const horizon = query.observedAt+query.input.project.spawning.cash.horizon;
   const requests = query.input.project.spawning.requests;
   const pending = peekState(state,'spawning/'+home,spawnQueueSchema(home))?.requests ?? [];
   return pending.every(request => {
     if (request.expiresAt <= query.tick || request.readyAt > horizon) return true;
-    const proposed = requests.find(proposed => proposed.id === request.id);
+    const seed = requests.find(proposed => proposed.id === request.id);
+    const proposed = seed && { ...seed,readyAt: startupQueueClock(seed,query,options.schedule) };
     const attempted = attemptedRequest(request,options.attempt,query.tick);
     const current = paidRequest(attempted,proposed,query,options.births ?? []);
     return !!proposed && sameSpawnRequest(proposed,{ ...current,readyAt: Math.max(0,current.readyAt-query.observedAt),expiresAt: current.expiresAt-query.observedAt });

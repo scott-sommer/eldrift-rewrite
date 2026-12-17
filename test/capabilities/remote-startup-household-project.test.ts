@@ -1,3 +1,4 @@
+import { assessStartupCandidate } from '../../src/capabilities/economy/startup/assess-candidate';
 import { expect, test } from 'vitest';
 import { createStartupProject, forecastStartupProject, restoreStartupProject } from '../../src/capabilities/economy/startup/project';
 import { forecastStartupDelivery } from '../../src/capabilities/economy/startup/delivery';
@@ -46,4 +47,18 @@ test('loaded expiry enters both project ledgers once and does not undo already e
   const project = createStartupProject(input); project.advance(19); const resumed = restoreStartupProject(input,JSON.parse(JSON.stringify(project.checkpoint()))); resumed.advance(1492);
   expect(resumed.result()).toMatchObject({ cash: { birthEnergy: 150,upkeepEnergy: 50,deliveredEnergy: 0,endingEnergy: 250 },projectCash: { upkeepEnergy: 50,endingEnergy: 250 },homeSink: { remainingCapacity: 200 } });
   expect(restoreStartupProject(input,resumed.checkpoint()).result()).toEqual(resumed.result());
+});
+
+test('bound refill expenses remain in required home capital without being charged to the selected source return',() => {
+  const input = startupHouseholdProject();
+  const original = forecastStartupProject(input);
+  const birth = original.spawning.births.find(birth => birth.request === 'household')!;
+  for (const trip of input.household!.redistribution.trips) trip.birth = birth;
+  const result = forecastStartupProject(input),participants = ['miner','courier'];
+  const policy = { minimumRecoveryMargin: 0,minimumDeliveredEnergy: 1,maximumRecoveryTicks: 100,maximumHouseholdCapital: 1000 };
+  const previous = assessStartupCandidate(original,startupHouseholdProject(),policy,participants);
+  const scoped = assessStartupCandidate(result,input,policy,participants);
+  expect(scoped.requiredHouseholdCapital).toBe(previous.requiredHouseholdCapital);
+  expect(scoped.deliveredEnergy).toBe(previous.deliveredEnergy);
+  expect(scoped.recoveryMargin).toBe(previous.recoveryMargin+birth.cost);
 });

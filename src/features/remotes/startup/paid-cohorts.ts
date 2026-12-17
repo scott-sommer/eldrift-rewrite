@@ -1,4 +1,4 @@
-import { assessStartupProject } from '../../../capabilities/economy/startup/assessment';
+import { assessStartupCandidate } from '../../../capabilities/economy/startup/assess-candidate';
 import { remoteFleetIdentity } from '../fleet/identity';
 import { completedStartupApproval } from './approvals/validation';
 import { decodeStartupPlanningInput } from './planning/input';
@@ -53,7 +53,7 @@ function paidBirths(approval: StartupApproval) {
   const input = decodeStartupPlanningInput(approval.job.input), result = completedStartupApproval(approval);
   if (!result) return undefined;
   const ids = new Set([...input.project.workers,...input.couriers].map(worker => worker.request));
-  if (!assessStartupProject(result,input.project.spawning.cash.horizon,approval.policy,[...ids],input.household?.labor?.jobs).accepted) return undefined;
+  if (!assessStartupCandidate(result,input,approval.policy,[...ids]).accepted) return undefined;
   const births = result.spawning.births.filter(birth => ids.has(birth.request));
   return births.length === ids.size ? births : undefined;
 }

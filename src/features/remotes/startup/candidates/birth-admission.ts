@@ -1,6 +1,7 @@
+import { startupQueueClock } from '../queue-clock';
 import { startupQueueMatches } from '../queue-fence';
 import { sameSpawnRequest } from '../../../../capabilities/spawning/placement';
-import { assessStartupProject } from '../../../../capabilities/economy/startup/assessment';
+import { assessStartupCandidate } from '../../../../capabilities/economy/startup/assess-candidate';
 import type { StartupReturnPolicy } from '../../../../capabilities/economy/startup/assessment';
 import type { BodyPart } from '../../../../capabilities/spawning/body';
 import type { StartupScheduledBirth } from '../../../../capabilities/economy/startup/spawn-model';
@@ -20,10 +21,10 @@ export function createStartupForecastAdmission(state: StatePort, home: string, r
     const { query,policy } = current, marker = request.admission;
     if (marker?.kind === 'remote-startup' && (marker.generation !== query.generation || marker.observedAt !== query.observedAt)) return false;
     if (!sameContext(home,profile,current) || request.owner !== profile.owner) return false;
-    if (!startupQueueMatches(state,home,query,{ attempt: request,births: current.births })) return false;
     const completed = readResult(query); if (!completed) return false;
+    if (!startupQueueMatches(state,home,query,{ attempt: request,births: current.births,schedule: completed.spawning.births })) return false;
     const participants = [...query.input.project.workers,...query.input.couriers].map(worker => worker.request);
-    const assessment = assessStartupProject(completed,query.input.project.spawning.cash.horizon,policy,participants,query.input.household?.labor?.jobs);
+    const assessment = assessStartupCandidate(completed,query.input,policy,participants);
     if (!assessment.accepted) return false;
     if (!startupPriorBirthsMatch(completed.spawning.births,query.input.project.spawning.requests,current)) return false;
     return matchesSlot(completed.spawning.births,request,query,participants);
@@ -47,5 +48,5 @@ export function startupPriorBirthsMatch(births: readonly StartupScheduledBirth[]
 function matchesSlot(births: readonly StartupScheduledBirth[], request: Readonly<SpawnRequest>, query: StartupPlanningQuery, participants: readonly string[]): boolean {
   const proposed = query.input.project.spawning.requests.find(item => item.id === request.id), birth = births.find(item => item.request === request.id);
   if (!proposed || !participants.includes(request.id) || !birth || birth.startAt+query.observedAt !== query.tick) return false;
-  return sameSpawnRequest(request,{ ...proposed,readyAt: proposed.readyAt+query.observedAt,expiresAt: proposed.expiresAt+query.observedAt });
+  return sameSpawnRequest(request,{ ...proposed,readyAt: startupQueueClock(proposed,query,births)+query.observedAt,expiresAt: proposed.expiresAt+query.observedAt });
 }

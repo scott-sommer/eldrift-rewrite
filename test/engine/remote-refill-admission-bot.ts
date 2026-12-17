@@ -1,0 +1,69 @@
+import type { StartupScheduledBirth } from '../../src/capabilities/economy/startup/spawn-model';
+import { decodeStartupPlanningInput } from '../../src/features/remotes/startup/planning/input';
+import { createNativeBot } from '../../src/app/native-bot';
+import { createMemoryPort } from '../../src/adapters/screeps/memory';
+import { observeStartupBirths } from '../../src/adapters/screeps/startup-birth-observation';
+import { openState,saveState } from '../../src/persistence/versioned-state';
+import { operatorSchema } from '../../src/features/operator/state';
+import { createSpawnQueue } from '../../src/features/population/spawn-queue';
+import { createRemoteFleetStore } from '../../src/features/remotes/fleet/store';
+import { createStartupApprovals } from '../../src/features/remotes/startup/approvals/catalog';
+import { pipelineScenarioConfig } from './remote-pipeline-config';
+import { snapshotPipeline } from './remote-pipeline-probe';
+import type { PipelineMemory } from './remote-pipeline-probe';
+import type { RemoteStartupProbe } from '../../src/app/remotes/startup/model';
+import type { SpawnRequest } from '../../src/capabilities/spawning/request';
+
+const state = createMemoryPort(() => Memory),home = 'W0N1',buyer = 'refill-buyer';
+interface Campaign extends PipelineMemory {
+  refillLaunch?: number;
+  refillTrace?: { tick: number; phase: string; household?: unknown; spawns?: unknown; bank?: unknown }[];
+  refillApproval?: { tick: number; observation: number; household: unknown; requests: readonly SpawnRequest[]; schedule: readonly StartupScheduledBirth[] };
+  refillBirths?: ReturnType<typeof observeStartupBirths>;
+}
+const trace: RemoteStartupProbe = (_profile,phase,proposal) => {
+  const rows = ((Memory as Campaign).refillTrace ??= []);
+  if (rows.length < 350 && /^(proposal:|joint:(capture:|ready|rejected|refusal:|birth-mismatch|receipts)|projection:|household:|scalar:)/.test(phase)) rows.push({ tick: Game.time,phase,
+    ...(proposal ? { household: proposal.input.household,spawns: proposal.input.project.spawning.requests.map(({ id,body,readyAt }) => ({ id,body,readyAt })),bank: proposal.input.project.spawning.cash.homeEnergy } : {}) });
+};
+const run = createNativeBot({ remoteStartupProbe: trace,spawnEnergyPolicy: 'spawn-first-range-id-v1' });
+
+export function loop(): void {
+  const memory = Memory as Campaign;
+  if (Game.time === 1) initialize();
+  if (!memory.refillLaunch && createRemoteFleetStore(state,home).read().actors.some(actor => actor.desired > 0)) launch(memory);
+  run();
+  if (!memory.refillApproval && memory.refillTrace?.at(-1)?.phase === 'joint:receipts') observeApproval(memory);
+  if (memory.refillApproval && (Game.time % 20 === 0 || Game.time === 370)) {
+    memory.refillBirths = observeStartupBirths(memory.refillApproval.requests);
+  }
+  const spawn = Game.spawns.Spawn1!;
+  snapshotPipeline(state,memory,{ spawn: spawn.store.energy,storage: spawn.room.storage!.store.energy,buyer: !!Game.creeps[buyer],poses: Object.values(Game.creeps).filter(unit => unit.pos.roomName === home).map(unit => [unit.name,unit.pos.x,unit.pos.y]) });
+}
+
+function observeApproval(memory: Campaign): void {
+  const approval = createStartupApprovals(state,home).read().approvals.find(entry => entry.job.input.household);
+  if (!approval) return;
+  memory.refillApproval = { tick: approval.approvedAt,observation: approval.job.observedAt,household: approval.job.input.household,
+    requests: decodeStartupPlanningInput(approval.job.input).project.spawning.requests,schedule: approval.job.checkpoint.timeline.births };
+}
+
+function initialize(): void {
+  const config = openState(state,'operator/config',operatorSchema);
+  config.empire = { ...pipelineScenarioConfig(),scoutsEnabled: false,scoutSpawningEnabled: false,distributorSpawningEnabled: false,
+    remoteDiscoveryRefresh: 1,remoteReassessInterval: 15,remoteLeaseLifetime: 600,remoteScanLifetime: 100,intelMaximumAge: 600,
+    remoteSpawningEnabled: false,remoteReservationEnabled: false,remoteStartupPolicy: 'economic',remoteStartupJointForecast: true,
+    remoteStartupHorizon: 470,remoteStartupPlanningLead: 150,remoteStartupFrames: 24,remoteSpawnRequestLifetime: 180,remoteMinerBodyBudget: 200,remoteCourierBodyBudget: 100 };
+  saveState(state,'operator/config',operatorSchema,config);
+}
+
+function launch(memory: Campaign): void {
+  const spawn = Game.spawns.Spawn1!, config = openState(state,'operator/config',operatorSchema);
+  config.empire = { ...config.empire as object,remoteSpawningEnabled: true,distributorSpawningEnabled: true,
+    distributorRefillPlacementEnabled: true,distributorRefillForecastCpuBudget: 65 };
+  saveState(state,'operator/config',operatorSchema,config);
+  createSpawnQueue(state,home).submit({ id: buyer,name: buyer,owner: 'fixture-local',room: home,
+    body: ['move','move','move','move'],priority: 0,readyAt: Game.time,expiresAt: Game.time+55,
+    placement: { spawn: spawn.id,exit: { room: home,x: spawn.pos.x,y: spawn.pos.y+1 } } });
+  memory.refillLaunch = Game.time;
+}

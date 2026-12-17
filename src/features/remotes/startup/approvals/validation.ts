@@ -1,7 +1,8 @@
+import { assessStartupCandidate } from '../../../../capabilities/economy/startup/assess-candidate';
 import type { SpawnRequest } from '../../../../capabilities/spawning/request';
 import type { StartupTravelPlan } from '../travel-model';
 import { restoreStartupProject } from '../../../../capabilities/economy/startup/project';
-import { assessStartupProject, validateStartupReturnPolicy } from '../../../../capabilities/economy/startup/assessment';
+import { validateStartupReturnPolicy } from '../../../../capabilities/economy/startup/assessment';
 import { sameSpawnPlacement } from '../../../../capabilities/spawning/placement';
 import { natural, object, room } from '../../assignment-validation';
 import { remoteFleetIdentity } from '../../fleet/identity';
@@ -16,7 +17,7 @@ export function completedStartupApproval(approval: StartupApproval) {
 export function assessStartupApproval(approval: StartupApproval) {
   const result = completedStartupApproval(approval); if (!result) return undefined;
   const input = decodeStartupPlanningInput(approval.job.input), participants = [...input.project.workers,...input.couriers].map(worker => worker.request);
-  return assessStartupProject(result,input.project.spawning.cash.horizon,approval.policy,participants,input.household?.labor?.jobs);
+  return assessStartupCandidate(result,input,approval.policy,participants);
 }
 export function validStartupApproval(value: unknown, home: string, clock: number): value is StartupApproval {
   if (!object(value) || Object.keys(value).length !== 5 || !validPlanningJob(value.job,home,clock) || !validCompleteStartupTravel(value.quote,home)) return false;
