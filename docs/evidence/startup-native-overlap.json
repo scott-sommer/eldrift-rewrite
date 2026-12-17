@@ -1,0 +1,26 @@
+{
+  "issue": "ED-29",
+  "scope": "Native paid-peer admission with a pre-funded second cohort, and an early refusal control for a second cohort missing spawn refill credit. Both diagnostics use 500 native CPU.",
+  "native": [
+    {
+      "scenario": "remote-refill-admission-shared-unfunded",
+      "nativeSource": "d1da653ee6a8cfb1afe8f9f62e9c6ffc32b23859",
+      "expectedStatus": "passed",
+      "bundleSha256": "2754ca618847c99f6fb69a3dd6dcb37f12d96f7b3be308374fcb420e49575028",
+      "rawFile": "docs/evidence/startup-native-overlap-shared-unfunded.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e1b5983a1fc5e6849472e73882c26b55595fd128cfeb585998f356cb65de15c4",
+      "uncompressedSha256": "0b4b494b478ca8b25042b05c859d600faff79cfba376e01e154f22e1df8e82db"
+    },
+    {
+      "scenario": "remote-refill-admission-shared-funded",
+      "nativeSource": "d1da653ee6a8cfb1afe8f9f62e9c6ffc32b23859",
+      "expectedStatus": "passed",
+      "bundleSha256": "2754ca618847c99f6fb69a3dd6dcb37f12d96f7b3be308374fcb420e49575028",
+      "rawFile": "docs/evidence/startup-native-overlap-shared-funded.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c9dcccd8f81ca4ae72ea1b7627b17a34f751f6d53efa6c9bad99efd4a6a55076",
+      "uncompressedSha256": "245a74982f0977def882a960a0528a012eda8743b0c96cc480cee2d2d3ab65ff"
+    }
+  ]
+}
