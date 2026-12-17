@@ -61,6 +61,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "02bc294ad2f6e29345222f96e259fdb9185be5ad8754ba2efabca985a050b817",
       "uncompressedSha256": "f6c92c9c72a360159a56ce688706b2314db592128997b4b5f4c2e0a19aad4f60"
+    },
+    {
+      "scenario": "legacy-placement-build",
+      "nativeSource": "9365b3eef3fbd315cf82855614f587ef44b25933",
+      "expectedStatus": "passed",
+      "bundleSha256": "54efadd4803ba7837ee3ef0d5cb31e6c8d42b0806e25b00dc37ce85b3d2ba619",
+      "rawFile": "docs/evidence/legacy-placement-native-construction.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ca4bdc9df37c64f0f68e080a38bf1838192b665f6180a71a1d0ccdf337f5d4dd",
+      "uncompressedSha256": "3ee2f4f46b7b86b3d70d9d792ea0cee8996a9eec944bbc3b28ff60566ae94647"
+    },
+    {
+      "scenario": "legacy-placement-commit",
+      "nativeSource": "9365b3eef3fbd315cf82855614f587ef44b25933",
+      "expectedStatus": "passed",
+      "bundleSha256": "c3f25a09549b7382fc7ce48de7c9a38ab4558b0eda0eb897ed93eaad257b4dd5",
+      "rawFile": "docs/evidence/legacy-placement-native-commit-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "14ac8f045117030eafce12265d659a7eababda57e50b17371c503e2e22e42518",
+      "uncompressedSha256": "2d2fcf62360bdb04a58bbf62eeadd5d532a8e39e228d74ed472715ddf93a01cf"
     }
   ]
 }
