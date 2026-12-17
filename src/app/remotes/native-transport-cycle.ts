@@ -36,26 +36,35 @@ export function createNativeRemoteTransportCycle(state: StatePort, dispatch: Ret
   const tasks = remoteTransportTasks(state,definitions,binding.home), execute = createTaskRunner(state,behaviors,() => Game.time,definitions);
   const retire = (creep: Creep) => context.travel.retire(creep,binding.home,'remote-transport-return:' + creep.name);
   function existing(creep: Creep, task: TaskRecord, payload: HaulingTaskPayload, desired: RemoteTransportDemand | undefined): void {
+    let approach: ReturnType<typeof context.approach>;
+    const runTask = () => probe.step('execute',() => execute(creep.name,creep));
     serviceRemoteTransportTrip({
       settle: () => probe.step('settle',() => settleHaulingTask(state,definitions,creep,observeTransfer)),
       pending: () => tasks.pending(creep.id),
       authorized: () => probe.step('authority',() => validTrip(payload.request,desired)),
       invalidate: () => { tasks.cancel(creep.name,task); retire(creep); },
       allowed: options.guard,
-      prepare: () => creep.store.getUsedCapacity() > 0 || probe.step('collection',() => prepareCollection(creep,desired!,task)),
-      execute: () => { dispatch.activate(); return probe.step('execute',() => execute(creep.name,creep)); },
+      prepare: () => {
+        if (creep.store.getUsedCapacity() > 0) return true;
+        approach = probe.step('collection',() => prepareCollection(creep,desired!,task));
+        return !!approach;
+      },
+      execute: () => {
+        dispatch.activate();
+        return approach ? context.withCollectionApproach(creep,desired!,approach,runTask) : runTask();
+      },
       completed: () => !tasks.head(creep.name),close: () => tasks.close(task),
     });
   }
-  function prepareCollection(creep: Creep, demand: RemoteTransportDemand, task: TaskRecord): boolean {
+  function prepareCollection(creep: Creep, demand: RemoteTransportDemand, task: TaskRecord) {
     const view = probe.step('approach',() => context.approach(creep,demand));
     if (!view) {
-      if (!options.guard()) return false;
-      tasks.cancel(creep.name,task); retire(creep); return false;
+      if (!options.guard()) return undefined;
+      tasks.cancel(creep.name,task); retire(creep); return undefined;
     }
-    if (view.visible) return true;
+    if (view.visible) return view;
     dispatch.activate(); movement.move(creep,{ owner: binding.owner,destination: options.service?.collection ?? view.position,range: options.service ? 0 : 1,policy: view.route });
-    return false;
+    return undefined;
   }
   function recruitTrip(creep: Creep, demand: RemoteTransportDemand): void {
     const view = probe.step('source',() => context.source(creep,demand));
