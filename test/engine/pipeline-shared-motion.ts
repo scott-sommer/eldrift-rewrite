@@ -77,7 +77,8 @@ function traceTick(): boolean { return Game.time >= sharedRouteStart && Game.tim
 function earlyTraceTick(): boolean {
   if ((Memory as ConfiguredPipelineMemory).pipelineConfiguredTraceMode !== true) return false;
   if (Game.time >= 160 && Game.time <= 175) return true;
-  return (Memory as PlannedMinerMemory).pipelinePlannedMinerHorizon === true && Game.time >= 183 && Game.time <= 195;
+  return (Memory as PlannedMinerMemory).pipelinePlannedMinerHorizon === true &&
+    ((Game.time >= 183 && Game.time <= 195) || (Game.time >= 305 && Game.time <= 340));
 }
 
 export function observeSharedTraffic() {

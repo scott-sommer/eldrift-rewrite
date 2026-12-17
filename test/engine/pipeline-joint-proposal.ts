@@ -84,8 +84,11 @@ function project({ proposal,source,epoch,input,policy,compileTiming }: Candidate
   if (prospectiveMiner) seedPlannedMiner(prospectiveMiner);
   seedPlannedCouriers(input,result.spawning.births,epoch);
   const control = createStartupHomeProject({ ...input,sources: input.sources.map(group => ({ ...group,
-    motion: { ...group.motion,routes: group.motion.routes.map(({ request,approach,empty,loaded,exitDetour,depotDetour }) =>
-      ({ request,approach,empty,loaded,...(exitDetour ? { exitDetour } : {}),...(depotDetour ? { depotDetour } : {}) })) } })) });
+    motion: { ...group.motion,routes: group.motion.routes.map(route => {
+      const controlRoute = { ...route };
+      delete controlRoute.collectionDetour;
+      return controlRoute;
+    }) } })) });
   control.advance(horizon+1);
   const fixedCollectionAssessment = assessStartupHomeSource(control.result(),source,horizon,policy);
   return { status: 'ready' as const,source,epoch,horizon,compileTiming,prospectiveMiner,frames,tail,fixedCollectionAssessment,bank: result.spawning.cash,assessment: assessStartupHomeSource(result,source,horizon,policy),

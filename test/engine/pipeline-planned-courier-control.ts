@@ -17,8 +17,19 @@ type Route = ReturnType<typeof projectCourierRoutes>[number];
 type Variant = 'opening' | 'approach' | 'empty' | 'loaded' | 'depot' | 'collection-empty' | 'collection-loaded' | 'exit-empty' | 'exit-loaded' | 'arrival';
 interface Candidate { variant: Variant; plan: TransitPlan }
 interface Active extends Candidate { index: number }
+interface DepotDecision {
+  tick: number;
+  request: string;
+  tileOccupants: { name: string; energy: number }[];
+  inbound: string | null;
+  inboundVariant: Variant | null;
+  next: TransitPlan['origin'] | null;
+  alternateOccupied: boolean;
+  selected: boolean;
+}
 interface CourierControlMemory extends Memory {
   pipelinePlannedCourierHorizon?: boolean;
+  pipelinePlannedDepotDecisions?: DepotDecision[];
   pipelinePlannedCourierMoves?: Record<string,{ applied: number; fallback: number; occupiedGoalHolds?: number; variants: Partial<Record<Variant,number>> }>;
 }
 
@@ -85,11 +96,25 @@ function withDepotDeparture(route: Route,base: Active): Active {
   const alternate = route.depotDetour;
   if (!alternate || base.index !== 0 || base.variant !== 'empty') return base;
   const first = base.plan.path[0]!;
-  const inbound = creepsAt(first).find(creep => creep.store.getUsedCapacity(RESOURCE_ENERGY) > 0 && programs.has(creep.name));
-  const inboundPlan = inbound && active.get(inbound.name)?.plan;
-  const next = inboundPlan && inboundPlan.path[cursorAt(inboundPlan,first)];
-  if (!depotDepartureAvailable(base.plan,alternate,next,position => occupiedTile(position))) return base;
+  const occupants = creepsAt(first);
+  const inbound = occupants.find(creep => creep.store.getUsedCapacity(RESOURCE_ENERGY) > 0 && programs.has(creep.name));
+  const retained = inbound && active.get(inbound.name);
+  const next = retained?.plan.path[cursorAt(retained.plan,first)];
+  const alternateOccupied = occupiedTile(alternate.path[0]!);
+  const selected = depotDepartureAvailable(base.plan,alternate,next,() => alternateOccupied);
+  recordDepotDecision(route.request,occupants,inbound,retained,next,alternateOccupied,selected);
+  if (!selected) return base;
   return { variant: 'depot',plan: alternate,index: 0 };
+}
+
+function recordDepotDecision(request: string,occupants: readonly Creep[],inbound: Creep | undefined,retained: Active | undefined,
+  next: TransitPlan['origin'] | undefined,alternateOccupied: boolean,selected: boolean): void {
+  if (Game.time < 305 || Game.time > 340) return;
+  const memory = Memory as CourierControlMemory;
+  (memory.pipelinePlannedDepotDecisions ??= []).push({
+    tick: Game.time,request,tileOccupants: occupants.map(creep => ({ name: creep.name,energy: creep.store.getUsedCapacity(RESOURCE_ENERGY) })),
+    inbound: inbound?.name ?? null,inboundVariant: retained?.variant ?? null,next: next ?? null,alternateOccupied,selected,
+  });
 }
 
 function creepsAt(position: TransitPlan['origin']): Creep[] {
