@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared deadline forecast reuses paid approval and roster facts from the configured proposal",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-proposal-observation-reuse",
+      "nativeSource": "730399e9a737841984fb490483db1259e6ab9755",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "d177296a864c11756a51bdcfa4c7a3c38ac0eecf77b7454a5f6e17171cc7cbaa",
+      "rawFile": "docs/evidence/startup-native-joint-proposal-observation-reuse.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ea1f5044fd476a0e4139a7ca25d496822c0ed57e47db7fbc6226623d59734717",
+      "uncompressedSha256": "6c917e0678f23b97d644df30b4f266968e38c79f753503b223e9540f578ec66c"
+    }
+  ]
+}
