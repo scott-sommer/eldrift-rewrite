@@ -1,0 +1,41 @@
+{
+  "issue": "ED-39",
+  "scope": "Typed named patrol markers, durable route intake, live recruitment, actual cross-room circuit and combat, runtime reload and cancel-to-recall behavior",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 20,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "named-patrol",
+      "nativeSource": "c89cfa13e2b39419677f6bdaf6587905d3d237f7",
+      "expectedStatus": "passed",
+      "bundleSha256": "826b03d18b87c10bc73040786797b7fb703986c9eed444077ebe26ca1847d7ce",
+      "rawFile": "docs/evidence/named-patrol-named-patrol-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "bdaf31c724f8daacd2b03cf141a50a13b0855f0a3ea33c8eeb012f248e323277",
+      "uncompressedSha256": "32b997933e6cedbc547528424bc41ed2e6e68e10a981efb2e1725c8d1cbe86c3"
+    },
+    {
+      "scenario": "remote-defense",
+      "nativeSource": "c89cfa13e2b39419677f6bdaf6587905d3d237f7",
+      "expectedStatus": "passed",
+      "bundleSha256": "bd406a67dfff4acb91c50c6765ba1eec81c0d505e7343a1de867c2847a99e203",
+      "rawFile": "docs/evidence/remote-defense-named-patrol-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "2c2643d07f7e0cc8dd4cb5cf7d64f0a1d050112ef98c3c67eb6aa329b2178082",
+      "uncompressedSha256": "e7f55daeeee7b3e754cb3bd16de207577a71afb80f0354025d40a7d06ddc3b36"
+    },
+    {
+      "scenario": "scout-legacy-flags",
+      "nativeSource": "c89cfa13e2b39419677f6bdaf6587905d3d237f7",
+      "expectedStatus": "passed",
+      "bundleSha256": "a2d213d1af8078ef0b4dadfb127b5c1fe0f3ce52a09330bbb9d87e37071561ae",
+      "rawFile": "docs/evidence/scout-legacy-flags-named-patrol-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "268f313fa398805ddbcc4aada79c4ac0933da3d34de05b8f5f88d6272179ae03",
+      "uncompressedSha256": "06b911d91084d1516d283e417ee9868821e79dcb6f2c47ae3797c81a520de8b4"
+    }
+  ]
+}
