@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Paired joint traffic before and after selected spawn exit protection",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-joint-spawn-exits-before",
+      "nativeSource": "b197f2d4afb883a7edaed2030beed567b5f0f9d8",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "f15e6b75652d1860b61e83d8aac0832b86528256389cd645ac413ab7f6f4e35b",
+      "rawFile": "docs/evidence/startup-native-joint-spawn-exits-before.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "bc5468b51d2debd6d8cf4b476d48f58b49a453ffe2a643a9daf242aaf94a89d5",
+      "uncompressedSha256": "f420bb331c340fd2164255e9dd7cd815f454785473679059cc8cfaea10c7e106"
+    },
+    {
+      "scenario": "configured-shared-1000-joint-spawn-exits-protected",
+      "nativeSource": "8f80b33de7440a32174777e8f70c2ed33f188fa0",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "caa5da3eba6faa3f6984b2cabe36bac12328f59a48e71374f5e5c92eb5b0b33f",
+      "rawFile": "docs/evidence/startup-native-joint-spawn-exits-protected.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "aeb1e9689b45f26020d6081c4d8d6fa74726d7692990f5e35b4be2aa63a6ea2c",
+      "uncompressedSha256": "b044062650d9a7f5fd177179e80717961bc5ad57876fdbba32f7b7fb4386287f"
+    }
+  ]
+}

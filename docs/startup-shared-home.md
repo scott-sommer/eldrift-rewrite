@@ -320,3 +320,11 @@ The home binding serializes its already-detached source input. The motion reader
 In `engine-SoePLX` on clean source `29c8249`, the deliberately recovery-only slice took 3.78 ms. The next warm slice advanced eight frames in 4.87 ms. All seven slices stayed below 5 ms in this sample. The job completed all 48 frames, matched the uninterrupted forecast's home cash and source receipts, and released the checkpoint. These timings qualify the bounded fixture in this run.
 
 Quality, 77 smoke tests and 41 targeted tests passed. The campaign ran 1,000 ticks without bot errors and failed the exact production receipt calendar. See the [native prepared-recovery evidence](evidence/startup-native-shared-prepared-recovery.json).
+
+## Selected spawn exit protection in the joint forecast
+
+The joint home forecast now protects a selected spawn exit from other modeled actors from birth start until activation. An outside transit plan can also specify when its actor appears, independently from when movement is ready. A checkpoint before appearance contains no occupancy for that actor. The focused regression restores before appearance and during the stationary interval.
+
+In `engine-vLDEIT`, replaying observed outside traffic against both courier cohorts reached tick 148, when the modeled courier 5 and the native miner 7 both occupied the selected spawn exit at W0N1 (48, 25). The replay before that frame had matched all five observed receipts. In `engine-ir5Frz` on clean source `8f80b33`, the protected forecast completed the entire 93-frame replay without that collision. The replay and its paired baseline matched three of ten observed receipts by courier, tick and amount. The forecast's fixed paths can wait at a protected exit, while the runtime can choose alternate routes. Matching native outcomes across that window requires modeling those route changes.
+
+Quality, 77 smoke tests and 22 targeted tests passed. Both 1,000-tick campaigns completed without bot errors and failed the existing exact production receipt comparison. See the [paired joint traffic evidence](evidence/startup-native-joint-spawn-exits.json).
