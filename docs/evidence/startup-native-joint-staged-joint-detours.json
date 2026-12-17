@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Cross-tick native collection and depot detour assembly compared against synchronous route input",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-staged-joint-detours",
+      "nativeSource": "79b85868ab9f63eca5729619f536787ede3d97d5",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "12268e9c84f64a1fd9c23ead1a908fc025cf252666c19f3969f675237a0f4369",
+      "rawFile": "docs/evidence/startup-native-joint-staged-joint-detours.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e355ec8d75e0e3667706a8a7156fdbbaf47ed32b1f83a9e7c7362e88dd7b42a5",
+      "uncompressedSha256": "2e6ab243ca63b178744e4383126e255fd4692cb3d2c4fc098a3654617b3cab21"
+    }
+  ]
+}
