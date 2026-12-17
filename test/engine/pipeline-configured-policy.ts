@@ -41,13 +41,13 @@ function preparePathTrace(memory: ConfiguredPipelineMemory, phase: string): bool
 }
 export const captureStartupTrace: RemoteStartupProbe = (profile,phase) => {
   const memory = Memory as ConfiguredPipelineMemory;
-  if (memory.pipelineJointAdmissionMode && !phase.startsWith('joint:') && phase !== 'advance:accepted') return;
+  if (memory.pipelineJointAdmissionMode && !phase.startsWith('joint:') && !phase.startsWith('cohort:invalid:') && phase !== 'advance:accepted') return;
   if (!preparePathTrace(memory,phase)) return;
   if (memory.pipelineConfiguredActorTraceMode && !phase.startsWith('actor:')) return;
   if (memory.pipelineConfiguredYieldTraceMode && !refusalOrColdActorPhase(phase,Game.time)) return;
   if (!memory.pipelineConfiguredYieldTraceMode && memory.pipelineConfiguredCourierTraceMode && (Game.time < 200 || Game.time > 240)) return;
   const rows = memory.pipelineStartupTrace ??= [];
-  if (rows.length < (memory.pipelineConfiguredActorTraceMode ? 600 : memory.pipelineJointAdmissionMode ? 400 : 200)) rows.push({ tick: Game.time,phase,owner: profile.owner,cpu: Game.cpu.getUsed() });
+  if (rows.length < (memory.pipelineConfiguredActorTraceMode ? 600 : memory.pipelineJointMultiRoom ? 700 : memory.pipelineJointAdmissionMode ? 400 : 200)) rows.push({ tick: Game.time,phase,owner: profile.owner,cpu: Game.cpu.getUsed() });
 };
 
 /** A calibration campaign cannot withdraw productive service before its own frozen forecast ends. */

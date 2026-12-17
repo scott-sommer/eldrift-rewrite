@@ -21,7 +21,10 @@ export function prepareEconomicCohort(state: StatePort, structures: StartupStruc
   const approvals = createStartupApprovals(state,profile.home), approved = approvedEconomicContext(state,profile,config,readApproval);
   if (approved) {
     const maintained = createStartupCohortMaintenance(state,profile.home,approvals.result)(approved,new Set(Object.keys(Game.creeps)));
-    if (maintained.status === 'current' && !missingStartupBirths(state,profile,config)) return true;
+    if (maintained.status === 'invalid') {
+      const reason = maintained.reason === 'binding' && !approved.peersCurrent ? 'paid-peer' : maintained.reason;
+      trace(profile,'cohort:invalid:'+reason);
+    } else if (!missingStartupBirths(state,profile,config)) return true;
   }
   const resumed = staging.resume(profile,Game.time,config.remoteStartupFrames,guard);
   trace(profile,'staging:'+resumed); if (resumed !== 'missing') return false;
