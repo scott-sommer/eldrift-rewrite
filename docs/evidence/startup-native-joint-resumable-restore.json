@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Two isolated native deadline probes on the same resumable restore bundle",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-resumable-restore-deadline",
+      "nativeSource": "48b73e229e91e4e962df0319b78c6235d9fd2d98",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "cef0140c9d95a12cc4af9cb7966987d5511be6491344aaa03ef9153b6b276035",
+      "rawFile": "docs/evidence/startup-native-joint-resumable-restore-deadline.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "140a05d86823affe9fffb7439120c5563fb449fad69bdde0a56e563bcc5ac4aa",
+      "uncompressedSha256": "08afaa091f1094bcd61e8c51d502375411871b58ca8838d6e137194de325ac88"
+    },
+    {
+      "scenario": "configured-shared-joint-resumable-restore-repeat",
+      "nativeSource": "48b73e229e91e4e962df0319b78c6235d9fd2d98",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "cef0140c9d95a12cc4af9cb7966987d5511be6491344aaa03ef9153b6b276035",
+      "rawFile": "docs/evidence/startup-native-joint-resumable-restore-repeat.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "de345b06b47b6d4fd09a5afe0514519be09e4ebd49b903c329f5adc7842528e1",
+      "uncompressedSha256": "e43834f34ecd495812d3f3baeac3558d41a6282a0c126bcc899aae5e625bf710"
+    }
+  ]
+}
