@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared forecast opening, cold planner recovery and revision release through the application lifecycle",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-application-forecast-lifecycle",
+      "nativeSource": "464eae9434025586c326c3f2634a90cf5cb77465",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "e503dfa0309dfe42e9ba19589240bbc31f3b8114ec3fd6ef2eba885247010244",
+      "rawFile": "docs/evidence/startup-native-joint-application-forecast-lifecycle.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "2226fb1294fec24bfde4f06be22bba3edef9d832822b8903ec9ed9d22650c361",
+      "uncompressedSha256": "b2217d049beb2bd2b0e6f7166a25b4c855a0d1035eee365e438808c6d08a4667"
+    }
+  ]
+}
