@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Same-epoch reuse of identical bound continuation leg measurements during strict native verification",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-continuation-leg-reuse",
+      "nativeSource": "b5e7e1e31b6f3aaccfc0204c75057a99f7359837",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "f9fdcd114f7141567791b67ab880387c8e50bbe068a28c197a750c9f36aee453",
+      "rawFile": "docs/evidence/startup-native-joint-continuation-leg-reuse.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b2251ff7bdbbecb2ebdfde51f8f8640e6f4bb0c7705aee639e7ac3212347cd3e",
+      "uncompressedSha256": "632b4a3fa136b812fd639edba1f0a84eb634fedbad74582b7d60fb2cc225db10"
+    }
+  ]
+}

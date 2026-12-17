@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Shared same-epoch matrix snapshots and direct cost reads during the strict 410-tick native comparison",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-shared-matrix-snapshots",
+      "nativeSource": "5600e81c4985a55d9ee61d207713a932b4517d45",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "0f2eac24cc86f520a8b0f3584fb25b6201afd45d0668ca1c331a4751f118a129",
+      "rawFile": "docs/evidence/startup-native-joint-shared-matrix-snapshots.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7891606aaa17e0f6a88261338c4c2942e3a15bda3941c1d01f9c7531adc48988",
+      "uncompressedSha256": "ee42f3766c89964cf7928340a4a0934d53a723a0f35515d2689c6f04ec5496d3"
+    }
+  ]
+}
