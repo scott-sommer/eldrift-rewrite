@@ -127,3 +127,9 @@ Remote management considers sponsored rooms after explicit Mine and Reserve requ
 Place `Dismantle1:<home>` at the target. The owned sponsor queues one WORK/MOVE unit with a body budget of up to 750 energy. The unit uses shared movement and dismantling. It returns home once the marker is removed or there is no eligible target in the visible room.
 
 In a remote room, the marker selects the closest eligible structure. Allied structures and controllers are excluded. In an owned room, place the marker directly on the intended structure. Move or remove the marker before the next tick if dismantling should stop after the first remote structure. The legacy `dismantleRoom` and `clearDismantleRoom` population toggles have defective handlers and are separate from this working marker.
+
+## Legacy Transfer marker
+
+Place `Transfer:<count>:<home>` at the delivery tile. Counts from 1 through 9 apply to the exact marker. The owned sponsor must have storage. Couriers withdraw from that storage and deliver to a storage, terminal, or container on the marked tile. When the tile has no such store, they drop on the marked tile. They wait with their cargo when all marked stores are full. Removing the marker cancels recruitment and recalls couriers, with carried resources returned to a sponsor store when space is available.
+
+This restores the Transfer recruitment branch in legacy spawner.js and the return anchor in role.hauler.js. The native scenario covers cross-room delivery into a container, resource conservation, and empty recall. Collection from remote dropped resources, structures and ruins for legacy Steal still requires a separate operator route policy.

@@ -1049,12 +1049,12 @@
     ]
   },
   {
-    "pattern": "`Transfer:...:<homeRoom>`",
+    "pattern": "`Transfer:<count>:<homeRoom>`",
     "behavior": "Triggers hauler spawning for transfer flows. The flag position becomes the return point.",
     "source": "`spawner.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "partial: upgrader-v2 distant-storage hold consumes current-room Transfer markers; transfer hauler recruitment/return-anchor integration remains ED-39",
+    "implementationStatus": "ported: marker-specific courier recruitment and storage-to-anchor delivery; native container delivery and recall evidence in docs/evidence/marked-transfer.json; upgrader-v2 hold remains separate",
     "sourceCandidates": [
       {
         "file": "role.builder.js",
