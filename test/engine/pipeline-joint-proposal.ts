@@ -1,3 +1,4 @@
+import { projectFrames } from './pipeline-home-frames';
 import { createNativeStartupHomeMotionProjection } from '../../src/app/remotes/startup/projection/motion/home-project';
 import { createNativePaidCourierContinuation } from '../../src/app/remotes/startup/projection/motion/continuation';
 import { createStartupApprovals } from '../../src/features/remotes/startup/approvals/catalog';
@@ -61,9 +62,11 @@ export function finishJointProposal(): void {
 
 function project({ source,epoch,input }: Candidate) {
   const simulation = createStartupHomeProject(input),horizon = input.spawning.cash.horizon;
-  simulation.advance(horizon+1);
+  const count = Math.min(64,horizon+1);
+  const frames = projectFrames(simulation,count);
+  simulation.advance(horizon+1-count);
   const result = simulation.result();
-  return { status: 'ready' as const,source,epoch,horizon,bank: result.spawning.cash,
+  return { status: 'ready' as const,source,epoch,horizon,frames,bank: result.spawning.cash,
     births: result.spawning.births,openings: input.sources.map(group => ({ source: group.id,paid: group.initial?.couriers.map(courier => ({ request: courier.id,remainingSpawnTicks: courier.remainingSpawnTicks })) ?? [] })),
     sources: result.sources.map(group => ({ source: group.id,receipts: group.delivery.receipts.map(({ request,tick,energy }) => ({ request,tick: epoch+tick,energy })) })) };
 }

@@ -1,3 +1,4 @@
+import { projectFrames } from './pipeline-home-frames';
 import { observeApprovalTraffic } from './pipeline-approval-traffic';
 import { createSharedPlanningProbe } from './pipeline-shared-planning';
 import { watchScoutNavigation } from './pipeline-scout-navigation';
@@ -136,18 +137,6 @@ function runProjection(input: Parameters<typeof createStartupHomeProject>[0]) {
       source.motion.openings?.flatMap(opening => opening.sinkBooking ? [{ request: opening.request,...opening.sinkBooking }] : []) ?? []) },
     openingBank: input.spawning.cash.homeEnergy,births: result.spawning.births,
     sameReplay: JSON.stringify(home.checkpoint()) === JSON.stringify(restored.checkpoint()) };
-}
-
-function projectFrames(home: ReturnType<typeof createStartupHomeProject>,count: number) {
-  return Array.from({ length: count },() => {
-    const frame = home.checkpoint();
-    home.advance(1);
-    return { tick: frame.tick,sources: frame.sources.map(source => ({
-      id: source.id,stock: source.delivery.containerEnergy,
-      workers: source.couriers.map(worker => ({ request: worker.request,cargo: worker.cargo,phase: worker.phase,nextAt: worker.nextAt })),
-      trips: source.trips,
-    })) };
-  });
 }
 
 function deferred(reason: string,actor?: string) {

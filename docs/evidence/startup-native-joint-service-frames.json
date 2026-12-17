@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native and joint-model frames around the first paid courier services",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-joint-service-frames",
+      "nativeSource": "4efba31b6b2241be75f56ccf4af95fa4fbd9f280",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "a8caa8d895c0ee71f749616a9608a673b9161f73b5668f889f7e5bc30279c0b2",
+      "rawFile": "docs/evidence/startup-native-joint-service-frames.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "79df8ca91a1f26c58d923e13c5377ffb3cf3c2ee89fbfb8b347582b719f18425",
+      "uncompressedSha256": "dd077e7289529375d31ad5bfb0755c99e27b78b06eec851439ed6642498531f9"
+    }
+  ]
+}

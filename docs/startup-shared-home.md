@@ -286,3 +286,11 @@ At epoch 97 the first paid miner was still en route. The private motion adapter 
 In `engine-uiRdXp`, the second proposal composed with both already-paid couriers, including one with 11 spawn ticks remaining. Both sources shared a traffic frame, sink and spawn timeline. All three new birth requests matched the production approval in identity, spawn, cost and clocks, charging 950 energy. The joint projection credited 2,900 energy from the two sources once in its shared bank. It matched 0 of 17 native receipts for the paid source and 2 of 18 for the proposed source by courier, tick and amount. Both paid couriers' first predicted settlement clocks coincided with native transfer issue, one tick before native settlement. Later quantities and timing also differed. Production admission continues to use the existing forecast.
 
 Quality, 76 smoke cases and 40 targeted cases passed. The campaign completed 1,000 ticks with zero bot errors and failed the exact production receipt calendar. See the [joint proposal evidence](evidence/startup-native-joint-proposal.json).
+
+## First paid courier service frames
+
+The fixture now records 64 opening frames of the joint forecast and starts native action tracing before the second proposal. In `engine-yQeepR`, each model pickup matched the native 56-energy withdrawal at ticks 110 and 118. Both loaded couriers reached E0N1 (7, 24) on the same frame as the model. The next step diverged in the same way for each courier. The compiled route went to (6, 24) while the native route went to (6, 23).
+
+The compiled route reached the home deposit tile W0N1 (46, 25) at ticks 122 and 130. Native couriers were one tile away at those frames, reached the deposit at ticks 123 and 131, issued transfers immediately, and confirmed at ticks 124 and 132. The one-tick receipt differences in these trips were already present at arrival, with the transfer confirmation taking one frame in both forecasts. The trace establishes the loaded path divergence. It does not establish which native path preparation input selected the alternate route.
+
+Quality, 76 smoke tests and 40 targeted tests passed. The 1,000-tick engine campaign had zero bot errors and failed exact production receipt comparison. See the [native and modeled frame capture](evidence/startup-native-joint-service-frames.json).
