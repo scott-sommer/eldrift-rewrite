@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Restart-safe retrospective outside traffic for the first approval window",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-approval-traffic",
+      "nativeSource": "a26309d3243a99796ad2648f0742589850c29f4f",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "b11c9f78fac74a2ab51e90e42c9d2ca38c8d9f436168b63e654a40f14bcf9e4b",
+      "rawFile": "docs/evidence/startup-native-approval-traffic.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "66556a954d31840a407b66c690ff6388c14353878f8136c99f0e9e154c2292d4",
+      "uncompressedSha256": "54fac71d61d53fd7bcea8e93c3848dd4c32580e569b0a7bbe4c8b824ec386092"
+    }
+  ]
+}

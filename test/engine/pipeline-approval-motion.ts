@@ -1,3 +1,4 @@
+import { seedApprovalTraffic } from './pipeline-approval-traffic';
 import { createNativeStartupMotionGeometry } from '../../src/app/remotes/startup/projection/motion/native';
 import { forecastStartupProject } from '../../src/capabilities/economy/startup/project';
 import type { StartupDeliveryInput } from '../../src/capabilities/economy/startup/delivery-model';
@@ -24,6 +25,7 @@ export function captureOpeningMotion(state: StatePort,{ quote,births,input }: Re
 export function finishOpeningMotion(): void {
   for (const { input,...opening } of pending.splice(0)) {
     const forecast = forecastStartupProject(input);
+    seedApprovalTraffic(opening.source,opening.epoch,input,forecast.spawning.births);
     results().push({ ...opening,status: 'ready',births: forecast.spawning.births,
       receipts: forecast.delivery.receipts.map(({ request,tick,energy }) => ({ request,tick: opening.epoch+tick,energy })) });
   }

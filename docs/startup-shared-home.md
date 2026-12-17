@@ -270,3 +270,11 @@ The native fixture captures the selected measured quote and the priced input at 
 In `engine-y7p8wh`, both live quotes compiled. The physical forecasts reproduced every scalar birth and every prospective receipt, 25 at epoch 33 and 17 at epoch 97. Matching by courier, tick and amount, both models matched 8 of 24 observed receipts for the first cohort and 1 of 16 for the second. Substituting these measured courier routes alone leaves the production discrepancy intact. A joint projection needs to represent other actors and the service opportunities at the proposal epoch before it can qualify for admission.
 
 Quality, 76 smoke cases and 14 targeted cases passed. The 1,000-tick campaign ran without bot errors and failed the exact production receipt calendar. See the [approval-time motion evidence](evidence/startup-native-approval-motion.json).
+
+## Approval-time traffic replay boundary
+
+The native fixture retained the first proposal across the tick-41 VM reload and captured all 94 frames from ticks 96 through 189. It uses observed outside positions and successfully issued outside moves. The replay without outside traffic reproduced the original scalar receipts within the comparison window.
+
+In `engine-uQzygL`, the replay with recorded traffic halted at tick 189. The modeled first-cohort courier `ed-W0N1-5` and the recorded second-cohort courier `ed-W0N1-9` occupied the same tile at W0N1 (46, 25) in the combined replay. This is a conflict between modeled and recorded positions. The native run had no bot errors. The replay supplies no complete receipt comparison with traffic. The next joint projection needs to advance both cohorts on the same frame through that encounter.
+
+Quality, 76 smoke cases and 14 targeted cases passed. The native run completed 1,000 ticks and failed the exact production receipt calendar. See the [full outside replay capture](evidence/startup-native-approval-traffic.json).

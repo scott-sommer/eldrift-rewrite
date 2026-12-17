@@ -28,10 +28,7 @@ export function createOutsideTrafficReplay(state: Parameters<typeof observeHomeC
     observe(batch: TrafficBatch) {
       const tick = Game.time-sharedRouteStart;
       if (!opening || tick !== frames.length || tick >= sharedRouteFrames) return;
-      const occupants = movementOccupants().filter(unit => !paid.has(unit.unit));
-      const issued = new Set(batch.outcomes.flatMap(result => 'intent' in result && result.intent.status === 'issued' ? [result.unit] : []));
-      const requests = batch.resolution.accepted.filter(request => !paid.has(request.unit) && issued.has(request.unit));
-      frames.push({ tick,occupants,requests });
+      frames.push(observedOutsideFrame(batch,tick,paid));
     },
     finish() {
       if (!opening || Game.time !== sharedRouteStart+sharedRouteFrames) return;
@@ -45,6 +42,13 @@ export function createOutsideTrafficReplay(state: Parameters<typeof observeHomeC
       opening = undefined;
     },
   };
+}
+
+export function observedOutsideFrame(batch: TrafficBatch,tick: number,owned: ReadonlySet<string>): StartupHomeTrafficFrame {
+  const occupants = movementOccupants().filter(unit => !owned.has(unit.unit));
+  const issued = new Set(batch.outcomes.flatMap(result => 'intent' in result && result.intent.status === 'issued' ? [result.unit] : []));
+  const requests = batch.resolution.accepted.filter(request => !owned.has(request.unit) && issued.has(request.unit));
+  return { tick,occupants,requests };
 }
 
 function replayOutside(input: StartupHomeProjectInput,frames: readonly StartupHomeTrafficFrame[]) {

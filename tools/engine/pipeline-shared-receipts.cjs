@@ -40,6 +40,12 @@ function verifySharedReceipts(memory,evidence) {
     return [{ source: candidate.source,epoch: candidate.epoch,scalar: compareCourierReceipts(approval.receipts,actual),
       physical: compareCourierReceipts(candidate.receipts,actual) }];
   });
+  const replay = memory.pipelineApprovalTraffic;
+  if (replay?.status === 'captured') {
+    const actual = observed.filter(row => row.source === replay.source && row.tick >= replay.epoch && row.tick < replay.end);
+    const compare = candidate => candidate.status === 'ready' ? compareCourierReceipts(candidate.receipts,actual) : candidate;
+    evidence.sharedHome.approvalTrafficComparison = { baseline: compare(replay.baseline),withTraffic: compare(replay.withTraffic) };
+  }
   for (const comparison of comparisons) {
     assert.deepEqual(comparison.receipts.actual,comparison.receipts.predicted,'Every source settled receipt frame and amount must match its prospective calendar');
   }

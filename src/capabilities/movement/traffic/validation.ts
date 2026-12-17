@@ -5,7 +5,9 @@ export function trafficOccupancy(occupants: readonly Occupant[]): Map<string, st
   const units = new Set<string>();
   for (const occupant of occupants) {
     const tile = tileKey(occupant.position);
-    if (!occupant.unit || units.has(occupant.unit) || occupied.has(tile)) throw new Error('Ambiguous traffic occupancy');
+    const previous = occupied.get(tile);
+    if (!occupant.unit || units.has(occupant.unit)) throw new Error(`Ambiguous traffic occupancy for unit ${occupant.unit} at ${tile}`);
+    if (previous !== undefined) throw new Error(`Ambiguous traffic occupancy at ${tile} for ${previous} and ${occupant.unit}`);
     units.add(occupant.unit);
     occupied.set(tile, occupant.unit);
   }

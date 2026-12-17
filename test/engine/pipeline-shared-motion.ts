@@ -1,3 +1,4 @@
+import { observeApprovalTraffic } from './pipeline-approval-traffic';
 import { createSharedPlanningProbe } from './pipeline-shared-planning';
 import { watchScoutNavigation } from './pipeline-scout-navigation';
 import { projectScoutPrefix } from './pipeline-prospective-scout';
@@ -66,9 +67,10 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
 function traceTick(): boolean { return Game.time >= sharedRouteStart && Game.time < sharedRouteStart+sharedRouteFrames; }
 
 export function observeSharedTraffic() {
-  if (!nativeMovement || !traceTick()) return undefined;
+  const batch = nativeMovement?.observedTraffic();
+  observeApprovalTraffic(batch);
+  if (!traceTick()) return undefined;
   sharedPlanning?.tick();
-  const batch = nativeMovement.observedTraffic();
   if (!batch) return { commands };
   outsideReplay?.observe(batch);
   return { commands,accepted: batch.resolution.accepted,denied: batch.resolution.denied,
