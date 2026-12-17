@@ -34,8 +34,12 @@ function approach(dispatch: Dispatch,unit: Creep,owner: string,destination: Room
   }
 }
 
+export function homeDefenderInRecovery(unit: Creep) {
+  return unit.hits < unit.hitsMax && (unit.hits*2 <= unit.hitsMax || unit.memory.homeDefenderRetreat === true);
+}
+
 export function defenderReady(unit: Creep,role: HomeDefenderRole) {
-  if (unit.hits*2 <= unit.hitsMax) unit.memory.homeDefenderRetreat = true;
+  if (homeDefenderInRecovery(unit)) unit.memory.homeDefenderRetreat = true;
   else if (unit.hits === unit.hitsMax) unit.memory.homeDefenderRetreat = false;
   return !unit.memory.homeDefenderRetreat && unit.getActiveBodyparts(role === 'ranged' ? RANGED_ATTACK : ATTACK) > 0;
 }

@@ -1,12 +1,13 @@
 export type TowerActionKind = 'attack' | 'heal' | 'repair';
 interface Tile { x: number; y: number }
 export interface TowerUnit extends Tile { id: string; energy: number }
-export interface TowerTarget extends Tile { id: string; hits: number; goal: number; priority: number }
+export interface TowerTarget extends Tile { id: string; hits: number; goal: number; priority: number; recovery?: true }
 export interface TowerIntent { tower: string; target: string; kind: TowerActionKind }
 export interface TowerPolicy {
   energyCost: number;
   reserve: number;
   repairFunded: boolean;
+  combatHealLimit?: number;
   amount(kind: TowerActionKind,range: number): number;
 }
 
@@ -14,13 +15,27 @@ export function planTowerActions(towers: readonly TowerUnit[],hostiles: readonly
   maintenance: readonly TowerTarget[],policy: TowerPolicy): TowerIntent[] {
   const intents: TowerIntent[] = [];
   const predicted = new Map<string,number>();
+  const recovery = combatRecoveryTargets(hostiles,injured);
+  let remainingCombatHeals = policy.combatHealLimit ?? 0;
   for (const tower of [...towers].sort((a,b) => a.id.localeCompare(b.id))) {
     if (tower.energy < policy.energyCost) continue;
-    const intent = hostiles.length ? nominate('attack',tower,hostiles,predicted,policy)
-      : nominate('heal',tower,injured,predicted,policy) ?? maintenanceIntent(tower,maintenance,predicted,policy);
+    const support = remainingCombatHeals > 0 ? nominate('heal',tower,recovery,predicted,policy) : undefined;
+    if (support) remainingCombatHeals--;
+    const intent = support ?? chooseTowerIntent(tower,{ hostiles,injured,maintenance },predicted,policy);
     if (intent) intents.push(intent);
   }
   return intents;
+}
+
+function combatRecoveryTargets(hostiles: readonly TowerTarget[],injured: readonly TowerTarget[]) {
+  return hostiles.length ? injured.filter(unit => unit.recovery) : [];
+}
+
+interface TowerTargets { hostiles: readonly TowerTarget[]; injured: readonly TowerTarget[]; maintenance: readonly TowerTarget[] }
+
+function chooseTowerIntent(tower: TowerUnit,targets: TowerTargets,predicted: Map<string,number>,policy: TowerPolicy) {
+  return targets.hostiles.length ? nominate('attack',tower,targets.hostiles,predicted,policy)
+    : nominate('heal',tower,targets.injured,predicted,policy) ?? maintenanceIntent(tower,targets.maintenance,predicted,policy);
 }
 
 function maintenanceIntent(tower: TowerUnit,targets: readonly TowerTarget[],predicted: Map<string,number>,policy: TowerPolicy) {

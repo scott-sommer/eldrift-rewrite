@@ -80,7 +80,7 @@ The rewrite corrects the legacy null check that prevented activation on the acti
 
 ## Tower defense and maintenance
 
-Enable `towerDefenseEnabled` per room or empire. Towers engage threats identified by the room observation, excluding configured allies. When no threats remain, towers heal injured friendly creeps before repairing ramparts, roads and containers. Each tower submits at most one action per tick through shared structure admission.
+Enable `towerDefenseEnabled` per room or empire. Towers engage threats identified by the room observation, excluding configured allies. During combat, up to `towerCombatHealLimit` towers per tick can heal retreating home defenders. The default is one. Set it to zero to keep all available towers on hostile targets during combat. When no threats remain, towers heal injured friendly creeps before repairing ramparts, roads and containers. Each tower submits at most one action per tick through shared structure admission.
 
 Repair spends energy only above the configured tower reserve and, where storage exists, above the storage reserve. The defaults preserve the legacy 500 tower energy and 5,000 stored energy thresholds. Weak ramparts receive emergency repairs first. The maintenance band uses `towerRampartFloor` and `towerRampartTarget`, and road and container repair thresholds follow the legacy 50% and 90% limits.
 
@@ -94,7 +94,7 @@ Loss of contact stops fresh recruitment. Responders recall to the interior of th
 
 Place `Defend:<count>` or `Defend<number>:<count>` in the owned room to set a standing defender minimum and a rally tile. Counts are integers from 0 to 9 and respect `homeDefenseMaximumUnits`. When multiple valid markers exist, the first by name supplies the rally and minimum. Removing the marker ends standing recruitment.
 
-With `homeDefenseEnabled`, the room can raise demand above the standing minimum during a hostile encounter. The policy sizes melee and ranged squads from observed active body parts, bounded by the configured unit limit and `homeDefenseBodyBudget`. It uses the room's diplomacy settings for target selection. Defenders below half health fall back toward the room controller and can resume at full health. While threats are present, guards can take distinct owned private ramparts that put an enemy within their weapon range. The assignment preserves a defender's current useful post, excludes tiles held by other units, and leaves guards without a post on normal movement and combat. Use `homeDefenseRampartsEnabled: false` to disable post assignment for a room.
+With `homeDefenseEnabled`, the room can raise demand above the standing minimum during a hostile encounter. The policy sizes melee and ranged squads from observed active body parts, bounded by the configured unit limit and `homeDefenseBodyBudget`. It uses the room's diplomacy settings for target selection. Defenders at or below half health fall back toward the room controller and can resume at full health. While threats are present, guards can take distinct owned private ramparts that put an enemy within their weapon range. The assignment preserves a defender's current useful post, excludes tiles held by other units, and leaves guards without a post on normal movement and combat. Use `homeDefenseRampartsEnabled: false` to disable post assignment for a room.
 
 ### Defender boosts
 

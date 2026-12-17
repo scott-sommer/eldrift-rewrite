@@ -1,3 +1,4 @@
+import { homeDefenderInRecovery } from './defense/home-defender';
 import type { RuntimeConfig } from '../config/model';
 import { planTowerActions } from '../capabilities/defense/tower-policy';
 import type { TowerActionKind,TowerIntent,TowerTarget } from '../capabilities/defense/tower-policy';
@@ -20,7 +21,7 @@ function operate(view: RoomView,settings: Readonly<RuntimeConfig>,dispatch: Retu
   const repairFunded = !room.storage || room.storage.store.energy > settings.towerRepairStorageFloor;
   const repairs = repairFunded && !hostile.length ? repairTargets(room,settings) : [];
   const intents = planTowerActions(towers.map(tower => ({ id: tower.id,x: tower.pos.x,y: tower.pos.y,energy: tower.store.energy })),
-    hostile,injured,repairs,{ repairFunded,energyCost: TOWER_ENERGY_COST,reserve: settings.towerRepairEnergyFloor,amount });
+    hostile,injured,repairs,{ repairFunded,combatHealLimit: settings.towerCombatHealLimit,energyCost: TOWER_ENERGY_COST,reserve: settings.towerRepairEnergyFloor,amount });
   for (const intent of intents) execute(dispatch,intent,'tower-defense:' + room.name);
 }
 
@@ -39,7 +40,15 @@ function observeUnits(room: Room,view: RoomView) {
   const threats = new Set(view.threats.map(unit => unit.id));
   const units = room.find(FIND_CREEPS);
   return { hostile: units.filter(unit => threats.has(unit.id)).map(unit => mark(unit,0,0)),
-    injured: units.filter(unit => !threats.has(unit.id) && unit.hits < unit.hitsMax).map(unit => mark(unit,unit.hitsMax,0)) };
+    injured: units.filter(unit => !threats.has(unit.id) && unit.hits < unit.hitsMax).map(healingTarget) };
+}
+
+function healingTarget(unit: Creep): TowerTarget {
+  const identity = unit.my ? unit.memory.population : undefined;
+  const homeGuard = identity?.home === unit.room.name && typeof identity.owner === 'string'
+    && identity.owner.startsWith('home-defense:');
+  const target = mark(unit,unit.hitsMax,0);
+  return homeGuard && homeDefenderInRecovery(unit) ? { ...target,recovery: true } : target;
 }
 
 function repairTargets(room: Room,settings: Readonly<RuntimeConfig>): TowerTarget[] {

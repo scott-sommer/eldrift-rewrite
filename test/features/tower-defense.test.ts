@@ -18,3 +18,13 @@ it('allocates only the needed healing before spending maintenance energy',() => 
   expect(planTowerActions(towers,[],[],[target('road',10,500)],{ ...policy,repairFunded: false }))
     .toEqual([]);
 });
+
+it('limits combat recovery to its configured number of towers and leaves allies out of that priority',() => {
+  const towers = [tower('a'),tower('b')];
+  const hostiles = [target('enemy',400,0)];
+  const injured = [target('ally',20,300),{ ...target('retreating',50,500),recovery: true as const }];
+  expect(planTowerActions(towers,hostiles,injured,[],{ ...policy,combatHealLimit: 1 })).toEqual([
+    { tower: 'a',target: 'retreating',kind: 'heal' },{ tower: 'b',target: 'enemy',kind: 'attack' },
+  ]);
+  expect(planTowerActions(towers,hostiles,injured,[],{ ...policy,combatHealLimit: 0 }).every(intent => intent.kind === 'attack')).toBe(true);
+});
