@@ -30,10 +30,16 @@ import type { LaborProposalSnapshot } from '../../src/capabilities/economy/start
 interface PipelineLaborMemory extends Memory { pipelineLabor?: { proposal: LaborProposalSnapshot; publishedAt: number; acknowledgedAt?: number; birthCost?: number; activeAt?: number; receipt?: NonNullable<CreepMemory['startupLaborReceipt']>; idleAt?: number; moveCodes: number[] } }
 const state = createMemoryPort(() => Memory);
 let runtime: ReturnType<typeof createNativeBot> | undefined;
+function jointResetTick(memory: ConfiguredPipelineMemory): number | undefined {
+  if (memory.pipelineJointResetMode === 'early') return 170;
+  if (memory.pipelineJointResetMode !== 'after-quote') return undefined;
+  const records = (memory.eldrift as { records?: Record<string,{ data?: { query?: { expiresAt: number } } }> } | undefined)?.records;
+  const expiresAt = records?.['remoteStartupJointGuidance/W0N1']?.data?.query?.expiresAt;
+  return expiresAt === undefined ? undefined : expiresAt+2;
+}
 export function loop(): void {
   const memory = Memory as ConfiguredPipelineMemory;
-  const resetAt = memory.pipelineJointResetMode === 'after-quote' ? 300 : 170;
-  if (memory.pipelineJointResetMode && Game.time === resetAt) {
+  if (memory.pipelineJointResetAt === undefined && Game.time === jointResetTick(memory)) {
     runtime = undefined;
     memory.pipelineJointResetAt = Game.time;
   }

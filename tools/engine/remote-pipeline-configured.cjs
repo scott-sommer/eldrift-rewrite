@@ -51,7 +51,7 @@ function verifyJointAdmission(memory,evidence) {
     const quoteExpiresAt = snapshot?.query?.expiresAt,routeExpiresAt = snapshot?.expiresAt;
     evidence.nativeJointAdmission.recovery = { tick,moves,snapshotEpoch: snapshot?.query?.observedAt,quoteExpiresAt,routeExpiresAt };
     const late = memory.pipelineJointResetMode === 'after-quote';
-    assert.equal(tick,late ? 300 : 170);
+    assert.equal(tick,late ? quoteExpiresAt+2 : 170);
     if (late) assert.ok(quoteExpiresAt < tick && tick < routeExpiresAt,'reset must be after quote expiry and within approved guidance');
     assert.equal(snapshot?.query?.observedAt,approval.observedAt,'recovery must use the previously approved snapshot');
     assert.ok(approval.approvedAt < tick);
