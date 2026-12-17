@@ -3,13 +3,14 @@ import { bodyCost } from '../../capabilities/spawning/body';
 import type { SpawnRequest } from '../../capabilities/spawning/request';
 import { createKeeperAssignments,keeperActive } from '../../features/expeditions/keeper-assignments';
 import type { KeeperAssignment } from '../../features/expeditions/keeper-assignments';
-import { createKeeperRecruitment,keeperRecruitOwner } from '../../features/expeditions/keeper-recruitment';
+import { createKeeperRecruitment,keeperCrewOrders,keeperRecruitOwner } from '../../features/expeditions/keeper-recruitment';
 import type { KeeperRecruitment } from '../../features/expeditions/keeper-recruitment';
 import { createSpawnQueue } from '../../features/population/spawn-queue';
 import type { StatePort } from '../../persistence/versioned-state';
 import type { createNativeDispatch } from '../native-dispatch';
 import type { EmpireFeature } from '../runtime-model';
 import { requestExpeditionVision } from '../expeditions/vision';
+import { assignKeeperExtraction } from './extraction-operator';
 import { adoptKeeperPatrol } from './operator';
 import { keeperCorridor } from './route';
 
@@ -20,7 +21,7 @@ export function admitKeeperSpawn(state: StatePort,request: SpawnRequest,dispatch
   if (!request.owner.startsWith('keeper-recruit:')) return true;
   const plan = createKeeperRecruitment(state).read().find(item => keeperRecruitOwner(item.room) === request.owner);
   const home = plan && Game.rooms[plan.home];
-  if (!plan || !home?.controller?.my || !plan.orders.some(order => matches(order,request))) return false;
+  if (!plan || !home?.controller?.my || !keeperCrewOrders(plan).some(order => matches(order,request))) return false;
   return Game.time+CREEP_SPAWN_TIME*request.body.length < plan.expiresAt
     && dispatch.structures.availableEnergy(home.name,home.energyAvailable) >= bodyCost(request.body)+plan.protectedEnergy;
 }
@@ -43,20 +44,44 @@ export function createNativeKeeperRecruitment(state: StatePort,dispatch: Dispatc
       if (plan.expiresAt <= Game.time || !Game.rooms[plan.home]?.controller?.my) {
         queue.cancelOwners(new Set([keeperRecruitOwner(plan.room)]));
         store.remove(plan.room);
-      } else if (!occupied(active,plan.room)) {
-        recruit(state,dispatch,plan,context,queue);
+      } else {
+        const patrol = active.find(assignment => assignment.room === plan.room);
+        runCampaign(state,dispatch,plan,patrol,context,queue);
       }
     }
   } };
   return { feature,claim() {
     const active = assignments.read();
-    for (const plan of store.read()) if (!occupied(active,plan.room)) for (const order of plan.orders) {
-      if (observed(order)) dispatch.arbiter.claim(order.name,keeperRecruitOwner(plan.room));
+    for (const plan of store.read()) {
+      const patrol = active.find(assignment => assignment.room === plan.room);
+      for (const order of waitingOrders(plan,patrol)) {
+        if (observed(order)) dispatch.arbiter.claim(order.name,keeperRecruitOwner(plan.room));
+      }
     }
   } };
 }
-function occupied(plans: readonly KeeperAssignment[],room: string) {
-  return plans.some(plan => plan.room === room && (keeperActive(plan) || plan.extraction));
+function waitingOrders(plan: KeeperRecruitment,patrol: KeeperAssignment | undefined) {
+  if (!patrol) return keeperCrewOrders(plan);
+  return [...(keeperActive(patrol) ? [] : plan.orders),...(patrol.extraction ? [] : plan.extraction?.orders ?? [])];
+}
+
+function runCampaign(state: StatePort,dispatch: Dispatch,plan: KeeperRecruitment,patrol: KeeperAssignment | undefined,
+  context: Context,queue: ReturnType<typeof createSpawnQueue>) {
+  if (!patrol || (!keeperActive(patrol) && !patrol.extraction)) {
+    recruit(state,dispatch,plan,context,queue);
+  } else if (keeperActive(patrol) && patrol.phase !== 'recall' && !patrol.extraction && plan.extraction) {
+    recruitWorkers(state,dispatch,plan,context,queue);
+  }
+}
+
+function recruitWorkers(state: StatePort,dispatch: Dispatch,plan: KeeperRecruitment,context: Context,queue: ReturnType<typeof createSpawnQueue>) {
+  const config = context.rooms.get(plan.home)?.values, work = plan.extraction;
+  if (!config || !work) return;
+  requestBirths(dispatch,queue,work.orders);
+  const [miner,hauler] = work.orders.map(observed);
+  if (miner && hauler && pairReady(miner,hauler) && Game.rooms[plan.room]) {
+    assignKeeperExtraction(state,plan.room,{ miner: miner.name,hauler: hauler.name,source: work.source,container: work.container },config);
+  }
 }
 
 function recruit(state: StatePort,dispatch: Dispatch,plan: KeeperRecruitment,context: Context,queue: ReturnType<typeof createSpawnQueue>) {
@@ -68,12 +93,15 @@ function recruit(state: StatePort,dispatch: Dispatch,plan: KeeperRecruitment,con
     requestExpeditionVision(state,{ owner: 'keeper-patrols',id: plan.room,home: plan.home,room: plan.room,expiresAt: plan.expiresAt },config);
   }
   if (!route) return;
-  const orders = plan.orders.filter(order => Game.time+CREEP_SPAWN_TIME*order.body.length < plan.expiresAt && !Game.creeps[order.name]);
-  if (orders.length) {
-    queue.submitMissing(orders);
-    dispatch.activate();
-  }
+  requestBirths(dispatch,queue,plan.orders);
   deploy(state,plan,config,attacker,healer);
+}
+
+function requestBirths(dispatch: Dispatch,queue: ReturnType<typeof createSpawnQueue>,orders: readonly SpawnRequest[]) {
+  const pending = orders.filter(order => Game.time+CREEP_SPAWN_TIME*order.body.length < order.expiresAt && !Game.creeps[order.name]);
+  if (!pending.length) return;
+  queue.submitMissing(pending);
+  dispatch.activate();
 }
 
 function deploy(state: StatePort,plan: KeeperRecruitment,config: Readonly<RuntimeConfig>,attacker?: Creep,healer?: Creep) {

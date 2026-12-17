@@ -3,20 +3,36 @@ import type { SpawnRequest } from '../../capabilities/spawning/request';
 import type { StatePort,StateSchema } from '../../persistence/versioned-state';
 import { peekState,updateState } from '../../persistence/versioned-state';
 
+export interface KeeperExtractionRecruitment {
+  source: string;
+  container: string;
+  orders: readonly [SpawnRequest,SpawnRequest];
+}
 export interface KeeperRecruitment {
   home: string;
   room: string;
   expiresAt: number;
   protectedEnergy: number;
+  extraction?: KeeperExtractionRecruitment;
   orders: readonly [SpawnRequest,SpawnRequest];
 }
 export const keeperRecruitOwner = (room: string) => 'keeper-recruit:'+room;
+export const keeperCrewOrders = (plan: KeeperRecruitment) => [...plan.orders,...(plan.extraction?.orders ?? [])];
 const key = 'keeper-patrols/recruitment';
 
 function validPlan(plan: KeeperRecruitment): boolean {
   return !!plan && typeof plan.home === 'string' && typeof plan.room === 'string'
     && [plan.expiresAt,plan.protectedEnergy].every(value => Number.isSafeInteger(value) && value >= 0)
-    && Array.isArray(plan.orders) && plan.orders.length === 2 && plan.orders.every(order => validOrder(plan,order));
+    && validPair(plan,plan.orders) && validExtraction(plan);
+}
+function validExtraction(plan: KeeperRecruitment) {
+  const work = plan.extraction;
+  if (work === undefined) return true;
+  return !!work && [work.source,work.container].every(value => typeof value === 'string' && !!value)
+    && validPair(plan,work.orders) && new Set(keeperCrewOrders(plan).map(order => order.id)).size === 4;
+}
+function validPair(plan: KeeperRecruitment,orders: readonly SpawnRequest[]) {
+  return Array.isArray(orders) && orders.length === 2 && orders.every(order => validOrder(plan,order));
 }
 function validOrder(plan: KeeperRecruitment,order: SpawnRequest) {
   try {

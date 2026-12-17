@@ -53,8 +53,8 @@ function runSite(state: StatePort,dispatch: Dispatch,store: Store,site: Site) {
   const workers = [unit(work.miner),unit(work.hauler)];
   const owner = ownerOf(plan);
   const settled = extractionActors(plan).map(id => settle(state,id,owner));
-  const retired = !site.depot || !keeperActive(plan) || plan.phase === 'recall' || Game.time >= plan.expiresAt-work.exitTicks;
-  const finished = (retired || workers.every(creep => !creep))
+  const retired = workers.some(creep => !creep) || !site.depot || !keeperActive(plan) || plan.phase === 'recall' || Game.time >= plan.expiresAt-work.exitTicks;
+  const finished = retired
     && workers.every((creep,index) => settled[index] && (!creep || returned(creep,plan.home)));
   if (!store.advanceExtraction(plan.room,Game.time,finished) || finished) return;
   const deadline = retired ? undefined : safeDeadline(site);

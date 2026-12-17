@@ -2,23 +2,23 @@ const assert = require('node:assert/strict');
 const { TerrainMatrix } = require('screeps-server-mockup');
 const home = 'W3N4', target = 'W4N4';
 
-async function seedKeeperPatrol(server,bot,extraction,depotLoss,mineral,recruit,observer) {
+async function seedKeeperPatrol(server,bot,extraction,depotLoss,mineral,recruit,observer,crew) {
   for (const room of [home,target]) {
     await server.world.addRoom(room);
     await server.world.setTerrain(room,new TerrainMatrix());
   }
-  await server.world.addRoomObject(home,'controller',18,20,{ user: bot.id,level: observer ? 8 : depotLoss ? 6 : 4,downgradeTime: 20000,progress: 0 });
+  await server.world.addRoomObject(home,'controller',18,20,{ user: bot.id,level: observer ? 8 : depotLoss || crew ? 6 : 4,downgradeTime: 20000,progress: 0 });
   await server.world.addRoomObject(target,'source',mineral ? 43 : 45,25,{ energy: 4000,energyCapacity: 4000 });
   if (mineral) {
     await server.world.addRoomObject(target,'mineral',45,25,{ mineralType: 'H',mineralAmount: 4000,density: 1 });
     await server.world.addRoomObject(target,'extractor',45,25,{ hits: 500,hitsMax: 500,cooldown: 0 });
   }
-  await server.world.addRoomObject(target,'keeperLair',44,25,{ nextSpawnTime: recruit ? 300 : extraction ? 62 : 12 });
+  await server.world.addRoomObject(target,'keeperLair',44,25,{ nextSpawnTime: crew ? 115 : recruit ? 300 : extraction ? 62 : 12 });
   const { db } = await server.world.load();
   const lair = await db['rooms.objects'].findOne({ room: target,type: 'keeperLair' });
   if (recruit) {
     await server.world.addRoomObject(home,'spawn',3,25,{ name: 'KeeperSpawn',user: bot.id,store: { energy: 300 },storeCapacityResource: { energy: 300 },spawning: null,hits: 5000,hitsMax: 5000 });
-    for (let index = 0; index < 10; index++) {
+    for (let index = 0; index < (crew ? 24 : 10); index++) {
       await server.world.addRoomObject(home,'extension',10+index,28,{ user: bot.id,store: { energy: 50 },
         storeCapacityResource: { energy: 50 },hits: 1000,hitsMax: 1000 });
     }
@@ -32,8 +32,8 @@ async function seedKeeperPatrol(server,bot,extraction,depotLoss,mineral,recruit,
     await server.world.addRoomObject(home,'storage',3,25,{ user: bot.id,store: {},storeCapacity: 1000000 });
     await server.world.addRoomObject(target,'container',46,25,{ store: {},storeCapacity: 2000, hits: 250000,hitsMax: 250000 });
     const work = mineral ? 10 : 5;
-    await spawn(target,46,25,'keeper-miner',bot.id,[...Array(work).fill('work'),...Array(work+1).fill('move'),'carry']);
-    await spawn(target,47,25,'keeper-hauler',bot.id,['move','carry']);
+    if (!crew) await spawn(target,46,25,'keeper-miner',bot.id,[...Array(work).fill('work'),...Array(work+1).fill('move'),'carry']);
+    if (!crew) await spawn(target,47,25,'keeper-hauler',bot.id,['move','carry']);
   }
   await server.driver.activateRoom([home,target]);
 
@@ -49,6 +49,7 @@ function verifyKeeperPatrol(memory,evidence,retreat,extraction) {
   evidence.keeperPatrol = report;
   assert.deepEqual(evidence.errors,[]);
   assert.equal(report.adopted,true);
+  if (evidence.keeperCrewLoss) return verifyCrew(report,evidence);
   if (evidence.keeperRecruitLoss) return verifyRecruitment(report,evidence);
   if (evidence.keeperDepotLoss) return verifyDepotLoss(report,evidence);
   if (extraction) return verifyExtraction(report,evidence);
@@ -75,6 +76,18 @@ function verifyKeeperPatrol(memory,evidence,retreat,extraction) {
   assert.equal(respawn.harvestUntil,null);
   assert.deepEqual([completed?.attackerRoom,completed?.healerRoom],[null,home]);
   assert.equal(completed.phase,'casualty');
+}
+function verifyCrew(report,evidence) {
+  const loss = report.rows.find(row => row.tick === evidence.keeperCrewLoss);
+  const earlier = report.rows.find(row => row.tick < loss.tick && row.stored > 0);
+  const replacement = report.rows.find(row => row.tick > loss.tick && row.haulerId && row.haulerId !== earlier?.haulerId && row.exitTicks > 0);
+  const safe = report.rows.find(row => row.tick === 114);
+  assert.ok(earlier && replacement,JSON.stringify(report.rows.map(row => [row.tick,row.stored,row.minerId,row.haulerId])));
+  assert.equal(earlier.minerId,replacement.minerId);
+  assert.ok(report.rows.some(row => row.tick > loss.tick && row.tick < replacement.tick && row.exitTicks === 0));
+  assert.ok(safe.stored >= loss.stored+50);
+  assert.deepEqual(safe.workers,[home,home]);
+  assert.ok(report.rows.filter(row => row.tick > 107 && row.tick <= 115).every(row => row.energy === safe.energy));
 }
 function verifyRecruitment(report,evidence) {
   const initial = report.rows.find(row => row.attackerRoom === target && row.healerRoom === target);
