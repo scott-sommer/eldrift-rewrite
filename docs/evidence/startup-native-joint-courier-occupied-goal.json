@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native fixed-route courier recovery driven by actual traffic denials and exact destination occupancy",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-courier-occupied-goal",
+      "nativeSource": "d080548574c8a52927272ff85f3105a5695f9c5d",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "fa497198ad93c2803109888d09a79b2b2c241e4ba4ea24d4f8a81ceec0743f50",
+      "rawFile": "docs/evidence/startup-native-joint-courier-occupied-goal.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b8844186b8ae83a40b863bd31a90d2426e1640bbe1378eb8686b575877942198",
+      "uncompressedSha256": "746fe26e9332c7aa352e1e3f455afc28649685958a6db151fe78cab260f0a923"
+    }
+  ]
+}
