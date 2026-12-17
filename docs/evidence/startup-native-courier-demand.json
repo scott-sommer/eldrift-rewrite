@@ -200,6 +200,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "4a8a554d8ac0e281c82a26f72f498a664cf62f4d9fdfefa7ace6021d97aa9527",
       "uncompressedSha256": "811971b241b8279fa98401d4be692425216bc4ccb9ebb1a1000e6b395a8fec56"
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing",
+      "nativeSource": "41006122470e9fa94c90e65e195f0405de6ae089",
+      "expectedStatus": "failed",
+      "bundleSha256": "5bb72ac724c19cb63bc9e269bbde6f80644ef40545700a20e2f02204baddb80c",
+      "rawFile": "docs/evidence/startup-native-movement-path-cpu.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e2b8fc4260d90740331d97cefca1cade61b6b4e6db0f608a5924a6bb9c85808a",
+      "uncompressedSha256": "e3ebf64d946c34d0abe7acf64b2fa223363184fd6436317e2b9c5873a9c77199"
     }
   ]
 }
