@@ -62,7 +62,9 @@ function runHomeActors(state: StatePort, dispatch: ReturnType<typeof createNativ
     const demand = lease && remoteMiningDemand(lease,Game.time,identity.source);
     deferred = false; traceActor(services,profile,creep.name,'execute');
     if (!evacuation.continue(creep,admittedGuard)) {
-      cycles(owner,identity.kind,service).run(creep,demand);
+      const cycle = cycles(owner,identity.kind,service);
+      traceActor(services,profile,creep.name,'cycle');
+      cycle.run(creep,demand);
       if (!ownedHome) evacuation.start(creep,admittedGuard);
     }
     traceActor(services,profile,creep.name,'done');

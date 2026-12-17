@@ -11,6 +11,7 @@ interface TimingFrame {
   budget: { phase: string; cpu: number }[];
   slices?: { start: number; deadline: number; home?: string }[];
   actors?: { phase: string; cpu: number }[];
+  courierSteps?: { phase: string; cpu: number }[];
   paths?: Parameters<NonNullable<NativeBotOptions['observeMovementPath']>>[0][];
   traffic?: Movement;
   deniedUnits?: { unit: string; name: string; room: string; x: number; y: number; request?: ReturnType<SubmittedLookup> }[];
@@ -26,11 +27,16 @@ export const observeCourierBudget: RemoteStartupProbe = (profile,phase) => {
   if (!phase.startsWith('actor:')) return;
   const evidence = current();
   if (!evidence) return;
-  if (/^actor:[^:]+:(begin|execute|done|yield|deferred)$/.test(phase)) {
+  if (/^actor:[^:]+:(begin|execute|cycle|done|yield|deferred)$/.test(phase)) {
     const actors = evidence.actors ??= [];
     if (actors.length < 32) actors.push({ phase,cpu: Game.cpu.getUsed() });
   }
-  if (profile.kind === 'courier' && /:(denied|yield|deferred)$/.test(phase) && evidence.budget.length < 24) {
+  if (profile.kind !== 'courier') return;
+  if (/^actor:[^:]+:transport:[^:]+:(begin|end)$/.test(phase)) {
+    const steps = evidence.courierSteps ??= [];
+    if (steps.length < 64) steps.push({ phase,cpu: Game.cpu.getUsed() });
+  }
+  if (/:(denied|yield|deferred)$/.test(phase) && evidence.budget.length < 24) {
     evidence.budget.push({ phase,cpu: Game.cpu.getUsed() });
   }
 };

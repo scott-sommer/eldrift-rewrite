@@ -75,7 +75,7 @@ export function createNativeRemoteTransportCycle(state: StatePort, dispatch: Ret
     const view = probe.step('source',() => context.source(creep,demand));
     if (!view) { retire(creep); return; }
     if (!view.endpoint || (options.service && !withinRange(movementPosition(creep.pos),options.service.collection,0))) {
-      stage(creep,view); return;
+      probe.step('stage',() => stage(creep,view)); return;
     }
     const maximum = creep.store.getFreeCapacity(RESOURCE_ENERGY);
     if (maximum < 1) return;
@@ -88,7 +88,7 @@ export function createNativeRemoteTransportCycle(state: StatePort, dispatch: Ret
         return;
       }
     }
-    if (sinks.length) stage(creep,view);
+    if (sinks.length) probe.step('stage',() => stage(creep,view));
   }
   function stage(creep: Creep, view: NonNullable<ReturnType<typeof context.source>>): void {
     const destination = options.service?.collection ?? (view.endpoint ? movementPosition(view.endpoint.pos) : view.position);
