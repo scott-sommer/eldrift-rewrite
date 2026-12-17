@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native receipt prefix with opt-in occupied-goal recovery against observed outside traffic",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-occupied-goal-replay",
+      "nativeSource": "ec3f6a3032e82199870e795d89e1b7f3c12a176d",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "d98457bd7976e1be839f7400c196bfa1bf037d490cdd18d4647b66766b6e99ff",
+      "rawFile": "docs/evidence/startup-native-joint-occupied-goal-replay.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f6ecb91d7a6aad30c34b43dc1023437db016b541cd47e0a5338007ecdef1a143",
+      "uncompressedSha256": "0389c6270f82659503fc629506e02bc3220cdfe1d5d5f249a7c3093a817cbbed"
+    }
+  ]
+}
