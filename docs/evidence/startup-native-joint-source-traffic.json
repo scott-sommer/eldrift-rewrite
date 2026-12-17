@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Production courier divergence windows with source stock and nearby traffic",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-source-traffic",
+      "nativeSource": "78e919f38c68230d054a766a92d6177b2c35b5f8",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "968d0bcdd63d3d36a336b03a15c088dd207c0d921b954ab27590e5a627736aa4",
+      "rawFile": "docs/evidence/startup-native-joint-source-traffic.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d639d66686596e960e1aa080a82d348f4691a1f21a93c162f4e064ad17c5341f",
+      "uncompressedSha256": "5daadb64b606a847214782a995983fbde004d895192308cc5cd7eb6a0e456e6c"
+    }
+  ]
+}
