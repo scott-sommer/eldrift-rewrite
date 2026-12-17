@@ -4,7 +4,7 @@ function verifySharedDeadlineProbe(memory,evidence) {
   const proof = memory.pipelineJointDeadline, synchronous = memory.pipelineJointProposal;
   const earlyTraffic = memory.pipelineRows.filter(row => row.tick >= 160 && row.tick <= 175)
     .map(({ tick,probe }) => ({ tick,traffic: probe?.sharedTraffic,service: probe?.sharedService }));
-  evidence.sharedDeadlineProbe = { proof,synchronous,earlyTraffic };
+  evidence.sharedDeadlineProbe = { proof,synchronous,earlyTraffic,earlyNavigation: memory.pipelineEarlyCourierNavigation };
   assert.equal(earlyTraffic.length,16);
   assert.ok(earlyTraffic.every(row => row.traffic?.commands && row.service?.units));
   assert.equal(memory.pipelineRows.length,180);
