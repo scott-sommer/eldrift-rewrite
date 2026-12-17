@@ -21,5 +21,19 @@ export function loop(): void {
       { id: 'b-combat',role: 'combat',body: [MOVE,ATTACK],outboundTicks: 10,returnTicks: 0 },
     ],
   });
-  memory.powerBankPreview = { feasible,underfilled,unseen,launch,unchanged: before === JSON.stringify(Memory) };
+  const paired = bank && pairedLaunch(bank.observation.id);
+  memory.powerBankPreview = { feasible,underfilled,unseen,launch,paired,unchanged: before === JSON.stringify(Memory) };
+}
+
+function pairedLaunch(bank: string) {
+  const preview = (heals: number) => expeditions.previewPowerBankLaunch('W0N1',bank,{
+    protectedEnergy: 100,policy: { rallyTicks: 2,pickupTicks: 2,maximumEnergyPerPower: 3 },
+    combatPairs: [{ attacker: 'b-combat',healer: 'c-healer' }],
+    roster: [
+      { id: 'a-haul',role: 'haul',body: [...Array<'carry'>(15).fill(CARRY),MOVE,MOVE,MOVE],outboundTicks: 6,returnTicks: 30 },
+      { id: 'b-combat',role: 'combat',body: [MOVE,MOVE,ATTACK,ATTACK],outboundTicks: 10,returnTicks: 0 },
+      { id: 'c-healer',role: 'combat',body: [MOVE,...Array<'heal'>(heals).fill(HEAL)],outboundTicks: 10,returnTicks: 0 },
+    ],
+  });
+  return { supported: preview(3),underhealed: preview(2) };
 }

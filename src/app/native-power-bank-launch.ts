@@ -3,6 +3,8 @@ import type { BodyPart } from '../capabilities/spawning/body';
 import type { SpawnRequest } from '../capabilities/spawning/request';
 import { configurationFor } from '../config/provider';
 import { resolveConfig } from '../config/resolve';
+import { forecastBankCombat } from '../features/expeditions/power-bank-combat';
+import type { BankCombatPair } from '../features/expeditions/power-bank-combat';
 import { quotePowerLaunch } from '../features/expeditions/power-launch-quote';
 import type { ExpeditionLaunchPolicy, ExpeditionMember } from '../features/expeditions/power-launch-quote';
 import { operatorSchema } from '../features/operator/state';
@@ -13,7 +15,9 @@ import type { StatePort } from '../persistence/versioned-state';
 import { observePowerBank } from './native-power-bank-observation';
 
 interface LaunchMember extends Omit<ExpeditionMember,'request'> { id: string; body: readonly BodyPart[] }
-interface LaunchRequest { roster: readonly LaunchMember[]; policy: ExpeditionLaunchPolicy; protectedEnergy: number }
+type TimingPolicy = Omit<ExpeditionLaunchPolicy,'damagePerTick' | 'sustainableTicks'>;
+type LaunchRequest = { roster: readonly LaunchMember[]; protectedEnergy: number }
+  & ({ policy: ExpeditionLaunchPolicy; combatPairs?: undefined } | { policy: TimingPolicy; combatPairs: readonly BankCombatPair[] });
 
 export function previewPowerBankLaunch(state: StatePort,homeName: string,bankId: string,request: LaunchRequest) {
   const home = Game.rooms[homeName], bank = Game.getObjectById(bankId as Id<StructurePowerBank>);
@@ -25,13 +29,28 @@ export function previewPowerBankLaunch(state: StatePort,homeName: string,bankId:
   if (horizon <= 0 || horizon > 10000) return unavailable('forecast-horizon');
   const queue = pendingQueue(state,homeName,tick);
   if (queue.length+request.roster.length > 64) return unavailable('forecast-capacity');
+  return quoteNativeLaunch(state,home,bank,spawns,request,queue,horizon);
+}
+
+function quoteNativeLaunch(state: StatePort,home: Room,bank: StructurePowerBank,spawns: readonly StructureSpawn[],
+  request: LaunchRequest,queue: readonly SpawnRequest[],horizon: number) {
+  const tick = Game.time, bankFacts = observePowerBank(bank,tick), homeName = home.name;
+  const policy = launchPolicy(request,horizon);
+  if ('reason' in policy) return { home: homeName,observedAt: tick,status: 'refused' as const,reason: policy.reason };
   const settings = peekState(state,'operator/config',operatorSchema) ?? {};
   const config = resolveConfig(configurationFor(settings,homeName),tick).values;
   const end = Math.min(Game.cpu.getUsed()+config.remoteCpuBudget,Game.cpu.tickLimit);
-  const { orders,roster } = plannedRoster(queue,homeName,bankId,horizon,request.roster);
+  const { orders,roster } = plannedRoster(queue,homeName,bank.id,horizon,request.roster);
   const spawning = forecast(home,spawns,[...queue,...orders],request.protectedEnergy,horizon);
   return { home: homeName,observedAt: tick,...quotePowerLaunch({ id: bank.id,observedAt: tick,...bankFacts },
-    tick,spawning,roster,request.policy,() => Game.cpu.getUsed() < end) };
+    tick,spawning,roster,policy,() => Game.cpu.getUsed() < end) };
+}
+
+function launchPolicy(request: LaunchRequest,horizon: number) {
+  if (!request.combatPairs) return request.policy;
+  const combat = forecastBankCombat(request.roster,request.combatPairs,{ attack: ATTACK_POWER,heal: HEAL_POWER,reflected: POWER_BANK_HIT_BACK });
+  if ('reason' in combat) return combat;
+  return { ...request.policy,...combat,sustainableTicks: horizon };
 }
 
 function pendingQueue(state: StatePort,home: string,tick: number): SpawnRequest[] {

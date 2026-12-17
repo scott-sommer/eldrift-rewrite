@@ -33,3 +33,9 @@ The forecast charges the currently accessible spawn energy for existing queue en
 The result is a read-only estimate. Route clearance, depot capacity, boosts, live combat performance and the final authorization to enqueue an expedition belong to their respective runtime owners.
 
 The native fixture on 3676619 quoted 750 power for 1030 spawn energy, with bank break at tick 85 and delivery at tick 118 under the supplied assumptions. All previews left Memory unchanged. Smoke 78, focused 9 and quality checks passed. [Native launch evidence](evidence/power-bank-preview.json).
+
+## Paired combat forecast
+
+Pass combatPairs as an array of { attacker, healer } member ids to derive combat damage from the roster. Each combat member must appear once. The modeled formation places each intact, unboosted melee attacker adjacent to the bank and its dedicated healer. The healer must cover the bank's reflected damage every tick, and the attacker's leading body parts must absorb two reflected strikes without losing an attack part. The forecast still limits the engagement by bank decay and the first required member's expiry. With combatPairs, supply rallyTicks, pickupTicks and maximumEnergyPerPower in the policy. [Screeps power-bank rules](https://docs.screeps.com/power.html)
+
+Combat pair feasibility assumes uninterrupted healing at melee range. The preview does not place creeps, issue healing or attack intents, or establish that the required formation fits the room.
