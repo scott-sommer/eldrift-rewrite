@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
 import { createRemoteAssignmentStore } from '../../src/features/remotes/assignment-store';
-import { remoteAssignmentDemands } from '../../src/features/remotes/assignment-demand';
+import { remoteAssignmentDemands, remoteMiningDemand } from '../../src/features/remotes/assignment-demand';
 import { remoteAssignmentSchema } from '../../src/features/remotes/assignment-schema';
 import type { RemoteAssignment, RemoteRoomPlan } from '../../src/features/remotes/assignment-model';
 function plan(room = 'E0N1', sources = ['source-a']): RemoteRoomPlan {
@@ -66,6 +66,10 @@ test('reconciliation drops only the requesting home, prunes expired leases and p
 test('typed Mine Reserve Outpost demands have stable identities and detached payloads', () => {
   const f = fixture(); apply(f.store,[plan('E0N1',['source-b','source-a'])]);
   const first = assignment(f.store), demands = remoteAssignmentDemands(first,10);
+  expect(remoteMiningDemand(first,10,'source-b')).toEqual(demands[1]);
+  expect(remoteMiningDemand(first,10,'missing')).toBeUndefined();
+  expect(remoteMiningDemand(first,9,'source-b')).toBeUndefined();
+  expect(remoteMiningDemand(first,30,'source-b')).toBeUndefined();
   expect(demands.map(item => item.kind)).toEqual(['mine','mine','reserve','outpost']);
   expect(new Set(demands.map(item => item.id)).size).toBe(4);
   expect(demands.every(item => item.assignment === first.id && item.generation === first.generation)).toBe(true);

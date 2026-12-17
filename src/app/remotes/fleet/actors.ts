@@ -16,8 +16,7 @@ import { createRemoteFleetStore } from '../../../features/remotes/fleet/store';
 import type { RemoteFleetProfile } from '../../../features/remotes/fleet/model';
 import { resolveRemoteFleetAssignment } from '../../../features/remotes/fleet/authority';
 import { createRemoteAssignmentStore } from '../../../features/remotes/assignment-store';
-import { remoteAssignmentDemands } from '../../../features/remotes/assignment-demand';
-import type { RemoteMiningDemand } from '../mining-task';
+import { remoteMiningDemand } from '../../../features/remotes/assignment-demand';
 import { settleRemoteFleetTransfers } from './confirmations';
 import { remoteFleetWorkEnabled } from './spawn-policy';
 import { healthyRemoteActor } from './health';
@@ -55,7 +54,7 @@ function runHomeActors(state: StatePort, dispatch: ReturnType<typeof createNativ
     traceActor(services,profile,creep.name,'begin');
     const selected = ownedHome ? actorService(profile,policy,services) : null, service = fleetServiceOptions(selected);
     const lease = selected !== null && active(creep,profile,policy) ? resolveRemoteFleetAssignment(assignments,profile!,Game.time) : undefined;
-    const demand = lease && remoteAssignmentDemands(lease,Game.time).find((item): item is RemoteMiningDemand => item.kind === 'mine' && item.source === identity.source);
+    const demand = lease && remoteMiningDemand(lease,Game.time,identity.source);
     deferred = false; traceActor(services,profile,creep.name,'execute');
     if (!evacuation.continue(creep,admittedGuard)) {
       cycles(owner,identity.kind,service).run(creep,demand);
