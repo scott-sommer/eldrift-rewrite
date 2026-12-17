@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Native depot clearance starts six tiles away across a room border. The epoch-318 repeat clears the original depot blocker but both strict replays still fail on other route or receipt differences.",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-scheduled-expenses-trajectory-miss",
+      "nativeSource": "a10e6af20698e93aa0c39d0d4e6d8c01a0dec734",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "0a974606f0dc8accfdf14825ad55e179833ba4d6d81f1d18b18dfd8f41aad1cc",
+      "rawFile": "docs/evidence/startup-native-depot-clearance-lead-trajectory-miss.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6a43757112ff96f5eae7523fd14b75d33184405d8c9dbd34e5b8280ac5ecfbf8",
+      "uncompressedSha256": "7cb9b68e3b49dad22f8469f73d775eabb5910c7f53879f714db189ee4d7653f7"
+    },
+    {
+      "scenario": "configured-shared-joint-scheduled-expenses-receipt-miss",
+      "nativeSource": "a10e6af20698e93aa0c39d0d4e6d8c01a0dec734",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "0a974606f0dc8accfdf14825ad55e179833ba4d6d81f1d18b18dfd8f41aad1cc",
+      "rawFile": "docs/evidence/startup-native-depot-clearance-lead-receipt-miss.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b465283dc9abc87ea10da7261d1d8d9b373b254a31f0b7bd60c976358108156d",
+      "uncompressedSha256": "bd2da5cf97d4e2c177104140fa9b73f6cba2f415e72b5f3ea4e91c82a8c32241"
+    }
+  ]
+}
