@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native movement arbitration during the first late depot departure",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-depot-dispatch",
+      "nativeSource": "e3e90ed113d56aa134b97a83a8dda32d4e40bafa",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "8413ee77e142c61615cfad0a11592deae275967eabcd42cf1ad64a78e69a252b",
+      "rawFile": "docs/evidence/startup-native-joint-depot-dispatch.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d2aa33819c281bd43480ce2676fdd5e67dd94d963c3f196eceb9c66988f31838",
+      "uncompressedSha256": "16315033b52d83c38c1d6b92bee07a0d383a803d86c327fc97aaef91fdfcf426"
+    }
+  ]
+}
