@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Ordinary distributor hauling forecast, initialized at the native payment tick with its queued logistics demand. Includes exact stock and transfer clocks and the fixed-route control.",
+  "native": [
+    {
+      "scenario": "household-refill-runtime",
+      "nativeSource": "60e7fd4d228dd3f15982d4fd4232d380e8ba96db",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "47fd6b0d02e22cf4bf2a9f1e6592f31f7009e45a05fb97f08642067543b4933c",
+      "rawFile": "docs/evidence/startup-native-ordinary-refill-calendar-household-refill-runtime.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "97e710d1a5b1b13593c672e228605f081d5887bf3b1e21ead5acf3186a35a0a5",
+      "uncompressedSha256": "dab6c65ba3d354bc888643076b545536d7a4ff8943a72e9aed81d63ebfd07ac0"
+    },
+    {
+      "scenario": "household-refill-calendar",
+      "nativeSource": "60e7fd4d228dd3f15982d4fd4232d380e8ba96db",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "f7ea1b3c891a97c5618afce29d21c9dab3ad8b2428a3cac180f5874e58d911ab",
+      "rawFile": "docs/evidence/startup-native-ordinary-refill-calendar-household-refill-calendar.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6dce5fa9cb63dfb4d9cd3a932b78777c7f5ba560f4438a51d65db32baf12f522",
+      "uncompressedSha256": "503a43619830994b793a9a44320e7180b9ee77e6c06ef9fdd6fae032939a7e4d"
+    }
+  ]
+}
