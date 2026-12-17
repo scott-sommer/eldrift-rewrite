@@ -1,0 +1,41 @@
+{
+  "issue": "ED-39",
+  "scope": "Exact Reserve flags, controller-only lease, reload and cancellation with existing mining and reservation controls",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 43,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "legacy-reserve",
+      "nativeSource": "3797508f23cea005bb1ee881aab55f136718c9b9",
+      "expectedStatus": "passed",
+      "bundleSha256": "c7224e2f1c33ecf8054e5b8b88521f9655126657aa351f2bbb1de2d99def00d4",
+      "rawFile": "docs/evidence/legacy-reserve-reserve-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0f298a8eb227527e4f0b2f201ad7c3a8d8043f3bb1b86dc0562ddebed5b4b541",
+      "uncompressedSha256": "cba18ea814401a20540c64cf5ac8a1fe2fc5022bbc749f7fde11b1cdf01ac326"
+    },
+    {
+      "scenario": "legacy-mine",
+      "nativeSource": "3797508f23cea005bb1ee881aab55f136718c9b9",
+      "expectedStatus": "passed",
+      "bundleSha256": "32f8efca14109a442c36550c19231a86e859d2f7ffd489ab2828fbbad11181c4",
+      "rawFile": "docs/evidence/legacy-mine-reserve-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "47ae9305e44501184b844db5daf09d6bb6b2ebccaec55a7ac0ccf7a5ead43586",
+      "uncompressedSha256": "999825bf30898fc57334c55fc7b0de121ff75dc21b36621cb8dfd4618ae1cb56"
+    },
+    {
+      "scenario": "reservation-population-admission",
+      "nativeSource": "3797508f23cea005bb1ee881aab55f136718c9b9",
+      "expectedStatus": "passed",
+      "bundleSha256": "5f827d389e63a79705cbea07ba80de89004c4fccbf43427cf94c9c6049d3ed0e",
+      "rawFile": "docs/evidence/reservation-population-admission-reserve-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a6eb68449944473357a6cc6484e67b9c785923b8b8572086eae48d0be75dae05",
+      "uncompressedSha256": "e67d3ce679c69469653213c608952ab4e9a5c57e5d121c6f17808db3dece8628"
+    }
+  ]
+}
