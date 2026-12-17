@@ -1,0 +1,46 @@
+import { validateRequest } from '../../capabilities/spawning/allocate';
+import type { SpawnRequest } from '../../capabilities/spawning/request';
+import type { StatePort,StateSchema } from '../../persistence/versioned-state';
+import { peekState,updateState } from '../../persistence/versioned-state';
+
+export interface KeeperRecruitment {
+  home: string;
+  room: string;
+  expiresAt: number;
+  protectedEnergy: number;
+  orders: readonly [SpawnRequest,SpawnRequest];
+}
+export const keeperRecruitOwner = (room: string) => 'keeper-recruit:'+room;
+const key = 'keeper-patrols/recruitment';
+
+function validPlan(plan: KeeperRecruitment): boolean {
+  return !!plan && typeof plan.home === 'string' && typeof plan.room === 'string'
+    && [plan.expiresAt,plan.protectedEnergy].every(value => Number.isSafeInteger(value) && value >= 0)
+    && Array.isArray(plan.orders) && plan.orders.length === 2 && plan.orders.every(order => validOrder(plan,order));
+}
+function validOrder(plan: KeeperRecruitment,order: SpawnRequest) {
+  try {
+    validateRequest(order);
+    return order.owner === keeperRecruitOwner(plan.room) && order.room === plan.home && order.name === order.id
+      && order.expiresAt === plan.expiresAt;
+  } catch { return false; }
+}
+const schema: StateSchema<KeeperRecruitment[]> = {
+  owner: 'keeper-recruitment',version: 1,initial: () => [],migrations: {},
+  valid: (value): value is KeeperRecruitment[] => Array.isArray(value) && value.length <= 16 && value.every(validPlan)
+    && new Set(value.map(plan => plan.room)).size === value.length,
+};
+export function createKeeperRecruitment(state: StatePort) {
+  return {
+    read: () => peekState(state,key,schema) ?? [],
+    add(plan: KeeperRecruitment) {
+      return updateState(state,key,schema,current => {
+        const data = [...current,plan];
+        return schema.valid(data) ? { data,result: true } : { result: false };
+      });
+    },
+    remove(room: string) {
+      return updateState(state,key,schema,current => ({ data: current.filter(plan => plan.room !== room),result: undefined }));
+    },
+  };
+}

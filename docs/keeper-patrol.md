@@ -4,7 +4,7 @@ The legacy truck and trailer stay paired, pursue Source Keepers, watch lair time
 
 A live lair observation records an absolute respawn deadline, or no countdown while the Keeper is active. Older and hidden intel is available for inspection. Only a current observation with no Keeper or foreign threat and a countdown for every lair yields a harvest window, reduced by the supplied exit time. Call inspectKeeperPatrol(room, exitTicks) for the live window, remembered lairs and saved patrol state.
 
-Run node tools/engine/smoke.cjs --keeper-patrol for native respawn and survivor recovery. Use --keeper-patrol-retreat for a planned withdrawal before respawn. These cases use an already formed pair. Automatic recruitment and healer replacement remain open.
+Run node tools/engine/smoke.cjs --keeper-patrol for native respawn and survivor recovery. Use --keeper-patrol-retreat for a planned withdrawal before respawn. These cases use an already formed pair. The recruitment scenario below covers spawn births and healer replacement after the survivor returns.
 
 On e032c46 the seeded lair respawned a new Keeper at tick 12 after the first combat. Both scenarios reloaded at tick 7. The early recall ended at tick 19 with both creeps home and the lair remembered after vision was lost. The late recall ended at tick 27 with the attacker lost and the healer home. Smoke 78, focused 29, Lizard and the power-bank observer control passed. [Native Keeper patrol evidence](evidence/keeper-patrol.json).
 
@@ -19,3 +19,11 @@ Run `node tools/engine/smoke.cjs --keeper-extraction` after building to check an
 Run `node tools/engine/smoke.cjs --keeper-depot-loss` for a storage failure during a loaded return. Workers stop extraction, retreat into the owned home and hold their cargo while no depot can accept it. They bank into an active owned depot when one becomes available, then release the assignment after transfer settlement. An alternate depot serves the return leg only. Starting a new extraction assignment requires a fresh route quote. This scenario keeps the home controller owned throughout. Loss of the home room needs separate qualification.
 
 Run `node tools/engine/smoke.cjs --keeper-mineral` for the same withdrawal window with a neutral extractor and hydrogen deposit. The scenario checks spacing between actual harvests, hydrogen in courier cargo and home storage, a code reload during the assignment, and both workers returning before the lair respawns. The extractor and container are in place when the scenario starts.
+
+## Patrol recruitment
+
+Use `require('main').expeditions.queueKeeperPatrol(home, room, { attacker, healer, duration, protectedEnergy })` to recruit an unboosted pair. Supply the two body arrays, a campaign duration in ticks and the home energy reserve to retain at every birth. The shared spawn queue handles births. The operator can inspect the campaign with `inspectKeeperRecruitment(room)`.
+
+Recruitment requires a known safe corridor for the patrol and live target vision for deployment. If a partner dies, the survivor recalls. Recruitment waits for the original assignment and any extraction to finish, then spawns the missing role and redeploys the pair. The campaign ends at its original deadline. This checkpoint does not recruit extraction workers or replace a partner before it expires.
+
+Run `node tools/engine/smoke.cjs --keeper-recruit` to check shared queue admission, a reload during recruitment, the loss of a deployed healer, and deployment of the replacement with the original attacker. The fixture provides target vision and starting room energy.

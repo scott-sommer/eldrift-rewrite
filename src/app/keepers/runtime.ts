@@ -51,8 +51,8 @@ function runPatrol(state: StatePort,dispatch: Dispatch,store: Store,plan: Keeper
 function patrolDecision(plan: KeeperAssignment,attacker: Creep | null,healer: Creep | null,config: Readonly<RuntimeConfig>): KeeperPatrolDecision {
   if (plan.phase === 'recall' || !attacker?.my || !healer?.my) return { phase: 'recall' };
   const facts = observeKeeperFacts(observeNativeIntel(plan.room),Game.time,new Set(config.allies));
-  return decideKeeperPatrol(facts,{ position: attacker.pos,present: attacker.pos.roomName === plan.room,
-    paired: healer.pos.roomName === plan.room && healer.pos.isNearTo(attacker),combatReady: combatReady(attacker,healer),
+  return decideKeeperPatrol(facts,{ position: attacker.pos,present: insideRoom(attacker,plan.room),
+    paired: insideRoom(healer,plan.room) && healer.pos.isNearTo(attacker),combatReady: combatReady(attacker,healer),
     expiresAt: plan.expiresAt,respawnMargin: 150 });
 }
 function combatReady(attacker: Creep,healer: Creep) {
@@ -82,7 +82,7 @@ function transit(state: StatePort,dispatch: Dispatch,home: Room | undefined,plan
 function actInRoom(dispatch: Dispatch,owner: string,room: string,attacker: Creep,healer: Creep,decision: KeeperPatrolDecision) {
   const policy = { version: 'keeper-patrol:'+room,maximumRooms: 1,allowedRooms: [room],blockedRooms: [],costs: {} };
   if (decision.phase === 'rally') {
-    if (healer.pos.roomName === room) move(dispatch,owner,healer,movementPosition(attacker.pos),1,policy);
+    if (insideRoom(healer,room)) move(dispatch,owner,healer,movementPosition(attacker.pos),1,policy);
     return;
   }
   if (!('target' in decision)) return;

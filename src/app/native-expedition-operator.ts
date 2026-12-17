@@ -1,3 +1,6 @@
+import { queueKeeperPatrol } from './keepers/recruitment-operator';
+import type { KeeperRecruitRequest } from './keepers/recruitment-operator';
+import { createKeeperRecruitment } from '../features/expeditions/keeper-recruitment';
 import { assignKeeperExtraction } from './keepers/extraction-operator';
 import type { KeeperWorkRequest } from './keepers/extraction-operator';
 import { adoptKeeperPatrol } from './keepers/operator';
@@ -26,6 +29,12 @@ export function createNativeExpeditionOperator() {
   const state = createMemoryPort(() => Memory);
   const intel = createIntelStore(state);
   return {
+    queueKeeperPatrol(home: string,room: string,request: KeeperRecruitRequest) {
+      return queueKeeperPatrol(state,home,room,request);
+    },
+    inspectKeeperRecruitment(room: string) {
+      return createKeeperRecruitment(state).read().find(plan => plan.room === room);
+    },
     adoptKeeperPatrol(home: string,room: string,attacker: string,healer: string,duration: number) {
       const settings = peekState(state,'operator/config',operatorSchema) ?? {};
       const config = resolveConfig(configurationFor(settings,home),Game.time).values;

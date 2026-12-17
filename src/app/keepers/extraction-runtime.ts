@@ -64,10 +64,10 @@ function runSite(state: StatePort,dispatch: Dispatch,store: Store,site: Site) {
 }
 
 function returned(creep: Creep,home: string) {
-  return insideHome(creep,home) && creep.store.getUsedCapacity() === 0;
+  return insideRoom(creep,home) && creep.store.getUsedCapacity() === 0;
 }
 
-function insideHome(creep: Creep,home: string) {
+function insideRoom(creep: Creep,home: string) {
   const { roomName,x,y } = creep.pos;
   return roomName === home && x > 0 && x < 49 && y > 0 && y < 49;
 }
@@ -83,7 +83,7 @@ function deliveryDepot({ home,depot }: Site,resource: ResourceConstant) {
 
 function safeDeadline({ plan,work,config }: Site) {
   const attacker = unit(plan.attacker), healer = unit(plan.healer);
-  if (!attacker?.my || !healer?.my || attacker.pos.roomName !== plan.room || !healer.pos.isNearTo(attacker)) return;
+  if (!attacker?.my || !healer?.my || !insideRoom(attacker,plan.room) || !insideRoom(healer,plan.room) || !healer.pos.isNearTo(attacker)) return;
   if (!healer.getActiveBodyparts(HEAL) || !(attacker.getActiveBodyparts(ATTACK)+attacker.getActiveBodyparts(RANGED_ATTACK))) return;
   const facts = observeKeeperFacts(observeNativeIntel(plan.room),Game.time,new Set(config.allies));
   const deadline = keeperHarvestUntil(facts,work.exitTicks);
@@ -123,7 +123,7 @@ function moveCargo(state: StatePort,dispatch: Dispatch,site: Site,creep: Creep,p
   const depot = cargo > 0 ? deliveryDepot(site,resource) : undefined;
   if (depot) {
     transfer(creep,{ ...common,kind: 'transfer',target: depot.id,position: movementPosition(depot.pos),maximum: cargo });
-  } else if (!insideHome(creep,plan.home)) {
+  } else if (!insideRoom(creep,plan.home)) {
     const destination = site.depot ? movementPosition(site.depot.pos) : { room: plan.home,x: 25,y: 25 };
     dispatch.movement.move(creep,{ owner,destination,range: site.depot ? 1 : 20,policy });
   }

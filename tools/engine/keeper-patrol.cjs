@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { TerrainMatrix } = require('screeps-server-mockup');
 const home = 'W3N4', target = 'W4N4';
 
-async function seedKeeperPatrol(server,bot,extraction,depotLoss,mineral) {
+async function seedKeeperPatrol(server,bot,extraction,depotLoss,mineral,recruit) {
   for (const room of [home,target]) {
     await server.world.addRoom(room);
     await server.world.setTerrain(room,new TerrainMatrix());
@@ -13,12 +13,19 @@ async function seedKeeperPatrol(server,bot,extraction,depotLoss,mineral) {
     await server.world.addRoomObject(target,'mineral',45,25,{ mineralType: 'H',mineralAmount: 4000,density: 1 });
     await server.world.addRoomObject(target,'extractor',45,25,{ hits: 500,hitsMax: 500,cooldown: 0 });
   }
-  await server.world.addRoomObject(target,'keeperLair',44,25,{ nextSpawnTime: extraction ? 62 : 12 });
+  await server.world.addRoomObject(target,'keeperLair',44,25,{ nextSpawnTime: recruit ? 300 : extraction ? 62 : 12 });
   const { db } = await server.world.load();
   const lair = await db['rooms.objects'].findOne({ room: target,type: 'keeperLair' });
-  await spawn(target,44,25,'Keeper'+lair._id,'3',['move','attack']);
-  await spawn(target,44,24,'keeper-truck',bot.id,[...Array(10).fill('tough'),...Array(10).fill('move'),...Array(10).fill('attack')]);
-  await spawn(target,45,24,'keeper-trailer',bot.id,[...Array(15).fill('move'),...Array(20).fill('heal')]);
+  if (recruit) {
+    await server.world.addRoomObject(home,'spawn',3,25,{ name: 'KeeperSpawn',user: bot.id,store: { energy: 300 },storeCapacityResource: { energy: 300 },spawning: null,hits: 5000,hitsMax: 5000 });
+    for (let index = 0; index < 10; index++) {
+      await server.world.addRoomObject(home,'extension',10+index,28,{ user: bot.id,store: { energy: 50 },
+        storeCapacityResource: { energy: 50 },hits: 1000,hitsMax: 1000 });
+    }
+    await spawn(target,25,25,'keeper-vision',bot.id,['move']);
+  } else await spawn(target,44,25,'Keeper'+lair._id,'3',['move','attack']);
+  if (!recruit) await spawn(target,44,24,'keeper-truck',bot.id,[...Array(10).fill('tough'),...Array(10).fill('move'),...Array(10).fill('attack')]);
+  if (!recruit) await spawn(target,45,24,'keeper-trailer',bot.id,[...Array(15).fill('move'),...Array(20).fill('heal')]);
   if (extraction) {
     await server.world.addRoomObject(home,'storage',3,25,{ user: bot.id,store: {},storeCapacity: 1000000 });
     await server.world.addRoomObject(target,'container',46,25,{ store: {},storeCapacity: 2000, hits: 250000,hitsMax: 250000 });
@@ -40,6 +47,7 @@ function verifyKeeperPatrol(memory,evidence,retreat,extraction) {
   evidence.keeperPatrol = report;
   assert.deepEqual(evidence.errors,[]);
   assert.equal(report.adopted,true);
+  if (evidence.keeperRecruitLoss) return verifyRecruitment(report,evidence);
   if (evidence.keeperDepotLoss) return verifyDepotLoss(report,evidence);
   if (extraction) return verifyExtraction(report,evidence);
   assert.equal(report.rows[0].phase,'engage');
@@ -65,6 +73,18 @@ function verifyKeeperPatrol(memory,evidence,retreat,extraction) {
   assert.equal(respawn.harvestUntil,null);
   assert.deepEqual([completed?.attackerRoom,completed?.healerRoom],[null,home]);
   assert.equal(completed.phase,'casualty');
+}
+function verifyRecruitment(report,evidence) {
+  const initial = report.rows.find(row => row.attackerRoom === target && row.healerRoom === target);
+  const casualty = report.rows.find(row => row.tick >= evidence.keeperRecruitLoss && row.phase === 'casualty');
+  assert.ok(initial && casualty,JSON.stringify(report.rows));
+  const restored = report.rows.find(row => row.tick > casualty.tick && row.attackerRoom === target && row.healerRoom === target);
+  assert.ok(restored,JSON.stringify(report.rows));
+  assert.equal(initial.attackerId,restored.attackerId);
+  assert.notEqual(initial.healerId,restored.healerId);
+  const settled = report.rows.findIndex(row => row.tick > restored.tick && row.phase === 'standby');
+  assert.ok(settled >= 0);
+  assert.ok(report.rows.slice(settled,settled+5).every(row => row.phase === 'standby' && row.healerRoom === target));
 }
 function verifyExtraction(report,evidence) {
   assert.equal(report.extraction,true,JSON.stringify(report.rows[0]));
