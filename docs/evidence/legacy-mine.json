@@ -1,0 +1,36 @@
+{
+  "issue": "ED-39",
+  "scope": "Exact Mine flags, physical scout vision and shared remote source admission",
+  "native": [
+    {
+      "scenario": "legacy-mine",
+      "nativeSource": "26734b9eb7858d16d047fa36896e6f6613cf24c8",
+      "expectedStatus": "passed",
+      "bundleSha256": "6eea045000d2fd18669360f965bf48e9db2cbea827ab83108c53853983c8430c",
+      "rawFile": "docs/evidence/legacy-mine-mine-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a9af53b5edcd33acbe319993d95115b72a86755f459cf472bba63590e8865854",
+      "uncompressedSha256": "826e5b0717d0104cca7f1169a1c2a5683e430e89f3d57660bdcea4823119aa88"
+    },
+    {
+      "scenario": "remote-management",
+      "nativeSource": "26734b9eb7858d16d047fa36896e6f6613cf24c8",
+      "expectedStatus": "passed",
+      "bundleSha256": "7260e05dbb8a18c6436a768bac8b33c57434e87221c7f454c0ae5790c447451b",
+      "rawFile": "docs/evidence/remote-management-mine-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ba0152c75fa28b0d9a7890081518c9c2cd07a3b51a1c9aa77301487aabf2201d",
+      "uncompressedSha256": "39e7f7156230cdc0537fa7e042ee7d1b5c7ca468fefbca5f359faa7441b8f9f4"
+    },
+    {
+      "scenario": "scout-legacy-flags",
+      "nativeSource": "26734b9eb7858d16d047fa36896e6f6613cf24c8",
+      "expectedStatus": "passed",
+      "bundleSha256": "c3b8216df09be44cc4a81a45837a3900dcc6f880a2b3f3178b02ea5fb9c9c21d",
+      "rawFile": "docs/evidence/scout-legacy-flags-mine-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e948fed9cc1488ee2b4aa46ad6f0ccb98763e918ddc3b60d9141b627b2d48dd8",
+      "uncompressedSha256": "f3114921b4395be803b87d582e75fc5ff95d69e6eb7b1316a7fa6ddbf416ebaf"
+    }
+  ]
+}
