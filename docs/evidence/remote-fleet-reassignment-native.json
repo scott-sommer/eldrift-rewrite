@@ -1,0 +1,39 @@
+{
+  "issue": "ED-29",
+  "scope": "Native productive lease reassignment and old-fleet recovery after visible controller loss, with no-alternate and normal controls.",
+  "native": [
+    {
+      "scenario": "remote-fleet-home-loss-alternate-home-reassign",
+      "nativeSource": "46ce8e237ba3ace4fec50346532bf3ccfa27c581",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "e5a9e3f4804fbad1753f713111c8cc66d833288fd4bea1498132b5370cfc75dc",
+      "rawFile": "docs/evidence/remote-fleet-reassignment-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "9d8c301b5c16493d0b292b6028da1572fb595e2b951476d5b550e8fdb563bfbd",
+      "uncompressedSha256": "f3d705335124e4421a27b5b8f3c3ea23076ece6def177ac0f142e9f96bf36c28"
+    },
+    {
+      "scenario": "remote-fleet-home-loss",
+      "nativeSource": "46ce8e237ba3ace4fec50346532bf3ccfa27c581",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "e5a9e3f4804fbad1753f713111c8cc66d833288fd4bea1498132b5370cfc75dc",
+      "rawFile": "docs/evidence/remote-fleet-reassignment-native-no-alternate.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "02f069780c7738d7171149e5e918728556094e31d27e4f70d8e9fc0775b05261",
+      "uncompressedSha256": "749661629479e4baf1a5e60868eeae8f746f239f96904c34798e4f35499de633"
+    },
+    {
+      "scenario": "remote-fleet",
+      "nativeSource": "46ce8e237ba3ace4fec50346532bf3ccfa27c581",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "71347ce286e916df1ad751191f13a4c852cf08179d908b037265f8eef6637942",
+      "rawFile": "docs/evidence/remote-fleet-reassignment-native-normal.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "46e66619dc573b13681cf9995663afc17e9bc8d441ec4f1b34de36198ab1135b",
+      "uncompressedSha256": "58a8bab6cc78c3c0248720e79eae06ef0c2c9de8ffa3277b9cd9426505a0d2c9"
+    }
+  ]
+}
