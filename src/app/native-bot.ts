@@ -69,7 +69,7 @@ export function createNativeBot(options: NativeBotOptions = {}) {
   const state = createMemoryPort(() => Memory);
   const physicalEnergy = createNativeStartupEnergyAdmission(state);
   const dispatch = createNativeDispatch(state,request => admitLaborBirth(request) && startup.admit(request) && admitReachableRemoteSpawn(state,request) && remoteWorkers.admit(request) && admitRemoteConstructionSpawn(state,request,runtimeConfig) && admitReservationSpawn(state,request,runtimeConfig) && admitRemoteWorkforceSpawn(state,request,runtimeConfig),(spawn,request,pending) => options.spawnEnergyPolicy || request.admission?.kind === 'household-labor'
-    ? physicalEnergy(spawn,request,pending) : undefined,() => observeServicePorts());
+    ? physicalEnergy(spawn,request,pending) : undefined,() => observeServicePorts(),!!options.spawnEnergyPolicy);
   const recovery = createNativeRecovery(state);
   const configuration = createPersistentConfiguration(state, () => ports.clock().tick);
   const runtimeConfig = (room?: string) => resolveConfig(configuration(room), Game.time).values;

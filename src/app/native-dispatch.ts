@@ -13,7 +13,7 @@ import type { SpawnRequest } from '../capabilities/spawning/request';
 import type { StatePort } from '../persistence/versioned-state';
 
 /** One application-owned dispatch boundary shared by every gameplay feature. */
-export function createNativeDispatch(state: StatePort, acceptSpawn: (request: SpawnRequest) => boolean = () => true, physicalEnergy?: NativeSpawnEnergyAdmission, observeServices: () => readonly OwnedClearanceTile[] = () => []) {
+export function createNativeDispatch(state: StatePort, acceptSpawn: (request: SpawnRequest) => boolean = () => true, physicalEnergy?: NativeSpawnEnergyAdmission, observeServices: () => readonly OwnedClearanceTile[] = () => [], prepareSpawnAssignments = !!physicalEnergy) {
   const arbiter = createActionArbiter(() => Game.time);
   let services: readonly OwnedClearanceTile[] = [],exits: readonly OwnedClearanceTile[] = [];
   const movement = createMovementService(arbiter,{ avoid: name => services.filter(tile => !tile.allowed.includes(name)).map(tile => tile.position),
@@ -27,7 +27,7 @@ export function createNativeDispatch(state: StatePort, acceptSpawn: (request: Sp
       energy: Object.fromEntries(Object.entries(view.energy).map(([room, energy]) => [room, structures.availableEnergy(room, energy)])) };
   };
   const spawn = createSpawnCoordinator(state,
-    { clock: () => Game.time, invoke: assignment => acceptSpawn(assignment.request) ? structures.spawn(assignment) : ERR_NOT_OWNER }, observe, 'skip',physicalEnergy ? assignment => structures.preflightSpawn(assignment) : undefined);
+    { clock: () => Game.time, invoke: assignment => acceptSpawn(assignment.request) ? structures.spawn(assignment) : ERR_NOT_OWNER }, observe, 'skip',prepareSpawnAssignments ? assignment => structures.preflightSpawn(assignment) : undefined);
   let activeTick = -1, preparedTick = -1;
   return {
     arbiter, movement, structures, controllers: createNativeControllerActions(state, arbiter),
