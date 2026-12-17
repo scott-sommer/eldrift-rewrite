@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared forecast regression after detaching paid miner arrival and scalar inputs",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-staged-miner-arrival",
+      "nativeSource": "72b0fb9beded55170b9334930c7da01c0b9a61c8",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "4710ade62715e411a708165e5112bf05bbef45ad08656ac1154280e9c3c8885f",
+      "rawFile": "docs/evidence/startup-native-joint-staged-miner-arrival.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "602af98deaeff5e388bce385538dca278fbb5e6f78461987887a6fbc0c0f66e3",
+      "uncompressedSha256": "346ddbcd78eb7655a1d01065fcdb74991e0a18a11860a5c4e92874c029fe7e38"
+    }
+  ]
+}
