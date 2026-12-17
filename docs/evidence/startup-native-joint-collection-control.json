@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native measured collection bypass from observed source stock after a global reset",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-collection-control",
+      "nativeSource": "895629131d9983b9bbc97f6b1e995d61b76017db",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "b35511aa9627aa7fd7e3a340a617c9ab2b5df2cd67f96d17192e43d2d9cb2d92",
+      "rawFile": "docs/evidence/startup-native-joint-collection-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "39c5b2741d2e9a1439693bc3629554f1fe19814a21d5f717172aa1fec89266e5",
+      "uncompressedSha256": "663e1376dc478ee5a305c9cd00714a4d29487e50a425b473e9cb527f954b8c99"
+    }
+  ]
+}
