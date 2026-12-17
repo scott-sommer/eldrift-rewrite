@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { remoteTransportWorld } = require('./remote-transport.cjs');
 const { reloadStampDraft } = require('./stamp-draft.cjs');
-async function remoteFleetWorld(server,bot,mode) {
+async function remoteFleetWorld(server,bot,mode,longHaul) {
   await remoteTransportWorld(server,bot);
   if (mode === 'border') {
     await server.world.addRoomObject('E0N1','creep',0,24,{ name: 'returning-miner',user: bot.id,
@@ -15,6 +15,10 @@ async function remoteFleetWorld(server,bot,mode) {
     hits: 400,hitsMax: 400,spawning: false,fatigue: 0,ageTime: 1500 });
   if (mode === 'lifetime') {
     const { db } = await server.world.load();
+    if (longHaul) {
+      await db['rooms.objects'].update({ room: 'E0N1',type: 'source' },{ $set: { x: 22 } });
+      await db['rooms.objects'].update({ room: 'E0N1',type: 'container' },{ $set: { x: 21 } });
+    }
     await db['rooms.objects'].update({ room: 'W0N1',type: 'controller' },{ $set: { level: 8 } });
     for (let index=20; index<60; index++) await server.world.addRoomObject('W0N1','extension',20+index%5,20+Math.floor(index/5),
       { user: bot.id,store: { energy: 50 },storeCapacityResource: { energy: 50 },hits: 1000,hitsMax: 1000 });
@@ -98,7 +102,10 @@ async function verifyRemoteFleet(memory,evidence,metadata,server) {
     assert.ok(rows.some(row => row.containerEnergy > 0),'completed container must receive mined energy');
     evidence.remoteFleet.bootstrap = { firstSite: rows.find(row => row.sites.length)?.tick,firstProgress: rows.find(row => row.sites.some(site => site.progress > 0))?.tick,firstContainer: rows.find(row => row.containerEnergy !== null)?.tick,firstCredit: rows.find(row => row.credited > 0)?.tick };
   }
-  if (metadata.mode === 'lifetime') evidence.remoteFleet.naturalHandoffs = verifyNaturalHandoffs(rows);
+  if (metadata.mode === 'lifetime') {
+    evidence.remoteFleet.servicePoints = { miner: { x: source.x,y: source.y },courier: { x: container.x,y: container.y } };
+    evidence.remoteFleet.naturalHandoffs = verifyNaturalHandoffs(rows,evidence.remoteFleet.servicePoints);
+  }
   if (metadata.mode === 'lifetime') {
     assert.ok(rows.every(row => row.unrelatedIntact && row.sentinelIntact));
     assert.equal(last.pendingCount,1);
@@ -139,18 +146,20 @@ async function verifyRemoteFleet(memory,evidence,metadata,server) {
 }
 module.exports = { remoteFleetWorld,createRemoteFleetChanges,verifyRemoteFleet };
 
-function verifyNaturalHandoffs(rows) {
+function verifyNaturalHandoffs(rows,servicePoints) {
   const handoffs = [], first = rows.find(row => row.tick === 100);
   for (const kind of ['miner','courier']) {
     const originals = first.units.filter(unit => unit.kind === kind && !unit.spawning).map(unit => unit.id), used = new Set();
+    assert.ok(originals.length > 0,`fixture must recruit an initial ${kind}`);
     for (const id of originals) {
       const retired = rows.find(row => row.tick > first.tick && row.units.some(unit => unit.id === id && !unit.spawning && unit.ttl !== null && unit.ttl <= unit.retireTicks));
       assert.ok(retired,'old actor must reach its natural service retirement');
-      const arrival = rows.find(row => row.tick > first.tick && row.units.some(unit => unit.kind === kind && !originals.includes(unit.id) && !used.has(unit.id) && !unit.spawning && unit.room === 'E0N1'
-        && Math.max(Math.abs(unit.x-(kind === 'miner' ? 6 : 5)),Math.abs(unit.y-25)) <= 1));
-      assert.ok(arrival && arrival.tick < retired.tick,'a distinct successor must reach the service point before each natural old-worker retirement');
-      const successor = arrival.units.find(unit => unit.kind === kind && !originals.includes(unit.id) && !used.has(unit.id) && !unit.spawning && unit.room === 'E0N1'
-        && Math.max(Math.abs(unit.x-(kind === 'miner' ? 6 : 5)),Math.abs(unit.y-25)) <= 1).id;
+      const { x,y } = servicePoints[kind];
+      const atService = unit => unit.kind === kind && !originals.includes(unit.id) && !used.has(unit.id)
+        && !unit.spawning && unit.room === 'E0N1' && Math.max(Math.abs(unit.x-x),Math.abs(unit.y-y)) <= 1;
+      const arrival = rows.find(row => row.tick > first.tick && row.units.some(atService));
+      assert.ok(arrival && arrival.tick < retired.tick,`${kind} successor service tick ${arrival?.tick} must precede retirement ${retired.tick}`);
+      const successor = arrival.units.find(atService).id;
       used.add(successor);
       const deathAt = first.tick+first.units.find(unit => unit.id === id).ttl;
       assert.ok(rows.some(row => row.tick > deathAt && !row.units.some(unit => unit.id === id)),'original must actually expire naturally');

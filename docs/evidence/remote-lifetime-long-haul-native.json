@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "One native replacement wave on a route extended by 16 tiles, without a competing ready spawn request. The working-tree diff changed the host fixture and verifier only.",
+  "native": [
+    {
+      "scenario": "remote-fleet-lifetime-long-haul",
+      "nativeSource": "d1539f2eec79e616efd45e054fb41d800729a7f8",
+      "expectedStatus": "passed",
+      "workingTreeModified": true,
+      "bundleSha256": "8028a860097d2b5a7363c5dc389dd87a2acdc4486aefa49c6357a2385dd949cf",
+      "rawFile": "docs/evidence/remote-lifetime-long-haul-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c396a6a365375e3e707c82f9dd432b99d889865230f90d9efe38543785ce7482",
+      "uncompressedSha256": "f110da073058566f3074abda40f95e17cdbf0d879f741d2cb56f5f19b3e61f91"
+    }
+  ]
+}
