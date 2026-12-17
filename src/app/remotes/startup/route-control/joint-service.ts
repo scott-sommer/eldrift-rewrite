@@ -36,8 +36,7 @@ export function createJointServiceRoutes(state: StatePort,movement: Pick<Movemen
   let observedAt = -1;
   let collectors = new Set<string>(),queuedCollectors = new Set<string>();
   function publish(query: StartupPlanningQuery,input: StartupHomeProjectInput): void {
-    const expiresAt = Math.min(query.expiresAt,query.observedAt+input.spawning.cash.horizon+1);
-    const snapshot = writeJointRouteSnapshot(state,query,input,expiresAt);
+    const snapshot = writeJointRouteSnapshot(state,query,input);
     homes.set(input.spawning.room,homeRoutes(snapshot,input));
     loaded.add(input.spawning.room);
   }

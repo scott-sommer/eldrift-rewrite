@@ -13,8 +13,9 @@ export interface JointRouteSnapshot { query: StartupPlanningContext; expiresAt: 
 interface RecordData extends JointRouteSnapshot { input: string }
 const maximumInput = 262144;
 
-export function writeJointRouteSnapshot(state: StatePort,query: StartupPlanningQuery,input: StartupHomeProjectInput,expiresAt: number): JointRouteSnapshot {
+export function writeJointRouteSnapshot(state: StatePort,query: StartupPlanningQuery,input: StartupHomeProjectInput): JointRouteSnapshot {
   const { room,source,generation,binding,observedAt } = query;
+  const expiresAt = observedAt+input.spawning.cash.horizon+1;
   const snapshot = { query: { room,source,generation,binding,observedAt,expiresAt: query.expiresAt },expiresAt,
     peers: query.input.shared?.cohorts.map(peer => ({ source: peer.source,generation: peer.generation })) ?? [] };
   if (expiresAt <= Game.time) return snapshot;
@@ -38,7 +39,8 @@ export function readJointRouteSnapshot(state: StatePort,home: string,tick: numbe
       approval.approvedAt <= tick && planningContextKey(approval.job) === key);
     if (!approved) return undefined;
     const input = decodeHomeJobInput(record.input);
-    return input.spawning.room === home ? { snapshot: record,input } : undefined;
+    const through = record.query.observedAt+input.spawning.cash.horizon+1;
+    return input.spawning.room === home && record.expiresAt <= through ? { snapshot: record,input } : undefined;
   } catch { return undefined; }
 }
 
@@ -54,7 +56,7 @@ function schema(home: string): StateSchema<RecordData | null> {
 
 function validWindow(record: Partial<RecordData>,home: string): boolean {
   return validPlanningContext(record.query,home,Game.time) && Number.isSafeInteger(record.expiresAt) &&
-    record.expiresAt! > record.query.observedAt && record.expiresAt! <= record.query.expiresAt;
+    record.expiresAt! > record.query.observedAt && record.expiresAt!-record.query.observedAt <= 10001;
 }
 
 function validPeer(peer: unknown): peer is Peer {
