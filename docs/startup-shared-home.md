@@ -213,3 +213,12 @@ The private home forecast accepts the ordered set of couriers dispatched in a fr
 The shared fixture records completed native courier visits through the existing actor trace and replays with those visits and observed outside movement. In `engine-yAXm5Q` all four couriers completed every visit in the 48-frame window. Both conditioned runs matched all eight observed receipts. This sample did not reproduce the earlier skipped visit. Forecasting future scheduler admission still requires a qualified input. The separate packaged 280-tick remote-fleet budget regression passed.
 
 The full shared run completed 1,000 ticks without bot errors and still failed the exact production approval calendar. Quality, 76 smoke cases and 21 targeted cases passed. Both reports are in the [dispatch evidence manifest](evidence/startup-native-courier-dispatch.json).
+
+
+## Opening-seeded courier rotation
+
+Native dispatch and the private forecast use the same ordered rotation over actor names. The forecast reads the persisted cursor before dispatch and includes miners in the visit budget. Each predicted frame advances the cursor past the last admitted actor, retains it when no actor is admitted, and removes actors whose modeled lifetime has ended. Visit limits are explicit inputs. The native adapter qualifies a current roster without prospective births. Budget exhaustion still depends on native timing and is outside the full-dispatch assumption.
+
+The fixture assumed that the six opening actors could finish every visit. In `engine-pEWovk` the four predicted courier visits matched the recorded order on all 48 frames. Two replays used the same observed outside traffic, once with forecast courier order and once with recorded order. Both matched all eight native receipts. The first run qualified its dispatch comparison before the harness timed out. The retry used one shared copy of the outside history, completed 1,000 ticks, and reported zero bot errors. Both the retrospective outside inputs and the full-dispatch assumption limit what this proves about prospective approval.
+
+Quality, 76 smoke cases and 16 targeted cases passed. The full production approval calendar still failed exact comparison. See the [opening dispatch report](evidence/startup-native-prospective-dispatch.json).

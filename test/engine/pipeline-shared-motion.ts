@@ -33,7 +33,7 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
   const fixed = createSharedRouteWindow(state,movement,configuration);
   nativeMovement = movement;
   watchScoutNavigation(movement);
-  const outside = createOutsideTrafficReplay();
+  const outside = createOutsideTrafficReplay(state);
   outsideReplay = outside;
   return {
     before: () => {

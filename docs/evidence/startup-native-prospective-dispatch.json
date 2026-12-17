@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native actor order predicted from the opening roster and cursor under a full-dispatch assumption",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-prospective-dispatch",
+      "nativeSource": "38d10ebc18723213f44b5f7ffeae61b7c0e597d6",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "739d715d5aa1d8aa2f4f71be5748f7b8dd4fc7357e505263be16d5d38969c968",
+      "rawFile": "docs/evidence/startup-native-prospective-dispatch.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "981181feb6ec455914ce85d407c6b290a975a1a6d1c472cda17bd50592a10484",
+      "uncompressedSha256": "703ced9417fc2ed2d77af7e155bc440ac3b10f913dbdb33a3b163e503141f058"
+    }
+  ]
+}

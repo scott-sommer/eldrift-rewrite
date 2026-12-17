@@ -1,3 +1,4 @@
+import { nativeRemoteActorGroups } from './actor-roster';
 import type { RemoteServiceMovement } from '../service-movement';
 import { createActorCycles } from './actor-cycles';
 import { fleetServicePlan, fleetServiceOptions } from './service-policy';
@@ -23,7 +24,7 @@ export function createNativeRemoteActors(state: StatePort, dispatch: ReturnType<
   definitions: Readonly<Record<string,TaskDefinition>>, services?: RemoteActorServices,serviceMovement?: RemoteServiceMovement): EmpireFeature {
   const cursor = createRemoteActorCursor(state);
   return { id: 'remote-actors',scope: 'empire',urgency: 'urgent',interval: 1,run(context) {
-    const groups = actorGroups();
+    const groups = nativeRemoteActorGroups();
     if (!groups.length) return;
     settleRemoteFleetTransfers(state,groups.flatMap(group => group.creeps),definitions);
     const budget = Math.max(context.config.values.remoteWorkerCpuBudget,...[...context.rooms.values()].map(room => room.values.remoteWorkerCpuBudget));
@@ -35,17 +36,6 @@ export function createNativeRemoteActors(state: StatePort, dispatch: ReturnType<
       cursor.save(group.name);
     }
   } };
-}
-function actorGroups(): { name: string; creeps: Creep[] }[] {
-  const groups = new Map<string,Creep[]>();
-  for (const creep of Object.values(Game.creeps)) {
-    if (!creep.my || creep.spawning || typeof creep.id !== 'string') continue;
-    const identity = remoteFleetIdentity(creep.memory.population?.owner ?? '');
-    if (!identity) continue;
-    if (!groups.has(identity.home)) groups.set(identity.home,[]);
-    groups.get(identity.home)!.push(creep);
-  }
-  return [...groups].map(([name,creeps]) => ({ name,creeps }));
 }
 function runHomeActors(state: StatePort, dispatch: ReturnType<typeof createNativeDispatch>, home: string, creeps: Creep[], policy: Readonly<RuntimeConfig>,
   definitions: Readonly<Record<string,TaskDefinition>>, parentGuard: () => boolean, services?: RemoteActorServices,serviceMovement?: RemoteServiceMovement): void {

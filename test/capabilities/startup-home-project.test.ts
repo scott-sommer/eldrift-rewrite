@@ -1,3 +1,4 @@
+import { projectCourierDispatch } from '../../src/capabilities/economy/startup/home/courier-dispatch';
 import { expect,test } from 'vitest';
 import { startupHomeBirthInput,startupHomeInput } from '../fixtures/startup-home';
 import { createStartupHomeProject } from '../../src/capabilities/economy/startup/home/project';
@@ -144,4 +145,15 @@ test('missed courier dispatch holds movement and service while pending receipts 
   expect(restored.checkpoint()).toEqual(project.checkpoint());
   expect(project.result().sources.map(source => source.delivery.receipts.map(receipt => [receipt.tick,receipt.energy])))
     .toEqual([[[9,18]],[[7,32]]]);
+});
+
+test('dispatch projection rotates after completed visits and accounts for miners and expiring bodies',() => {
+  const actors = [
+    { name: 'a',request: 'a-carrier',activeAt: 0,expiresAt: 4 },
+    { name: 'b',activeAt: 0,expiresAt: 4 },
+    { name: 'c',request: 'c-carrier',activeAt: 1,expiresAt: 3 },
+  ];
+  expect(projectCourierDispatch(actors,'a',[1,1,0,2]).map(frame => frame.requests))
+    .toEqual([[],['c-carrier'],[],['a-carrier']]);
+  expect(projectCourierDispatch(actors,'gone',[1]).map(frame => frame.requests)).toEqual([['a-carrier']]);
 });

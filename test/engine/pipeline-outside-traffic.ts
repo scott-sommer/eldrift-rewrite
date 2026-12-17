@@ -1,3 +1,4 @@
+import { observeHomeCourierDispatch } from '../../src/app/remotes/startup/projection/motion/dispatch';
 import { recordedCourierDispatch } from './pipeline-courier-dispatch';
 import { movementOccupants } from '../../src/adapters/screeps/movement-traffic';
 import { createStartupHomeProject } from '../../src/capabilities/economy/startup/home/project';
@@ -8,15 +9,18 @@ import { sharedRouteStart,sharedRouteFrames } from './pipeline-shared-route-wind
 interface OutsideTrafficMemory extends Memory {
   pipelineOutsideReplay?: ReturnType<typeof replayOutside>;
   pipelineDispatchReplay?: ReturnType<typeof replayOutside>;
+  pipelinePredictedDispatch?: ReturnType<typeof observeHomeCourierDispatch>;
+  pipelinePredictedDispatchReplay?: ReturnType<typeof replayOutside>;
 }
 
 /** Replays with observed outside inputs after the window. These facts cannot fund an approval. */
-export function createOutsideTrafficReplay() {
+export function createOutsideTrafficReplay(state: Parameters<typeof observeHomeCourierDispatch>[0]) {
   let opening: StartupHomeProjectInput | undefined;
   const frames: StartupHomeTrafficFrame[] = [],paid = new Set<string>();
   return {
     seed(input: StartupHomeProjectInput,units: readonly string[]) {
       opening = input;
+      (Memory as OutsideTrafficMemory).pipelinePredictedDispatch = observeHomeCourierDispatch(state,input,Array(sharedRouteFrames).fill(100));
       for (const unit of units) paid.add(unit);
     },
     observe(batch: TrafficBatch) {
@@ -33,6 +37,9 @@ export function createOutsideTrafficReplay() {
       memory.pipelineOutsideReplay = replayOutside(opening,frames);
       const paidNames = new Set(opening.sources.flatMap(source => source.initial?.couriers.map(courier => courier.id) ?? []));
       memory.pipelineDispatchReplay = replayOutside({ ...opening,courierDispatch: recordedCourierDispatch(paidNames) },frames);
+      if (memory.pipelinePredictedDispatch?.status === 'ready') {
+        memory.pipelinePredictedDispatchReplay = replayOutside({ ...opening,courierDispatch: memory.pipelinePredictedDispatch.frames },frames);
+      }
       opening = undefined;
     },
   };
@@ -43,8 +50,10 @@ function replayOutside(input: StartupHomeProjectInput,frames: readonly StartupHo
   try {
     const project = createStartupHomeProject({ ...input,outsideTraffic: frames });
     project.advance(sharedRouteFrames);
-    return { status: 'ready' as const,through: project.result().through,frames,...(input.courierDispatch ? { dispatch: input.courierDispatch } : {}),
-      sources: project.result().sources.map(source => ({ source: source.id,receipts: source.delivery.receipts })) };
+    const result = project.result();
+    const evidence = input.courierDispatch ? { dispatch: input.courierDispatch } : { frames };
+    return { status: 'ready' as const,through: result.through,...evidence,
+      sources: result.sources.map(source => ({ source: source.id,receipts: source.delivery.receipts })) };
   } catch (error) {
     return { status: 'deferred' as const,reason: String(error),captured: frames.length };
   }

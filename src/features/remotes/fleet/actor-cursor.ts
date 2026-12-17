@@ -1,3 +1,4 @@
+import { actorsAfter } from '../../../core/scheduling/actor-rotation';
 import { openState, peekState, saveState } from '../../../persistence/versioned-state';
 import type { StatePort, StateSchema } from '../../../persistence/versioned-state';
 import { stateKey } from '../../../persistence/state-key';
@@ -6,9 +7,8 @@ const schema: StateSchema<{ after: string | null }> = { owner: 'remotes',version
     && (value.after === null || typeof value.after === 'string' && value.after.length <= 256) };
 export function createRemoteActorCursor(state: StatePort, scope = 'empire') {
   const key = stateKey('remoteActors',scope);
-  return { order<T extends { name: string }>(input: readonly T[]): T[] {
-    const after = (peekState(state,key,schema) ?? schema.initial()).after, sorted = [...input].sort((a,b) => a.name.localeCompare(b.name));
-    const start = after === null ? 0 : Math.max(0,sorted.findIndex(item => item.name.localeCompare(after) > 0));
-    return [...sorted.slice(start),...sorted.slice(0,start)];
+  const read = () => (peekState(state,key,schema) ?? schema.initial()).after;
+  return { read,order<T extends { name: string }>(input: readonly T[]): T[] {
+    return actorsAfter(input,read());
   },save(after: string): void { openState(state,key,schema); saveState(state,key,schema,{ after }); } };
 }
