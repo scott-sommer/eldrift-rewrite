@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Reuse of approved peer geometry after matching a freshly observed native travel identity",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-approved-peer-geometry",
+      "nativeSource": "ffef3899d2de14cd9ad8f6707644e9535f6c3594",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "fea2e028555ab25c2f3a3d137b9671417184b5aef04e6ceea88b70c31c8a4a1e",
+      "rawFile": "docs/evidence/startup-native-joint-approved-peer-geometry.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "68bb128f9bef0e762f051d66a6743657763b10847a7553f16838025a808011e1",
+      "uncompressedSha256": "0eda669868b1c810a64e23cf4d4ffd341050f8d2cf7c2a507baf2daa46d8d9e5"
+    }
+  ]
+}
