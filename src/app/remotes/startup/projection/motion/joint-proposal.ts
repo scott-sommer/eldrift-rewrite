@@ -5,7 +5,6 @@ import { createStartupApprovals } from '../../../../../features/remotes/startup/
 import { createNativeStartupHomeMotionCapture } from './home-project';
 import { createNativePaidCourierContinuation } from './continuation';
 import { observePaidMotionQuote } from './paid-quote';
-import { paidExitDetour } from './paid-exit-detour';
 import type { StatePort } from '../../../../../persistence/versioned-state';
 import type { RuntimeConfig } from '../../../../../config/model';
 import type { PaidHomeGroup } from '../../home-observation/model';
@@ -68,7 +67,7 @@ function compilePaidRoutes(compile: ReturnType<typeof createNativePaidCourierCon
     const opening = measure({ blocked: [] });
     if (opening.status !== 'ready') return deferred(worker.request+':'+opening.reason);
     probe?.(group,opening.compilation,measure);
-    couriers.push(paidExitDetour(opening.compilation,measure({ blocked: [selectedExit] })));
+    couriers.push(bound.bindExitDetour(opening.compilation,selectedExit));
   }
   return { status: 'ready' as const,couriers };
 }

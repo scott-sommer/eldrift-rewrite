@@ -1,16 +1,38 @@
+import { withinRange } from '../../../../../capabilities/movement/path-model';
+import { createTransitPlan } from '../../../../../capabilities/movement/transit/plan';
 import { tileKey } from '../../../../../capabilities/movement/traffic/model';
-import type { PaidCourierContinuation,PaidCourierContinuationResult } from './continuation-model';
+import type { StaticTravelLeg } from '../../../../../capabilities/movement/path-model';
+import type { Position } from '../../../../../capabilities/movement/step';
+import type { PaidCourierContinuation } from './continuation-model';
+import type { createMotionTerrain } from './terrain';
 
-export function paidExitDetour(primary: PaidCourierContinuation,alternate: PaidCourierContinuationResult): PaidCourierContinuation {
-  if (alternate.status !== 'ready') return primary;
-  const other = alternate.compilation;
-  if (other.unit !== primary.unit || other.source !== primary.source || other.observedAt !== primary.observedAt || other.topologyVersion !== primary.topologyVersion) return primary;
-  const terrain = new Map(primary.terrain.map(fact => [tileKey(fact.position),fact]));
-  for (const fact of other.terrain) {
+/** Only the affected recurring legs need new geometry. The paid opening stays bound to the primary route. */
+export function paidExitDetour(primary: PaidCourierContinuation,exit: Position,terrain: ReturnType<typeof createMotionTerrain>,
+  measure: (leg: 'empty' | 'loaded') => StaticTravelLeg | undefined,guard: () => boolean): PaidCourierContinuation {
+  const exitDetour: NonNullable<PaidCourierContinuation['route']['exitDetour']> = {};
+  for (const leg of ['empty','loaded'] as const) {
+    const base = primary.route[leg];
+    if (!base.path.some(tile => withinRange(tile,exit,0))) continue;
+    const alternate = measure(leg);
+    if (!alternate?.path || !fitsRetirement(primary,leg,alternate.ticks)) continue;
+    if (terrain.path(base.origin,alternate.path,guard)) continue;
+    exitDetour[leg] = createTransitPlan({ ...base,path: alternate.path });
+  }
+  if (!exitDetour.empty && !exitDetour.loaded) return primary;
+  const merged = mergedTerrain(primary.terrain,terrain.result());
+  return merged ? { ...primary,route: { ...primary.route,exitDetour },terrain: merged } : primary;
+}
+
+function fitsRetirement(primary: PaidCourierContinuation,leg: 'empty' | 'loaded',ticks: number): boolean {
+  return leg === 'empty' || ticks+primary.initial.deliveryTicks <= primary.initial.retireTicks;
+}
+
+function mergedTerrain(primary: PaidCourierContinuation['terrain'],alternate: PaidCourierContinuation['terrain']) {
+  const terrain = new Map(primary.map(fact => [tileKey(fact.position),fact]));
+  for (const fact of alternate) {
     const key = tileKey(fact.position),previous = terrain.get(key);
-    if (previous && previous.rate !== fact.rate) return primary;
+    if (previous && previous.rate !== fact.rate) return undefined;
     terrain.set(key,fact);
   }
-  const route = { ...primary.route,exitDetour: { empty: other.route.empty,loaded: other.route.loaded } };
-  return { ...primary,route,terrain: [...terrain.values()] };
+  return [...terrain.values()];
 }
