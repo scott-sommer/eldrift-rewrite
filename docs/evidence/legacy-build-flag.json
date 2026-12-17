@@ -1,0 +1,31 @@
+{
+  "issue": "ED-39",
+  "scope": "Build flag staging, committed marker acknowledgement, mismatched room refusal, and completed native road with legacy import control",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 5,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "legacy-build-flag",
+      "nativeSource": "5c2ab0d9611d59ae31f14761dea2fc215e604cd0",
+      "expectedStatus": "passed",
+      "bundleSha256": "0f188451c5ed3d7e35656d3deb0ecc77a0470cb9c2863dcf06600e1f711b50a2",
+      "rawFile": "docs/evidence/legacy-build-flag-build-flag-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "db1c53ca08310955b749b4fdedf7259f18d97baa1f24d70c4e370d889ac86b58",
+      "uncompressedSha256": "cd662e2ec8e02e12deb570ed73f077e79b481cea301b4dc779eca87c82acdcc6"
+    },
+    {
+      "scenario": "legacy-placement-build",
+      "nativeSource": "5c2ab0d9611d59ae31f14761dea2fc215e604cd0",
+      "expectedStatus": "passed",
+      "bundleSha256": "996322ece159829166dc998d7755ca6c23c7daf21a144124f0764fcaf23443e0",
+      "rawFile": "docs/evidence/legacy-placement-build-build-flag-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "05bf17dfafd897ed8bd81b10624c55a99744ded190093c73c69734255d08286e",
+      "uncompressedSha256": "3dfebbc68be3c14a5a62b102f45965469ad46d85cff9f40bdb1da146c43a8447"
+    }
+  ]
+}
