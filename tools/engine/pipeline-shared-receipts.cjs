@@ -6,14 +6,16 @@ function decode(value,prefix) {
 function observedReceipts(memory) {
   const receipts = memory.pipelineRemote;
   assert.ok(receipts.observedAt,'native settlement observation clocks are required');
-  const births = Object.values(memory.pipelineBirths), observed = [];
+  const births = new Map(Object.entries(memory.pipelineBirths).map(([request,birth]) => [birth.id,{ request,birth }]));
+  const observed = [];
   for (const [id,energy] of Object.entries(receipts.amounts)) {
     const attempt = decode(id,'logistics:'); assert.equal(attempt[0],'attempt');
-    const birth = births.find(birth => birth.id === attempt[1]); assert.ok(birth,'receipt must belong to an actually born unit');
+    const actor = births.get(attempt[1]); assert.ok(actor,'receipt must belong to an actually born unit');
+    const { request,birth } = actor;
     const identity = decode(birth.owner,'remote-fleet:'); assert.equal(identity.length,4);
     const tick = receipts.observedAt[id]; assert.ok(Number.isSafeInteger(tick) && tick >= 0);
     const issuedAt = Number(attempt[3]); assert.ok(Number.isSafeInteger(issuedAt) && issuedAt <= tick);
-    observed.push({ source: identity[2],tick,energy,issuedAt });
+    observed.push({ source: identity[2],request,tick,energy,issuedAt });
   }
   return observed;
 }
@@ -24,11 +26,39 @@ function frames(receipts) {
 }
 function verifySharedReceipts(memory,evidence) {
   const observed = observedReceipts(memory);
-  const comparisons = memory.pipelineSharedApprovals.map(approval => ({ source: approval.source,epoch: approval.observedAt,cutoff: approval.cutoff,
-    receipts: { predicted: frames(approval.receipts),actual: frames(observed.filter(receipt => receipt.source === approval.source && receipt.tick <= approval.cutoff)) } }));
+  const comparisons = memory.pipelineSharedApprovals.map(approval => {
+    const actual = observed.filter(receipt => receipt.source === approval.source && receipt.tick <= approval.cutoff);
+    return { source: approval.source,epoch: approval.observedAt,cutoff: approval.cutoff,
+      receipts: { predicted: frames(approval.receipts),actual: frames(actual) },
+      couriers: compareCourierReceipts(approval.receipts,actual) };
+  });
   evidence.sharedHome.comparisons = comparisons;
-  for (const comparison of comparisons) assert.deepEqual(comparison.receipts.actual,comparison.receipts.predicted,'Every source settled receipt frame and amount must match its prospective calendar');
+  for (const comparison of comparisons) {
+    assert.deepEqual(comparison.receipts.actual,comparison.receipts.predicted,'Every source settled receipt frame and amount must match its prospective calendar');
+  }
 }
+
+function compareCourierReceipts(predicted,actual) {
+  const requests = new Set([...predicted,...actual].map(row => row.request));
+  return [...requests].sort().map(request => {
+    const projected = predicted.filter(row => row.request === request).sort((a,b) => a.tick-b.tick);
+    const observed = actual.filter(row => row.request === request).sort((a,b) => a.tick-b.tick);
+    return { request,firstDifference: firstReceiptDifference(projected,observed),predicted: projected,
+      actual: observed.map(({ tick,energy,issuedAt }) => ({ tick,energy,issuedAt })) };
+  });
+}
+
+function firstReceiptDifference(predicted,actual) {
+  for (let index = 0; index < Math.max(predicted.length,actual.length); index++) {
+    const expected = predicted[index], observed = actual[index];
+    if (expected?.tick !== observed?.tick || expected?.energy !== observed?.energy) {
+      return { ordinal: index+1,predicted: expected ? { tick: expected.tick,energy: expected.energy } : null,
+        actual: observed ? { tick: observed.tick,energy: observed.energy,issuedAt: observed.issuedAt } : null };
+    }
+  }
+  return null;
+}
+
 function compareSharedMotion(memory,evidence) {
   const observed = observedReceipts(memory),probes = memory.pipelineSharedMotion ?? [];
   compareProspectiveScout(memory,evidence,observed);

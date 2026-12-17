@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native source approval calendar with request-level settlement and issue clocks",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-courier-calendar",
+      "nativeSource": "d7ceb1ab9b24ad7088a67e7f2967cc99be073ce8",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "509489bf9ec0970ce09887950f546c71af7b5fd6987be428bbd51739ce7e72b2",
+      "rawFile": "docs/evidence/startup-native-shared-courier-calendar.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ca9654eb3f6f5e6ff4c575aa1335422433654f258b0bddd82694d62d2c245cec",
+      "uncompressedSha256": "e29197e13a78c57b5dd0c7d02e860b6f9ec2169449c003760b97681de45082cc"
+    }
+  ]
+}
