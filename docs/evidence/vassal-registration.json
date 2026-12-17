@@ -1,0 +1,34 @@
+{
+  "issue": "ED-39",
+  "scope": "Vassal sponsorship registration and candidate precedence. Native evidence covers Mine and Reserve regression controls.",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 514,
+    "targeted": 24,
+    "targetedMilliseconds": 596,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "legacy-mine",
+      "nativeSource": "0d46f4da783e36b2739b0a5220196b6f1c551dd6",
+      "expectedStatus": "passed",
+      "bundleSha256": "b6b03807665f56b0274ac73482aae8225bb07a208530ab833043cda13de43c0c",
+      "rawFile": "docs/evidence/legacy-mine-vassal-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "577129cbb96dd8450f06fa777d9c8ad6af47138160224a560f854ca29ba8a9b3",
+      "uncompressedSha256": "6124843cc3010faa1cecb5f8adc840e4a2c0c049adf11e9435b9e8409a859323"
+    },
+    {
+      "scenario": "legacy-reserve",
+      "nativeSource": "0d46f4da783e36b2739b0a5220196b6f1c551dd6",
+      "expectedStatus": "passed",
+      "bundleSha256": "24ee610409ab2e9f2263970156068de105660c047a690069213c0de481172dba",
+      "rawFile": "docs/evidence/legacy-reserve-vassal-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4edf8c179b42bcec7e0deca0ae05b7d3cd8b958875c6f9dc1847af5ccb02530f",
+      "uncompressedSha256": "0008d30ca8adb3b143ce893a1f9fdf21da55a318823e15e1971cc7ae278fa752"
+    }
+  ]
+}
