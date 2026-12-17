@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Opt-in native economic publication and exact native payment for a cohort with an active paid peer",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-admission-enabled",
+      "nativeSource": "287dfe09dbc404e3301157551fae50e776922ae6",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "c773ceb0e80461d88ec326909cd91aaa59d3413737fffc6735cbb0796d5ab163",
+      "rawFile": "docs/evidence/startup-native-joint-enabled-admission.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0ce4d3e1053fe1835cbf6edea4cae6a2cabc772dd2b3fbb905f80f38d04c32aa",
+      "uncompressedSha256": "520396733fbbad0f2b8b4d5cb4adcf5e4432203118b7f28c6a83393ac4d4819c"
+    }
+  ]
+}
