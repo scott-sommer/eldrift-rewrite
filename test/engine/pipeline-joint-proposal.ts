@@ -1,3 +1,5 @@
+import { projectProspectiveMiner } from './pipeline-prospective-miner';
+import type { ConfiguredPipelineMemory } from './pipeline-configured';
 import { advanceJointDeadline,startJointDeadline } from './pipeline-joint-deadline';
 import { assessStartupHomeSource } from '../../src/capabilities/economy/startup/home/assessment';
 import { startupEconomicPolicy } from '../../src/app/remotes/startup/economic/policy';
@@ -15,7 +17,7 @@ import { configurationFor } from '../../src/config/provider';
 import { operatorSchema } from '../../src/features/operator/state';
 import { peekState } from '../../src/persistence/versioned-state';
 
-interface Candidate { source: string; epoch: number; input: StartupHomeProjectInput; policy: ReturnType<typeof startupEconomicPolicy>; maximumFrames: number; compileCpu: number; compileTiming: ReturnType<typeof createCompileTiming>['result'] }
+interface Candidate { proposal: RemoteStartupProposalObservation; source: string; epoch: number; input: StartupHomeProjectInput; policy: ReturnType<typeof startupEconomicPolicy>; maximumFrames: number; compileCpu: number; compileTiming: ReturnType<typeof createCompileTiming>['result'] }
 interface JointMemory extends Memory { pipelineJointProposal?: ReturnType<typeof project> | { status: 'deferred'; epoch: number; reason: string } }
 let pending: Candidate | undefined;
 
@@ -28,7 +30,7 @@ export function captureJointProposal(state: StatePort,proposal: RemoteStartupPro
     const started = Game.cpu.getUsed();
     const { compiled,policy,maximumFrames,compileTiming } = compose(state,proposal);
     if (compiled.status === 'deferred') { memory.pipelineJointProposal = { ...compiled,epoch }; return; }
-    pending = { source: proposal.quote.plan.source,epoch,input: compiled.input,policy,maximumFrames,compileCpu: Game.cpu.getUsed()-started,compileTiming };
+    pending = { proposal,source: proposal.quote.plan.source,epoch,input: compiled.input,policy,maximumFrames,compileCpu: Game.cpu.getUsed()-started,compileTiming };
   } catch (error) {
     memory.pipelineJointProposal = { status: 'deferred',epoch,reason: String(error) };
   }
@@ -69,22 +71,29 @@ export function finishJointProposal(state: StatePort): void {
   catch (error) { (Memory as JointMemory).pipelineJointProposal = { status: 'deferred',epoch: candidate.epoch,reason: String(error) }; }
 }
 
-function project({ source,epoch,input,policy,compileTiming }: Candidate) {
+function project({ proposal,source,epoch,input,policy,compileTiming }: Candidate) {
   const simulation = createStartupHomeProject(input),horizon = input.spawning.cash.horizon;
   const count = Math.min(93,horizon+1);
   const frames = projectFrames(simulation,count);
   const tail = sampleRemainingFrames(simulation,count,horizon+1);
   const result = simulation.result();
+  const prospectiveMiner = (Memory as ConfiguredPipelineMemory).pipelineConfiguredTraceMode
+    ? compareMiner(proposal,input,result.spawning.births) : undefined;
   const control = createStartupHomeProject({ ...input,sources: input.sources.map(group => ({ ...group,
     motion: { ...group.motion,routes: group.motion.routes.map(({ request,approach,empty,loaded,exitDetour }) =>
       ({ request,approach,empty,loaded,...(exitDetour ? { exitDetour } : {}) })) } })) });
   control.advance(horizon+1);
   const fixedCollectionAssessment = assessStartupHomeSource(control.result(),source,horizon,policy);
-  return { status: 'ready' as const,source,epoch,horizon,compileTiming,frames,tail,fixedCollectionAssessment,bank: result.spawning.cash,assessment: assessStartupHomeSource(result,source,horizon,policy),
+  return { status: 'ready' as const,source,epoch,horizon,compileTiming,prospectiveMiner,frames,tail,fixedCollectionAssessment,bank: result.spawning.cash,assessment: assessStartupHomeSource(result,source,horizon,policy),
     births: result.spawning.births,openings: input.sources.map(group => ({ source: group.id,paid: group.initial?.couriers.map(courier => ({ request: courier.id,remainingSpawnTicks: courier.remainingSpawnTicks })) ?? [] })),
     sources: result.sources.map(group => ({ source: group.id,projectReturn: group.projectReturn,receipts: group.delivery.receipts.map(({ request,tick,energy }) => ({ request,tick: epoch+tick,energy })) })) };
 }
 
+
+function compareMiner(...args: Parameters<typeof projectProspectiveMiner>) {
+  try { return projectProspectiveMiner(...args); }
+  catch (error) { return { status: 'deferred' as const,reason: String(error) }; }
+}
 
 function sampleRemainingFrames(simulation: ReturnType<typeof createStartupHomeProject>,through: number,end: number) {
   const samples = [];
