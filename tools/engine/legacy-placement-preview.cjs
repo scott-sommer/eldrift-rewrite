@@ -41,7 +41,7 @@ function finish(error) {
 async function run() {
   await server.world.reset();
   await server.world.stubWorld();
-  const fixture = '\nconst runMain = module.exports.loop; module.exports.loop = () => { runMain(); if (!Memory.__legacyPreview) (' + exercisePreview.toString() + ')(); };';
+  const fixture = '\nconst runMain = module.exports.loop; module.exports = { ...module.exports, loop: () => { runMain(); if (!Memory.__legacyPreview) (' + exercisePreview.toString() + ')(); } };';
   const bot = await server.world.addBot({ username: 'eldrift-placement', room: 'W0N1', x: 15, y: 15, modules: { main: main + fixture } });
   await server.world.setTerrain('W0N1', new TerrainMatrix());
   const storage = server.common.storage;
