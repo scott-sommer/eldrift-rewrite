@@ -31,7 +31,8 @@ export function recordJointTrajectory(): void {
 
 function sampleFrame(project: Project,epoch: number) {
   const checkpoint = project.checkpoint();
-  return { tick: epoch+checkpoint.tick,workers: checkpoint.sources.flatMap(source => source.trips.map(trip => {
+  const sources = checkpoint.sources.map(({ id,delivery }) => ({ id,energy: delivery.containerEnergy }));
+  return { tick: epoch+checkpoint.tick,sources,workers: checkpoint.sources.flatMap(source => source.trips.map(trip => {
     const { room,x,y } = trip.transit.position;
     return { request: trip.request,phase: trip.phase,leg: trip.leg,position: [room,x,y],
       fatigue: trip.transit.fatigue,energy: source.couriers.find(worker => worker.request === trip.request)?.cargo ?? 0 };

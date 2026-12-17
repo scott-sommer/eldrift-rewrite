@@ -22,10 +22,17 @@ export function recordSharedServiceCall(creep: Creep,action: string,target: stri
 /** Snapshot all occupants so unrelated traffic at a shared port remains visible. */
 export function observeSharedService(): Record<string,unknown> | undefined {
   if (!enabled()) return undefined;
-  return { tick: Game.time,calls: [...currentCalls()],units: Object.values(Game.creeps).slice(0,32).map(creep => ({
+  return { tick: Game.time,containers: observeJointContainers(),calls: [...currentCalls()],units: Object.values(Game.creeps).slice(0,32).map(creep => ({
     name: creep.name,owner: creep.memory.population?.owner ?? null,position: [creep.pos.roomName,creep.pos.x,creep.pos.y],
     energy: creep.store.energy,fatigue: creep.fatigue,spawning: creep.spawning,
   })) };
+}
+
+function observeJointContainers() {
+  if (!(Memory as ConfiguredPipelineMemory).pipelineJointReceiptMode) return undefined;
+  return Object.values(Game.rooms).flatMap(room => room.find(FIND_STRUCTURES)
+    .filter((structure): structure is StructureContainer => structure.structureType === STRUCTURE_CONTAINER)
+    .map(container => ({ id: container.id,position: [room.name,container.pos.x,container.pos.y],energy: container.store.energy })));
 }
 
 /** Observe the final native move call after traffic arbitration, with no extra movement owner. */

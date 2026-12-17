@@ -15,10 +15,21 @@ function compareJointTrajectory(memory,forecast,couriers) {
     assert.ok(rows.length > 0,'expected forecast and native positions for '+courier.request);
     const difference = courier.firstDifference;
     const end = Math.max(difference?.predicted?.tick ?? 0,difference?.actual?.tick ?? 0);
-    return { request: courier.request,firstPosition: rows.find(row => !samePosition(row.predicted,row.actual)) ?? null,
-      firstCargo: rows.find(row => row.predicted.energy !== row.actual.energy) ?? null,
+    const firstPosition = rows.find(row => !samePosition(row.predicted,row.actual)) ?? null;
+    const firstCargo = rows.find(row => row.predicted.energy !== row.actual.energy) ?? null;
+    return { request: courier.request,firstPosition,firstCargo,
+      aroundFirstPosition: trafficWindow(trajectory.frames,native,firstPosition?.tick,3,4),
+      aroundFirstCargo: trafficWindow(trajectory.frames,native,firstCargo?.tick,4,1),
       aroundFirstReceiptDifference: end ? rows.filter(row => row.tick >= end-12 && row.tick <= end+1) : [] };
   });
 }
+function trafficWindow(frames,native,tick,before,after) {
+  if (tick === undefined) return [];
+  return frames.filter(frame => frame.tick >= tick-before && frame.tick <= tick+after).map(frame => {
+    const observed = native.get(frame.tick);
+    return { ...frame,containers: observed?.containers ?? [],calls: observed?.calls ?? [],units: observed?.units ?? [] };
+  });
+}
+
 function samePosition(a,b) { return a.position.every((value,index) => value === b.position[index]); }
 module.exports = { compareJointTrajectory };
