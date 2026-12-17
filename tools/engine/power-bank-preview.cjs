@@ -2,11 +2,12 @@ const assert = require('node:assert/strict');
 
 async function powerBankPreviewWorld(server) {
   await server.world.addRoomObject('W0N1','powerBank',24,25,{
-    hits: 1200,hitsMax: 2000000,power: 750,decayTime: 201,
+    hits: 1200,hitsMax: 2000000,store: { power: 750 },decayTime: 201,
   });
 }
 
 function verifyPowerBankPreview(memory,evidence) {
+  assert.deepEqual(evidence.errors,[]);
   const report = memory.powerBankPreview;
   evidence.powerBankPreview = report;
   assert.equal(report.unchanged,true);
