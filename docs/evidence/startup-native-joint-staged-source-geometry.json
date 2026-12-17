@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared home assembly advances captured candidate and peer travel geometry before binding source inputs",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-staged-source-geometry",
+      "nativeSource": "7d380277b53801704b82778323dc3749f39e1843",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "4bde06d4f0794693c54cc10840f444d951b13e518f0a2f3dbf229dcd58d68ddd",
+      "rawFile": "docs/evidence/startup-native-joint-staged-source-geometry.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e9d3cea25895a6809b099acc4c8f2d218756b5b3fffe526017662f62f28c8751",
+      "uncompressedSha256": "6603c397c1ad603b8beb197511ae70de7400556fdc653572cfdc945ac07f7653"
+    }
+  ]
+}
