@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Reuse of freshly bound peer recurring courier legs with independently measured live openings",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-peer-recurring-geometry",
+      "nativeSource": "71c524cd3d2af873467ece62e1fca2ae8bc0c0d4",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "784d4b072d35fa5a9cf1eefb28f8a13e186c136f541f593b6eda5a79cc4cb6db",
+      "rawFile": "docs/evidence/startup-native-joint-peer-recurring-geometry.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0ed8b7401e7ac2cb64a19ceb524672d6a76e6b71475c17630165b32cd8f20441",
+      "uncompressedSha256": "f28a4cfdd36acfec5e3b5044552688eb2d5dc476e0b822b8fcc710bb98dc71ad"
+    }
+  ]
+}
