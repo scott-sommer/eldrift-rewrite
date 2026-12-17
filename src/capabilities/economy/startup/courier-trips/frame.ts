@@ -1,3 +1,4 @@
+import { chooseDepotArrival } from './depot-arrival';
 import { chooseDepotDeparture,finishDepotDeparture } from './depot-departure';
 import { occupiedGoalRequests,recoveryTrips } from './traffic-recovery';
 import { chooseDetour,detourPlan } from './exit-detour';
@@ -28,7 +29,8 @@ export function advanceStartupCourierTripFrame(routes: readonly StartupCourierRo
     const trip = finishDepotDeparture(previous.find(item => item.request === worker.request) ?? opening(route));
     const selected = chooseDetour(route,trip,ports.routeTileReserved,tick,true);
     const collection = chooseDetour(route,selected,ports.collectionTileOccupied,tick,'collection');
-    return chooseDepotDeparture(route,collection,routes,previous,tick);
+    const arrival = chooseDepotArrival(route,collection,occupants,tick);
+    return chooseDepotDeparture(route,arrival,routes,previous,tick);
   });
   const plans = trips.map((trip,index) => planOf(routeOf(routes,trip.request),trip,active[index]!));
   const requested = requestedActors(active,outside,admitted);

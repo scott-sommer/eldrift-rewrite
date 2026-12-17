@@ -8,6 +8,7 @@ type CourierDetours = NonNullable<StartupCourierRoutes['exitDetour']>;
 type Reservation = (unit: string,position: Position) => boolean;
 export function detourPlan(route: StartupCourierRoutes,leg: StartupCourierTrip['leg'],kind: NonNullable<StartupCourierTrip['detouring']>): TransitPlan | undefined {
   if (leg !== 'empty' && leg !== 'loaded') return undefined;
+  if (kind === 'arrival') return leg === 'loaded' ? route.depotArrival : undefined;
   if (kind === 'depot') return leg === 'empty' ? route.depotDetour : undefined;
   return (kind === true ? route.exitDetour : route.collectionDetour)?.[leg];
 }

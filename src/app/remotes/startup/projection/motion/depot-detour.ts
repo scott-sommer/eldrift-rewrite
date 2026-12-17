@@ -13,7 +13,7 @@ import type { Position } from '../../../../../capabilities/movement/step';
 type Route = StartupProjectMotionInput['routes'][number];
 type Terrain = StartupProjectMotionInput['terrain'][number];
 
-/** Observe only the depot room. A bypass must leave the depot and rejoin at the second measured step. */
+/** Observe only the depot room. Capture local departure and equal-cost arrival bridges. */
 export function bindDepotDetours(state: StatePort,motion: StartupProjectMotionInput,guard: () => boolean): StartupProjectMotionInput {
   if (!motion.routes.length || !guard()) return motion;
   const rooms = [...new Set(motion.routes.map(route => route.empty.origin.room))],intel = createIntelStore(state);
@@ -22,9 +22,14 @@ export function bindDepotDetours(state: StatePort,motion: StartupProjectMotionIn
   const terrain = new Map(motion.terrain.map(fact => [tileKey(fact.position),fact]));
   const routes = motion.routes.map(route => {
     const alternate = guard() && depotAlternate(route,environment.rate);
-    if (!alternate) return route;
-    terrain.set(tileKey(alternate.position),alternate);
-    return { ...route,depotDetour: createTransitPlan({ ...route.empty,path: [alternate.position,...route.empty.path.slice(1)] }) };
+    const arrival = guard() && arrivalAlternate(route,environment.rate);
+    if (alternate) terrain.set(tileKey(alternate.position),alternate);
+    if (arrival) terrain.set(tileKey(arrival.position),arrival);
+    return {
+      ...route,
+      ...(alternate ? { depotDetour: createTransitPlan({ ...route.empty,path: [alternate.position,...route.empty.path.slice(1)] }) } : {}),
+      ...(arrival ? { depotArrival: createTransitPlan({ ...route.loaded,path: [...route.loaded.path.slice(0,-2),arrival.position,route.loaded.path.at(-1)!] }) } : {}),
+    };
   });
   return { ...motion,routes,terrain: [...terrain.values()] };
 }
@@ -32,6 +37,20 @@ export function bindDepotDetours(state: StatePort,motion: StartupProjectMotionIn
 function depotAlternate(route: Route,rate: (position: Position) => Terrain['rate'] | undefined): Terrain | undefined {
   const { origin,path } = route.empty,[first,join] = path;
   if (!first || !join || first.room !== origin.room || join.room !== origin.room) return undefined;
+  return bridgeChoices(origin,first,join,rate).sort((a,b) => a.rate-b.rate)[0];
+}
+
+function arrivalAlternate(route: Route,rate: (position: Position) => Terrain['rate'] | undefined): Terrain | undefined {
+  const { origin,path } = route.loaded;
+  if (path.length < 2) return undefined;
+  const start = path.at(-3) ?? origin,first = path.at(-2)!,join = path.at(-1)!;
+  if (start.room !== join.room || first.room !== join.room) return undefined;
+  const requiredRate = rate(first);
+  const used = new Set([origin,...path].map(tileKey));
+  return bridgeChoices(start,first,join,rate).find(choice => choice.rate === requiredRate && !used.has(tileKey(choice.position)));
+}
+
+function bridgeChoices(origin: Position,first: Position,join: Position,rate: (position: Position) => Terrain['rate'] | undefined): Terrain[] {
   const choices: Terrain[] = [];
   for (const x of [origin.x-1,origin.x,origin.x+1]) for (const y of [origin.y-1,origin.y,origin.y+1]) {
     const point = { room: origin.room,x,y };
@@ -39,7 +58,7 @@ function depotAlternate(route: Route,rate: (position: Position) => Terrain['rate
     const cost = rate(point);
     if (cost) choices.push({ position: point,rate: cost });
   }
-  return choices.sort((a,b) => a.rate-b.rate)[0];
+  return choices;
 }
 
 function validBridge(point: Position,origin: Position,first: Position,join: Position): boolean {

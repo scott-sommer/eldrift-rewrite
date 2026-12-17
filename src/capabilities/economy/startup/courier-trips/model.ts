@@ -4,8 +4,9 @@ export interface StartupCourierRoutes {
   request: string; activeAt: number; approach: TransitPlan; empty: TransitPlan; loaded: TransitPlan;
   exitDetour?: Partial<Record<'empty' | 'loaded', TransitPlan>>;
   depotDetour?: TransitPlan;
+  depotArrival?: TransitPlan;
   collectionDetour?: StartupCourierRoutes['exitDetour'];
 }
 export interface StartupCourierTrip {
-  request: string; phase: 'collect' | 'deliver'; leg: 'approach' | 'empty' | 'loaded' | 'opening'; serviceAt: number; transit: TransitState; detouring?: true | 'collection' | 'depot'; recoveringTraffic?: true;
+  request: string; phase: 'collect' | 'deliver'; leg: 'approach' | 'empty' | 'loaded' | 'opening'; serviceAt: number; transit: TransitState; detouring?: true | 'collection' | 'depot' | 'arrival'; recoveringTraffic?: true;
 }

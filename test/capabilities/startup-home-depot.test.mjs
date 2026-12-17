@@ -31,3 +31,29 @@ test('the measured depot departure clears the archived deadlock and survives res
   expect(baseline.result().spawning.cash.deliveredEnergy).toBe(1064);
   expect(restored.result().spawning.cash.deliveredEnergy).toBe(2894);
 });
+
+test('the equal-length depot arrival avoids a household blocker and survives restore',() => {
+  const artifact = new URL('../../docs/evidence/startup-native-joint-courier-occupied-goal.json.gz',import.meta.url);
+  const report = JSON.parse(gunzipSync(readFileSync(artifact)).toString());
+  const archived = report.sharedDeadlineProbe.synchronous.prospectiveMiner;
+  const input = decodeHomeJobInput(archived.encodedInput);
+  const blockedAt = 185-archived.observedAt;
+  const bridge = { room: 'W0N1',x: 47,y: 24 };
+  const projected = { ...input,sources: input.sources.map(source => ({
+    ...source,motion: { ...source.motion,
+      blockers: [...source.motion.blockers,{ unit: 'distributor',position: { room: 'W0N1',x: 46,y: 24 },startAt: blockedAt,endAt: blockedAt+1 }],
+      routes: source.motion.routes.map(route => route.request === 'ed-W0N1-8' ? {
+        ...route,depotArrival: { ...route.loaded,path: [...route.loaded.path.slice(0,-2),bridge,route.loaded.path.at(-1)] },
+      } : route),
+    },
+  })) };
+  const forecast = createStartupHomeProject(projected);
+  forecast.advance(blockedAt+1);
+  const checkpoint = forecast.checkpoint();
+  expect(checkpoint.sources.flatMap(source => source.trips).find(trip => trip.request === 'ed-W0N1-8'))
+    .toMatchObject({ detouring: 'arrival',transit: { position: bridge } });
+  const restored = createStartupHomeProject(projected,checkpoint);
+  restored.advance(3);
+  expect(restored.checkpoint().sources.flatMap(source => source.settled))
+    .toContainEqual(expect.objectContaining({ request: 'ed-W0N1-8',tick: 188-archived.observedAt,energy: 56 }));
+});

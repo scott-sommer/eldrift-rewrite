@@ -1,3 +1,4 @@
+import { depotArrivalBlocked } from '../../src/capabilities/economy/startup/courier-trips/depot-arrival';
 import { spawnExitAvoidance } from '../../src/adapters/screeps/spawn-exits';
 import { detourCursor } from '../../src/capabilities/economy/startup/courier-trips/exit-detour';
 import { congestionDenial } from '../../src/capabilities/movement/traffic/model';
@@ -12,7 +13,7 @@ import type { StartupScheduledBirth } from '../../src/capabilities/economy/start
 
 type Movement = ReturnType<typeof createMovementService>;
 type Route = ReturnType<typeof projectCourierRoutes>[number];
-type Variant = 'opening' | 'approach' | 'empty' | 'loaded' | 'depot' | 'collection-empty' | 'collection-loaded' | 'exit-empty' | 'exit-loaded';
+type Variant = 'opening' | 'approach' | 'empty' | 'loaded' | 'depot' | 'collection-empty' | 'collection-loaded' | 'exit-empty' | 'exit-loaded' | 'arrival';
 interface Candidate { variant: Variant; plan: TransitPlan }
 interface Active extends Candidate { index: number }
 interface CourierControlMemory extends Memory {
@@ -62,7 +63,8 @@ export function followPlannedCourier(movement: Movement,creep: Creep,command: Pa
     row.fallback++;
     return undefined;
   }
-  const selected = withSpawnExitDetour(route,base,position,spawnExitAvoidance(creep.name,command.destination));
+  const exit = withSpawnExitDetour(route,base,position,spawnExitAvoidance(creep.name,command.destination));
+  const selected = withDepotArrival(route,exit);
   active.set(creep.name,selected);
   row.applied++;
   row.variants[selected.variant] = (row.variants[selected.variant] ?? 0)+1;
@@ -73,6 +75,16 @@ export function followPlannedCourier(movement: Movement,creep: Creep,command: Pa
   const result = movement.follow(creep,command,selected.plan,selected.index);
   if (result.status === 'running') dispatched.set(creep.id,creep.name);
   return result;
+}
+
+function withDepotArrival(route: Route,base: Active): Active {
+  const alternate = route.depotArrival;
+  if (base.variant !== 'loaded' || !alternate || !depotArrivalBlocked(base.plan,alternate,base.index,householdOccupies)) return base;
+  return { variant: 'arrival',plan: alternate,index: base.index };
+}
+
+function householdOccupies(position: TransitPlan['origin']): boolean {
+  return Game.rooms[position.room]?.lookForAt(LOOK_CREEPS,position.x,position.y).some(creep => !programs.has(creep.name)) ?? false;
 }
 
 function occupiedGoal(creep: Creep,goal: TransitPlan['origin']): boolean {
