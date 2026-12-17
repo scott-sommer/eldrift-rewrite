@@ -1,0 +1,50 @@
+{
+  "issue": "ED-29",
+  "scope": "A paid household refiller joins the closed physical cash perimeter only at activation. Controlled native route, ordinary hauling, spawn preflight and incumbent refill regression evidence.",
+  "native": [
+    {
+      "scenario": "household-refill-calendar",
+      "nativeSource": "38b2f1a80e65832650e3db8a7a2138f8d7d97abe",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "05dd25f96146e3f6692dd74da8e47e25203de4efbc14bc111e7a1ca5e4f76143",
+      "rawFile": "docs/evidence/startup-native-paid-refiller-cash-household-refill-calendar.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "cb26a8b252f2571470644f89f157017803b90c1c94d75c081a018c22f56938af",
+      "uncompressedSha256": "3c61cfe38204be493e852e441ca47f0258015e3d0db6c0521b0372342e80e696"
+    },
+    {
+      "scenario": "household-refill-runtime",
+      "nativeSource": "38b2f1a80e65832650e3db8a7a2138f8d7d97abe",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "ca5194ec82ff60e3f16173441df8cb359797a0a26346c1ba586b4c5e06ed2073",
+      "rawFile": "docs/evidence/startup-native-paid-refiller-cash-household-refill-runtime.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4aaee8df32a2d6cf97bde9bfa8828b587aca443f0cecc30e4186327f4d435883",
+      "uncompressedSha256": "d891d18c5132fcf0bb8f1e737034cf0b75f22f47fda33054f9338cd4df9ed7a7"
+    },
+    {
+      "scenario": "spawn-preflight",
+      "nativeSource": "38b2f1a80e65832650e3db8a7a2138f8d7d97abe",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "6068f5a282d01614d90eda28dc2c320b9ecfa78d69d9088aad0b2141d300496f",
+      "rawFile": "docs/evidence/startup-native-paid-refiller-cash-spawn-preflight.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6cc361447c840379e3926726447b3cd8951b08ac042e51bab3542da73cb68dc2",
+      "uncompressedSha256": "b8d7de91733c54d487715661d6e5df8bc92df2acb125f3d4f4691a4daa3c4490"
+    },
+    {
+      "scenario": "energy-logistics",
+      "nativeSource": "38b2f1a80e65832650e3db8a7a2138f8d7d97abe",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "b2fb2e6ce707433b4ccbf59d5f9ef3dc672d35826f0b2a11d9431ca60a32fedc",
+      "rawFile": "docs/evidence/startup-native-paid-refiller-cash-energy-logistics.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "fef46f0c434402e88d623d608ddfc53a85dc71f7fd16e7d82188d0ce98ac9afb",
+      "uncompressedSha256": "478142a3b1d0e109c3e037606428a83a549a6e3a0c5138ac4c87ac232133ed2e"
+    }
+  ]
+}
