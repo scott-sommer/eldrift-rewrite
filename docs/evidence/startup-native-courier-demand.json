@@ -1,0 +1,65 @@
+{
+  "issue": "ED-29",
+  "native": [
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing",
+      "nativeSource": "0b4c90d7c4a19f9e7e29ed081b503066e4a05768",
+      "expectedStatus": "failed",
+      "bundleSha256": "4c00f90ebb9be4cd96e11442b90186837121e7420a77d43c4461ba73dc65df76",
+      "rawFile": "docs/evidence/startup-native-courier-demand-traced.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "34466733415ea3f2ae77cbfde1a3abcd69862b9f5131e73139bfec32f9d99fd4",
+      "uncompressedSha256": "f6cd0d2fd1b8e84e1654936729dca70573eb23d55728d28e497c012def267d32",
+      "comparison": {
+        "delivered": {
+          "predicted": 3080,
+          "actual": 3080
+        },
+        "receiptCount": {
+          "predicted": 53,
+          "actual": 52
+        },
+        "firstDifferentReceipt": [
+          {
+            "tick": 235,
+            "energy": 56
+          },
+          {
+            "tick": 237,
+            "energy": 56
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry",
+      "nativeSource": "0b4c90d7c4a19f9e7e29ed081b503066e4a05768",
+      "expectedStatus": "failed",
+      "bundleSha256": "facdc6feb24a7fbb4dec3bfedf820c5adc38ae0d33dd1b04a6f7ff2f8f2b8f3d",
+      "rawFile": "docs/evidence/startup-native-courier-demand-untraced.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c3e12d2b20211e7dbb0486ce99eb211c1fcac3f1c0ad3eb1adcb3d4cee4e8c21",
+      "uncompressedSha256": "eb0b10098e1c14d289c484692b55c4a01e6b9efaa69fca4d644586e6428f3797",
+      "comparison": {
+        "delivered": {
+          "predicted": 3080,
+          "actual": 3080
+        },
+        "receiptCount": {
+          "predicted": 53,
+          "actual": 52
+        },
+        "firstDifferentReceipt": [
+          {
+            "tick": 235,
+            "energy": 56
+          },
+          {
+            "tick": 237,
+            "energy": 56
+          }
+        ]
+      }
+    }
+  ]
+}
