@@ -1,4 +1,4 @@
-import { createNativeStartupProjection } from '../../../src/app/remotes/startup/projection/native';
+import { createNativeStartupProjection,createNativeStartupProjectionInput } from '../../../src/app/remotes/startup/projection/native';
 import { remoteFleetOwner } from '../../../src/features/remotes/fleet/identity';
 import { afterEach, expect, test, vi } from 'vitest';
 import { startupProjectionFixture } from '../../fixtures/native-startup-projection';
@@ -18,6 +18,16 @@ test('maps exact body/service legs, native source phase, physical funding and bu
   const forecast = forecastStartupProject(result.input); expect(forecast.spawning.births[0]).toMatchObject({ request: 'future-miner',startAt: 12,activeAt: 33,cost: 550 });
   expect(JSON.stringify(f.root)).toBe(before); f.options.births[0]!.request.body = ['move']; f.quote.facts.source.energy = 0;
   expect(result.input.project.source.energy).toBe(1500); expect(result.input.project.spawning.requests[0]!.body).toHaveLength(7);
+});
+test('prepared projections keep the observation tick and spawn roster during later assembly',() => {
+  const f = startupProjectionFixture(),project = createNativeStartupProjectionInput(f.state);
+  const expected = project(f.quote,f.options);
+  const captured = project.prepare(f.quote,f.options);
+  if (captured.status !== 'prepared') throw new Error(captured.reason);
+  vi.stubGlobal('Game',{ get time() { throw new Error('later clock read'); },
+    get creeps() { throw new Error('later live names read'); } });
+  f.quote.facts.source.energy = 0;
+  expect(captured.assemble(undefined,() => true)).toEqual(expected);
 });
 test('spawn-pool claims cannot be spent merely because unclaimed bank energy exists',() => {
   const f = startupProjectionFixture(); f.home.energyAvailable = 300;

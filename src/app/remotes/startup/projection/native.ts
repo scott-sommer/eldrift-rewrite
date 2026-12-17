@@ -23,22 +23,31 @@ export function createNativeStartupProjection(state: StatePort, cohorts?: Native
 
 /** Capture the scalar inputs so a caller can bind physical motion before opening the project. */
 export function createNativeStartupProjectionInput(state: StatePort, cohorts?: NativeCohortProjection,minerArrival?: StartupMinerArrival,roster?: StartupHomeRoster) {
-  return (quote: NativeStartupQuote, options: NativeStartupProjectionOptions, guard: () => boolean = () => true): NativeStartupProjection => {
-    if (!guard()) return { status: 'deferred',reason: 'budget' };
+  function prepare(quote: NativeStartupQuote, options: NativeStartupProjectionOptions, guard: () => boolean = () => true) {
+    if (!guard()) return { status: 'deferred' as const,reason: 'budget' };
     quote = copyPlain(quote); options = copyPlain(options);
-    const reason = startupProjectionRefusal(quote,options); if (reason) return { status: 'deferred',reason };
+    const reason = startupProjectionRefusal(quote,options); if (reason) return { status: 'deferred' as const,reason };
     const obligations = cohorts?.(quote,options,guard); if (obligations?.status === 'deferred') return obligations;
     const observed = obligations ? { ...quote,facts: { ...quote.facts,workers: [...obligations.workers] } } : quote;
     const home = startupRoster(state,quote.plan.home,roster);
-    if (!home) return { status: 'deferred',reason: 'roster-observation' };
-    const incumbents = observeStartupIncumbents(home.profiles,observed,options,minerArrival); if (incumbents.status === 'deferred') return incumbents;
+    if (!home) return { status: 'deferred' as const,reason: 'roster-observation' };
     const schedule = startupProjectionSchedule(quote,options,home.queued);
     if (schedule.status === 'deferred') return schedule;
-    if (!guard()) return { status: 'deferred',reason: 'budget' };
-    const input = snapshotStartupProject(startupProjectionInput(quote,options,schedule.requests,incumbents.initial));
-    if (obligations?.shared) { input.shared = copyPlain(obligations.shared); input.homeSink.freeCapacity -= sharedSinkCapacity(input.shared); }
-    return { status: 'ready',observedAt: Game.time,quoteIdentity: quote.identity,costScope: 'prospective',input };
-  };
+    const captured = startupProjectionInput(quote,options,schedule.requests,undefined);
+    return { status: 'prepared' as const,assemble(arrival: StartupMinerArrival | undefined,admit: () => boolean): NativeStartupProjection {
+      const incumbents = observeStartupIncumbents(home.profiles,observed,options,arrival);
+      if (incumbents.status === 'deferred') return incumbents;
+      if (!admit()) return { status: 'deferred',reason: 'budget' };
+      const input = snapshotStartupProject({ ...captured,...(incumbents.initial ? { initial: incumbents.initial } : {}) });
+      if (obligations?.shared) { input.shared = copyPlain(obligations.shared); input.homeSink.freeCapacity -= sharedSinkCapacity(input.shared); }
+      return { status: 'ready',observedAt: quote.observedAt,quoteIdentity: quote.identity,costScope: 'prospective',input };
+    } };
+  }
+  function capture(quote: NativeStartupQuote,options: NativeStartupProjectionOptions,guard: () => boolean = () => true): NativeStartupProjection {
+    const prepared = prepare(quote,options,guard);
+    return prepared.status === 'prepared' ? prepared.assemble(minerArrival,guard) : prepared;
+  }
+  return Object.assign(capture,{ prepare });
 }
 
 

@@ -1,3 +1,5 @@
+import * as travel from '../../../src/app/remotes/assessment/travel';
+import { preparePaidMinerArrival } from '../../../src/app/remotes/startup/projection/motion/miner-arrival';
 import { stageContinuationLegs } from '../../../src/app/remotes/startup/projection/motion/continuation-search';
 import { createMotionTerrain } from '../../../src/app/remotes/startup/projection/motion/terrain';
 import { retainedRecurringLegs } from '../../../src/app/remotes/startup/projection/motion/retained-recurring';
@@ -24,7 +26,7 @@ import { createNativeStartupMotionGeometry } from '../../../src/app/remotes/star
 import type { Position } from '../../../src/capabilities/movement/step';
 const controls = vi.hoisted(() => ({ topology: 'topology',blocked: false }));
 vi.mock('../../../src/app/remotes/assessment/matrices',() => ({ prepareRemoteMatrices: () => ({ version: controls.topology,matrix: () => ({ get: () => controls.blocked ? 255 : 0 }) }) }));
-afterEach(() => { vi.unstubAllGlobals(); controls.topology = 'topology'; controls.blocked = false; });
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); controls.topology = 'topology'; controls.blocked = false; });
 function path(origin: Position,target: Position): Position[] {
   let current = origin; const result: Position[] = [];
   while (current.room !== target.room) {
@@ -71,6 +73,23 @@ test('staged native geometry uses the captured quote and terrain after the obser
     Game.time++;
   }
   expect(stages.next()).toEqual({ done: true,value: expected });
+});
+test('paid miner searches are prepared on the observation tick and measured when admitted',() => {
+  const f = fixture(),worker = { name: 'paid-miner',owner: f.miner.owner,position: { ...f.quote.plan.spawn.position },
+    spawning: false,ticksToLive: 1200,energy: 0,fatigue: 3,usedCapacity: 0,body: [{ type: 'move' as const,hits: 100,boost: null }] };
+  f.quote.facts.workers.push(worker);
+  const measure = vi.fn(() => ({ status: 'complete' as const,ticks: 10,operations: 1,arrival: f.quote.plan.station,path: [] }));
+  const prepare = vi.spyOn(travel,'prepareRemoteLeg').mockReturnValue({ status: 'ready',measure });
+  const pending = preparePaidMinerArrival(f.state,f.quote,{ names: [worker.name],maximumOps: 100 },() => true);
+  expect(prepare).toHaveBeenCalledOnce();
+  expect(measure).not.toHaveBeenCalled();
+  Game.time++; worker.fatigue = 0;
+  const stages = pending(() => true);
+  expect(stages.next().done).toBe(false);
+  const result = stages.next();
+  if (!result.done) throw new Error('Expected one paid approach');
+  expect(measure).toHaveBeenCalledOnce();
+  expect(result.value(worker)).toBe(12);
 });
 test('changed topology, missing geometry, mismatched timing and body refuse',() => {
   const f = fixture(),run = () => compileStartupMotionGeometry(f.quote,f.options.births,f.environment,() => true);

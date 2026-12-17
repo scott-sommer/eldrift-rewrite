@@ -1,6 +1,6 @@
 import type { StartupHomeRoster } from '../home-roster';
 import type { createMatrixSnapshots } from '../../../../../adapters/screeps/matrix-snapshots';
-import { observePaidMinerArrival } from './miner-arrival';
+import { preparePaidMinerArrival } from './miner-arrival';
 import type { PaidMinerApproach } from './miner-arrival';
 import { captureOpeningBookings } from './opening-bookings';
 import { startupOpeningEnergy } from '../../../../../capabilities/economy/startup/initial';
@@ -40,9 +40,9 @@ export function createNativeStartupMotionCapture(state: StatePort,snapshots?: Re
     const workers = paidMotionWorkers(quote,paid);
     if (!workers) return deferred('motion-incumbent-binding');
     if (paidBirthCollision(options,paid)) return deferred('motion-incumbent-birth');
-    const projected = createNativeStartupProjectionInput(state,() => ({ status: 'ready',workers }),observePaidMinerArrival(state,quote,paidMiners,guard,snapshots),roster)(quote,options,guard);
-    if (projected.status !== 'ready') return projected;
-    if (projected.input.initial?.couriers.length) return deferred('motion-incumbent-opening');
+    const projected = createNativeStartupProjectionInput(state,() => ({ status: 'ready',workers }),undefined,roster).prepare(quote,options,guard);
+    if (projected.status !== 'prepared') return projected;
+    const arrivals = preparePaidMinerArrival(state,quote,paidMiners,guard,snapshots);
     const geometry = prepare(quote,options.births,guard);
     if (geometry.status !== 'prepared') return geometry;
     if (!guard()) return deferred('budget');
@@ -50,11 +50,15 @@ export function createNativeStartupMotionCapture(state: StatePort,snapshots?: Re
     const captured = copyPlain({ blockers,paid });
     const begin = function* (admit: () => boolean,replacement = captured.paid): Generator<void,NativeStartupProjection> {
       if (replacement !== captured.paid && !samePaidRoster(captured.paid,replacement)) return deferred('motion-incumbent-binding');
+      const arrival = yield* arrivals(admit);
+      const input = projected.assemble(arrival,admit);
+      if (input.status !== 'ready') return input;
+      if (input.input.initial?.couriers.length) return deferred('motion-incumbent-opening');
       const measured = yield* geometry.begin(admit);
       if (measured.status !== 'ready') return measured;
       if (!admit()) return deferred('budget');
       const booked = book(replacement);
-      return booked ? bindMotion(projected,measured.geometry,captured.blockers,booked) : deferred('motion-incumbent-stock');
+      return booked ? bindMotion(input,measured.geometry,captured.blockers,booked) : deferred('motion-incumbent-stock');
     };
     return { status: 'captured' as const,begin };
   };
