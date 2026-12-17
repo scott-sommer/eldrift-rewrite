@@ -57,7 +57,12 @@ function project({ source,epoch,input,policy }: Candidate) {
   const frames = projectFrames(simulation,count);
   const tail = sampleRemainingFrames(simulation,count,horizon+1);
   const result = simulation.result();
-  return { status: 'ready' as const,source,epoch,horizon,frames,tail,bank: result.spawning.cash,assessment: assessStartupHomeSource(result,source,horizon,policy),
+  const control = createStartupHomeProject({ ...input,sources: input.sources.map(group => ({ ...group,
+    motion: { ...group.motion,routes: group.motion.routes.map(({ request,approach,empty,loaded,exitDetour }) =>
+      ({ request,approach,empty,loaded,...(exitDetour ? { exitDetour } : {}) })) } })) });
+  control.advance(horizon+1);
+  const fixedCollectionAssessment = assessStartupHomeSource(control.result(),source,horizon,policy);
+  return { status: 'ready' as const,source,epoch,horizon,frames,tail,fixedCollectionAssessment,bank: result.spawning.cash,assessment: assessStartupHomeSource(result,source,horizon,policy),
     births: result.spawning.births,openings: input.sources.map(group => ({ source: group.id,paid: group.initial?.couriers.map(courier => ({ request: courier.id,remainingSpawnTicks: courier.remainingSpawnTicks })) ?? [] })),
     sources: result.sources.map(group => ({ source: group.id,projectReturn: group.projectReturn,receipts: group.delivery.receipts.map(({ request,tick,energy }) => ({ request,tick: epoch+tick,energy })) })) };
 }

@@ -1,3 +1,4 @@
+import { occupiedHomeCollections } from './collection-occupancy';
 import { startupHomeSourceReturn } from './source-return';
 import { createPlannedExitGuard } from './spawn-exits';
 import type { TrafficRequest } from '../../../movement/traffic/model';
@@ -23,6 +24,7 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
   const { saved,timeline,sink,births,outside,sources,due } = openStartupHomeState(input,checkpoint);
   let tick = saved?.tick ?? 0,binding = saved?.binding;
   const reservedExit = createPlannedExitGuard(input.spawning.requests);
+  const collectionDetours = sources.some(source => source.motion.routes.some(route => route.collectionDetour));
   const ports = { legal: (request: TrafficRequest) => input.terrain.has(tileKey(request.to)) &&
     input.terrain.has(tileKey(request.via ?? request.to)) && !reservedExit(request.unit,request.to,births,tick),
     routeTileReserved: (unit: string,position: TrafficRequest['to']) => reservedExit(unit,position,births,tick),
@@ -40,7 +42,8 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
       routes: projectCourierRoutes(source.input,source.motion,births),
       service: (worker: typeof source.workers[number],ready: (worker: typeof source.workers[number],tick: number) => boolean) => advanceStartupCouriers([worker],source.state.delivery,tick,horizon,sink,ready,openingPickupAvailability(source.motion.openings ?? [],source.trips,source.workers,tick),sinkBookings) }));
     const occupants = startupHomeOccupants(input.blockers,tick);
-    const traffic = homeTrafficFrame(occupants,ports,input.outsideTraffic.get(tick));
+    const framePorts = collectionDetours ? { ...ports,collectionTileOccupied: occupiedHomeCollections(sources,tick) } : ports;
+    const traffic = homeTrafficFrame(occupants,framePorts,input.outsideTraffic.get(tick));
     const next = advanceStartupCourierGroupFrame(groups,tick,traffic.occupants,traffic.ports,outside.frame(tick),input.courierDispatch.get(tick));
     outside.settle(next.outside);
     for (const [index,source] of sources.entries()) { source.trips = next.groups[index]!.trips; }

@@ -251,3 +251,28 @@ test('source return charges only the owned births and defers returns with unattr
   sharedHousehold.advance(31);
   expect(assessStartupHomeSource(sharedHousehold.result(),'a',30,sourceReturnPolicy)).toEqual({ status: 'deferred',reason: 'unattributed-home-cost' });
 });
+
+
+test('a collection detour bypasses a peer waiting for stock and resumes from the alternate cursor',() => {
+  const input = startupHomeInput(),[source,peer] = input.sources;
+  const route = source!.motion.routes[0]!,peerRoute = peer!.motion.routes[0]!;
+  const point = (x: number,y: number) => ({ room: 'W0N1',x,y });
+  const approach = point(11,25),collection = point(13,25),bypass = point(12,24);
+  route.empty = { ...route.empty,path: [approach,peerRoute.loaded.origin,collection] };
+  route.approach = { ...route.approach,path: route.empty.path };
+  route.loaded = { ...route.loaded,origin: collection,path: [point(12,25),approach,route.empty.origin] };
+  route.collectionDetour = { empty: { ...route.empty,path: [approach,bypass,collection] } };
+  source!.initial!.containerEnergy = 32;
+  source!.motion.terrain = [...source!.motion.terrain,{ position: bypass,rate: 2 }];
+  const peerWorker = peer!.initial!.couriers[0]!,opening = peer!.motion.openings![0]!;
+  peerWorker.phase = 'collect'; peerWorker.energy = 0; peerWorker.availableAt = 0;
+  opening.plan = { ...opening.plan,origin: peerRoute.loaded.origin,path: [] }; opening.fatigue = 0;
+  const project = createStartupHomeProject(input);
+  project.advance(10);
+  const saved = JSON.parse(JSON.stringify(project.checkpoint()));
+  expect(saved.sources[0].trips[0]).toMatchObject({ detouring: 'collection',transit: { position: bypass,index: 2 } });
+  const restored = createStartupHomeProject(input,saved);
+  restored.advance(21); project.advance(21);
+  expect(restored.result()).toEqual(project.result());
+  expect(restored.result().sources[0]!.delivery.receipts.map(receipt => receipt.energy)).toEqual([32,18]);
+});

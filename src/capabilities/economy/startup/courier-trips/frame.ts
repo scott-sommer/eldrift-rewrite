@@ -1,4 +1,4 @@
-import { chooseExitDetour,exitDetourPlan } from './exit-detour';
+import { chooseDetour,detourPlan } from './exit-detour';
 import { advanceTransitFrame } from '../../../movement/transit/frame';
 import type { TransitFramePorts } from '../../../movement/transit/frame';
 import { initialTransitState } from '../../../movement/transit/plan';
@@ -22,7 +22,8 @@ export function advanceStartupCourierTripFrame(routes: readonly StartupCourierRo
   const trips = active.map(worker => {
     const route = routeOf(routes,worker.request);
     const trip = previous.find(item => item.request === worker.request) ?? opening(route);
-    return chooseExitDetour(route,trip,ports.routeTileReserved,tick);
+    const selected = chooseDetour(route,trip,ports.routeTileReserved,tick,true);
+    return chooseDetour(route,selected,ports.collectionTileOccupied,tick,'collection');
   });
   const plans = trips.map((trip,index) => planOf(routeOf(routes,trip.request),trip,active[index]!));
   const moved = advanceTransitFrame([...plans,...(outside?.plans ?? [])],
@@ -65,7 +66,7 @@ function transition(route: StartupCourierRoutes,trip: StartupCourierTrip,worker:
 }
 
 export function startupCourierTripPlan(route: StartupCourierRoutes,trip: StartupCourierTrip): TransitPlan {
-  const plan = trip.detouring ? exitDetourPlan(route,trip.leg) : trip.leg === 'opening' ? route.opening?.plan : route[trip.leg];
+  const plan = trip.detouring ? detourPlan(route,trip.leg,trip.detouring) : trip.leg === 'opening' ? route.opening?.plan : route[trip.leg];
   if (!plan) throw new Error('Missing courier trip route');
   return plan;
 }

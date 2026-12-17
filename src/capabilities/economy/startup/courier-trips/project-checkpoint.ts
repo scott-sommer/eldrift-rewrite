@@ -25,7 +25,7 @@ function active(worker: StartupCourierState,routes: readonly StartupCourierRoute
 }
 function validTrip(value: unknown): boolean {
   if (!record(value) || !keys(value,['request','phase','leg','serviceAt','transit',...(value.detouring === undefined ? [] : ['detouring'])])) return false;
-  if (typeof value.request !== 'string' || !integer(value.serviceAt) || (value.detouring !== undefined && value.detouring !== true)) return false;
+  if (typeof value.request !== 'string' || !integer(value.serviceAt) || (value.detouring !== undefined && value.detouring !== true && value.detouring !== 'collection')) return false;
   return validState(value.transit);
 }
 function validState(state: unknown): boolean {

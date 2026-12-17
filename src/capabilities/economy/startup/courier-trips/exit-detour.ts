@@ -4,39 +4,40 @@ import type { Position } from '../../../movement/step';
 import type { TransitPlan } from '../../../movement/transit/model';
 import type { StartupCourierRoutes,StartupCourierTrip } from './model';
 
-type ExitDetours = NonNullable<StartupCourierRoutes['exitDetour']>;
+type CourierDetours = NonNullable<StartupCourierRoutes['exitDetour']>;
 type Reservation = (unit: string,position: Position) => boolean;
-export function exitDetourPlan(route: StartupCourierRoutes,leg: StartupCourierTrip['leg']): TransitPlan | undefined {
-  return leg === 'empty' || leg === 'loaded' ? route.exitDetour?.[leg] : undefined;
+export function detourPlan(route: StartupCourierRoutes,leg: StartupCourierTrip['leg'],kind: NonNullable<StartupCourierTrip['detouring']>): TransitPlan | undefined {
+  if (leg !== 'empty' && leg !== 'loaded') return undefined;
+  return (kind === true ? route.exitDetour : route.collectionDetour)?.[leg];
 }
 
-export function prepareExitDetours(route: Pick<StartupCourierRoutes,'empty' | 'loaded'>,detours: ExitDetours): ExitDetours {
+export function prepareCourierDetours(route: Pick<StartupCourierRoutes,'empty' | 'loaded'>,detours: CourierDetours): CourierDetours {
   return { ...(detours.empty ? { empty: prepareDetour(route.empty,detours.empty) } : {}),
     ...(detours.loaded ? { loaded: prepareDetour(route.loaded,detours.loaded) } : {}) };
 }
 
 function prepareDetour(base: TransitPlan,detour: TransitPlan): TransitPlan {
   const plan = createTransitPlan(detour);
-  if (!plan.path.length || !withinRange(plan.origin,base.origin,0) || !withinRange(plan.path.at(-1)!,base.path.at(-1)!,0)) throw new Error('Exit detour endpoints mismatch');
+  if (!plan.path.length || !withinRange(plan.origin,base.origin,0) || !withinRange(plan.path.at(-1)!,base.path.at(-1)!,0)) throw new Error('Courier detour endpoints mismatch');
   const context = (item: TransitPlan) => [item.unit,item.order,item.owner,item.priority,item.weight,item.recovery,item.group];
-  if (JSON.stringify(context(base)) !== JSON.stringify(context(plan))) throw new Error('Exit detour actor mismatch');
+  if (JSON.stringify(context(base)) !== JSON.stringify(context(plan))) throw new Error('Courier detour actor mismatch');
   return plan;
 }
 
 /** Change plans only from a shared position, then retain the selected bound route. */
-export function chooseExitDetour(route: StartupCourierRoutes,trip: StartupCourierTrip,reserved: Reservation | undefined,tick: number): StartupCourierTrip {
+export function chooseDetour(route: StartupCourierRoutes,trip: StartupCourierTrip,reserved: Reservation | undefined,tick: number,kind: NonNullable<StartupCourierTrip['detouring']>): StartupCourierTrip {
   if (!reserved || trip.detouring || trip.transit.arrivedAt !== undefined || tick < trip.transit.readyAt) return trip;
-  const detour = exitDetourPlan(route,trip.leg);
+  const detour = detourPlan(route,trip.leg,kind);
   if (!detour || (trip.leg !== 'empty' && trip.leg !== 'loaded')) return trip;
   const state = trip.transit,blocked = (position: Position) => reserved(state.unit,position);
   if (!route[trip.leg].path.slice(state.index).some(blocked)) return trip;
-  return joinDetour(detour,trip,blocked);
+  return joinDetour(detour,trip,blocked,kind);
 }
 
-function joinDetour(detour: TransitPlan,trip: StartupCourierTrip,blocked: (position: Position) => boolean): StartupCourierTrip {
+function joinDetour(detour: TransitPlan,trip: StartupCourierTrip,blocked: (position: Position) => boolean,kind: NonNullable<StartupCourierTrip['detouring']>): StartupCourierTrip {
   const index = joinedIndex(detour,trip.transit.position);
   if (index === undefined || index >= detour.path.length || detour.path.slice(index).some(blocked)) return trip;
-  return { ...trip,detouring: true,transit: { ...trip.transit,index } };
+  return { ...trip,detouring: kind,transit: { ...trip.transit,index } };
 }
 
 function joinedIndex(plan: TransitPlan,position: Position): number | undefined {

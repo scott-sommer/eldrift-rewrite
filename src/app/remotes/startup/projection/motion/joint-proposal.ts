@@ -1,3 +1,4 @@
+import { bindCollectionDetours } from './collection-detour';
 import { createStartupApprovals } from '../../../../../features/remotes/startup/approvals/catalog';
 import { createNativeStartupHomeMotionProjection } from './home-project';
 import { createNativePaidCourierContinuation } from './continuation';
@@ -31,7 +32,12 @@ export function compileNativeJointProposal(state: StatePort,structures: StartupS
     groups.push({ quote: peer,options: { ...options,births: [] },paid: paid.couriers,blockers: [],
       paidMiners: { names: cohort.workers.filter(worker => worker.body.includes('work')).map(worker => worker.request),maximumOps: config.remoteMaximumPathOps } });
   }
-  return createNativeStartupHomeMotionProjection(state)(groups,guard);
+  const projected = createNativeStartupHomeMotionProjection(state)(groups,guard);
+  if (projected.status !== 'ready') return projected;
+  const peers = groups.slice(1).map(group => group.quote.plan.collection);
+  const sources = projected.input.sources.map(source => source.id === quote.plan.source
+    ? { ...source,motion: bindCollectionDetours(state,quote,source.motion,peers,config.remoteMaximumPathOps,guard) } : source);
+  return { ...projected,input: { ...projected.input,sources } };
 }
 
 function compilePaidRoutes(compile: ReturnType<typeof createNativePaidCourierContinuation>,group: PaidHomeGroup,config: Readonly<RuntimeConfig>,
