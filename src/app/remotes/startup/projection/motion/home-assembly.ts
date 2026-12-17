@@ -22,7 +22,9 @@ function bindRequests(drafts: readonly StartupDeliveryInput[],sources: readonly 
   const owned = new Set(requests.map(request => request.id));
   const external = commonRequests(drafts,owned);
   if (owned.size !== requests.length || !external) return;
-  const modeled = new Set([...(household?.redistribution.trips ?? []),...(household?.labor?.jobs ?? [])].map(work => work.request));
+  const incumbents = new Set(household?.incumbentRefillers?.map(worker => worker.name));
+  const modeled = new Set([...(household?.redistribution.trips ?? []).filter(trip => !incumbents.has(trip.request)),
+    ...(household?.labor?.jobs ?? [])].map(work => work.request));
   const competing = external.filter(request => !modeled.has(request.id));
   if (!validExternal(competing,modeled,external)) return;
   return { requests: [...requests,...external],ownership: { ...(household ? { household } : {}),

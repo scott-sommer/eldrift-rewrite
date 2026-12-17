@@ -34,7 +34,7 @@ export function* prepareStartupHomeProjectStages(raw: StartupHomeProjectInput) {
   const openingAssets = sources.reduce((sum,source) => sum+startupOpeningEnergy(source.input),0);
   if (spawning.cash.openingAssets !== undefined && spawning.cash.openingAssets !== openingAssets) throw new Error('Home opening inventory mismatch');
   spawning.cash.openingAssets = openingAssets;
-  validateNames(sources.map(source => source.input),spawning.requests.flatMap(request => [request.name,request.id]));
+  validateNames(sources.map(source => source.input),raw);
   return { spawning,sink,household,sources,competingBirths: new Set(raw.competingBirths ?? []),...prepareHomeTraffic(raw,sources,spawning.cash.horizon) };
 }
 function prepareHomeTraffic(raw: StartupHomeProjectInput,sources: readonly { motion: ReturnType<typeof prepareStartupProjectMotion> }[],horizon: number) {
@@ -62,7 +62,9 @@ function jointTerrain(motions: readonly Pick<ReturnType<typeof prepareStartupPro
   if (terrain.size > 10000 || motions.reduce((sum,motion) => sum+motion.routes.length,0) > 16) throw new Error('Home motion bound');
   return terrain;
 }
-function validateNames(inputs: readonly import('../delivery-model').StartupDeliveryInput[],scheduledNames: string[]): void {
+function validateNames(inputs: readonly import('../delivery-model').StartupDeliveryInput[],raw: StartupHomeProjectInput): void {
+  const scheduledNames = raw.spawning.requests.flatMap(request => [request.name,request.id]);
+  for (const worker of raw.household?.incumbentRefillers ?? []) scheduledNames.push(worker.name);
   const paid = inputs.flatMap(input => [...(input.initial?.couriers.map(worker => worker.id) ?? []),...(input.initial?.miner ? [input.initial.miner.id] : [])]);
   if (new Set(paid).size !== paid.length || paid.some(name => scheduledNames.includes(name))) throw new Error('Shared home paid body ownership');
 }

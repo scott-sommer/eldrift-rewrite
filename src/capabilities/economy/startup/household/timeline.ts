@@ -5,7 +5,7 @@ import type { HouseholdLaborJob } from './labor/model';
 import { startupExpenseTotals } from '../cash-expenses';
 import { StartupCheckpointCapacityError } from '../checkpoints/capacity';
 import { copyPlain } from '../../../../core/plain-data';
-import { spawnedActiveTicks } from '../../../spawning/lifetime';
+import { householdRefillWorker } from './refill-workers';
 import { snapshotStartupSpawns } from '../snapshot';
 import { createStartupSpawnTimeline } from '../spawn-timeline';
 import { createStartupRedistribution } from '../redistribution/transfer';
@@ -18,7 +18,7 @@ import type { StartupHouseholdInput, StartupHouseholdCheckpoint } from './model'
 /** Paid births and physical transfers share actual frame phases; no project/native owner is replaced. */
 export function createStartupHousehold(input: StartupHouseholdInput, checkpoint?: StartupHouseholdCheckpoint) {
   validateHousehold(input);
-  return new Household({ ...input,spawning: snapshotStartupSpawns(input.spawning),redistribution: copyPlain(input.redistribution),...(input.labor ? { labor: copyPlain(input.labor) } : {}) },checkpoint);
+  return new Household({ ...input,spawning: snapshotStartupSpawns(input.spawning),redistribution: copyPlain(input.redistribution),...(input.incumbentRefillers ? { incumbentRefillers: copyPlain(input.incumbentRefillers) } : {}),...(input.labor ? { labor: copyPlain(input.labor) } : {}) },checkpoint);
 }
 class Household {
   private readonly binding: string;
@@ -41,7 +41,7 @@ class Household {
     this.losses = saved.losses; this.tick = saved.through+1;
     this.timeline = createStartupSpawnTimeline(input.spawning,saved.spawning,laborConstruction(input.labor,saved.labor));
     for (const birth of saved.spawning?.births ?? []) this.births.set(birth.request,birth);
-    this.transfers = createStartupRedistribution(input.redistribution,{ worker: request => this.worker(request),withdraw: energy => this.withdraw(energy),
+    this.transfers = createStartupRedistribution(input.redistribution,{ worker: request => householdRefillWorker(input,request,this.births.get(request)),withdraw: energy => this.withdraw(energy),
       deposit: (energy,trip) => this.timeline.transferHousehold(energy,trip.destination,trip.id),lose: energy => this.lose(energy) },saved.redistribution);
     this.labor = input.labor ? createHouseholdLabor(input.labor,{ worker: request => this.laborWorker(request),withdraw: energy => this.withdraw(energy),
       consume: (energy,job) => this.consume(energy,job),deposit: energy => this.returnLabor(energy),lose: energy => this.lose(energy) },saved.labor) : undefined;
@@ -82,10 +82,6 @@ class Household {
   result() {
     const spawning = this.timeline.result();
     return { ...spawning,flows: [...spawning.flows,...this.losses.map(flow => ({ ...flow })),...laborFlows(this.input.labor,this.labor?.checkpoint())],...(this.labor ? { labor: this.labor.result() } : {}),redistribution: { ...this.transfers.result(),endpointEnergy: this.endpoint } };
-  }
-  private worker(id: string) {
-    const birth = this.births.get(id), request = this.input.spawning.requests.find(request => request.id === id);
-    return birth && request ? { activeAt: birth.activeAt,expiresAt: birth.activeAt+spawnedActiveTicks(request.body),capacity: request.body.filter(part => part === 'carry').length*50,birth } : undefined;
   }
   private laborWorker(id: string) {
     const birth = this.births.get(id), request = this.input.spawning.requests.find(request => request.id === id);

@@ -1,6 +1,6 @@
 import { afterEach,expect,test,vi } from 'vitest';
 import { createRefillCalendarHandoff } from '../../../src/app/remotes/startup/household/refill-calendar-handoff';
-import { witnessedRefillCalendar } from '../../../src/app/remotes/startup/economic/refill-witness';
+import { witnessedIncumbentRefillPayment,witnessedRefillCalendar } from '../../../src/app/remotes/startup/economic/refill-witness';
 import { createMemoryPort } from '../../../src/adapters/screeps/memory';
 import { createLogisticsRequests } from '../../../src/features/logistics/request-store';
 import { haulingOwner } from '../../../src/features/logistics/identity';
@@ -50,4 +50,29 @@ test('only a confirmed delivery by the correctly paid distributor unlocks the qu
   expect(witnessedRefillCalendar(state,current,[birth])).toBe(false);
   current.births[0]!.activeAt++;
   expect(witnessedRefillCalendar(state,current,[birth])).toBe(false);
+});
+
+test('a prior guarded payment covers its own receipt window while a later payment requires exact settled credits',() => {
+  const root = {},state = createMemoryPort(() => root),input = startupHomeHouseholdInput();
+  const current = { quote: { plan: { endpoint: { id: 'bank' } } },query: {
+    observedAt: epoch,tick: 105,input: { project: { spawning: input.spawning,workers: [{ request: 'first' }] },couriers: [{ request: 'second' }],
+      household: { ...input.household!,incumbentRefillers: [{ name: 'house',unit: 'unit',body: ['carry','move'],expiresAt: 30 }],
+        redistribution: { horizon: 30,trips: [
+          { ...trip,birth: undefined,pickupAt: 1,loadedTicks: 1 },
+          { ...trip,id: 'later',birth: undefined,pickupAt: 8,loadedTicks: 0 },
+        ] } } },
+  } } as unknown as EconomicExecutionContext;
+  const births = [{ ...birth,request: 'first',startAt: 5 },{ ...birth,request: 'second',startAt: 10 }];
+  const queue = createLogisticsRequests(state,home),owner = haulingOwner(home);
+  queue.submit({ id: 'r',owner,source: 'bank',sink: 'spawn',resource: 'energy',quantity: 200,priority: 0,expiresAt: 150 },epoch);
+  expect(witnessedIncumbentRefillPayment(state,current,births)).toBe(false);
+  queue.confirm(owner,'r',{ id: logisticsPool('attempt','unit','scope','103'),amount: 50 },104,103);
+  expect(witnessedIncumbentRefillPayment(state,current,births)).toBe(true);
+  current.query.tick = 110;
+  queue.confirm(owner,'r',{ id: logisticsPool('attempt','other','scope','109'),amount: 50 },110,109);
+  expect(witnessedIncumbentRefillPayment(state,current,births)).toBe(false);
+  queue.confirm(owner,'r',{ id: logisticsPool('attempt','unit','scope','109'),amount: 50 },110,109);
+  expect(witnessedIncumbentRefillPayment(state,current,births)).toBe(true);
+  queue.confirm(owner,'r',{ id: logisticsPool('attempt','unit','duplicate','109'),amount: 50 },110,109);
+  expect(witnessedIncumbentRefillPayment(state,current,births)).toBe(false);
 });

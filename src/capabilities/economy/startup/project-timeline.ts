@@ -27,11 +27,19 @@ export function validateHouseholdProject(input: StartupDeliveryInput): void {
   validatePassiveProject(input);
   const household = input.household;
   if (!household) return;
-  const remote = new Set([...input.project.workers,...input.couriers].map(worker => worker.request));
+  const remote = remoteWorkerNames(input);
   if (household.redistribution.trips.some(trip => remote.has(trip.request))) throw new Error('Household and remote work share a body');
   if (household.labor?.jobs.some(job => remote.has(job.request))) throw new Error('Household labor and remote work share a body');
   if (household.labor && household.endpointCapacity !== input.homeSink.capacity) throw new Error('Labor endpoint/sink capacity mismatch');
   if (household.endpointEnergy > input.homeSink.capacity-input.homeSink.freeCapacity) throw new Error('Household endpoint stock exceeds occupied sink capacity');
+}
+
+function remoteWorkerNames(input: StartupDeliveryInput): ReadonlySet<string> {
+  const remote = new Set([...input.project.workers,...input.couriers].map(worker => worker.request));
+  if (input.initial?.miner) remote.add(input.initial.miner.id);
+  for (const worker of input.initial?.couriers ?? []) remote.add(worker.id);
+  for (const cohort of input.shared?.cohorts ?? []) for (const worker of cohort.workers) remote.add(worker.request);
+  return remote;
 }
 
 function validatePassiveProject(input: StartupDeliveryInput): void {

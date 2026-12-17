@@ -1,3 +1,4 @@
+import { witnessedIncumbentRefillPayment } from './refill-witness';
 import type { ReadRefillCalendar } from '../household/refill-calendar-handoff';
 import type { Position } from '../../../../capabilities/movement/step';
 import type { createMovementService } from '../../../../adapters/screeps/movement-service';
@@ -50,7 +51,8 @@ export function createNativeEconomicStartup(state: StatePort, structures: Startu
     if (config.remoteStartupPolicy !== 'economic') return request.admission?.kind !== 'remote-startup';
     if (request.admission?.kind !== 'remote-startup') return false;
     const context = approvedEconomicContext(state,profile,config,views.current); if (!context) return false;
-    return createStartupForecastAdmission(state,profile.home,createStartupApprovals(state,profile.home).result)(profile,request,context);
+    return createStartupForecastAdmission(state,profile.home,createStartupApprovals(state,profile.home).result,
+      (_current,births) => witnessedIncumbentRefillPayment(state,context,births))(profile,request,context);
   }
   return { current,prepare,cohort,service: views.service,admit,...(trace ? { trace } : {}) };
 }

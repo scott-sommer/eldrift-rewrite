@@ -9,7 +9,8 @@ type Result = ReturnType<ReturnType<typeof createStartupProject>['result']>;
 /** A bound refill calendar charges home capital while the chosen source earns its own return. */
 export function assessStartupCandidate(result: Result,input: StartupDeliveryInput,policy: StartupReturnPolicy,participants: readonly string[]) {
   const { household,project } = input;
-  const scoped = household?.redistribution.trips.some(trip => trip.birth) ? withScopedReturn(result,input,participants) : result;
+  const bound = household?.incumbentRefillers?.length || household?.redistribution.trips.some(trip => trip.birth);
+  const scoped = bound ? withScopedReturn(result,input,participants) : result;
   return assessStartupProject(scoped,project.spawning.cash.horizon,policy,participants,household?.labor?.jobs);
 }
 

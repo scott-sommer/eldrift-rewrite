@@ -3,7 +3,7 @@ import { readLaborCheckpoint } from './labor/checkpoint';
 import { laborConstruction, laborTotals, validateFullLabor } from './labor/funding';
 import { validateHouseholdStructureLinks, validatePassiveHouseholdStock } from './structures';
 import { StartupCheckpointCapacityError } from '../checkpoints/capacity';
-import { spawnedActiveTicks } from '../../../spawning/lifetime';
+import { householdRefillWorker } from './refill-workers';
 import { copyPlain } from '../../../../core/plain-data';
 import { householdIdentity, householdCheckpointFormat } from './validation';
 import { startupFlowCount } from '../flow';
@@ -46,10 +46,10 @@ function validateWorkers(input: StartupHouseholdInput, saved: StartupHouseholdCh
   saved.redistribution.trips.forEach((state,index) => {
     if (!state.picked) return;
     const trip = input.redistribution.trips[index]!, birth = saved.spawning.births.find(birth => birth.request === trip.request);
-    const request = input.spawning.requests.find(request => request.id === trip.request)!;
-    if (!birth || trip.pickupAt < birth.activeAt || state.expiresAt !== birth.activeAt+spawnedActiveTicks(request.body)) throw new Error('Household paid-worker lifetime mismatch');
-    if (!matchesRedistributionBirth(trip.birth,birth)) throw new Error('Household refill birth mismatch');
-    if (state.picked > request.body.filter(part => part === 'carry').length*50) throw new Error('Household worker capacity mismatch');
+    const worker = householdRefillWorker(input,trip.request,birth);
+    if (!worker || trip.pickupAt < worker.activeAt || state.expiresAt !== worker.expiresAt) throw new Error('Household paid-worker lifetime mismatch');
+    if (!matchesRedistributionBirth(trip.birth,worker.birth)) throw new Error('Household refill birth mismatch');
+    if (state.picked > worker.capacity) throw new Error('Household worker capacity mismatch');
   });
 }
 function validateLossBindings(saved: StartupHouseholdCheckpoint): void {

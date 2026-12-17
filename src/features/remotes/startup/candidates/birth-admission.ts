@@ -16,7 +16,8 @@ export interface StartupBirthAdmissionContext {
 }
 /** Current caller context plus completed scratch evidence; never simulates, publishes or reserves capital. */
 export type StartupResultReader = ReturnType<typeof createStartupPlanningJob>['result'];
-export function createStartupForecastAdmission(state: StatePort, home: string, readResult: StartupResultReader = createStartupPlanningJob(state,home).result) {
+type WitnessPayment = (current: StartupBirthAdmissionContext,births: readonly StartupScheduledBirth[]) => boolean;
+export function createStartupForecastAdmission(state: StatePort, home: string, readResult: StartupResultReader = createStartupPlanningJob(state,home).result,witnessPayment: WitnessPayment = hasNoIncumbentRefills) {
   return (profile: Readonly<RemoteFleetProfile>, request: Readonly<SpawnRequest>, current: StartupBirthAdmissionContext): boolean => {
     const { query,policy } = current, marker = request.admission;
     if (marker?.kind === 'remote-startup' && (marker.generation !== query.generation || marker.observedAt !== query.observedAt)) return false;
@@ -25,11 +26,16 @@ export function createStartupForecastAdmission(state: StatePort, home: string, r
     if (!startupQueueMatches(state,home,query,{ attempt: request,births: current.births,schedule: completed.spawning.births })) return false;
     const participants = [...query.input.project.workers,...query.input.couriers].map(worker => worker.request);
     const assessment = assessStartupCandidate(completed,query.input,policy,participants);
-    if (!assessment.accepted) return false;
-    if (!startupPriorBirthsMatch(completed.spawning.births,query.input.project.spawning.requests,current)) return false;
-    return matchesSlot(completed.spawning.births,request,query,participants);
+    if (!assessment.accepted || !authorizedSlot(completed.spawning.births,request,current,participants)) return false;
+    return witnessPayment(current,completed.spawning.births);
   };
 }
+function hasNoIncumbentRefills(current: StartupBirthAdmissionContext): boolean { return !current.query.input.household?.incumbentRefillers?.length; }
+
+function authorizedSlot(births: readonly StartupScheduledBirth[],request: Readonly<SpawnRequest>,current: StartupBirthAdmissionContext,participants: readonly string[]): boolean {
+  return startupPriorBirthsMatch(births,current.query.input.project.spawning.requests,current) && matchesSlot(births,request,current.query,participants);
+}
+
 function sameContext(home: string, profile: Readonly<RemoteFleetProfile>, current: StartupBirthAdmissionContext): boolean {
   const { query,tick,binding } = current;
   return profile.home === home && profile.room === query.room && profile.source === query.source && profile.generation === query.generation

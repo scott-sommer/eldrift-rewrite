@@ -9,8 +9,10 @@ import type { EconomicExecutionContext } from './context';
 
 /** Route predictions can be staged early. A quoted refill is funding evidence only after native settlement. */
 export function witnessedRefillCalendar(state: StatePort,current: EconomicExecutionContext,births: readonly StartupScheduledBirth[]): boolean {
-  const { query } = current,trips = query.input.household?.redistribution.trips;
-  if (!trips?.length || trips.every(trip => !trip.birth)) return true;
+  const { query } = current,household = query.input.household;
+  const incumbent = new Set(household?.incumbentRefillers?.map(worker => worker.name));
+  const trips = household?.redistribution.trips.filter(trip => !incumbent.has(trip.request));
+  if (!trips?.some(trip => trip.birth)) return true;
   const home = query.input.project.spawning.room;
   const records = peekState(state,'logistics-requests/'+home,logisticsQueueSchema)?.records ?? [];
   const end = Math.max(...trips.map(trip => issueTick(query.observedAt,trip)))+1;
@@ -21,6 +23,31 @@ export function witnessedRefillCalendar(state: StatePort,current: EconomicExecut
   return [...workers].every(id => witnessedCarrier(records,current,births,trips.filter(trip => trip.request === id),end));
 }
 
+/** A payment may use only settled transfers in the window since the previous guarded payment. */
+export function witnessedIncumbentRefillPayment(state: StatePort,current: EconomicExecutionContext,births: readonly StartupScheduledBirth[]): boolean {
+  const { query } = current, household = query.input.household;
+  if (!household?.incumbentRefillers?.length) return true;
+  const home = query.input.project.spawning.room, tick = query.tick;
+  const participants = new Set([...query.input.project.workers,...query.input.couriers].map(worker => worker.request));
+  const latestPayment = births.reduce((last,birth) => {
+    const absolute = query.observedAt+birth.startAt;
+    return participants.has(birth.request) && absolute < tick ? Math.max(last,absolute) : last;
+  },query.observedAt);
+  const records = peekState(state,'logistics-requests/'+home,logisticsQueueSchema)?.records ?? [];
+  return household.incumbentRefillers.every(worker => {
+    const due = household.redistribution.trips.filter(trip => trip.request === worker.name && issueTick(query.observedAt,trip) >= latestPayment
+      && issueTick(query.observedAt,trip) < tick);
+    const actual = carrierReceipts(records,worker.unit,latestPayment,tick);
+    return due.every(trip => actual.filter(receipt => matchesTransfer(receipt,home,current.quote.plan.endpoint.id,trip,query.observedAt)).length === 1);
+  });
+}
+
+function matchesTransfer(receipt: ReturnType<typeof carrierReceipts>[number],home: string,source: string,trip: StartupRedistributionTrip,epoch: number): boolean {
+  return receipt.request.owner === haulingOwner(home) && receipt.request.resource === 'energy' &&
+    receipt.request.source === source && receipt.request.sink === trip.destination &&
+    receipt.amount === trip.energy && receipt.tick === issueTick(epoch,trip);
+}
+
 function witnessedCarrier(records: readonly LogisticsRecord[],current: EconomicExecutionContext,births: readonly StartupScheduledBirth[],
   trips: readonly StartupRedistributionTrip[],end: number): boolean {
   const { query } = current, id = trips[0]!.request;
@@ -29,10 +56,8 @@ function witnessedCarrier(records: readonly LogisticsRecord[],current: EconomicE
   const unit = request && Game.creeps[request.name]?.id;
   if (!unit || !birth || !witnessedBirth(current,birth)) return false;
   const actual = carrierReceipts(records,unit,query.observedAt,end);
-  return actual.length === trips.length && trips.every(trip => actual.some(({ request,amount,tick }) =>
-    request.owner === haulingOwner(query.input.project.spawning.room) && request.resource === 'energy' &&
-    request.source === current.quote.plan.endpoint.id && request.sink === trip.destination &&
-    amount === trip.energy && tick === issueTick(query.observedAt,trip)));
+  return actual.length === trips.length && trips.every(trip => actual.some(receipt =>
+    matchesTransfer(receipt,query.input.project.spawning.room,current.quote.plan.endpoint.id,trip,query.observedAt)));
 }
 
 function carrierReceipts(records: readonly LogisticsRecord[],unit: string,epoch: number,end: number) {

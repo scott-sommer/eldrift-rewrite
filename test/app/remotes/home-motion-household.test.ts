@@ -42,3 +42,23 @@ test('ordinary refill calendars preserve each batch and refuse a fragmented depo
   expect(trips).toMatchObject([{ request: 'distributor',destination: 'spawn',pickupAt: 12,loadedTicks: 3,returnTicks: 0,energy: 100 }]);
   expect(quoteOrdinaryRefillTrips([pickup,{ ...deposit,amount: 50 },{ ...deposit,id: 'c',issuedAt: 117,settledAt: 118,amount: 50 }],identity,birth)).toBeUndefined();
 });
+test('the same active refiller can supply a shared forecast with no prospective household birth',() => {
+  const { drafts,bind } = fixture();
+  for (const draft of drafts) {
+    draft.project.spawning.cash.homeEnergy -= 50;
+    draft.project.spawning.funding.initialEnergy -= 50;
+    draft.project.spawning.requests = [];
+    draft.project.spawning.liveNames = new Set(['house']);
+    draft.household.incumbentRefillers = [{ name: 'house',unit: 'house-id',body: ['carry','move'],expiresAt: 20 }];
+  }
+  const result = bind();
+  if (result.status !== 'captured') throw new Error(result.reason);
+  const project = createStartupHomeProject(result.input);
+  project.advance(31);
+  const forecast = project.result();
+  expect(forecast).toMatchObject({
+    spawning: { births: [],cash: { birthEnergy: 0 } },
+    household: { birthEnergy: 0,refilledEnergy: 50,fulfilled: true },
+  });
+  expect(forecast.spawning.cash.deliveredEnergy).toBe(forecast.sources.reduce((sum,source) => sum+source.delivery.deliveredEnergy,0));
+});

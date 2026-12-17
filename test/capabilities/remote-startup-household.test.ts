@@ -76,3 +76,34 @@ test('mixed legacy refill ownership and unrepresented household bodies are rejec
   const view = input(); view.spawning.funding.refills = [{ id: 'free-refill',energy: 100,firstTick: 10,interval: null,occurrences: 1 }]; expect(() => createStartupHousehold(view)).toThrow('Conflicting');
   const missing = input(); missing.redistribution.trips = [{ ...missing.redistribution.trips[0]!,request: 'unknown' }]; expect(() => createStartupHousehold(missing)).toThrow('paid courier');
 });
+
+function incumbentInput() {
+  const view = input();
+  view.spawning.requests = view.spawning.requests.filter(request => request.id !== 'distributor');
+  view.spawning.liveNames = new Set(['distributor']);
+  view.incumbentRefillers = [{ name: 'distributor',unit: 'live-id',body: ['carry','carry','move'],expiresAt: 20 }];
+  view.redistribution.trips = [{ id: 'incumbent-trip',request: 'distributor',pickupAt: 0,loadedTicks: 2,returnTicks: 1,energy: 100 }];
+  return view;
+}
+
+test('a live refiller settles existing stock before the next birth without adding a birth charge or income',() => {
+  const view = incumbentInput(), model = createStartupHousehold(view);
+  expect(model.begin(0)).toEqual([]); model.finish();
+  const resumed = createStartupHousehold(view,JSON.parse(JSON.stringify(model.checkpoint())));
+  const admissions = [];
+  for (let tick = 1; tick <= 30; tick++) { admissions.push(...resumed.begin(tick)); resumed.finish(); }
+  expect(admissions).toMatchObject([{ request: 'source',startAt: 4,cost: 200 }]);
+  expect(resumed.result()).toMatchObject({
+    cash: { birthEnergy: 200,endingEnergy: 250,deliveredEnergy: 0 },
+    redistribution: { endpointEnergy: 200,delivered: 100,cargo: 0 },
+  });
+  const forged = model.checkpoint(); forged.redistribution.trips[0]!.expiresAt = 21;
+  expect(() => createStartupHousehold(view,forged)).toThrow('lifetime mismatch');
+});
+
+test('incumbent evidence requires a live name and cannot also authorize a new birth',() => {
+  const absent = incumbentInput(); absent.spawning.liveNames = new Set();
+  expect(() => createStartupHousehold(absent)).toThrow('Invalid incumbent refill worker');
+  const duplicate = incumbentInput(); duplicate.spawning.requests = input().spawning.requests;
+  expect(() => createStartupHousehold(duplicate)).toThrow('Invalid incumbent refill worker');
+});
