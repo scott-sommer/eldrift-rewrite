@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const source = await readFile('dist/main.js', 'utf8');
 const module = { exports: {} };
 const messages = [];
-const game = { time: 1, rooms: {}, creeps: {}, cpu: { tickLimit: 20, bucket: 10000, getUsed: () => 0 } };
+const game = { time: 1, rooms: {}, creeps: {}, flags: {}, cpu: { tickLimit: 20, bucket: 10000, getUsed: () => 0 } };
 const context = vm.createContext({ module, exports: module.exports, Game: game, Memory: {}, console: { log: message => messages.push(message) } });
 vm.runInContext(source, context, { filename: 'main.js', timeout: 1000 });
 assert.equal(typeof module.exports.loop, 'function');
