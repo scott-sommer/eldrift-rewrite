@@ -101,3 +101,11 @@ With `homeDefenseEnabled`, the room can raise demand above the standing minimum 
 Set `homeDefenseBoostTier` to 1, 2, or 3 to request the corresponding combat compounds when automatic threat pressure reaches 10. The default, 0, keeps defenders unboosted. The requested kit covers the unit's melee or ranged weapon, MOVE, and TOUGH when the body budget permits armour. The ordinary lab workflow temporarily owns the unit while applying the kit.
 
 Boosts are optional. On lab shortage, the unit enters ordinary defense after the configured `homeDefenseBoostTimeout` in ticks following its spawn. Previously confirmed boosts remain on the body. The policy updates queued equipment when the threat or configured tier changes.
+
+## Named patrols
+
+Place `Patrol:<index>:<home>` or `PatrolName:<index>:<home>` flags at the route waypoints. The sponsor must be owned. Number waypoints consecutively starting at 1. A valid marked route can recruit a patroller directly. Use `Game.processPatrol(name, home)` to save the route and consume its markers. Supply the home explicitly when the same route name is used by multiple sponsors. Malformed, sparse and conflicting marker groups stay in place for correction.
+
+One patroller cycles the ordered waypoints through the shared movement service. Nearby hostile contact pauses the route until it is clear. Configured allies are excluded from targeting. The patroller resumes its waypoint cursor after a runtime reload and recalls to the sponsor when both the saved route and markers are removed. Set `patrolBodyBudget` to bound recruitment. Use `require('main').defense.inspectPatrols()` and `defense.cancelPatrol(home, name)` for saved routes.
+
+The named patroller uses a single-creep roster. The legacy truck and trailer formation remains a separate squad capability.

@@ -765,7 +765,7 @@
     "source": "`consoleCommands.js`, `room.strategy.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "not ported",
+    "implementationStatus": "named single-creep patrol routes with marker intake and live recruitment",
     "sourceCandidates": [
       {
         "file": "consoleCommands.js",
