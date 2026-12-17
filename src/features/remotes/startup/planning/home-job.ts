@@ -40,19 +40,24 @@ export function createSharedStartupPlanningJob(state: StatePort,home: string) {
     if (refusal) return deferred(refusal);
     if (!frames || !guard()) return deferred(frames ? 'admission' : 'budget');
     try {
-      const project = projects.take(current);
-      const progress = project.advance(frames,guard);
-      if (progress.frames === 0) {
-        // No mutation occurred. The next slice can reuse the validated restore at this revision.
-        projects.commit(current.revision,current.job!,project);
-        return progress.done ? { status: 'complete' as const,...progress } : deferred('admission');
-      }
-      const job = { ...current.job!,checkpoint: project.checkpoint() };
-      const saved = store.save(command.revision,command.tick,job);
-      if (saved !== 'saved') return deferred(saved);
-      projects.commit(command.revision+1,job,project);
-      return { status: progress.done ? 'complete' as const : 'advanced' as const,...progress };
+      const project = projects.take(current,guard);
+      if (!project) return deferred('admission');
+      return saveProgress(current,command,project,project.advance(frames,guard));
     } catch (error) { if (capacityError(error)) return deferred('capacity'); throw error; }
+  }
+
+  function saveProgress(current: ReturnType<typeof store.read>,command: Command,
+    project: NonNullable<ReturnType<typeof projects.take>>,progress: ReturnType<typeof project.advance>) {
+    if (progress.frames === 0) {
+      // No mutation occurred. The next slice can reuse the validated restore at this revision.
+      projects.commit(current.revision,current.job!,project);
+      return progress.done ? { status: 'complete' as const,...progress } : deferred('admission');
+    }
+    const job = { ...current.job!,checkpoint: project.checkpoint() };
+    const saved = store.save(command.revision,command.tick,job);
+    if (saved !== 'saved') return deferred(saved);
+    projects.commit(command.revision+1,job,project);
+    return { status: progress.done ? 'complete' as const : 'advanced' as const,...progress };
   }
 
   function result(command: Command) {

@@ -58,7 +58,10 @@ test('a cold recovery that exhausts admission retains the unadvanced continuatio
     const command = { revision: 1,tick: 11,binding: context.binding };
     expect(restored.advance(command,8,() => ++checks === 1)).toEqual({ status: 'deferred',reason: 'admission' });
     expect(restored.read()).toMatchObject({ revision: 1,job: { checkpoint: { tick: 0 } } });
-    expect(restored.advance({ ...command,tick: 12 },8)).toMatchObject({ status: 'advanced',through: 8 });
+    checks = 0;
+    expect(restored.advance({ ...command,tick: 12 },8,() => ++checks === 1)).toEqual({ status: 'deferred',reason: 'admission' });
+    expect(restored.read()).toMatchObject({ revision: 1,job: { checkpoint: { tick: 0 } } });
+    expect(restored.advance({ ...command,tick: 13 },8)).toMatchObject({ status: 'advanced',through: 8 });
     expect(decode).toHaveBeenCalledTimes(1);
   } finally { decode.mockRestore(); }
 });

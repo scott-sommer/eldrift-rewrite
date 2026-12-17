@@ -20,7 +20,12 @@ import { prepareStartupHomeProject } from './input';
 import type { StartupHomeProjectInput } from './model';
 /** One shared home timeline; native financial admission remains a separate integration gate. */
 export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint?: unknown) {
-  const input = prepareStartupHomeProject(raw),horizon = input.spawning.cash.horizon;
+  return createPreparedStartupHomeProject(prepareStartupHomeProject(raw),checkpoint);
+}
+
+/** Consume a prepared input snapshot when opening a new forecast continuation. */
+export function createPreparedStartupHomeProject(input: ReturnType<typeof prepareStartupHomeProject>,checkpoint?: unknown) {
+  const horizon = input.spawning.cash.horizon;
   const { saved,timeline,sink,births,outside,sources,due } = openStartupHomeState(input,checkpoint);
   let tick = saved?.tick ?? 0,binding = saved?.binding;
   const reservedExit = createPlannedExitGuard(input.spawning.requests);

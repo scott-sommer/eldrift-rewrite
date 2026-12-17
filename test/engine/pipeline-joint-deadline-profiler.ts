@@ -33,7 +33,7 @@ export function createJointDeadlineProfiler(state: StatePort) {
         const elapsed = Game.cpu.getUsed()-start;
         current.firstGuard ??= elapsed;
         current.lastGuard = elapsed;
-        return elapsed < 4 && (!recovered || checks++ === 0);
+        return elapsed < 2.9 && (!recovered || checks++ === 0);
       },
       finish(cpu: number): DeadlineSliceCpu {
         timing = undefined;
