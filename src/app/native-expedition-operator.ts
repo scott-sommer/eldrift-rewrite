@@ -1,3 +1,11 @@
+import { adoptKeeperPatrol } from './keepers/operator';
+import { createKeeperAssignments } from '../features/expeditions/keeper-assignments';
+import { observeKeeperFacts, keeperHarvestUntil } from '../features/expeditions/keeper-patrol';
+import { configurationFor } from '../config/provider';
+import { resolveConfig } from '../config/resolve';
+import { operatorSchema } from '../features/operator/state';
+import { peekState } from '../persistence/versioned-state';
+import { observeNativeIntel } from './native-intel-observation';
 import { createPowerRecruitment } from '../features/expeditions/power-recruitment';
 import { queuePowerBankSquad } from './expeditions/queue-recruitment';
 import { adoptPowerExpedition } from './expeditions/adopt';
@@ -16,6 +24,22 @@ export function createNativeExpeditionOperator() {
   const state = createMemoryPort(() => Memory);
   const intel = createIntelStore(state);
   return {
+    adoptKeeperPatrol(home: string,room: string,attacker: string,healer: string,duration: number) {
+      const settings = peekState(state,'operator/config',operatorSchema) ?? {};
+      const config = resolveConfig(configurationFor(settings,home),Game.time).values;
+      return adoptKeeperPatrol(state,home,room,attacker,healer,duration,config);
+    },
+    inspectKeeperPatrol(room: string,exitTicks = 0) {
+      if (!Number.isSafeInteger(exitTicks) || exitTicks < 0) throw new Error('Invalid Keeper exit time');
+      const plan = createKeeperAssignments(state).read().find(item => item.room === room);
+      const settings = peekState(state,'operator/config',operatorSchema) ?? {};
+      const config = resolveConfig(configurationFor(settings,plan?.home),Game.time).values;
+      const current = observeNativeIntel(room);
+      const facts = observeKeeperFacts(current,Game.time,new Set(config.allies));
+      const retained = intel.peek(room,Game.time).record.summary;
+      return { plan,facts,harvestUntil: keeperHarvestUntil(facts,exitTicks),
+        lastObservedAt: retained?.observedAt ?? null,rememberedLairs: retained?.structures.filter(item => item.keeperLair) ?? [] };
+    },
     inspectPowerRecruitment(bank: string) { return createPowerRecruitment(state).read().find(plan => plan.bank === bank); },
     queuePowerBankSquad(home: string,bank: string,request: Parameters<typeof queuePowerBankSquad>[3]) {
       return queuePowerBankSquad(state,home,bank,request);

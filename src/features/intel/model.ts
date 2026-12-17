@@ -8,7 +8,7 @@ export interface IntelSource extends IntelObject { capacity: number }
 export interface IntelMineral extends IntelObject { type: string }
 export interface IntelPowerBank { hits: number; power: number; expiresAt: number }
 export interface IntelStructure extends IntelObject {
-  type: string; owner: string | null; owned: boolean; hostile: boolean; powerBank?: IntelPowerBank;
+  type: string; owner: string | null; owned: boolean; hostile: boolean; powerBank?: IntelPowerBank; keeperLair?: { respawnsAt: number | null };
 }
 export interface IntelUnit extends IntelObject { owner: string; owned: boolean; power: boolean }
 export interface IntelExit { direction: 1 | 3 | 5 | 7; room: string }

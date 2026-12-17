@@ -47,7 +47,11 @@ function validSource(value: unknown): boolean { return validObject(value) && nat
 function validMineral(value: unknown): boolean { return validObject(value) && text(value.type); }
 function validStructure(value: unknown): boolean {
   return validObject(value) && text(value.type) && textOrNull(value.owner)
-    && typeof value.owned === 'boolean' && typeof value.hostile === 'boolean' && !(value.owned && value.hostile) && validPowerBank(value);
+    && typeof value.owned === 'boolean' && typeof value.hostile === 'boolean' && !(value.owned && value.hostile) && validPowerBank(value) && validKeeperLair(value);
+}
+function validKeeperLair(value: Record<string, unknown>): boolean {
+  if (value.keeperLair === undefined) return true;
+  return value.type === 'keeperLair' && object(value.keeperLair) && tickOrNull(value.keeperLair.respawnsAt);
 }
 function validPowerBank(value: Record<string, unknown>): boolean {
   if (value.powerBank === undefined) return true;
