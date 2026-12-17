@@ -77,3 +77,15 @@ On 95e847a, a 400-tick disposable native run staged an RCL 2 legacy road against
 On 9365b3e the private construction rehearsal enabled the ordinary executor only after the imported road reached plan revision one. The plan committed at tick 26 and the engine exposed the owned road construction site at tick 28, at the exact imported position. The fixture observed no sites before the commit, retained the original legacy source order and ran for 400 ticks with reloads at 6 and 101. The plan-only control and 78 smoke tests also passed. Run node tools/engine/smoke.cjs --legacy-placement-build. This evidence establishes site placement. Worker completion of the road and the remaining legacy migration and release gates are separate.
 
 On d027bfb the native worker completed the same imported road at tick 35 after the plan committed at 26 and the site appeared at 28. Six native build events by the fixture builder credited exactly 300 progress to that original site. Standard worker policy and action dispatch issued the build. The first worker run retained 15 simultaneous sites, with the builder selecting a container and leaving the imported road at zero progress. The passing fixture starts with three existing containers and one construction slot, and uses the ordinary executor and worker priorities. This verifies the placement-to-completion chain for one migrated road in an established room. Legacy mission, resource and other migration mappings remain open.
+
+## Boost-lab role migration
+
+The legacy labV2.js cache stores boost assignments under Memory.roomCache[home].labsV2 as labId, compound type and labType B. The native preview checks current owned, active labs and supported compounds, preserves other configured roles, and reports missing, duplicate, protected or conflicting assignments for review. Legacy input and output roles are tagged for regeneration. The old cache has no explicit buffer targets, so the operator supplies them. An absent cache gives an empty preview without clearing configuration.
+
+```javascript
+const labs = require('main').industry.labs;
+const review = labs.previewLegacyBoosts('W0N1', { mineral: 60, energy: 40 });
+if (review.status === 'ready') labs.configure('W0N1', review.patch);
+```
+
+The preview leaves Memory untouched. The existing lab configuration path applies the reviewed patch and retains responsibility for native ownership checks. The engine rehearsal converted a live XGH2O role, stocked the lab, confirmed two boosted WORK parts, reloaded the module and closed the boost courier queue. The unmodified boost scenario passed as a control. The first migration and control runs both failed the older cleanup assertion because it included an active upgrader's one-tick collection reservation. The revised verifier requires that exact claim to match the live worker task, current tick and next-tick expiry, and still refuses unmatched claims. [Native evidence](evidence/legacy-boost-migration.json).

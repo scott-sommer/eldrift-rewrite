@@ -1,0 +1,46 @@
+{
+  "issue": "ED-44",
+  "scope": "Conversion of a live legacy boost lab assignment and native boost service with explicit reserve targets.",
+  "native": [
+    {
+      "scenario": "legacy-boost-preview",
+      "nativeSource": "fa575460b2a5610325547b49e98666785b3d5d42",
+      "expectedStatus": "failed",
+      "bundleSha256": "da365826dd96891e65a7507d67c8d0fafb03a08598762afcd976b584209d17c5",
+      "rawFile": "docs/evidence/legacy-boost-initial.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a951415f17986d97c95eeca9ca943d039444765226942575eaf66f2a13bd1571",
+      "uncompressedSha256": "0c835d9cc4ff0bad2d9d2f2d8ec047fab6d9b52af32f92a7b39da6fd8b394be6"
+    },
+    {
+      "scenario": "boost-role",
+      "nativeSource": "fa575460b2a5610325547b49e98666785b3d5d42",
+      "expectedStatus": "failed",
+      "bundleSha256": "b1188ca10b71043e4b8dcfb4cb0089ee3b975391fa9e7e9c748e66a1ba6765e0",
+      "rawFile": "docs/evidence/legacy-boost-initial-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "9da7734a43089817aa293987788ee60d5980da6aa9cc83560a9c0fc60db0250f",
+      "uncompressedSha256": "99af99b7308ac6951d6a9d34145be05bb94c5394071b711097bc37bf4d8fef5e"
+    },
+    {
+      "scenario": "legacy-boost-preview",
+      "nativeSource": "85b5306a9d11809de166ebff68aedde3ec8fb09d",
+      "expectedStatus": "passed",
+      "bundleSha256": "da365826dd96891e65a7507d67c8d0fafb03a08598762afcd976b584209d17c5",
+      "rawFile": "docs/evidence/legacy-boost-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "8764215036696679bfddef6de7db52be6e5d4573f82a55ec7466142cdee05b64",
+      "uncompressedSha256": "d2cd7a877cb675cbd2fe709b993ae023756a6c9e361f9613b2cd836030d2607d"
+    },
+    {
+      "scenario": "boost-role",
+      "nativeSource": "85b5306a9d11809de166ebff68aedde3ec8fb09d",
+      "expectedStatus": "passed",
+      "bundleSha256": "b1188ca10b71043e4b8dcfb4cb0089ee3b975391fa9e7e9c748e66a1ba6765e0",
+      "rawFile": "docs/evidence/legacy-boost-native-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "bc500ba935fd1b5a9800ac6e10959a3f417186e7d54b991560502352dc9954f7",
+      "uncompressedSha256": "4a959984e546a476fb6798a3b34b0aba9620e61826904dbbc04fee234ce5a6c6"
+    }
+  ]
+}
