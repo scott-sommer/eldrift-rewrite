@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native authority trace for the first courier return through the home depot",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-household-traffic",
+      "nativeSource": "e67243805d027a5dd21b13e1d54731332281b89d",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "86faf467cee496f2d35b2b1d21f28bbd82831a8c0032a93b4490962ce3881de8",
+      "rawFile": "docs/evidence/startup-native-joint-household-traffic.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "539d0aa06721011dbdf73c994e28feeebbec021d185b6974f50476a18b0d1173",
+      "uncompressedSha256": "f28c829583585044ecb86017d46acbb00bfe355bb761aff584ad78f566c3ae2f"
+    }
+  ]
+}
