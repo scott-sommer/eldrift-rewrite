@@ -1,0 +1,16 @@
+{
+  "issue": "ED-29",
+  "scope": "800-tick native overlap with a live distributor transfer funding the second cohort. Diagnostic CPU allowance 500.",
+  "native": [
+    {
+      "scenario": "remote-refill-admission-incumbent",
+      "nativeSource": "a8aaa205a30b0155a592877587e061404646b6ae",
+      "expectedStatus": "passed",
+      "bundleSha256": "a238842d58d7380bf3791c45d006f0a2ee7b9b1005e4cc70ebc58538c72e7f28",
+      "rawFile": "docs/evidence/startup-native-incumbent-refill-overlap.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "36b7cebc44a1a408f684901127c8c66c98b5f322870612bb59a4a21321a0ce23",
+      "uncompressedSha256": "9cb5b45ec70bf8459d7d6f47f9590d5996e3277724b62e2eb26c2ba6e4ec38cb"
+    }
+  ]
+}
