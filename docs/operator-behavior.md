@@ -83,3 +83,9 @@ The rewrite corrects the legacy null check that prevented activation on the acti
 Enable `towerDefenseEnabled` per room or empire. Towers engage threats identified by the room observation, excluding configured allies. When no threats remain, towers heal injured friendly creeps before repairing ramparts, roads and containers. Each tower submits at most one action per tick through shared structure admission.
 
 Repair spends energy only above the configured tower reserve and, where storage exists, above the storage reserve. The defaults preserve the legacy 500 tower energy and 5,000 stored energy thresholds. Weak ramparts receive emergency repairs first. The maintenance band uses `towerRampartFloor` and `towerRampartTarget`, and road and container repair thresholds follow the legacy 50% and 90% limits.
+
+## Remote defense
+
+Enable `remoteDefenseEnabled` for the sponsor of a managed remote room. Visible NPC Invaders can create ranged hunter demand scaled by active combat parts. Visible deployed Invader Cores use a separate melee clearer slot. Player and Source Keeper encounters are classified separately and do not create requests through this policy. Recruitment uses the sponsor's normal spawn queue, bounded by `remoteDefenseBodyBudget` and `remoteDefenseMaximumUnits`.
+
+Loss of contact stops fresh recruitment. Responders recall to the interior of their sponsoring room when contact clears, changes type, or they are seriously damaged. `remoteDefenseIntelLifetime` bounds how long a previously observed response can remain during recall. A stale record can support recall, but cannot authorize a birth or combat action.
