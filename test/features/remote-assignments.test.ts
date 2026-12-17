@@ -72,6 +72,8 @@ test('typed Mine Reserve Outpost demands have stable identities and detached pay
   expect(remoteMiningDemand(first,30,'source-b')).toBeUndefined();
   expect(demands.map(item => item.kind)).toEqual(['mine','mine','reserve','outpost']);
   expect(new Set(demands.map(item => item.id)).size).toBe(4);
+  for (const demand of demands) expect(f.store.resolve(demand,10)).toEqual(demand);
+  expect(f.store.resolve({ ...demands[0]!,id: 'unknown' },10)).toBeUndefined();
   expect(demands.every(item => item.assignment === first.id && item.generation === first.generation)).toBe(true);
   const reserve = demands.find(item => item.kind === 'reserve')!; reserve.controller.position.x = 1;
   expect(first.plan.reserve?.position.x).toBe(25);

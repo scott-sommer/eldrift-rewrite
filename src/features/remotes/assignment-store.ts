@@ -2,7 +2,7 @@ import { openState, peekState, saveState } from '../../persistence/versioned-sta
 import type { StatePort } from '../../persistence/versioned-state';
 import { copyPlain } from '../../persistence/plain-data';
 import { remoteAssignmentSchema } from './assignment-schema';
-import { remoteAssignmentDemands } from './assignment-demand';
+import { findRemoteAssignmentDemand } from './assignment-demand';
 import { natural, remoteAssignmentId, room, validRemotePlan } from './assignment-validation';
 import type { RemoteAssignment, RemoteAssignmentBatch, RemoteAssignmentResult, RemoteRoomPlan, RemoteAssignmentDemand } from './assignment-model';
 const key = 'remotes/assignments';
@@ -32,7 +32,7 @@ export function createRemoteAssignmentStore(port: StatePort) {
       if (!natural(tick) || tick < state.clock || !natural(token.expiresAt) || tick >= token.expiresAt) return undefined;
       const current = state.assignments.find(item => item.id === token.assignment && item.generation === token.generation);
       if (!current || token.expiresAt > current.expiresAt) return undefined;
-      return remoteAssignmentDemands(current,tick).find(item => item.id === token.id);
+      return findRemoteAssignmentDemand(current,tick,token.id);
     },
     owner(target: string, tick: number): RemoteAssignment | undefined {
       if (!room(target) || !natural(tick)) throw new Error('Invalid remote owner query');

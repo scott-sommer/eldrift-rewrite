@@ -8,8 +8,8 @@ export function remoteAssignmentDemands(input: RemoteAssignment, tick: number): 
   if (!isCurrent(input,tick)) return [];
   const plan = input.plan;
   const demands: RemoteAssignmentDemand[] = plan.sources.map(source => miningDemand(input,source));
-  if (plan.reserve) demands.push({ ...demandBinding(input,'reserve',plan.reserve.id),kind: 'reserve',controller: copyPlain(plan.reserve) });
-  if (plan.infrastructure) demands.push({ ...demandBinding(input,'outpost',plan.room),kind: 'outpost',infrastructure: copyPlain(plan.infrastructure) });
+  if (plan.reserve) demands.push(reserveDemand(input,plan.reserve));
+  if (plan.infrastructure) demands.push(outpostDemand(input,plan.infrastructure));
   return demands;
 }
 
@@ -19,14 +19,35 @@ export function remoteMiningDemand(input: RemoteAssignment, tick: number, source
   return miningDemand(input,source);
 }
 
-function miningDemand(input: RemoteAssignment, source: string): Extract<RemoteAssignmentDemand,{ kind: 'mine' }> {
-  return { ...demandBinding(input,'mine',source),kind: 'mine',source };
+/** Materialize only the matching payload after checking the current lease window. */
+export function findRemoteAssignmentDemand(input: RemoteAssignment,tick: number,id: string): RemoteAssignmentDemand | undefined {
+  if (!isCurrent(input,tick)) return undefined;
+  const { room,sources,reserve,infrastructure } = input.plan;
+  const source = sources.find(item => demandId(input,'mine',item) === id);
+  if (source !== undefined) return miningDemand(input,source,id);
+  if (reserve && demandId(input,'reserve',reserve.id) === id) return reserveDemand(input,reserve,id);
+  if (infrastructure && demandId(input,'outpost',room) === id) return outpostDemand(input,infrastructure,id);
+  return undefined;
 }
 
-function demandBinding(input: RemoteAssignment, kind: RemoteAssignmentDemand['kind'], target: string) {
-  const room = input.plan.room;
-  return { assignment: input.id,generation: input.generation,expiresAt: input.expiresAt,home: input.home,room,
-    id: 'remote-demand:' + framedIdentity([input.home,room,kind,target]) };
+function reserveDemand(input: RemoteAssignment,controller: NonNullable<RemoteAssignment['plan']['reserve']>,id = demandId(input,'reserve',controller.id)): RemoteAssignmentDemand {
+  return { ...demandBinding(input,id),kind: 'reserve',controller: copyPlain(controller) };
+}
+
+function outpostDemand(input: RemoteAssignment,infrastructure: NonNullable<RemoteAssignment['plan']['infrastructure']>,id = demandId(input,'outpost',input.plan.room)): RemoteAssignmentDemand {
+  return { ...demandBinding(input,id),kind: 'outpost',infrastructure: copyPlain(infrastructure) };
+}
+
+function miningDemand(input: RemoteAssignment, source: string,id = demandId(input,'mine',source)): Extract<RemoteAssignmentDemand,{ kind: 'mine' }> {
+  return { ...demandBinding(input,id),kind: 'mine',source };
+}
+
+function demandBinding(input: RemoteAssignment,id: string) {
+  return { assignment: input.id,generation: input.generation,expiresAt: input.expiresAt,home: input.home,room: input.plan.room,id };
+}
+
+function demandId(input: RemoteAssignment,kind: RemoteAssignmentDemand['kind'],target: string): string {
+  return 'remote-demand:' + framedIdentity([input.home,input.plan.room,kind,target]);
 }
 
 function isCurrent(input: RemoteAssignment, tick: number): boolean {
