@@ -39,7 +39,8 @@ function adopt(): Report {
   const formation = { attacker: { x: 3,y: 25 },healer: { x: 3,y: 26 },hauler: { x: 5,y: 25 } };
   if (recruiting()) {
     const state = createMemoryPort(() => Memory);
-    if (!observerOnly()) updateState(state,'operator/config',operatorSchema,current => ({ data: { ...current,empire: { remoteCpuBudget: 100,powerExpeditionsEnabled: automatic(),powerExpeditionReserve: 100,powerExpeditionMinimumPairs: multiCombat() ? 2 : 1 } },result: undefined }));
+    if (!observerOnly()) updateState(state,'operator/config',operatorSchema,current => ({ data: { ...current,empire: { remoteCpuBudget: 100,powerExpeditionsEnabled: automatic(),powerExpeditionReserve: 100,powerExpeditionMinimumPairs: multiCombat() ? 2 : 1,
+      powerExpeditionCombatBoosts: autoBoosted(),powerExpeditionBoostTimeout: 30 } },result: undefined }));
     const preexistingRecruits = Object.keys(Game.creeps).filter(name => name.startsWith('power-recruit:')).length;
     if (automatic()) return { bank: bank.id,preexistingRecruits,adoption: null,rows: [] };
     return { bank: bank.id,preexistingRecruits,adoption: expeditions.queuePowerBankSquad('W0N1',bank.id,{
@@ -92,3 +93,5 @@ function multiHaul() { return (globalThis as { powerBankMulti?: boolean }).power
 function multiCombat() { return (globalThis as { powerBankPairs?: boolean }).powerBankPairs === true; }
 
 function boosted() { return (globalThis as { powerBankBoosted?: boolean }).powerBankBoosted === true; }
+
+function autoBoosted() { return (globalThis as { powerBankAutoBoosted?: boolean }).powerBankAutoBoosted === true; }

@@ -126,6 +126,12 @@ On 181757a two attackers each struck for 60 damage per tick across 10 engagement
 
 Operator-authorized recruitment accepts a boost contract on attacker and healer body entries. Specify a single required ATTACK or HEAL compound, the full count of that body part, and a timeout in ticks. The forecast accounts for compound effects, reflected damage and shared departure after lab preparation. Before deployment, recruitment requires confirmation from the existing industry boost job and checks the actual parts and compound. If a required job fails or expires, the squad stays home and the job is released through the industry owner.
 
-Run node tools/engine/smoke.cjs --power-bank-boosted for confirmed attack and heal boosts followed by a native delivery. Run node tools/engine/smoke.cjs --power-bank-missing-boost to verify an unavailable healer compound prevents deployment. The automatic planner still selects unboosted squads. Movement, damage reduction, and capacity boosts are outside this operator contract.
+Run node tools/engine/smoke.cjs --power-bank-boosted for confirmed attack and heal boosts followed by a native delivery. Run node tools/engine/smoke.cjs --power-bank-missing-boost to verify an unavailable healer compound prevents deployment. The automatic planner selects unboosted squads by default. Its optional boost policy is described below. Movement, damage reduction, and capacity boosts are outside this operator contract.
 
 On 92181a8 the boosted squad waited for both jobs, broke the bank in five 240-damage strikes, and confirmed 750 power at tick 208. Removing the healer compound kept the squad home and the expired lab job was acknowledged. The unboosted observer control, smoke 78, focused 19 and quality passed. [Native boost evidence](evidence/power-bank-preview.json).
+
+## Automatic combat boost policy
+
+Enable powerExpeditionCombatBoosts alongside powerExpeditionsEnabled to let automatic selection consider stocked ATTACK and HEAL compounds. The planner prefers stronger compatible compounds and checks that active labs have enough unreserved mineral and energy for each whole-body-part contract. Specialist labs and labs owned by other jobs are excluded. The configured powerExpeditionBoostTimeout is included in the departure forecast. The selected boosted roster still goes through native lab confirmation. When the stock or boosted forecast cannot support the roster, the planner tries an unboosted roster.
+
+Run node tools/engine/smoke.cjs --power-bank-auto-boosted to verify the stocked case. Run node tools/engine/smoke.cjs --power-bank-auto-boost-fallback to verify unboosted recovery when the healer compound is unavailable.

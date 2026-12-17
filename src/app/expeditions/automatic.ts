@@ -1,3 +1,5 @@
+import { availablePowerBoosts } from './automatic-boosts';
+import type { RecruitBodies } from './recruitment-travel';
 import { observedPowerWindow } from './vision';
 import type { StatePort } from '../../persistence/versioned-state';
 import type { RuntimeConfig } from '../../config/model';
@@ -47,10 +49,21 @@ function rankBanks(state: StatePort,room: Room,candidates: readonly StructurePow
 
 function recruit(state: StatePort,home: Room,bank: StructurePowerBank,config: Readonly<RuntimeConfig>): boolean {
   const reserve = config.powerExpeditionReserve;
-  const bodies = planPowerSquad({ hits: bank.hits,power: bank.power,decayTicks: bank.ticksToDecay,energy: home.energyAvailable-reserve,minimumPairs: config.powerExpeditionMinimumPairs },
-    { attack: ATTACK_POWER,heal: HEAL_POWER,reflected: POWER_BANK_HIT_BACK });
-  if (!bodies) return false;
-  const formation = selectBankFormation(bank,1+bodies.extraHaulers.length,1+bodies.extraCombat.length);
-  return !!formation && queuePowerBankSquad(state,home.name,bank.id,{ formation,bodies,protectedEnergy: reserve,
+  const demand = { hits: bank.hits,power: bank.power,decayTicks: bank.ticksToDecay,energy: home.energyAvailable-reserve,
+    minimumPairs: config.powerExpeditionMinimumPairs };
+  const rules = { attack: ATTACK_POWER,heal: HEAL_POWER,reflected: POWER_BANK_HIT_BACK };
+  if (config.powerExpeditionCombatBoosts) {
+    const boosts = availablePowerBoosts(state,home,config);
+    const boosted = boosts.profiles.map(boost => planPowerSquad({ ...demand,boost },rules))
+      .find(bodies => bodies && boosts.canSupply(bodies));
+    if (boosted && queueCandidate(state,home,bank,config,boosted)) return true;
+  }
+  const bodies = planPowerSquad(demand,rules);
+  return !!bodies && queueCandidate(state,home,bank,config,bodies);
+}
+
+function queueCandidate(state: StatePort,home: Room,bank: StructurePowerBank,config: Readonly<RuntimeConfig>,bodies: RecruitBodies): boolean {
+  const formation = selectBankFormation(bank,1+(bodies.extraHaulers?.length ?? 0),1+(bodies.extraCombat?.length ?? 0));
+  return !!formation && queuePowerBankSquad(state,home.name,bank.id,{ formation,bodies,protectedEnergy: config.powerExpeditionReserve,
     maximumEnergyPerPower: config.powerExpeditionMaximumEnergyPerPower }).status === 'queued';
 }

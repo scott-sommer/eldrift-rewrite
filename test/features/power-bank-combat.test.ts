@@ -1,3 +1,4 @@
+import { planPowerSquad } from '../../src/features/expeditions/power-squad';
 import { expect, test } from 'vitest';
 import { forecastBankCombat } from '../../src/features/expeditions/power-bank-combat';
 import type { BodyPart } from '../../src/capabilities/spawning/body';
@@ -29,4 +30,15 @@ test('prices boosted damage, reflected damage and dedicated boosted healing toge
   expect(forecastBankCombat([striker,medic],[pair],rules)).toEqual({ damagePerTick: 240 });
   expect(forecastBankCombat([striker,healer],[pair],rules)).toEqual({ reason: 'combat-hit-back' });
   expect(forecastBankCombat([{ ...attacker,attackMultiplier: 4 },medic],[pair],rules)).toEqual({ reason: 'combat-hit-back' });
+});
+
+test('sizes boosted parts and required mineral counts against reflected damage', () => {
+  const demand = { hits: 300000,power: 750,decayTicks: 2000,energy: 30000 };
+  const boosted = planPowerSquad({ ...demand,boost: {
+    attack: { resource: 'XUH2O',multiplier: 4 },heal: { resource: 'XLHO2',multiplier: 4 },timeout: 30,
+  } },rules);
+  expect(boosted?.attacker).toMatchObject({ body: ['move','move','move','move','attack','attack','attack'],
+    boost: { required: true,timeout: 30,steps: [{ part: 'attack',resource: 'XUH2O',count: 3 }] } });
+  expect(boosted?.healer.boost?.steps).toEqual([{ part: 'heal',resource: 'XLHO2',count: 4 }]);
+  expect(planPowerSquad(demand,rules)?.attacker.body.filter(part => part === 'attack')).toHaveLength(10);
 });

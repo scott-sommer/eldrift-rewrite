@@ -5,7 +5,7 @@ import { sustainedPairDamage } from '../../features/expeditions/power-bank-comba
 
 type CombatPart = 'attack' | 'heal';
 
-function compoundFactor(part: CombatPart,resource: string): number {
+export function compoundFactor(part: CombatPart,resource: string): number {
   const boosts: Readonly<Record<string,Partial<Record<CombatPart,number>> | undefined>> =
     part === 'attack' ? BOOSTS.attack : BOOSTS.heal;
   return boosts[resource]?.[part] ?? 0;

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { TerrainMatrix } = require('screeps-server-mockup');
 
-async function seedCrossRoomBank(server,bot,deploy,recruit,vision,multi,boosted,missingBoost) {
+async function seedCrossRoomBank(server,bot,deploy,recruit,vision,multi,boosted,missingBoost,stockFallback) {
   await server.world.addRoom('E0N1');
   for (const room of ['W0N1','E0N1']) await server.world.setTerrain(room,new TerrainMatrix());
   await server.world.addRoomObject('E0N1','controller',20,20,{ user: null,level: 0 });
@@ -26,7 +26,7 @@ async function seedCrossRoomBank(server,bot,deploy,recruit,vision,multi,boosted,
       user: bot.id,store: { energy: multi ? 200 : 50 },storeCapacityResource: { energy: multi ? 200 : 50 },hits: 1000,hitsMax: 1000,
     });
     if (boosted) for (const [x,resource] of [[17,'XUH2O'],[19,'XLHO2']]) {
-      if (missingBoost && resource === 'XLHO2') continue;
+      if ((missingBoost || stockFallback) && resource === 'XLHO2') continue;
       await server.world.addRoomObject('W0N1','lab',x,17,{
         user: bot.id,store: { [resource]: 120,energy: 100 },storeCapacityResource: { [resource]: 3000,energy: 2000 },
         storeCapacity: null,hits: 500,hitsMax: 500,cooldownTime: 0,
@@ -45,7 +45,7 @@ async function seedCrossRoomBank(server,bot,deploy,recruit,vision,multi,boosted,
   });
 }
 
-function verifyCrossRoomBank(memory,evidence,deploy,recruit,automatic,vision,vanished,multi,multiCombat,boosted,missingBoost) {
+function verifyCrossRoomBank(memory,evidence,deploy,recruit,automatic,vision,vanished,multi,multiCombat,boosted,missingBoost,stockFallback) {
   const report = memory.crossRoomPower;
   evidence.crossRoomPower = report;
   assert.deepEqual(evidence.errors,[]);
@@ -127,7 +127,12 @@ function verifyCrossRoomBank(memory,evidence,deploy,recruit,automatic,vision,van
     assert.deepEqual(engagement.tiles,expectedTiles);
     assert.ok(report.rows.filter(row => row.tick < engagement.tick && row.visible).every(row => row.bankHits === 1200));
   } else assert.ok(evidence.powerBankCrossRoomReload > outboundCargo.tick && evidence.powerBankCrossRoomReload <= arrived.tick);
-  if (boosted) {
+  if (stockFallback) {
+    const jobs = memory.eldrift.records['industry-boosts/empire']?.data.jobs ?? [];
+    assert.equal(jobs.length,0);
+    assert.ok(report.rows.every(row => row.boosts.every(count => count === 0)));
+    assert.deepEqual(report.rows.flatMap(row => row.strikes.map(strike => strike.damage)),Array(20).fill(60));
+  } else if (boosted) {
     const ready = report.rows.find(row => row.phase === 'travel');
     assert.deepEqual(ready.boosts,[2,3]);
     assert.ok(report.rows.some(row => row.boosts[0] === 2 && row.boosts[1] === 0 && row.phase === null));
