@@ -191,6 +191,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "43e5f684e5573caa77e5bd8ac3ebec9fd7b25f304146ef40089bb83fa6920fb0",
       "uncompressedSha256": "e9f6fd070db0440810c6e98d984356f2b2ad751c96d1e242587a82218f636033"
+    },
+    {
+      "scenario": "power-bank-recruit",
+      "nativeSource": "749b4848d00ad57648682c57603ca1879f2df9b4",
+      "expectedStatus": "passed",
+      "bundleSha256": "506a27aa67bc8b75b7ae39f91e8e2febdf3ee76bea41039b14d7ea1b3774d440",
+      "rawFile": "docs/evidence/power-bank-recruitment-cycle.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "134f9521292d2cc47f11b689fd438a5963dd33f6e7ad657f0d632d0748729f27",
+      "uncompressedSha256": "e18127745e3f5b2686cedfa055f893dcd09eb3c0772d7bfdf26890420a13ad37"
+    },
+    {
+      "scenario": "power-bank-deploy",
+      "nativeSource": "749b4848d00ad57648682c57603ca1879f2df9b4",
+      "expectedStatus": "passed",
+      "bundleSha256": "74fb685676f1594fefde2df72a99a0a76116308250be279e37e0976e47acf339",
+      "rawFile": "docs/evidence/power-bank-recruitment-deploy-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e9c88258d680600a07b5edaeacb639ee5a62989d4fb63b806be75e033283d685",
+      "uncompressedSha256": "a179fc6577734b5099f96fe6c9428625b4191b58c1f16a618f4e72c2760dbc6c"
     }
   ]
 }

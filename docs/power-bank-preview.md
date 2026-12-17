@@ -87,3 +87,5 @@ Use queuePowerBankSquad(home, bankId, request) to authorize recruitment for a vi
 The durable recruitment journal publishes missing orders through the shared home queue. Final spawn admission checks the journal identity and body, expiry, current corridor and remaining energy above the reserve. Recruit identity comes from the spawn's population record. Once all three recruits are ready, the journal hands them to the existing deployment runtime. Inspect an active journal with inspectPowerRecruitment(bankId) and the deployed expedition with inspectPowerExpedition(bankId).
 
 Run node tools/engine/smoke.cjs --power-bank-recruit to exercise the full operator-authorized sequence. The fixture uses a 100-unit remote CPU budget for the initial forecast and retains the ordinary production default. Automatic bank selection and crew composition remain open.
+
+On 749b484 the fixture started with zero expedition recruits, reloaded at tick 46 during spawning, entered deployment at tick 118, and confirmed 750 power at tick 219. The pre-existing squad control passed. Smoke 78 and focused 16 passed. [Native recruitment evidence](evidence/power-bank-preview.json).
