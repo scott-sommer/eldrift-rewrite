@@ -37,7 +37,7 @@ function verifyHouseholdRefill(memory,evidence) {
   assert.equal(proof.result.births.find(birth => birth.request === 'refill-buyer').startAt+1,buyer.tick);
 }
 
-function verifyHouseholdRefillRuntime(memory,evidence,tightDeadline = false) {
+function verifyHouseholdRefillRuntime(memory,evidence,tightDeadline = false,exhaustedBudget = false) {
   const rows = memory.refillRuntime;
   evidence.householdRefillRuntime = rows;
   evidence.householdRefillRuntimeForecast = memory.refillRuntimeForecast;
@@ -45,9 +45,9 @@ function verifyHouseholdRefillRuntime(memory,evidence,tightDeadline = false) {
   assert.deepEqual(evidence.messages,[]);
   assert.deepEqual(memory.stampReloads,[11]);
   const placement = rows.find(row => row.placement)?.placement;
-  if (tightDeadline) {
+  if (tightDeadline || exhaustedBudget) {
     assert.equal(placement,undefined);
-    assert.ok(rows.every(row => !row.buyer));
+    assert.equal(rows.some(row => row.buyer),exhaustedBudget);
     assert.ok(rows.some(row => row.carrier?.cargo > 0));
     return;
   }

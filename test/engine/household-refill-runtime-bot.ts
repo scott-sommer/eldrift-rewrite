@@ -30,7 +30,7 @@ export function loop(): void {
 function initialize(spawn: StructureSpawn,expiresAt: number): void {
   const settings = openState(state,'operator/config',operatorSchema);
   settings.empire = { logisticsEnabled: true,energyRequestsEnabled: true,recoveryEnabled: false,
-    distributorSpawningEnabled: false,distributorRefillPlacementEnabled: true,distributorRefillForecastCpuBudget: 65,distributorTarget: 1,distributorBodyBudget: 150 };
+    distributorSpawningEnabled: false,distributorRefillPlacementEnabled: true,distributorRefillForecastCpuBudget: (Memory as Memory & { exhaustedRefillBudget?: boolean }).exhaustedRefillBudget ? 0 : 65,distributorTarget: 1,distributorBodyBudget: 150 };
   saveState(state,'operator/config',operatorSchema,settings);
   createSpawnQueue(state,home).submit({ id: buyer,name: buyer,owner: 'refill-buyer',room: home,
     body: ['move','move','move','move'],priority: 0,readyAt: 1,expiresAt,

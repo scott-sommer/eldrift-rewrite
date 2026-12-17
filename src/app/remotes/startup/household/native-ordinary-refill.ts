@@ -13,7 +13,7 @@ import type { StatePort } from '../../../../persistence/versioned-state';
 import type { QualifiedBirthPlacement } from '../hauling-state/world/birth-placement';
 import { createHomeFinancialForecast } from '../hauling-state/world/financial-driver';
 import type { HomeHaulingInput } from '../hauling-state/world/model';
-import { ordinaryRefillFrame } from './ordinary-refill-frame';
+import { ordinaryRefillFrame,createRefillStepSearch } from './ordinary-refill-frame';
 
 /** Bounds the pre-publication placement decision to observed, local ordinary hauling work. */
 export function forecastNativeRefillPlacement(state: StatePort,opening: StartupSpawnInput,plan: HouseholdTravelPlan,
@@ -42,13 +42,14 @@ export function forecastNativeRefillPlacement(state: StatePort,opening: StartupS
 
 function checkBirths(world: ReturnType<typeof createHomeFinancialForecast>,horizon: number,plan: HouseholdTravelPlan,
   carrier: SpawnRequest,buyer: SpawnRequest,matrix: CostMatrix,maximumOps: number,guard: () => boolean) {
-  const active: QualifiedBirthPlacement[] = [];
+  const active: QualifiedBirthPlacement[] = [],findStep = createRefillStepSearch(matrix,maximumOps);
   let refilled = 0;
-  for (let tick = 0; tick <= horizon && guard(); tick++) {
+  const last = Math.min(horizon,buyer.expiresAt-1);
+  for (let tick = 0; tick <= last && guard(); tick++) {
     const before = world.snapshot();
     const result = world.step((absolute,_births,activating) => {
       active.push(...activating);
-      return ordinaryRefillFrame(absolute,before,active,plan,carrier.id,matrix,maximumOps);
+      return ordinaryRefillFrame(absolute,before,active,plan,carrier.id,matrix,maximumOps,findStep);
     });
     if (tick === 0 && !result.births.some(birth => birth.request === carrier.id)) return undefined;
     const purchase = result.births.find(birth => birth.request === buyer.id);

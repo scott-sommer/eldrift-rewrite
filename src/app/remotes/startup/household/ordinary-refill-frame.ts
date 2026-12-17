@@ -16,14 +16,14 @@ export interface RefillEndpoints {
 }
 
 export function ordinaryRefillFrame(tick: number,before: RefillPhysicalFrame,active: readonly QualifiedBirthPlacement[],geometry: RefillEndpoints,
-  refiller: string,matrix: CostMatrix,maximumOps: number): HomeHaulingFrame {
+  refiller: string,matrix: CostMatrix,maximumOps: number,findStep = createRefillStepSearch(matrix,maximumOps)): HomeHaulingFrame {
   const carrier = active.find(body => body.request === refiller);
   const body = before.bodies.find(body => body.unit === carrier?.unit);
   const cargo = before.inventories.find(store => store.id === carrier?.unit)?.energy ?? 0;
   const sources = [{ id: geometry.source.id,position: geometry.source.position,priority: 0 }];
   const sinks = [{ id: geometry.destination.id,position: geometry.destination.position,priority: 0 }];
   const target = cargo ? sinks[0]!.position : sources[0]!.position;
-  const plan = carrier && movement(carrier,body?.position ?? carrier.position,target,cargo,matrix,maximumOps);
+  const plan = carrier && movement(carrier,body?.position ?? carrier.position,target,cargo,findStep);
   const requestedUnits: string[] = [];
   return { tick,operations: [{ kind: 'settle' },{ kind: 'external',id: 'ordinary-refill',run(shared) {
     runForecastLocalRefills(shared,{ home: geometry.home,workers: carrier ? [carrier] : [],sources,sinks,
@@ -39,15 +39,24 @@ export function ordinaryRefillFrame(tick: number,before: RefillPhysicalFrame,act
     settlementOrder: intents => intents.map(intent => intent.id),postprocessOrder: objects => objects.map(object => object.key) };
 }
 
-function movement(unit: QualifiedBirthPlacement,origin: Position,target: Position,cargo: number,matrix: CostMatrix,maximumOps: number) {
-  const path = withinRange(origin,target,1) ? [] : nextStep(origin,target,cargo,matrix,maximumOps);
+function movement(unit: QualifiedBirthPlacement,origin: Position,target: Position,cargo: number,findStep: ReturnType<typeof createRefillStepSearch>) {
+  const path = withinRange(origin,target,1) ? [] : findStep(origin,target,cargo);
   return { ...createTransitPlan({ unit: unit.unit,order: unit.name,owner: 'local',priority: 0,
     weight: Math.ceil(cargo/50),recovery: 2,origin,path }),order: unit.name };
 }
 
-function nextStep(origin: Position,target: Position,cargo: number,matrix: CostMatrix,maximumOps: number) {
-  const costs = cargo > 50 ? { plainCost: 2,swampCost: 10 } : { plainCost: 1,swampCost: 5 };
-  const found = PathFinder.search(new RoomPosition(origin.x,origin.y,origin.room),
-    { pos: new RoomPosition(target.x,target.y,target.room),range: 1 },{ ...costs,maxRooms: 1,maxOps: maximumOps,roomCallback: () => matrix });
-  return found.incomplete ? [] : found.path.slice(0,1).map(movementPosition);
+/** Queries depend only on the current pose, load profile and this forecast's frozen room matrix. */
+export function createRefillStepSearch(matrix: CostMatrix,maximumOps: number) {
+  const steps = new Map<string,readonly Position[]>();
+  return (origin: Position,target: Position,cargo: number): readonly Position[] => {
+    const loaded = cargo > 50,key = JSON.stringify([origin,target,loaded]);
+    const existing = steps.get(key);
+    if (existing) return existing;
+    const costs = loaded ? { plainCost: 2,swampCost: 10 } : { plainCost: 1,swampCost: 5 };
+    const found = PathFinder.search(new RoomPosition(origin.x,origin.y,origin.room),
+      { pos: new RoomPosition(target.x,target.y,target.room),range: 1 },{ ...costs,maxRooms: 1,maxOps: maximumOps,roomCallback: () => matrix });
+    const next = found.incomplete ? [] : found.path.slice(0,1).map(movementPosition);
+    steps.set(key,next);
+    return next;
+  };
 }

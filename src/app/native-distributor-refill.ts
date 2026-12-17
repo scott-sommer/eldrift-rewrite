@@ -25,6 +25,7 @@ export function selectDistributorRefillPlacement(state: StatePort,room: Room,con
   if (startupQueueHasUnpaidCohort(state,room.name,Game.time,observeStartupBirths)) return;
   const start = Game.cpu.getUsed(),limit = Math.min(start+config.distributorRefillForecastCpuBudget,Game.cpu.tickLimit*0.9);
   const guard = () => Game.cpu.getUsed() < limit;
+  if (!guard()) return;
   const demand = observeDemand(state,room,plan);
   if (!demand || !guard()) return;
   const base = refillBase(state,storage,demand.spawn,demand.requests,config.remoteStartupEnergyReserve);
