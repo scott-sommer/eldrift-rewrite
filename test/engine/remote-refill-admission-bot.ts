@@ -26,7 +26,10 @@ const trace: RemoteStartupProbe = (_profile,phase,proposal) => {
   if (rows.length < 350 && /^(proposal:|joint:(capture:|ready|rejected|refusal:|birth-mismatch|receipts)|projection:|household:|scalar:)/.test(phase)) rows.push({ tick: Game.time,phase,
     ...(proposal ? { household: proposal.input.household,spawns: proposal.input.project.spawning.requests.map(({ id,body,readyAt }) => ({ id,body,readyAt })),bank: proposal.input.project.spawning.cash.homeEnergy } : {}) });
 };
-const run = createNativeBot({ remoteStartupProbe: trace,spawnEnergyPolicy: 'spawn-first-range-id-v1' });
+let traffic: unknown;
+const run = createNativeBot({ remoteStartupProbe: trace,observeMovement(batch) {
+  traffic = batch.resolution.denied;
+},spawnEnergyPolicy: 'spawn-first-range-id-v1' });
 
 export function loop(): void {
   const memory = Memory as Campaign;
@@ -38,7 +41,7 @@ export function loop(): void {
     memory.refillBirths = observeStartupBirths(memory.refillApproval.requests);
   }
   const spawn = Game.spawns.Spawn1!;
-  snapshotPipeline(state,memory,{ spawn: spawn.store.energy,storage: spawn.room.storage!.store.energy,buyer: !!Game.creeps[buyer],poses: Object.values(Game.creeps).filter(unit => unit.pos.roomName === home).map(unit => [unit.name,unit.pos.x,unit.pos.y]) });
+  snapshotPipeline(state,memory,{ spawn: spawn.store.energy,storage: spawn.room.storage!.store.energy,buyer: !!Game.creeps[buyer],traffic,poses: Object.values(Game.creeps).filter(unit => unit.pos.roomName === home).map(unit => [unit.name,unit.pos.x,unit.pos.y]) });
 }
 
 function observeApproval(memory: Campaign): void {

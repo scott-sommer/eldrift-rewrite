@@ -103,9 +103,12 @@ export function createJointServiceRoutes(state: StatePort,movement: Pick<Movemen
     const next = selectJointGuidance(program.route,initialRoute(program,creep),program.active,
       movementPosition(creep.pos),command.destination,traffic);
     if (!next) return movement.move(creep,command);
-    updateRecovery(program,command.destination,recovering.has(creep.id));
+    const denied = recovering.has(creep.id);
+    const bypass = denied && program.recoveringTraffic && occupiedApproach(creep,command,next,traffic);
+    updateRecovery(program,command.destination,denied);
     program.active = next;
     saveMarker(creep,routes.epoch,program,next.variant);
+    if (bypass) return movement.move(creep,bypass);
     return follow(creep,command,program,next);
   }
   function follow(creep: Creep,command: MovementCommand,program: Program,next: Guidance) {
@@ -124,6 +127,13 @@ export function createJointServiceRoutes(state: StatePort,movement: Pick<Movemen
     return next?.plan.path.slice(next.index);
   }
   return { publish,move,before,approvedOpening };
+}
+
+function occupiedApproach(creep: Creep,command: MovementCommand,next: Guidance,traffic: ReturnType<typeof observeJointRouteTraffic>): MovementCommand | undefined {
+  const tile = next.plan.path[next.index];
+  if (!tile || tile.room !== creep.memory.population?.home || tile.room !== creep.pos.roomName) return undefined;
+  if (withinRange(tile,command.destination,0) || !traffic.household(tile)) return undefined;
+  return { ...command,avoid: [...(command.avoid ?? []),tile] };
 }
 
 function homeRoutes(snapshot: JointRouteSnapshot,input: StartupHomeProjectInput): HomeRoutes {

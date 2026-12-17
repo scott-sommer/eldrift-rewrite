@@ -1,5 +1,6 @@
 const { remoteRefillAdmissionWorld,verifyRemoteRefillAdmission } = require('./remote-refill-admission.cjs');
-const remoteRefillAdmission = process.argv.includes('--remote-refill-admission');
+const contestedRefill = process.argv.includes('--remote-refill-admission-contested');
+const remoteRefillAdmission = contestedRefill || process.argv.includes('--remote-refill-admission');
 const { verifyAutomaticLabor } = require('./automatic-labor.cjs');
 const automaticLaborUnderfunded = process.argv.includes('--automatic-household-labor-underfunded');
 const automaticLaborQueue = process.argv.includes('--automatic-household-labor-queued-remote');
@@ -589,7 +590,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (reachabilityMode) await remoteReachabilityWorld(server,bot,reachabilityMode);
   if (remoteCapacityMode) await remoteCapacityWorld(server,bot,remoteCapacityMode);
   if (reservationVision) await reservationVisionWorld(server,bot);
-  if (remoteRefillAdmission) await remoteRefillAdmissionWorld(server,bot);
+  if (remoteRefillAdmission) await remoteRefillAdmissionWorld(server,bot,contestedRefill);
   if (remotePipeline) await remotePipelineWorld(server,bot,remotePipelineLabor,remotePipelineCalibration,remotePipelineConfiguredVariant === 'shared',jointMultiRoom);
   if (reservationPopulation) await reservationPopulationWorld(server,bot);
   if (reservationSelection) await reservationSelectionWorld(server,bot);
@@ -1261,7 +1262,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   }
   if (automaticLabor) await verifyAutomaticLabor(memory,evidence,server,automaticLaborUnderfunded,automaticLaborQueue);
   if (nativeLaborKind) verifyNativeLabor(memory,evidence,nativeLaborKind,nativeLaborComplete,nativeLaborMode === 'upgrade-travel',nativeLaborMode === 'build-cancel',nativeLaborMode === 'build-before-intent' ? 'before' : nativeLaborMode === 'build-after-intent' ? 'after' : undefined,nativeLaborMode === 'build-loaded-cancel',nativeLaborMode === 'build-incoming',nativeLaborMode === 'build-unknown',nativeLaborMode === 'build-home-loss');
-  if (remoteRefillAdmission) verifyRemoteRefillAdmission(memory,evidence);
+  if (remoteRefillAdmission) verifyRemoteRefillAdmission(memory,evidence,contestedRefill);
   if (householdRefillRuntime) verifyHouseholdRefillRuntime(memory,evidence,tightRefillDeadline,exhaustedRefillBudget);
   else if (householdRefillCalendar) verifyHouseholdRefill(memory,evidence);
   if (process.argv.includes('--spawn-preflight')) verifySpawnPreflight(memory,evidence);
