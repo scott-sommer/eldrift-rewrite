@@ -1,0 +1,56 @@
+{
+  "issue": "ED-29",
+  "scope": "Native receipt witness for a household calendar and configured remote control. Productive joint publication with an actual calendar is not exercised by the control.",
+  "native": [
+    {
+      "scenario": "household-refill-runtime",
+      "nativeSource": "ab58497a7f435be2b2b367e7a09997b35b7edd1b",
+      "expectedStatus": "passed",
+      "bundleSha256": "9e866da4194737597d16620eef6fe4036bbd5943a1177e8a4438b18931e3c742",
+      "rawFile": "docs/evidence/startup-native-refill-admission-witness-runtime.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b62e8aac1db33a56aa66a24ecda174063a976fc5b9cc2d3386ca724eecd8e8b0",
+      "uncompressedSha256": "1b639b6d7ad2c657a3eebdb0be342d211191f1c3deb0cbba7d87c396e7f77902"
+    },
+    {
+      "scenario": "household-refill-runtime-tight",
+      "nativeSource": "7451680b0d80bd5dd74d69608a549f21c075cb98",
+      "expectedStatus": "passed",
+      "bundleSha256": "6679ca2ec4c15b1c8a5d47b5103f66b4903365eccad84a9e5a74810230b3f803",
+      "rawFile": "docs/evidence/startup-native-refill-admission-witness-tight.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f1a76d6d61447b4ebd40db9d9ce1a66a741de100ccdffeff8734560e6e4ff239",
+      "uncompressedSha256": "0c2a949cc5a94209f627ea2cfe3d6a88e5d70eac01c2637c801346d5220586ac"
+    },
+    {
+      "scenario": "household-refill-calendar",
+      "nativeSource": "7451680b0d80bd5dd74d69608a549f21c075cb98",
+      "expectedStatus": "passed",
+      "bundleSha256": "379ab6970773abdb839cfc93ffa3935f1441df9d31efba0cdaa80e163830aeda",
+      "rawFile": "docs/evidence/startup-native-refill-admission-witness-fixed.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c519aa448a2613338244044ce8fe4313760b44d9a8530fbc4bda74416acfe4a5",
+      "uncompressedSha256": "f0ed18919b4263250d4c280c5777e8f91e5931bced142148d5c4df9278fe409b"
+    },
+    {
+      "scenario": "remote-pipeline-configured",
+      "nativeSource": "7451680b0d80bd5dd74d69608a549f21c075cb98",
+      "expectedStatus": "failed",
+      "bundleSha256": "d51dcda7aff92058e97d707c6ab7c865409302759371407eb47ba7ff9e0bea40",
+      "rawFile": "docs/evidence/startup-native-refill-admission-witness-memory-limit.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6b8dcfb439dd9b294640d3bbc10c1519619890af3743ef5945f7cceb3f28261a",
+      "uncompressedSha256": "0fdcd7080d17a9d046f0e879106d140a38af177beae92fc972a61675e172e823"
+    },
+    {
+      "scenario": "remote-pipeline-configured-external-telemetry",
+      "nativeSource": "ab58497a7f435be2b2b367e7a09997b35b7edd1b",
+      "expectedStatus": "passed",
+      "bundleSha256": "952f7f515fc7a275dd850e333a02095ed65d1047e15b4273962b866f1cb66c9f",
+      "rawFile": "docs/evidence/startup-native-refill-admission-witness-remote.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "de6011de1d21a63e13523d8eca7e06ebfb8c10efce28269bf51fc46039158054",
+      "uncompressedSha256": "7b2871ec1fab2dc0fb64955335f8bc2a752ca0d38eedde40837e51c41cae59fc"
+    }
+  ]
+}
