@@ -1,3 +1,4 @@
+import { observeJointExpense } from './pipeline-joint-expense';
 import { remoteFleetIdentity } from '../../src/features/remotes/fleet/identity';
 import { observePathActor } from './pipeline-path-probe';
 import type { RemoteStartupProbe } from '../../src/app/remotes/startup/model';
@@ -17,6 +18,7 @@ export function configuredStartupSettings(variant: ConfiguredPipelineMemory['pip
 export function changeConfiguredPolicy(state: StatePort, memory: ConfiguredPipelineMemory): void {
   requestRefusedRevisit(state,memory);
   withdrawJointRoom(state,memory);
+  observeJointExpense(state,memory);
   if (memory.pipelineConfiguredVariant !== 'changed' || ![45,70].includes(Game.time)) return;
   const record = openState(state,'operator/config',operatorSchema);
   record.empire = { ...record.empire as object,remoteStartupMinimumMargin: Game.time === 45 ? 1000000 : 0 };

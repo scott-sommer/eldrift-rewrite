@@ -1,3 +1,4 @@
+const { selectJointExpenseApproval } = require('./pipeline-joint-expense.cjs');
 const { summarizeJointCpu } = require('./pipeline-joint-cpu.cjs');
 const { compareJointTrajectory } = require('./pipeline-joint-trajectory.cjs');
 const { verifyJointRoomWithdrawal } = require('./pipeline-joint-withdrawal.cjs');
@@ -33,7 +34,8 @@ function verifyJointAdmission(memory,evidence) {
   const approvals = memory.pipelineSharedApprovals ?? [],trace = memory.pipelineStartupTrace ?? [];
   const homeJob = memory.eldrift.records['remoteStartupHomePlanning/W0N1']?.data;
   evidence.nativeJointAdmission = { approvals,trace,homeJob,routeMoves: memory.pipelineJointRouteMoves,routeVariants: memory.pipelineJointRouteVariants,cpu: summarizeJointCpu(trace) };
-  const approval = approvals.find(row => row.paidSources?.length);
+  const firstApproval = approvals.find(row => row.paidSources?.length);
+  const approval = memory.pipelineJointExpenseMode ? selectJointExpenseApproval(memory,evidence.nativeJointAdmission,firstApproval) : firstApproval;
   assert.ok(trace.some(row => row.phase === 'joint:capture:captured'),'must capture a joint proposal through production');
   assert.ok(approval,'must publish an approval with a paid peer through production');
   assert.ok(trace.some(row => row.phase === 'joint:ready' && row.tick <= approval.approvedAt),'joint readiness must precede publication');
