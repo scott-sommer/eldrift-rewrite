@@ -42,7 +42,10 @@ export function createNativeRemoteFlags(state: StatePort) {
     if (current && current.home !== home) return 'conflict';
     const source = miningSource(flag);
     if (typeof source === 'string') return source;
-    const result = mines.add({ home,room,source: source.id });
+    return acceptMine(flag,{ home,room,source: source.id });
+  }
+  function acceptMine(flag: Flag,request: Parameters<typeof mines.add>[0]) {
+    const result = mines.add(request);
     if (result === 'queued' || result === 'existing') flag.remove();
     return result;
   }
