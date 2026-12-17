@@ -21,6 +21,17 @@ interface SourceProjection {
 
 /** Private composition over one observation and one initial home economy. */
 export function createNativeStartupHomeMotionProjection(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>) {
+  const capture = createNativeStartupHomeMotionCapture(state,snapshots);
+  return (...args: Parameters<typeof capture>) => {
+    const result = capture(...args);
+    if (result.status === 'deferred') return result;
+    prepareStartupHomeProject(result.input);
+    return { ...result,status: 'ready' as const };
+  };
+}
+
+/** Bind the current native observations. Shared validation belongs to the forecast opener. */
+export function createNativeStartupHomeMotionCapture(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>) {
   const project = createNativeStartupMotionProjection(state,snapshots);
   return (groups: readonly SourceProjection[],guard: () => boolean = () => true) => {
     if (!guard()) return deferred('budget');
@@ -63,8 +74,7 @@ function bindHome(drafts: readonly StartupDeliveryInput[],groups: readonly Sourc
   const sink = { ...common.sink,freeCapacity: common.sink.freeCapacity+restored };
   if (sink.freeCapacity > groups[0]!.quote.facts.endpoint.freeCapacity) return deferred('home-motion-capacity');
   const input: StartupHomeProjectInput = { spawning: { ...common.spawning,requests },sink,sources };
-  prepareStartupHomeProject(input);
-  return { status: 'ready' as const,observedAt: groups[0]!.quote.observedAt,input };
+  return { status: 'captured' as const,observedAt: groups[0]!.quote.observedAt,input };
 }
 
 function homeEconomy(input: StartupDeliveryInput) {

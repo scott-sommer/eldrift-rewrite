@@ -2,7 +2,7 @@ import { createMatrixSnapshots } from '../../../../../adapters/screeps/matrix-sn
 import { bindDepotDetours } from './depot-detour';
 import { bindCollectionDetours } from './collection-detour';
 import { createStartupApprovals } from '../../../../../features/remotes/startup/approvals/catalog';
-import { createNativeStartupHomeMotionProjection } from './home-project';
+import { createNativeStartupHomeMotionCapture } from './home-project';
 import { createNativePaidCourierContinuation } from './continuation';
 import { observePaidMotionQuote } from './paid-quote';
 import { paidExitDetour } from './paid-exit-detour';
@@ -15,7 +15,7 @@ import type { Position } from '../../../../../capabilities/movement/step';
 
 type Probe = (group: PaidHomeGroup,opening: PaidCourierContinuation,measure: (options: PaidCourierContinuationOptions) => PaidCourierContinuationResult) => void;
 export type JointCompilePhase = 'approvals' | 'paid-observation' | 'paid-routes' | 'home-projection' | 'collection-detours';
-type Groups = Parameters<ReturnType<typeof createNativeStartupHomeMotionProjection>>[0][number][];
+type Groups = Parameters<ReturnType<typeof createNativeStartupHomeMotionCapture>>[0][number][];
 
 /** Compile the proposed and previously paid cohorts against one observation and home economy. */
 export function compileNativeJointProposal(state: StatePort,structures: StartupStructures,config: Readonly<RuntimeConfig>,
@@ -39,9 +39,9 @@ export function compileNativeJointProposal(state: StatePort,structures: StartupS
     groups.push({ quote: peer,options: { ...options,births: [] },paid: paid.couriers,blockers: [],
       paidMiners: { names: cohort.workers.filter(worker => worker.body.includes('work')).map(worker => worker.request),maximumOps: config.remoteMaximumPathOps } });
   }
-  const projected = createNativeStartupHomeMotionProjection(state,snapshots)(groups,guard);
+  const projected = createNativeStartupHomeMotionCapture(state,snapshots)(groups,guard);
   phase?.('home-projection');
-  if (projected.status !== 'ready') return projected;
+  if (projected.status !== 'captured') return projected;
   const peers = groups.slice(1).map(group => group.quote.plan);
   const sources = projected.input.sources.map(source => {
     const motion = source.id === quote.plan.source
