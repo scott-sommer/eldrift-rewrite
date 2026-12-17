@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared deadline forecast consumes independently staged paid courier exit detours",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-staged-paid-exit-detours",
+      "nativeSource": "9e83ed9d740a1793c65c510240091345254fdbc9",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "a146b93ac8661570384805fa5642d5232f3cf1f9a07f118b631aeda4fb513cf3",
+      "rawFile": "docs/evidence/startup-native-joint-staged-paid-exit-detours.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "50b2599eace0a5ffc6128b4d83ffcf9b2eb92c97547e039c8acfe3a945c633d8",
+      "uncompressedSha256": "26f997ae330b01a1efda61a9497a51217a3d22422020d97a4d69f79097cd3b78"
+    }
+  ]
+}
