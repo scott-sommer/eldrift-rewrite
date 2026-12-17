@@ -101,6 +101,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "b0a10cfc04c981af5efaf8637a13bea850e521a8c955340dbcd8558c5ca63cc8",
       "uncompressedSha256": "bc4509dacaaf26f68e8e4a7561baaf5129ef9fefe020ec4a7364b2c1015f927a"
+    },
+    {
+      "scenario": "power-bank-preview",
+      "nativeSource": "3676619f66f18d7160d02ffc485c91eca0c5a222",
+      "expectedStatus": "passed",
+      "bundleSha256": "eebfe85de27684af4bfa30047d3d5675992a0eab7f4db24ddb9bec23468c913c",
+      "rawFile": "docs/evidence/power-bank-launch-forecast.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0fe4d8ab5de9b9dd771d9efa702f2e01e050dd5ce9db251571b8ff8a82e64755",
+      "uncompressedSha256": "c2a3d674a856981b844161b36b25e21d28d6e4df9a96d26fd187e027750f6d2b"
     }
   ]
 }
