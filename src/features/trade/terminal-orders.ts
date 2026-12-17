@@ -10,6 +10,9 @@ export interface TerminalSendRequest {
   resource: string;
   quantity: number;
   reserveEnergy: number;
+  reserveResource?: number;
+  reserveCapacity?: number;
+  policy?: 'balance';
   expiresAt: number;
 }
 export interface TerminalSendAttempt { tick: number; quantity: number; description: string }
@@ -33,7 +36,11 @@ function validRoomName(room: string) {
 function validOrder(order: TerminalSendOrder) {
   return !!order && /^[A-Za-z0-9_.-]{1,48}$/.test(order.id) && validRoomName(order.from) && validRoomName(order.to)
     && order.from !== order.to && typeof order.resource === 'string' && !!order.resource
-    && validQuantity(order) && validAttempt(order);
+    && validQuantity(order) && validAttempt(order) && validPolicy(order);
+}
+function validPolicy(order: TerminalSendOrder) {
+  return (order.policy === undefined || order.policy === 'balance')
+    && [order.reserveResource,order.reserveCapacity].every(value => value === undefined || integer(value));
 }
 function validQuantity(order: TerminalSendOrder) {
   return integer(order.quantity,minimumTerminalBatch) && integer(order.sent) && order.sent <= order.quantity
@@ -75,6 +82,12 @@ export function createTerminalSendStore(state: StatePort) {
         delete next.attempt;
         delete next.uncertain;
         return next;
+      });
+    },
+    pruneBalance(tick: number) {
+      return updateState(state,key,schema,current => {
+        const data = current.filter(order => order.policy !== 'balance' || order.attempt || order.expiresAt > tick);
+        return data.length < current.length ? { data,result: undefined } : { result: undefined };
       });
     },
     remove(id: string) {

@@ -15,6 +15,8 @@ import type { ConstructionConfig } from './construction';
 import { planningDefaults } from './planning';
 import type { PlanningConfig } from './planning';
 export interface RuntimeConfig extends WorkerBoostConfig, LabConfig, RemoteConfig, PlanningConfig, ConstructionConfig, IntelConfig, ScoutConfig, ObserverConfig {
+  terminalBalanceEnabled: boolean;
+  terminalBalanceEnergyReserve: number;
   nukerSupplyEnabled: boolean;
   nukerSupplyEnergyReserve: number;
   nukerSupplyGhodiumReserve: number;
@@ -130,6 +132,7 @@ export interface RuntimeConfig extends WorkerBoostConfig, LabConfig, RemoteConfi
   allies: readonly string[];
 }
 export const defaults: Readonly<RuntimeConfig> = Object.freeze({
+  terminalBalanceEnabled: false,terminalBalanceEnergyReserve: 5000,
   nukerSupplyEnabled: false,nukerSupplyEnergyReserve: 300000,nukerSupplyGhodiumReserve: 0,
   powerProcessingEnabled: false,powerProcessingEnergyReserve: 300000,
   powerExpeditionsEnabled: false,powerExpeditionMinimumPairs: 1,powerExpeditionCombatBoosts: false,powerExpeditionBoostTimeout: 40,powerExpeditionReserve: 300,powerExpeditionMaximumEnergyPerPower: 4,

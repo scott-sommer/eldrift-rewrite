@@ -134,3 +134,7 @@ The lab API also exposes `previewBoostRoles(home, buffers, options?)` and `assig
 ### Nuker supply
 
 `nukerSupplyEnabled` defaults to false. It enables warehouse supply for ghodium followed by energy. The default protected warehouse balances are 0 ghodium and 300,000 energy, configurable through `nukerSupplyGhodiumReserve` and `nukerSupplyEnergyReserve`. See [advanced structure parity](advanced-structures.md).
+
+### Automatic terminal balances
+
+`terminalBalanceEnabled` defaults to false. Participating owned rooms use the shared terminal queue and retain `terminalBalanceEnergyReserve` energy, 5,000 by default, plus configured destination capacity. See [terminal transfers](terminal-sends.md).

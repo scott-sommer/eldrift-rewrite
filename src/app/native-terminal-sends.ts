@@ -1,3 +1,4 @@
+import { planNativeTerminalBalance } from './native-terminal-balance';
 import { logisticsPool } from '../capabilities/logistics/request';
 import { quoteTerminalBatch } from '../features/trade/terminal-batch';
 import { createTerminalSendStore,terminalSendDescription } from '../features/trade/terminal-orders';
@@ -5,7 +6,7 @@ import type { TerminalSendOrder } from '../features/trade/terminal-orders';
 import { createQuantityReservations } from '../persistence/quantities/store';
 import type { StatePort } from '../persistence/versioned-state';
 import type { createNativeStructureActions } from '../adapters/screeps/structure-actions';
-import type { EmpireFeature } from './runtime-model';
+import type { EmpireFeature,EmpireFeatureContext } from './runtime-model';
 
 type Store = ReturnType<typeof createTerminalSendStore>;
 type Actions = Pick<ReturnType<typeof createNativeStructureActions>,'sendTerminal'>;
@@ -13,13 +14,20 @@ const owner = 'terminal-sends';
 
 export function createNativeTerminalSends(state: StatePort,actions: Actions): EmpireFeature {
   const store = createTerminalSendStore(state);
-  return { id: owner,scope: 'empire',urgency: 'urgent',interval: 1,run() {
+  return { id: owner,scope: 'empire',urgency: 'urgent',interval: 1,run(context) {
     const orders = store.read();
     for (const order of orders) {
       if (order.attempt) settle(store,order);
-      else if (order.expiresAt > Game.time && order.sent < order.quantity) dispatch(state,store,actions,order);
+      else if (order.policy === undefined && order.expiresAt > Game.time && order.sent < order.quantity) dispatch(state,store,actions,order);
     }
+    balance(state,store,actions,context,orders);
   } };
+}
+function balance(state: StatePort,store: Store,actions: Actions,context: EmpireFeatureContext,orders: readonly TerminalSendOrder[]) {
+  if (orders.some(order => order.policy === 'balance')) store.pruneBalance(Game.time);
+  if (![...context.rooms.values()].some(config => config.values.terminalBalanceEnabled)) return;
+  const request = planNativeTerminalBalance(state,context,orders);
+  if (request && store.submit(request)) dispatch(state,store,actions,{ ...request,sent: 0,lastTick: -1 });
 }
 function settle(store: Store,order: TerminalSendOrder) {
   const attempt = order.attempt!;
@@ -49,8 +57,8 @@ function reservedQuote(ledger: ReturnType<typeof createQuantityReservations>,ord
   const stock = logisticsPool('stock',from.id,resource), energy = logisticsPool('stock',from.id,RESOURCE_ENERGY);
   const capacity = logisticsPool('capacity',to.id);
   const raw = { [stock]: from.store.getUsedCapacity(resource),[energy]: from.store.energy,[capacity]: to.store.getFreeCapacity() };
-  const batch = quoteTerminalBatch(order.quantity-order.sent,{ stock: raw[stock]!-booked(stock),
-    energy: raw[energy]!-booked(energy)-order.reserveEnergy,capacity: raw[capacity]!-booked(capacity),includesEnergy: stock === energy },
+  const batch = quoteTerminalBatch(order.quantity-order.sent,{ stock: raw[stock]!-booked(stock)-(order.reserveResource ?? 0),
+    energy: raw[energy]!-booked(energy)-order.reserveEnergy,capacity: raw[capacity]!-booked(capacity)-(order.reserveCapacity ?? 0),includesEnergy: stock === energy },
   quantity => Game.market.calcTransactionCost(quantity,order.from,order.to));
   if (!batch) return;
   return { batch,resource,stock,energy,capacity,raw };
