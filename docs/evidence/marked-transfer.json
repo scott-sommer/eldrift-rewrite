@@ -1,0 +1,34 @@
+{
+  "issue": "ED-39",
+  "scope": "Transfer marker recruitment, confirmed cross-room storage-to-container hauling, resource conservation and recall",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 594,
+    "targeted": 12,
+    "targetedMilliseconds": 308,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "marked-transfer",
+      "nativeSource": "f4c162b3c544905a9d15986cd9d58fed684e9df0",
+      "expectedStatus": "passed",
+      "bundleSha256": "4c3461828d1a8ebd353a69866452afa7878fdf250a474f57d59644f552d62855",
+      "rawFile": "docs/evidence/marked-transfer-transfer-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "42a55cf211081e409d13365c28e616cc62870b2d47435ff8cf4ff93bad13a6d1",
+      "uncompressedSha256": "b03142b9677edac3ab8c46c2c79ce28de0ecb22fe854c6952f4e6770788eaf5a"
+    },
+    {
+      "scenario": "marked-dismantle",
+      "nativeSource": "f4c162b3c544905a9d15986cd9d58fed684e9df0",
+      "expectedStatus": "passed",
+      "bundleSha256": "076ff9cb1f5392db4e57b47102c241df59485c08d71ceb131734f17298648b9e",
+      "rawFile": "docs/evidence/marked-dismantle-transfer-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c359ee11cc834aa61084a022ec27c44c1da5c6f4f17b350908ea4bcfcb0acdc2",
+      "uncompressedSha256": "e4edf60217f28aae35d56ae8cd3e1cb0a8fe36dc6a219c9a1e1ed1681fd84443"
+    }
+  ]
+}
