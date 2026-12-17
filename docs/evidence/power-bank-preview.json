@@ -321,6 +321,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "0b3c8ebd4a0516d4b7a1e7b0b77046ea7f2bf22ed27dde36b045b3e5b7678572",
       "uncompressedSha256": "655f8b6ea0cd316a872b1cb812881bc04bd19e445da33b085057907c75898528"
+    },
+    {
+      "scenario": "power-bank-auto-boosted",
+      "nativeSource": "b2ecd7cb12f0cc27bca5920f18ee110de7ca6a74",
+      "expectedStatus": "passed",
+      "bundleSha256": "cf68cb997db8af8b110073814b80eb628012a780f72795b62fbf52e64d5da79e",
+      "rawFile": "docs/evidence/power-bank-auto-stocked-boosts.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3de7c30a7b884b11485ca3b4114d512cf50243074c767bcaeaa5b8505135129f",
+      "uncompressedSha256": "69f71bab357bd038fab13a1e84d08ee7dd8feba367c691b6900ac30ef0453bcf"
+    },
+    {
+      "scenario": "power-bank-auto-boost-fallback",
+      "nativeSource": "b2ecd7cb12f0cc27bca5920f18ee110de7ca6a74",
+      "expectedStatus": "passed",
+      "bundleSha256": "cf68cb997db8af8b110073814b80eb628012a780f72795b62fbf52e64d5da79e",
+      "rawFile": "docs/evidence/power-bank-auto-boost-fallback.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1ec097470394da1a130d2b0457323e211af7d38435bd9d4caec4f645acbc6d37",
+      "uncompressedSha256": "1c8e9f541e31cfe7df04b33fcabf1aa82f0a0e447449a5df704c28e5be12acf6"
     }
   ]
 }
