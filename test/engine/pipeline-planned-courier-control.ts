@@ -1,3 +1,5 @@
+import { blockedCollectionTiles,observedCollectors } from './pipeline-planned-collection';
+import type { CollectionBinding } from './pipeline-planned-collection';
 import { depotDepartureAvailable } from '../../src/capabilities/economy/startup/courier-trips/depot-departure';
 import { depotArrivalBlocked } from '../../src/capabilities/economy/startup/courier-trips/depot-arrival';
 import { spawnExitAvoidance } from '../../src/adapters/screeps/spawn-exits';
@@ -44,6 +46,8 @@ interface CourierCheckpoint {
   releaseAt: number;
   programs: [string,Route][];
   selected: [string,{ variant: Variant; index: number }][];
+  collections: [string,CollectionBinding][];
+  atCollection: string[];
   recovering: string[];
   completedOpening: string[];
 }
@@ -56,6 +60,8 @@ interface CourierControlMemory extends Memory {
 }
 
 let programs = new Map<string,Route>();
+let collections = new Map<string,CollectionBinding>();
+let atCollection: string[] = [];
 let releaseAt = 0;
 const active = new Map<string,Active>();
 const recovering = new Set<string>();
@@ -78,13 +84,25 @@ export function seedPlannedCouriers(input: StartupHomeProjectInput,births: reado
   const prepared = prepareStartupHomeProject(input);
   programs = new Map(prepared.sources.flatMap(source => projectCourierRoutes(source.input,source.motion,births)
     .map(route => [route.approach.order ?? route.request,route] as const)));
+  collections = new Map(prepared.sources.flatMap(source => collectionBindings(source)));
+  atCollection = [];
   releaseAt = epoch+input.spawning.cash.horizon+1;
   active.clear();
   recovering.clear();
   completedOpening.clear();
   (Memory as CourierControlMemory).pipelinePlannedCourierCheckpoint = {
-    releaseAt,programs: [...programs],selected: [],recovering: [],completedOpening: [],
+    releaseAt,programs: [...programs],collections: [...collections],atCollection,selected: [],recovering: [],completedOpening: [],
   };
+}
+
+function collectionBindings(source: ReturnType<typeof prepareStartupHomeProject>['sources'][number]): [string,CollectionBinding][] {
+  return source.motion.routes.flatMap(route => {
+    const worker = source.input.couriers.find(item => item.request === route.request) ??
+      source.input.initial?.couriers.find(item => item.id === route.request);
+    return worker ? [[route.approach.order ?? route.request,{
+      source: source.id,service: route.loaded.origin,owner: route.approach.owner,minimumBatch: worker.minimumBatch,
+    }]] : [];
+  });
 }
 
 function saveCourierCheckpoint(): void {
@@ -98,6 +116,7 @@ function saveCourierCheckpoint(): void {
   checkpoint.selected = [...active].map(([name,{ variant,index }]) => [name,{ variant,index }]);
   checkpoint.recovering = [...recovering];
   checkpoint.completedOpening = [...completedOpening];
+  checkpoint.atCollection = atCollection = observedCollectors(collections);
 }
 
 function restoreCourierCheckpoint(): void {
@@ -105,6 +124,8 @@ function restoreCourierCheckpoint(): void {
   const checkpoint = (Memory as CourierControlMemory).pipelinePlannedCourierCheckpoint;
   if (!checkpoint || Game.time >= checkpoint.releaseAt) return;
   programs = new Map(checkpoint.programs);
+  collections = new Map(checkpoint.collections);
+  atCollection = checkpoint.atCollection;
   releaseAt = checkpoint.releaseAt;
   for (const [name,selection] of checkpoint.selected) {
     const route = programs.get(name);
@@ -135,7 +156,8 @@ export function followPlannedCourier(movement: Movement,creep: Creep,command: Pa
     return undefined;
   }
   const exit = withSpawnExitDetour(route,base,position,spawnExitAvoidance(creep.name,command.destination));
-  const selected = withDepotArrival(route,withDepotDeparture(route,exit));
+  const collection = withCollectionDetour(route,exit,position,creep.name);
+  const selected = withDepotArrival(route,withDepotDeparture(route,collection));
   if (record) {
     record.base = { variant: exit.variant,index: exit.index };
     record.selected = selected.variant;
@@ -161,6 +183,16 @@ function traceDepartureChoice(route: Route | undefined,creep: Creep,range: numbe
     withinHorizon: Game.time < releaseAt,hasDeparture: !!route?.depotDetour,base: null,selected: null };
   ((Memory as CourierControlMemory).pipelinePlannedRouteChoices ??= []).push(record);
   return record;
+}
+
+function withCollectionDetour(route: Route,base: Active,position: TransitPlan['origin'],unit: string): Active {
+  if (base.variant !== 'empty' && base.variant !== 'loaded') return base;
+  const alternate = route.collectionDetour?.[base.variant];
+  if (!alternate) return base;
+  const blocked = blockedCollectionTiles(collections,atCollection,unit);
+  if (!blocked.length) return base;
+  const index = detourCursor(base.plan,alternate,position,base.index,tile => blocked.some(point => withinRange(tile,point,0)));
+  return index === undefined ? base : { variant: `collection-${base.variant}`,plan: alternate,index };
 }
 
 function withDepotDeparture(route: Route,base: Active): Active {
@@ -238,7 +270,7 @@ function initialVariant(candidate: Candidate): boolean {
 }
 
 function selectRoute(route: Route,command: Parameters<Movement['move']>[1],position: TransitPlan['origin'],opening: boolean,prior?: Active): Active | undefined {
-  const candidates = plannedRoutes(route).filter(item => item.variant !== 'arrival');
+  const candidates = plannedRoutes(route).filter(item => item.variant !== 'arrival' && !item.variant.startsWith('collection-'));
   const preferred = prior ? [prior,...candidates.filter(item => item.plan !== prior.plan)] : candidates;
   for (const candidate of preferred) {
     if ((!opening && initialVariant(candidate)) || !targets(candidate,command.destination)) continue;
