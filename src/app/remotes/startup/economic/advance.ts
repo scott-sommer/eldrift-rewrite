@@ -17,6 +17,7 @@ export function advanceEconomicProposal(state: StatePort, home: string, current:
   const { query } = current,deadline = firstCohortDeadline(current);
   const discard = (): false => { joint?.cancel(current); discardEconomicProposal(state,home,current); return false; };
   if (current.binding !== query.binding || Game.time >= deadline || Game.time > query.expiresAt || !startupQueueMatches(state,home,query,{ births: current.births })) return discard();
+  if (joint && config.remoteStartupJointForecast && query.input.shared?.cohorts.length) trace?.('joint:advance:begin');
   const jointStatus = joint?.advance(current,config,guard) ?? noJointStatus(current,config);
   if (jointStatus !== 'unrequired') trace?.('joint:'+jointStatus);
   if (jointStatus === 'rejected') return discard();

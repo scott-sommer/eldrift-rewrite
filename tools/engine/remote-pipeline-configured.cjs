@@ -1,3 +1,4 @@
+const { summarizeJointCpu } = require('./pipeline-joint-cpu.cjs');
 const { compareJointTrajectory } = require('./pipeline-joint-trajectory.cjs');
 const { compareProspectiveReceipts } = require('./pipeline-shared-receipts.cjs');
 const { verifySharedHome,verifySharedDeadlineProbe } = require('./pipeline-shared-home.cjs');
@@ -30,7 +31,7 @@ function verifyConfiguredPipeline(memory,evidence,shortStartupProbe = false) {
 function verifyJointAdmission(memory,evidence) {
   const approvals = memory.pipelineSharedApprovals ?? [],trace = memory.pipelineStartupTrace ?? [];
   const homeJob = memory.eldrift.records['remoteStartupHomePlanning/W0N1']?.data;
-  evidence.nativeJointAdmission = { approvals,trace,homeJob,routeMoves: memory.pipelineJointRouteMoves,routeVariants: memory.pipelineJointRouteVariants };
+  evidence.nativeJointAdmission = { approvals,trace,homeJob,routeMoves: memory.pipelineJointRouteMoves,routeVariants: memory.pipelineJointRouteVariants,cpu: summarizeJointCpu(trace) };
   const approval = approvals.find(row => row.paidSources?.length);
   assert.ok(trace.some(row => row.phase === 'joint:capture:captured'),'must capture a joint proposal through production');
   assert.ok(approval,'must publish an approval with a paid peer through production');

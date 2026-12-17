@@ -30,6 +30,7 @@ export function prepareEconomicCohort(state: StatePort, structures: StartupStruc
     if (!missingStartupBirths(state,profile,config) || !canStartHomeJob(state,profile)) return false;
     const proposal = prepareEconomicProposal(state,structures,profile,config,guard,trace,
       (query,observation) => {
+        if (joint && config.remoteStartupJointForecast && query.input.shared?.cohorts.length) trace(profile,'joint:capture:begin');
         const status = joint?.stage(query,observation,config,guard);
         if (status && status !== 'unrequired') trace(profile,'joint:capture:'+status);
       });
