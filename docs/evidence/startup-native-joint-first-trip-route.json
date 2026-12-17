@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native courier route lifecycle with first-trip geometry retired after first service",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-first-trip-route",
+      "nativeSource": "8baba95a15a0fbf15250634805282ff1cdb02229",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "949490fbd46937aff34abc37e08dd4760a34bd10a7da93a20cad3c4fa85c28f8",
+      "rawFile": "docs/evidence/startup-native-joint-first-trip-route.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f0e28e7176253238e61c818003295a128e6b11d455e2dffe84fc4027583c3bd8",
+      "uncompressedSha256": "d770e45320393fd8046b86291131dc640de784d082041c3280babae6331d70af"
+    }
+  ]
+}
