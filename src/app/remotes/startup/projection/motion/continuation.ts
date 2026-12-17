@@ -16,24 +16,38 @@ import type { StaticTravelLeg } from '../../../../../capabilities/movement/path-
 /** Before dispatch, after paid qualification. Compiles facts only; no geometry/job/finance writes. */
 export function createNativePaidCourierContinuation(state: StatePort) {
   const observe = createNativePaidCourierOpening(state),snapshots = createMatrixSnapshots();
-  return (input: PaidUnitContext,config: Readonly<RuntimeConfig>,options: PaidCourierContinuationOptions,guard: () => boolean = () => true): PaidCourierContinuationResult => {
-    const context = copyPlain(input),current = observe(context,guard); if (current.status === 'deferred') return current;
+  function bindObservation(input: PaidUnitContext,config: Readonly<RuntimeConfig>,guard: () => boolean = () => true) {
+    const epoch = Game.time,context = copyPlain(input),current = observe(context,guard);
+    if (current.status === 'deferred') return current;
     const basis = current.opening;
-    if (!continuationSpawnMatches(context,basis)) return { status: 'deferred',reason: 'continuation-spawn-placement' };
-    if (config.remoteMinimumBatch > context.paid.capacity) return { status: 'deferred',reason: 'continuation-batch' };
-    const admitted = paidContinuationContext(state,context,basis,config,snapshots,guard); if (admitted.status === 'deferred') return admitted;
-    const { facts,rooms,matrices } = admitted;
-    const terrain = createMotionTerrain(nativeMotionEnvironment(matrices,rooms)),requests = continuationRequests(context,basis,options);
-    if (!requests) return { status: 'deferred',reason: 'continuation-blocked-bound' };
-    const retained = retainedOpeningLeg(requests[3]!,options.retainedOpening?.(basis.observed.unit,requests[3]!.destination),terrain,guard);
-    const measured = continuationLegs(facts,rooms,retained ? requests.slice(0,3) : requests,terrain,config,snapshots,guard);
-    if (measured.status === 'deferred') return measured;
-    const legs = retained ? [...measured.legs,retained] : measured.legs;
-    if (!guard()) return { status: 'deferred',reason: 'budget' };
-    const compiled = paidCourierContinuationInput(context,basis,legs,requests.map(request => request.origin),config.remoteMinimumBatch);
-    if (!compiled) return { status: 'deferred',reason: 'continuation-retirement-buffer' };
-    return { status: 'ready',compilation: copyPlain({ observedAt: Game.time,unit: basis.observed.unit,source: context.cohort.source,basis,...(retained ? { retainedOpening: true } : {}),routeVersion: admitted.version,topologyVersion: matrices.version,...compiled,terrain: terrain.result() }) };
-  };
+    if (!continuationSpawnMatches(context,basis)) return { status: 'deferred' as const,reason: 'continuation-spawn-placement' };
+    if (config.remoteMinimumBatch > context.paid.capacity) return { status: 'deferred' as const,reason: 'continuation-batch' };
+    const admitted = paidContinuationContext(state,context,basis,config,snapshots,guard);
+    if (admitted.status === 'deferred') return admitted;
+    const { facts,rooms,matrices,version } = admitted;
+    function measure(options: PaidCourierContinuationOptions): PaidCourierContinuationResult {
+      if (Game.time !== epoch) return { status: 'deferred',reason: 'continuation-observation-expired' };
+      if (!guard()) return { status: 'deferred',reason: 'budget' };
+      const terrain = createMotionTerrain(nativeMotionEnvironment(matrices,rooms)),requests = continuationRequests(context,basis,options);
+      if (!requests) return { status: 'deferred',reason: 'continuation-blocked-bound' };
+      const retained = retainedOpeningLeg(requests[3]!,options.retainedOpening?.(basis.observed.unit,requests[3]!.destination),terrain,guard);
+      const measured = continuationLegs(facts,rooms,retained ? requests.slice(0,3) : requests,terrain,config,snapshots,guard);
+      if (measured.status === 'deferred') return measured;
+      const legs = retained ? [...measured.legs,retained] : measured.legs;
+      if (!guard()) return { status: 'deferred',reason: 'budget' };
+      const compiled = paidCourierContinuationInput(context,basis,legs,requests.map(request => request.origin),config.remoteMinimumBatch);
+      if (!compiled) return { status: 'deferred',reason: 'continuation-retirement-buffer' };
+      return { status: 'ready',compilation: copyPlain({ observedAt: epoch,unit: basis.observed.unit,source: context.cohort.source,basis,
+        ...(retained ? { retainedOpening: true } : {}),routeVersion: version,topologyVersion: matrices.version,...compiled,terrain: terrain.result() }) };
+    }
+    return { status: 'ready' as const,measure };
+  }
+
+  function compile(input: PaidUnitContext,config: Readonly<RuntimeConfig>,options: PaidCourierContinuationOptions,guard?: () => boolean): PaidCourierContinuationResult {
+    const bound = bindObservation(input,config,guard);
+    return bound.status === 'ready' ? bound.measure(options) : bound;
+  }
+  return Object.assign(compile,{ bindObservation });
 }
 
 function continuationLegs(facts: Parameters<typeof measureRemoteLeg>[0],rooms: string[],requests: NonNullable<ReturnType<typeof continuationRequests>>,terrain: ReturnType<typeof createMotionTerrain>,config: Readonly<RuntimeConfig>,snapshots: ReturnType<typeof createMatrixSnapshots>,guard: () => boolean) {

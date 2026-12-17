@@ -50,7 +50,9 @@ function compilePaidRoutes(compile: ReturnType<typeof createNativePaidCourierCon
   selectedExit: Position,guard: () => boolean,probe?: Probe) {
   const couriers: PaidCourierContinuation[] = [];
   for (const worker of group.cohort.workers.filter(worker => !worker.body.includes('work'))) {
-    const measure = (options: PaidCourierContinuationOptions) => compile({ ...group,paid: worker },config,options,guard);
+    const bound = compile.bindObservation({ ...group,paid: worker },config,guard);
+    if (bound.status !== 'ready') return deferred(worker.request+':'+bound.reason);
+    const { measure } = bound;
     const opening = measure({ blocked: [] });
     if (opening.status !== 'ready') return deferred(worker.request+':'+opening.reason);
     probe?.(group,opening.compilation,measure);
