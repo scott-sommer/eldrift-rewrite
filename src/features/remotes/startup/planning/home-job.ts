@@ -1,7 +1,8 @@
 import { createHomeJobProject } from './home-job-project';
 import { PlainDataCapacityError } from '../../../../core/plain-data';
 import { StartupCheckpointCapacityError } from '../../../../capabilities/economy/startup/checkpoints/capacity';
-import { createStartupHomeProject } from '../../../../capabilities/economy/startup/home/project';
+import { createPreparedStartupHomeProject } from '../../../../capabilities/economy/startup/home/project';
+import { prepareStartupHomeProject } from '../../../../capabilities/economy/startup/home/input';
 import type { StartupHomeProjectInput } from '../../../../capabilities/economy/startup/home/model';
 import type { StatePort } from '../../../../persistence/versioned-state';
 import { natural } from '../../assignment-validation';
@@ -17,20 +18,33 @@ const capacityError = (error: unknown) => error instanceof PlainDataCapacityErro
 /** Cooperative scratch forecast. Callers still own all proposal publication and spending. */
 export function createSharedStartupPlanningJob(state: StatePort,home: string) {
   const store = createHomeJobStore(state,home),projects = createHomeJobProject();
-  function start(revision: number,context: HomeJobContext,raw: StartupHomeProjectInput,guard = () => true) {
+  function beginStart(revision: number,context: HomeJobContext,raw: StartupHomeProjectInput) {
     if (!natural(revision) || !validHomeJobContext(context) || raw.spawning.room !== home) throw new Error('Invalid shared home planning start');
-    const current = store.read(),tick = context.observedAt;
-    if (current.revision !== revision || tick < current.clock || (current.job && tick <= current.job.observedAt)) return deferred('conflict');
-    if (!guard()) return deferred('admission');
-    try {
-      const input = encodeHomeJobInput(raw);
-      const project = createStartupHomeProject(decodeHomeJobInput(input));
-      const job = { ...context,input,checkpoint: project.checkpoint() };
-      const status = store.save(revision,tick,job);
-      if (status !== 'saved') return deferred(status);
-      projects.commit(revision+1,job,project);
-      return { status,revision: revision+1 };
-    } catch (error) { if (capacityError(error)) return deferred('capacity'); throw error; }
+    const snapshot = { ...context };
+    const opening = prepareOpening(raw,snapshot);
+    let closed = false;
+    return (tick: number,guard = () => true) => {
+      if (!natural(tick) || tick < snapshot.observedAt) throw new Error('Invalid shared home opening tick');
+      if (closed || tick > snapshot.expiresAt) return deferred('expired');
+      if (openingConflict(store.read(),revision,snapshot.observedAt)) return deferred('conflict');
+      try {
+        const ready = advanceOpeningStages(opening,() => guard() && !closed);
+        if (!ready) return deferred(closed ? 'expired' : 'admission');
+        closed = true;
+        return saveOpening(revision,tick,ready);
+      } catch (error) { closed = true; if (capacityError(error)) return deferred('capacity'); throw error; }
+    };
+  }
+
+  function saveOpening(revision: number,tick: number,{ job,project }: PreparedOpening) {
+    const status = store.save(revision,tick,job);
+    if (status !== 'saved') return deferred(status);
+    projects.commit(revision+1,job,project);
+    return { status,revision: revision+1 };
+  }
+
+  function start(revision: number,context: HomeJobContext,raw: StartupHomeProjectInput,guard = () => true) {
+    return beginStart(revision,context,raw)(context.observedAt,guard);
   }
 
   function advance(command: Command,frames: number,guard = () => true) {
@@ -75,7 +89,36 @@ export function createSharedStartupPlanningJob(state: StatePort,home: string) {
     projects.clear();
     return true;
   }
-  return { read: store.read,start,advance,result,withdraw };
+  return { read: store.read,start,beginStart,advance,result,withdraw };
+}
+
+type OpeningStages = ReturnType<typeof prepareOpening>;
+type PreparedOpening = OpeningStages extends Generator<unknown,infer Opening,unknown> ? Opening : never;
+
+function advanceOpeningStages(opening: OpeningStages,guard: () => boolean): PreparedOpening | undefined {
+  while (guard()) {
+    const stage = opening.next();
+    if (stage.done) return stage.value;
+  }
+  return undefined;
+}
+
+function* prepareOpening(raw: StartupHomeProjectInput,context: HomeJobContext) {
+  const input = encodeHomeJobInput(raw);
+  yield;
+  const decoded = decodeHomeJobInput(input);
+  yield;
+  const prepared = prepareStartupHomeProject(decoded);
+  yield;
+  const project = createPreparedStartupHomeProject(prepared);
+  yield;
+  const job = { ...context,input,checkpoint: project.checkpoint() };
+  yield;
+  return { job,project };
+}
+
+function openingConflict(current: ReturnType<ReturnType<typeof createHomeJobStore>['read']>,revision: number,observedAt: number): boolean {
+  return current.revision !== revision || observedAt < current.clock || (current.job !== null && observedAt <= current.job.observedAt);
 }
 
 function refused(current: ReturnType<ReturnType<typeof createHomeJobStore>['read']>,command: Command): Reason | undefined {

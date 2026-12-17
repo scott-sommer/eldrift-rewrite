@@ -10,12 +10,13 @@ type Planner = ReturnType<typeof createSharedStartupPlanningJob>;
 type Result = NonNullable<ReturnType<Planner['result']>>;
 interface JointDeadline {
   home: string; source: string; epoch: number; deadline: number; horizon: number; maximumFrames: number; policy: StartupReturnPolicy;
-  binding: string; revision: number; through: number; openingCpu: number; compileCpu: number; status: string;
+  binding: string; revision: number; through: number; openingCpu: number; openedAt?: number; openingSlices: { tick: number; cpu: number }[]; compileCpu: number; status: string;
   slices: { tick: number; status: string; through: number; cpu: number; recovered: boolean; timing: DeadlineSliceCpu }[];
   completedAt?: number; finalizeCpu?: number; released?: boolean; result?: ReturnType<typeof summarize>;
 }
 interface DeadlineMemory extends Memory { pipelineJointDeadline?: JointDeadline }
 let planner: Planner | undefined;
+let open: ReturnType<Planner['beginStart']> | undefined;
 let profiler: ReturnType<typeof createJointDeadlineProfiler> | undefined;
 
 function openPlanner(state: StatePort,home: string): Planner {
@@ -34,16 +35,34 @@ export function startJointDeadline(state: StatePort,source: string,epoch: number
   const deadline = epoch+first,binding = 'joint-proposal:'+source+':'+epoch;
   const started = Game.cpu.getUsed();
   planner = openPlanner(state,home);
-  const opened = planner.start(planner.read().revision,{ binding,observedAt: epoch,expiresAt: deadline-1 },input);
-  memory.pipelineJointDeadline = { home,source,epoch,deadline,horizon: cash.horizon,maximumFrames,policy,binding,compileCpu,
-    revision: opened.status === 'saved' ? opened.revision : 0,through: 0,
-    status: opened.status === 'saved' ? 'planning' : opened.reason,openingCpu: Game.cpu.getUsed()-started,slices: [] };
+  const proof: JointDeadline = { home,source,epoch,deadline,horizon: cash.horizon,maximumFrames,policy,binding,compileCpu,
+    revision: planner.read().revision,through: 0,status: 'opening',openingCpu: 0,openingSlices: [],slices: [] };
+  memory.pipelineJointDeadline = proof;
+  open = planner.beginStart(proof.revision,{ binding,observedAt: epoch,expiresAt: deadline-1 },input);
+  advanceOpening(proof,started);
+}
+
+function advanceOpening(proof: JointDeadline,started: number): void {
+  if (!open || Game.time >= proof.deadline) { proof.status = 'opening-expired'; open = undefined; return; }
+  const opened = open(Game.time,() => Game.cpu.getUsed()-started < 2.9);
+  const cpu = Game.cpu.getUsed()-started;
+  proof.openingCpu += cpu;
+  proof.openingSlices.push({ tick: Game.time,cpu });
+  if (opened.status === 'saved') {
+    proof.revision = opened.revision;
+    proof.openedAt = Game.time;
+    proof.status = 'planning';
+  } else if (opened.reason === 'admission') return;
+  else proof.status = opened.reason;
+  open = undefined;
 }
 
 export function advanceJointDeadline(state: StatePort): void {
   const proof = (Memory as DeadlineMemory).pipelineJointDeadline;
-  if (!proof || proof.status !== 'planning' || Game.time <= proof.epoch) return;
-  const recovered = Game.time === proof.epoch+3;
+  if (!proof || Game.time <= proof.epoch) return;
+  if (proof.status === 'opening') { advanceOpening(proof,Game.cpu.getUsed()); return; }
+  if (proof.status !== 'planning') return;
+  const recovered = Game.time === proof.openedAt!+3;
   if (recovered || !planner) planner = openPlanner(state,proof.home);
   const started = Game.cpu.getUsed();
   const command = { revision: proof.revision,tick: Game.time,binding: proof.binding };

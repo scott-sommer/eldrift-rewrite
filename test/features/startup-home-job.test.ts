@@ -65,3 +65,19 @@ test('a cold recovery that exhausts admission retains the unadvanced continuatio
     expect(decode).toHaveBeenCalledTimes(1);
   } finally { decode.mockRestore(); }
 });
+
+test('staged opening publishes only a complete checkpoint and fences stale or expired attempts',() => {
+  const memory = {},state = createMemoryPort(() => memory);
+  const planner = createSharedStartupPlanningJob(state,'W0N1');
+  const context = { binding: 'opening',observedAt: 10,expiresAt: 15 };
+  const input = startupHomeBirthInput();
+  const open = planner.beginStart(0,context,input);
+  const stale = planner.beginStart(0,context,input);
+  let checks = 0;
+  expect(open(10,() => ++checks === 1)).toEqual({ status: 'deferred',reason: 'admission' });
+  expect(planner.read()).toEqual({ revision: 0,clock: 0,job: null });
+  expect(open(11)).toEqual({ status: 'saved',revision: 1 });
+  expect(planner.read()).toMatchObject({ clock: 11,job: { observedAt: 10,checkpoint: { tick: 0 } } });
+  expect(stale(12)).toEqual({ status: 'deferred',reason: 'conflict' });
+  expect(planner.beginStart(1,{ ...context,observedAt: 12 },input)(16)).toEqual({ status: 'deferred',reason: 'expired' });
+});
