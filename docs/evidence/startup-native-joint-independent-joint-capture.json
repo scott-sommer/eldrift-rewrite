@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared deadline forecast advances original inputs from an independent joint capture",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-independent-joint-capture",
+      "nativeSource": "7c28dd3146b0a67248838a631f3301438d308645",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "17ca2f704ef5d9481c622582b32f2b3f8efaaa26f23876c40e553adb0cb97df2",
+      "rawFile": "docs/evidence/startup-native-joint-independent-joint-capture.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d44076f74afbaedeb9d86f4deeba1ddec3e38003f36cfbb22f101bcc10d64bdf",
+      "uncompressedSha256": "dc4f86d3347f677068c34287a58317e40fd0c73c46ae4470731ef530890dbe05"
+    }
+  ]
+}
