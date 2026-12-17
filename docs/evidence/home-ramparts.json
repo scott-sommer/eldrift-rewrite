@@ -1,0 +1,41 @@
+{
+  "issue": "ED-32",
+  "scope": "Native melee and ranged defenders occupy distinct private ramparts, exclude allied occupied tiles, and clear the threat; ordinary home and remote defense controls",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 8,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "home-defense-ramparts",
+      "nativeSource": "f4b74537b4f4093cee057694fdfb3128ef38ca1f",
+      "expectedStatus": "passed",
+      "bundleSha256": "1d787e176b2ddf43a0ba71e4ec095c9ac19f69dc45eb92d985a85359c107e065",
+      "rawFile": "docs/evidence/home-defense-ramparts-rampart-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7845ca7034f4c44c4eaee45f4e54cebc829146fde18118dfecae4d0c29a9c388",
+      "uncompressedSha256": "2d146b793dbc9360f75ae73bebadf7e148f563062862d3d19deb7d066c05d319"
+    },
+    {
+      "scenario": "home-defense",
+      "nativeSource": "f4b74537b4f4093cee057694fdfb3128ef38ca1f",
+      "expectedStatus": "passed",
+      "bundleSha256": "1d787e176b2ddf43a0ba71e4ec095c9ac19f69dc45eb92d985a85359c107e065",
+      "rawFile": "docs/evidence/home-defense-rampart-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c2ac1646284dc3b89c9987c338fe6dfbdafccd3d7d62517f694871ebf4a30e61",
+      "uncompressedSha256": "9886f733e111b270c77fac0e227c7108e43719d7298853eeb6cc6275c91cdeed"
+    },
+    {
+      "scenario": "remote-defense",
+      "nativeSource": "f4b74537b4f4093cee057694fdfb3128ef38ca1f",
+      "expectedStatus": "passed",
+      "bundleSha256": "efffe36767e9ac9e4087d4fa34941877d825d537ea19f1c0ec1a6d57c6d7eb15",
+      "rawFile": "docs/evidence/remote-defense-rampart-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "5c1759aa0591c54a5a39dbc8a067799af94c48821ab07f918654a5b73d21a591",
+      "uncompressedSha256": "370a4614f72eddf9144af8f6bf9bbd1428c7e8d6359e81d54e657f8591da1658"
+    }
+  ]
+}
