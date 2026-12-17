@@ -1,9 +1,11 @@
-import { tileKey } from '../../src/capabilities/movement/traffic/model';
-import type { PaidCourierContinuation,PaidCourierContinuationResult } from '../../src/app/remotes/startup/projection/motion/continuation-model';
+import { tileKey } from '../../../../../capabilities/movement/traffic/model';
+import type { PaidCourierContinuation,PaidCourierContinuationResult } from './continuation-model';
 
 export function paidExitDetour(primary: PaidCourierContinuation,alternate: PaidCourierContinuationResult): PaidCourierContinuation {
   if (alternate.status !== 'ready') return primary;
-  const other = alternate.compilation,terrain = new Map(primary.terrain.map(fact => [tileKey(fact.position),fact]));
+  const other = alternate.compilation;
+  if (other.unit !== primary.unit || other.source !== primary.source || other.observedAt !== primary.observedAt || other.topologyVersion !== primary.topologyVersion) return primary;
+  const terrain = new Map(primary.terrain.map(fact => [tileKey(fact.position),fact]));
   for (const fact of other.terrain) {
     const key = tileKey(fact.position),previous = terrain.get(key);
     if (previous && previous.rate !== fact.rate) return primary;

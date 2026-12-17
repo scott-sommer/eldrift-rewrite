@@ -1,0 +1,50 @@
+import { createStartupApprovals } from '../../../../../features/remotes/startup/approvals/catalog';
+import { createNativeStartupHomeMotionProjection } from './home-project';
+import { createNativePaidCourierContinuation } from './continuation';
+import { observePaidMotionQuote } from './paid-quote';
+import { paidExitDetour } from './paid-exit-detour';
+import type { StatePort } from '../../../../../persistence/versioned-state';
+import type { RuntimeConfig } from '../../../../../config/model';
+import type { PaidHomeGroup } from '../../home-observation/model';
+import type { RemoteStartupProposalObservation,StartupStructures } from '../../model';
+import type { PaidCourierContinuation,PaidCourierContinuationResult,PaidCourierContinuationOptions } from './continuation-model';
+import type { Position } from '../../../../../capabilities/movement/step';
+
+type Probe = (group: PaidHomeGroup,opening: PaidCourierContinuation,measure: (options: PaidCourierContinuationOptions) => PaidCourierContinuationResult) => void;
+type Groups = Parameters<ReturnType<typeof createNativeStartupHomeMotionProjection>>[0][number][];
+
+/** Compile the proposed and previously paid cohorts against one observation and home economy. */
+export function compileNativeJointProposal(state: StatePort,structures: StartupStructures,config: Readonly<RuntimeConfig>,
+  { quote,options,input }: RemoteStartupProposalObservation,guard: () => boolean = () => true,probe?: Probe) {
+  if (quote.observedAt !== Game.time || !guard()) return deferred('joint-proposal-admission');
+  const approvals = createStartupApprovals(state,quote.plan.home).read().approvals;
+  const compile = createNativePaidCourierContinuation(state);
+  const groups: Groups = [{ quote,options,paid: [],blockers: [] }];
+  for (const cohort of input.shared?.cohorts ?? []) {
+    const approval = approvals.find(row => row.job.source === cohort.source && row.job.room === cohort.room && row.job.observedAt === cohort.observedAt && row.approvedAt === cohort.approvedAt);
+    if (!approval) return deferred('missing-paid-approval');
+    const group = { cohort,plan: approval.quote.plan };
+    const peer = observePaidMotionQuote(state,group,config,structures,guard);
+    if (peer.status !== 'complete') return deferred('paid-travel:'+peer.reason);
+    const paid = compilePaidRoutes(compile,group,config,quote.plan.spawn.exit,guard,probe);
+    if (paid.status !== 'ready') return paid;
+    groups.push({ quote: peer,options: { ...options,births: [] },paid: paid.couriers,blockers: [],
+      paidMiners: { names: cohort.workers.filter(worker => worker.body.includes('work')).map(worker => worker.request),maximumOps: config.remoteMaximumPathOps } });
+  }
+  return createNativeStartupHomeMotionProjection(state)(groups,guard);
+}
+
+function compilePaidRoutes(compile: ReturnType<typeof createNativePaidCourierContinuation>,group: PaidHomeGroup,config: Readonly<RuntimeConfig>,
+  selectedExit: Position,guard: () => boolean,probe?: Probe) {
+  const couriers: PaidCourierContinuation[] = [];
+  for (const worker of group.cohort.workers.filter(worker => !worker.body.includes('work'))) {
+    const measure = (options: PaidCourierContinuationOptions) => compile({ ...group,paid: worker },config,options,guard);
+    const opening = measure({ blocked: [] });
+    if (opening.status !== 'ready') return deferred(worker.request+':'+opening.reason);
+    probe?.(group,opening.compilation,measure);
+    couriers.push(paidExitDetour(opening.compilation,measure({ blocked: [selectedExit] })));
+  }
+  return { status: 'ready' as const,couriers };
+}
+
+function deferred(reason: string) { return { status: 'deferred' as const,reason }; }

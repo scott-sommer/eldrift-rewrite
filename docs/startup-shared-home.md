@@ -336,3 +336,11 @@ A courier forecast can bind alternate empty and loaded legs at observation time.
 In `engine-YiSQvK` on clean source `b1f2d8a`, both joint replays completed the 93-frame observation window. With the same captured traffic, detours matched nine of ten native receipts by courier, time and amount. The fixed-route control matched three. The detour run without outside traffic also matched nine. Courier 6's fourth settlement was forecast for tick 173 and confirmed at tick 174 in the engine, so the bounded replay still has a one-tick discrepancy. These comparisons cover the fixture's private forecast. The production approval forecast continues to fail the full native receipt gate.
 
 Quality, 77 smoke tests and 44 targeted tests passed. The final campaign completed 1,000 ticks without bot errors. See the [paired detour and fixed-route evidence](evidence/startup-native-joint-exit-detours.json).
+
+## Native joint proposal compiler and courier encounter
+
+The application adapter now compiles a fresh proposal with its retained paid peers. It checks the paid approval epoch, measures each peer with disposable travel state, and binds an optional exit detour to the same native body, source, epoch and terrain. The fixture uses this adapter at the ordinary proposal observation. The production scalar job still owns approval. A future joint approval assessment needs a source-scoped return gate as well as shared cash and birth fences, so income from a previously paid peer cannot qualify the new cohort.
+
+In `engine-VYkEnp` the adapter composed the two cohorts at tick 97. The paired 93-frame comparison again matched nine of ten receipts with detours and three with fixed routes. At tick 165 the forecast allowed couriers 6 and 8 to swap E0N1 (4, 25) and (3, 24). Neither courier issued a move in the native trace. At tick 166 native courier 6 started a different route. It issued its transfer at 173 and confirmed at 174. The trace localizes the first mismatch in that service cycle to movement dispatch or traffic resolution. It does not identify which decision suppressed each native move.
+
+Quality, 77 smoke tests and 44 targeted tests passed. The 1,000-tick campaign ran without bot errors and failed the original exact production receipt gate. See the [joint compiler and movement evidence](evidence/startup-native-joint-compiler.json).

@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Reusable native joint proposal compiler and first differing courier encounter",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-joint-compiler",
+      "nativeSource": "c2c7707feee34e7c7d0dd0f2069af58b5a9dbeae",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "b0f95e25f63821a2f6e3e68ebf49ea21e1e012a0f4f70d7545ddd7008817c126",
+      "rawFile": "docs/evidence/startup-native-joint-compiler.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ca6654099f335b625ba90f71d9e2f0e8da3af70088862e4b920b9cd28f16249d",
+      "uncompressedSha256": "9b34e739f05bb8215c388c7425b9ccf881360e07d4393a79b0f7ca14f32467b5"
+    }
+  ]
+}
