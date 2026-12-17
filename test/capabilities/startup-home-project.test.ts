@@ -1,3 +1,4 @@
+import { createPlannedExitGuard } from '../../src/capabilities/economy/startup/home/spawn-exits';
 import { remoteFleetOwner } from '../../src/features/remotes/fleet/identity';
 import { occupiedGoalRequests } from '../../src/capabilities/economy/startup/courier-trips/traffic-recovery';
 import { assessStartupHomeSource } from '../../src/capabilities/economy/startup/home/assessment';
@@ -367,4 +368,13 @@ test('a calendared competing birth consumes shared capital once and has no sourc
   expect(result.competingBirthEnergy).toBe(50);
   expect(result.sources.reduce((sum,source) => sum+source.projectReturn.birthEnergy,0)).toBe(100);
   expect(() => createStartupHomeProject({ ...input,competingBirths: [] })).toThrow('Unowned or shared');
+});
+
+test('a competing native intent protects its exit from the first observed spawning tick',() => {
+  const exit = { room: 'W0N1',x: 12,y: 25 };
+  const request = { id: 'local',name: 'local',owner: 'local',room: exit.room,body: ['move'] as ['move'],
+    priority: -100,readyAt: 5,expiresAt: 20,placement: { spawn: 'spawn',exit } };
+  const births = [{ request: request.id,spawn: 'spawn',startAt: 5,activeAt: 8,cost: 50 }];
+  const protects = createPlannedExitGuard([request],new Set([request.id]));
+  expect([5,6,7,8].map(tick => protects('courier',exit,births,tick))).toEqual([false,true,true,false]);
 });

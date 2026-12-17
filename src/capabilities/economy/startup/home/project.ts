@@ -43,7 +43,7 @@ function assembleStartupHomeProject(input: ReturnType<typeof prepareStartupHomeP
   const horizon = input.spawning.cash.horizon;
   const { saved,timeline,sink,births,outside,sources,due } = state;
   let tick = saved?.tick ?? 0,binding = saved?.binding;
-  const reservedExit = createPlannedExitGuard(input.spawning.requests);
+  const reservedExit = createPlannedExitGuard(input.spawning.requests,input.competingBirths);
   const collectionDetours = sources.some(source => source.motion.routes.some(route => route.collectionDetour));
   const ports = { avoidOccupiedCourierGoals: input.avoidOccupiedCourierGoals,legal: (request: TrafficRequest) => input.terrain.has(tileKey(request.to)) &&
     input.terrain.has(tileKey(request.via ?? request.to)) && !reservedExit(request.unit,request.to,births,tick),
