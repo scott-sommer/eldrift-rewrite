@@ -145,3 +145,11 @@ Couriers return each collected load to sponsor storage, using the terminal when 
 Place `Down:<home>` or `Down:<count>:<home>` directly on the target controller. The owned sponsor must be a different room. The short form requests four claim units, matching the legacy room strategy. The counted form supports 1 through 9. Each body uses equal numbers of CLAIM and MOVE, capped at five pairs. Visible markers off the controller tile and controllers owned by the sponsor or controlled by a configured ally are refused.
 
 The unit attacks foreign ownership or reservation and reserves neutral or already friendly-reserved controllers. Each controller admits one action per tick through the shared controller action service. Removing the marker cancels recruitment and recalls the fleet. The local engine scenario covers removing a foreign reservation, subsequently reserving for the sponsor, downgrading an owned controller, and recall.
+
+## Legacy formation marker
+
+Use the exact `formation` marker. Set `flag.memory.boxLength` from 1 through 12, optionally set `direction` to the cardinal Screeps constant, and optionally supply `roleMap` with A for attacker, D for demolisher and H for healer. Indexing follows the original four-row box. Owned creeps with legacy `memory.squad = 'formation'` can assemble in this box if they have no rewrite population assignment. The controller preserves valid slot assignments and fills compatible empty slots. Set `flag.memory.disabled` to pause the formation.
+
+The box holds while an assigned member is fatigued. Adjacent translations in one room use a grouped request to shared traffic so a blocked member stalls the group. Units use normal pathing to assemble, rotate or cross rooms, then recover their assigned positions. The destination footprint must fit inside the room exits. This marker moves existing units. Recruitment, attack and heal policies remain separate.
+
+The legacy `controller.js` calls `formation.js` directly for this exact marker. `mission.js` calls `formations.js` for Rally, Form, Train and Portal stages. `squad.tnt.js` separately coordinates truck and trailer pursuit, escort, patrol and bank rally. The current box scenario does not qualify those mission or paired tactics. Slot replacement is covered by a targeted unit check.
