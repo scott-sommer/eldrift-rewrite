@@ -81,6 +81,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "14ac8f045117030eafce12265d659a7eababda57e50b17371c503e2e22e42518",
       "uncompressedSha256": "2d2fcf62360bdb04a58bbf62eeadd5d532a8e39e228d74ed472715ddf93a01cf"
+    },
+    {
+      "scenario": "legacy-placement-build",
+      "nativeSource": "0b2ee0c0b8ae58b042fcb341ed1577c65694886f",
+      "expectedStatus": "failed",
+      "bundleSha256": "7bd7a0ebff919bfbc444213eb34749eee97d9c3030b6af6a6a447ad994782d06",
+      "rawFile": "docs/evidence/legacy-placement-native-worker-competing-sites.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "70cea6cde457f315dd074ed325959093fa9abff70652cd918330bec5945b523d",
+      "uncompressedSha256": "ea2cb000da95bec6b5c0c7bac13ee56dc570a0a6d6839ad9f6c5636afc669884"
+    },
+    {
+      "scenario": "legacy-placement-build",
+      "nativeSource": "d027bfb23ab1e3e204986d4c71709570bd89d936",
+      "expectedStatus": "passed",
+      "bundleSha256": "7ed598d44554094e6a5edb4581aba93c855a7ce683e19527327de3d4d401b8f0",
+      "rawFile": "docs/evidence/legacy-placement-native-worker-completion.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "33436fda43c380fec0ed6f99c7bf7d5fe19c3e35e9955e05cc04e082ad91821c",
+      "uncompressedSha256": "a5948414c4d743afec85cda05d91706735860eaea4bf010b874d8c54d6aab15e"
     }
   ]
 }
