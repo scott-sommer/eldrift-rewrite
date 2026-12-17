@@ -1,3 +1,5 @@
+import { spawnExitAvoidance } from '../../src/adapters/screeps/spawn-exits';
+import { detourCursor } from '../../src/capabilities/economy/startup/courier-trips/exit-detour';
 import { movementPosition } from '../../src/adapters/screeps/movement-traffic';
 import { withinRange } from '../../src/capabilities/movement/path-model';
 import { prepareStartupHomeProject } from '../../src/capabilities/economy/startup/home/input';
@@ -38,16 +40,25 @@ export function followPlannedCourier(movement: Movement,creep: Creep,command: Pa
   const rows = memory.pipelinePlannedCourierMoves ??= {};
   const row = rows[creep.name] ??= { applied: 0,fallback: 0,variants: {} };
   const position = movementPosition(creep.pos);
-  const selected = selectRoute(route,command,position,active.get(creep.name));
-  if (!selected) {
+  const base = selectRoute(route,command,position,active.get(creep.name));
+  if (!base) {
     active.delete(creep.name);
     row.fallback++;
     return undefined;
   }
+  const selected = withSpawnExitDetour(route,base,position,spawnExitAvoidance(creep.name,command.destination));
   active.set(creep.name,selected);
   row.applied++;
   row.variants[selected.variant] = (row.variants[selected.variant] ?? 0)+1;
   return movement.follow(creep,command,selected.plan,selected.index);
+}
+
+function withSpawnExitDetour(route: Route,base: Active,position: TransitPlan['origin'],exits: readonly TransitPlan['origin'][]): Active {
+  if (!exits.length || (base.variant !== 'empty' && base.variant !== 'loaded')) return base;
+  const alternate = route.exitDetour?.[base.variant];
+  if (!alternate) return base;
+  const index = detourCursor(base.plan,alternate,position,base.index,tile => exits.some(exit => withinRange(tile,exit,0)));
+  return index === undefined ? base : { variant: `exit-${base.variant}`,plan: alternate,index };
 }
 
 function selectRoute(route: Route,command: Parameters<Movement['move']>[1],position: TransitPlan['origin'],prior?: Active): Active | undefined {

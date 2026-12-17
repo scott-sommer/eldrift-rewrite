@@ -31,14 +31,17 @@ export function chooseDetour(route: StartupCourierRoutes,trip: StartupCourierTri
   const detour = detourPlan(route,trip.leg,kind);
   if (!detour || (trip.leg !== 'empty' && trip.leg !== 'loaded')) return trip;
   const state = trip.transit,blocked = (position: Position) => reserved(state.unit,position);
-  if (!route[trip.leg].path.slice(state.index).some(blocked)) return trip;
-  return joinDetour(detour,trip,blocked,kind);
+  const index = detourCursor(route[trip.leg],detour,state.position,state.index,blocked);
+  return index === undefined ? trip : { ...trip,detouring: kind,transit: { ...state,index } };
 }
 
-function joinDetour(detour: TransitPlan,trip: StartupCourierTrip,blocked: (position: Position) => boolean,kind: NonNullable<StartupCourierTrip['detouring']>): StartupCourierTrip {
-  const index = joinedIndex(detour,trip.transit.position);
-  if (index === undefined || index >= detour.path.length || detour.path.slice(index).some(blocked)) return trip;
-  return { ...trip,detouring: kind,transit: { ...trip.transit,index } };
+/** Join a measured variant only when it clears the blocked suffix from the current position. */
+export function detourCursor(base: TransitPlan,alternate: TransitPlan,position: Position,index: number,
+  blocked: (position: Position) => boolean): number | undefined {
+  if (!base.path.slice(index).some(blocked)) return undefined;
+  const alternateIndex = joinedIndex(alternate,position);
+  if (alternateIndex === undefined || alternateIndex >= alternate.path.length || alternate.path.slice(alternateIndex).some(blocked)) return undefined;
+  return alternateIndex;
 }
 
 function joinedIndex(plan: TransitPlan,position: Position): number | undefined {
