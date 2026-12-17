@@ -165,7 +165,7 @@ const irregularStampRoom = process.argv.includes('--irregular-stamp-room');
 const autoStampRoom = process.argv.includes('--auto-stamp-room');
 const legacyPlacementBuild = process.argv.includes('--legacy-placement-build');
 const legacyPlacementCommit = legacyPlacementBuild || process.argv.includes('--legacy-placement-commit');
-const { verifyLegacyPlacementCommit } = require('./legacy-placement-commit.cjs');
+const { legacyWorkerWorld, verifyLegacyPlacementCommit } = require('./legacy-placement-commit.cjs');
 const stampRoom = legacyPlacementCommit || stampBudget || stampFailure || irregularStampRoom || autoStampRoom || process.argv.includes('--stamp-room');
 const { verifyStampRoom } = require('./stamp-room.cjs');
 const stampDraft = process.argv.includes('--stamp-draft');
@@ -601,6 +601,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
     await db['rooms.objects'].update({ room: 'W0N1', type: 'controller' }, { $set: { level: 6, downgradeTime: 20000 } });
   }
   if (planningRoom || stampRoom) await planningRoomWorld(server, bot, irregularStampRoom);
+  if (legacyPlacementBuild) await legacyWorkerWorld(server,bot);
   if (process.argv.includes('--actions') || process.argv.includes('--tasks')) await actionWorld(server, bot);
   if (process.argv.includes('--retirement')) await actionWorld(server, bot);
   if (structureActions) await structureActionsWorld(server, bot);
