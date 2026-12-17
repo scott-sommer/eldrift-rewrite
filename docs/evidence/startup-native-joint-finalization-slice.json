@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Separate production forecast finalization from the terminal simulation slice",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-finalization-initial",
+      "nativeSource": "6607345cc39b99dabe448056016fd3144c24ffec",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "63d3b39ad76d2232bb7dc8d8024ca916c05dd6c97f10e75ff8e0311d09fb37d1",
+      "rawFile": "docs/evidence/startup-native-joint-finalization-slice-initial.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ef8c644e6a7ea4cce72967da9781c372e739d0efb45ae2de0b7e761ce44b7d38",
+      "uncompressedSha256": "2d9574e75f04a81b73039535524795e7e1a6b76a9d7b69942adb6b784879aab4"
+    },
+    {
+      "scenario": "configured-shared-joint-finalization-qualified",
+      "nativeSource": "74a351b13124b876fada9c5b3d3beedd9dbcc562",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "629159fce57b8beebe63e8dd24fc30a3267287d880eac08e3368606d3b4d62c0",
+      "rawFile": "docs/evidence/startup-native-joint-finalization-slice-qualified.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e49526093d19807ff425561e688dbf19740eec562f21ecc25ad6d2b3294d0baa",
+      "uncompressedSha256": "6bc1446c1679748dbd83a9894d094058cafae86764fc4eb7c039c7fd67402c4f"
+    }
+  ]
+}
