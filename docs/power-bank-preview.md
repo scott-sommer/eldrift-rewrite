@@ -103,3 +103,5 @@ On 98a5672 automatic selection started with zero recruits and no operator launch
 Automatic power selection checks the normal scan interval and reacts on ticks with successful observer captures. Configure an owned observer and its normal observerAssignedRooms to discover banks without a permanent witness. A completed roster waiting on a hidden target submits a bounded handoff request through the existing observation queue. It waits for current vision before adoption. If the fresh view lacks the original bank, recruitment is cancelled before deployment.
 
 Run node tools/engine/smoke.cjs --power-bank-vision for the observer-only expedition. The fixture uses a long routine refresh interval so the handoff must request its own sighting. Run node tools/engine/smoke.cjs --power-bank-vision-vanish to verify cancellation when the bank disappears while hidden.
+
+On 0ef40bb the observer refreshed the hidden bank at tick 125 and the expedition returned 750 power at tick 195. The vanished-bank control refreshed at tick 125 and cancelled without deployment. Smoke 78, focused 23 and quality passed. [Native observer handoff evidence](evidence/power-bank-preview.json).

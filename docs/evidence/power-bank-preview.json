@@ -231,6 +231,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "6f71c071998463a6c947f760daa13f3d93df3902963941296f20d6e7016992ad",
       "uncompressedSha256": "67bad4f8373c36fe4348bc6652cc51b982d1a330f4e169292f74626b134d2559"
+    },
+    {
+      "scenario": "power-bank-vision",
+      "nativeSource": "0ef40bbead94c4913ecf8b1cf39f0d819f3b5c5f",
+      "expectedStatus": "passed",
+      "bundleSha256": "d86365e0744643f8b97a16c9897d88e2efc15d0444a94e8e3795373030b62364",
+      "rawFile": "docs/evidence/power-bank-observer-handoff.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a030555e82f315d7aab36d08728c18916d2935eab10a60bc341fa1e13b1e58d7",
+      "uncompressedSha256": "b2947a3529f3f6a622733b5bd437a9de5f53402eb23d14f49a0092cd9f0fd9cf"
+    },
+    {
+      "scenario": "power-bank-vision-vanish",
+      "nativeSource": "0ef40bbead94c4913ecf8b1cf39f0d819f3b5c5f",
+      "expectedStatus": "passed",
+      "bundleSha256": "d86365e0744643f8b97a16c9897d88e2efc15d0444a94e8e3795373030b62364",
+      "rawFile": "docs/evidence/power-bank-observer-vanished.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "aa82aa537a5355de78ce1bbfe677fc596a3d7386f6ed60047481bff606ac841e",
+      "uncompressedSha256": "20f732a72cc919a19d9285ab9d05d95ed06a1a0db01e738ea3c7a26b4d6cbd3d"
     }
   ]
 }
