@@ -378,3 +378,5 @@ The 5 ms budget remains unmet. In this run 17 of 18 measured slices exceeded 5 m
 Incremental verification passed 77 smoke tests and 28 targeted startup tests. The full unit suite is reserved for milestone verification.
 
 The existing admission path approved the candidate at tick 107, eight ticks before the diagnostic finished. The engine recorded all 1,000 ticks without bot errors and failed the exact production receipt comparison. See the [native deadline evidence](evidence/startup-native-joint-deadline.json).
+
+A follow-up measurement retained the command revision and frame count from the planner responses, removing two full state reads per slice from the diagnostic. The forecast still matched the synchronous results, released its checkpoint, and finished at tick 116. The mean command time was 5.85 ms, 18 of 19 command slices exceeded 5 ms, and the cold slice took 8.96 ms. Extra diagnostic reads alone cannot explain the CPU overrun. This sample comes from the live checkpoint of the follow-up campaign.

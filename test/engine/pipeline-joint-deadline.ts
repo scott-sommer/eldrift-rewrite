@@ -8,7 +8,7 @@ type Planner = ReturnType<typeof createSharedStartupPlanningJob>;
 type Result = NonNullable<ReturnType<Planner['result']>>;
 interface JointDeadline {
   home: string; source: string; epoch: number; deadline: number; horizon: number; maximumFrames: number; policy: StartupReturnPolicy;
-  binding: string; openingCpu: number; compileCpu: number; status: string;
+  binding: string; revision: number; through: number; openingCpu: number; compileCpu: number; status: string;
   slices: { tick: number; status: string; through: number; cpu: number; recovered: boolean }[];
   completedAt?: number; finalizeCpu?: number; released?: boolean; result?: ReturnType<typeof summarize>;
 }
@@ -28,6 +28,7 @@ export function startJointDeadline(state: StatePort,source: string,epoch: number
   planner = createSharedStartupPlanningJob(state,home);
   const opened = planner.start(planner.read().revision,{ binding,observedAt: epoch,expiresAt: deadline-1 },input);
   memory.pipelineJointDeadline = { home,source,epoch,deadline,horizon: cash.horizon,maximumFrames,policy,binding,compileCpu,
+    revision: opened.status === 'saved' ? opened.revision : 0,through: 0,
     status: opened.status === 'saved' ? 'planning' : opened.reason,openingCpu: Game.cpu.getUsed()-started,slices: [] };
 }
 
@@ -36,16 +37,20 @@ export function advanceJointDeadline(state: StatePort): void {
   if (!proof || proof.status !== 'planning' || Game.time <= proof.epoch) return;
   const recovered = Game.time === proof.epoch+3;
   if (recovered || !planner) planner = createSharedStartupPlanningJob(state,proof.home);
-  const started = Game.cpu.getUsed(),current = planner.read();
-  const command = { revision: current.revision,tick: Game.time,binding: proof.binding };
+  const started = Game.cpu.getUsed();
+  const command = { revision: proof.revision,tick: Game.time,binding: proof.binding };
   if (Game.time >= proof.deadline) {
     proof.status = 'deadline'; proof.released = planner.withdraw(command); return;
   }
   let checks = 0;
   const progress = planner.advance(command,proof.maximumFrames,() => Game.cpu.getUsed()-started < 4 && (!recovered || checks++ === 0));
-  const next = planner.read();
-  proof.slices.push({ tick: Game.time,status: progress.status,through: next.job!.checkpoint.tick,cpu: Game.cpu.getUsed()-started,recovered });
-  if (progress.status === 'complete') finish(proof,planner,{ ...command,revision: next.revision });
+  const cpu = Game.cpu.getUsed()-started;
+  if (progress.status !== 'deferred') {
+    proof.through = progress.through;
+    if (progress.frames > 0) proof.revision++;
+  }
+  proof.slices.push({ tick: Game.time,status: progress.status,through: proof.through,cpu,recovered });
+  if (progress.status === 'complete') finish(proof,planner,{ ...command,revision: proof.revision });
 }
 
 function finish(proof: JointDeadline,planner: Planner,command: Parameters<Planner['result']>[0]): void {
