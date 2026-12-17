@@ -48,7 +48,7 @@ export function captureNativeJointProposal(state: StatePort,structures: StartupS
     if (!approval) return deferred('missing-paid-approval');
     const group = { cohort,plan: approval.quote.plan };
     const peer = observePaidMotionQuote(state,group,config,structures,guard,snapshots,approval.quote,workforce,
-      (origin,target,policy,admit) => corridors.route(config,origin,target,policy,admit));
+      (origin,target,policy,admit) => corridors.route(config,origin,target,policy,admit),quote.facts);
     phase?.(paidObservationPhase(peer,approval.quote));
     if (peer.status !== 'complete') return deferred('paid-travel:'+peer.reason);
     const paid = capturePaidRoutes(compile,group,config,quote.plan.spawn.exit,guard,peer);

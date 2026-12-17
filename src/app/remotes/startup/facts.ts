@@ -8,9 +8,9 @@ import type { StartupWorkforceObservation } from './worker-facts';
 import { observeStartupRoomWorkers } from './worker-facts';
 import type { StatePort } from '../../../persistence/versioned-state';
 import type { StartupStructures } from './model';
-import type { StartupFactsRequest, StartupFactsResult } from './facts-model';
+import type { StartupFactsRequest, StartupFactsResult, StartupHomeFacts } from './facts-model';
 /** Native observation boundary only; no route, schedule, demand, claims or income are invented. */
-export function createNativeStartupFacts(state: StatePort, structures: StartupStructures,workforce?: StartupWorkforceObservation) {
+export function createNativeStartupFacts(state: StatePort, structures: StartupStructures,workforce?: StartupWorkforceObservation,homeFacts?: StartupHomeFacts) {
   const assignments = createRemoteAssignmentStore(state);
   return (request: StartupFactsRequest, guard: () => boolean = () => true): StartupFactsResult => {
     validateRequest(request);
@@ -18,19 +18,24 @@ export function createNativeStartupFacts(state: StatePort, structures: StartupSt
     const context = startupFactContext(request,assignments);
     if (context.status === 'deferred') return context;
     const { home,room,source,authority } = context;
+    const shared = reusableHomeFacts(request,homeFacts);
     const claims = startupClaimedPools(state);
-    const station = observeStartupStation(room,request.station,claims), endpoint = observeStartupEndpoint(request.endpoint,home,claims);
+    const station = observeStartupStation(room,request.station,claims), endpoint = shared?.endpoint ?? observeStartupEndpoint(request.endpoint,home,claims);
     if (!station || !endpoint) return { status: 'deferred',reason: 'station-or-endpoint' };
     const workers = observeStartupRoomWorkers(request.home,request.room,guard,workforce);
     if (!workers || !guard()) return { status: 'deferred',reason: 'budget-or-workforce-capacity' };
     return { status: 'observed',facts: { observedAt: Game.time,home: home.name,room: room.name,
       source: sourceFacts(source),
-      station: { ...request.station,facts: station },endpoint,stock: startupHomeStock(state,structures,home,claims),workers,
-      spawns: spawnFacts(home),
+      station: { ...request.station,facts: station },endpoint,stock: shared?.stock ?? startupHomeStock(state,structures,home,claims),workers,
+      spawns: shared?.spawns ?? spawnFacts(home),
       authority: authority ? { assignment: authority.id,generation: authority.generation,expiresAt: authority.expiresAt } : null,
       reservation: reservationFacts(room) } };
   };
 }
+function reusableHomeFacts(request: StartupFactsRequest,facts: StartupHomeFacts | undefined): StartupHomeFacts | undefined {
+  return facts?.home === request.home && facts.observedAt === request.tick && facts.endpoint.id === request.endpoint ? facts : undefined;
+}
+
 function validateRequest(request: StartupFactsRequest): void {
   if (request.tick !== Game.time) throw new Error('Native startup facts tick mismatch');
   if (![request.home,request.room,request.source,request.endpoint,request.username].every(value => typeof value === 'string' && value.length > 0)) throw new Error('Invalid startup fact identity');

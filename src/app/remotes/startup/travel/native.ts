@@ -1,3 +1,4 @@
+import type { StartupHomeFacts } from '../facts-model';
 import type { StartupWorkforceObservation } from '../worker-facts';
 import { copyPlain } from '../../../../persistence/plain-data';
 import { createMatrixSnapshots } from '../../../../adapters/screeps/matrix-snapshots';
@@ -9,12 +10,12 @@ import { createStartupTravelContext } from './context';
 import type { StatePort } from '../../../../persistence/versioned-state';
 import type { StartupStructures } from '../model';
 import type { NativeStartupTravelRequest, ObserveStartupRoute, StartupTravelOptions } from './model';
-interface TravelObservationOptions { workforce?: StartupWorkforceObservation | undefined; observeRoute?: ObserveStartupRoute | undefined; disposable?: boolean }
+interface TravelObservationOptions { workforce?: StartupWorkforceObservation | undefined; observeRoute?: ObserveStartupRoute | undefined; disposable?: boolean; homeFacts?: StartupHomeFacts | undefined }
 
 /** Exact, fixed-tile static strategy; persists completed legs, never reserves capital or grants execution authority. */
 export function createNativeStartupTravel(state: StatePort, structures: StartupStructures, inputOptions: StartupTravelOptions, snapshots = createMatrixSnapshots(),observation: TravelObservationOptions = {}) {
   const options = { ...inputOptions }; validateOptions(options);
-  const observe = createStartupTravelContext(state,structures,options,observation.workforce,observation.observeRoute);
+  const observe = createStartupTravelContext(state,structures,options,observation.workforce,observation.observeRoute,observation.homeFacts);
   return (input: NativeStartupTravelRequest, maximumLegs = 5, guard: () => boolean = () => true,approvedGeometry?: CompleteStartupTravel) => {
     validateRequest(input,maximumLegs); const request = copyPlain(input), context = observe(request,guard);
     if (context.status !== 'ready') return { ...context,completedLegs: 0 };

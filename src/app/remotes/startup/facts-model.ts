@@ -21,3 +21,5 @@ export interface NativeStartupFacts {
   reservation: { username: string; ticksToEnd: number } | null;
 }
 export type StartupFactsResult = { status: 'observed'; facts: NativeStartupFacts } | { status: 'deferred'; reason: string };
+
+export type StartupHomeFacts = Pick<NativeStartupFacts,'observedAt' | 'home' | 'endpoint' | 'stock' | 'spawns'>;

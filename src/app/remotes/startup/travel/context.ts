@@ -1,3 +1,4 @@
+import type { StartupHomeFacts } from '../facts-model';
 import type { StartupWorkforceObservation } from '../worker-facts';
 import { createNativeStartupFacts } from '../facts';
 import { createIntelStore } from '../../../../features/intel/store';
@@ -10,8 +11,8 @@ import type { StatePort } from '../../../../persistence/versioned-state';
 import type { StartupStructures } from '../model';
 import type { NativeStartupTravelRequest, ObserveStartupRoute, StartupTravelOptions } from './model';
 /** Refresh authority and safety before every use of persisted geometric progress. */
-export function createStartupTravelContext(state: StatePort, structures: StartupStructures, options: StartupTravelOptions,workforce?: StartupWorkforceObservation,observeRoute?: ObserveStartupRoute) {
-  const observe = createNativeStartupFacts(state,structures,workforce), refresh = createRemoteObservationRefresh(state), intel = createIntelStore(state);
+export function createStartupTravelContext(state: StatePort, structures: StartupStructures, options: StartupTravelOptions,workforce?: StartupWorkforceObservation,observeRoute?: ObserveStartupRoute,homeFacts?: StartupHomeFacts) {
+  const observe = createNativeStartupFacts(state,structures,workforce,homeFacts), refresh = createRemoteObservationRefresh(state), intel = createIntelStore(state);
   return (request: NativeStartupTravelRequest, guard: () => boolean) => {
     const observed = observe(request.target,guard);
     if (observed.status !== 'observed') return observed;
