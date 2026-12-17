@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Shared forecast attribution compared with native bounded construction. The combined native household scenario is a regression control, not a prospective refill match.",
+  "native": [
+    {
+      "scenario": "household-labor-build-complete",
+      "nativeSource": "ae2eca525edc1aa0818a6c3b5ba610b7867b30e3",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "b74f418f87699b4c87d8d20ab36410e788000f4f607df3e05951e0091c049cc3",
+      "rawFile": "docs/evidence/startup-native-shared-household-accounting.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ad9814aa0abe2cba66732eb12ca746b1780f40ec8915d732776cc259ed5feca3",
+      "uncompressedSha256": "b3a31526c0920cb794141559986ef88da2d4b4cd5819b75b0f7752c90e0edd59"
+    },
+    {
+      "scenario": "remote-pipeline-labor",
+      "nativeSource": "ae2eca525edc1aa0818a6c3b5ba610b7867b30e3",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "8be228fb3ed69c0abe3d508256a01152bcc5e2b88eec48405c8750145b0f8e2f",
+      "rawFile": "docs/evidence/startup-native-shared-household-accounting-combined-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "90bde17402e79be60184c6be715af08fbff20fd223330f7fedb9d91a1ecf882e",
+      "uncompressedSha256": "11feaf01e364797aa4b7c6053e955b7c225289b8f9fbc982bd6353ab93771cdf"
+    }
+  ]
+}
