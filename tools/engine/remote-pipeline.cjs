@@ -15,11 +15,17 @@ async function remotePipelineWorld(server,bot,labor = false,calibration = false,
     if (multiRoom) await moveSharedDepotNorth(db,eastY);
     await server.world.addRoomObject('E0N1','source',6,eastY,{ ...source,_id: '23f81cd76381466' });
     const room = multiRoom ? 'W0N2' : 'E0N1',x = multiRoom ? 43 : 10,y = multiRoom ? 44 : eastY;
-    if (multiRoom) await server.world.addRoomObject(room,'controller',40,43,{ user: null,level: 0 });
+    if (multiRoom) await initializeNorthOutpost(server,db,room);
     await server.world.addRoomObject(room,'source',x,y,{ ...source,_id: 'f7591cd7652f4cd' });
     await server.world.addRoomObject(room,'container',x-1,y,{ store: { energy: 0 },storeCapacity: 2000,hits: 250000,hitsMax: 250000,nextDecayTime: 100 });
   }
   if (labor) await server.world.addRoomObject('W0N1','constructionSite',46,26,{ user: bot.id,structureType: 'road',progress: 297,progressTotal: 300 });
+}
+async function initializeNorthOutpost(server,db,room) {
+  // The terrain halo may already contain generated neutral room objects.
+  const objects = db['rooms.objects'];
+  for (const type of ['controller','source','mineral']) await objects.removeWhere({ room,type });
+  await server.world.addRoomObject(room,'controller',40,43,{ user: null,level: 0 });
 }
 // Keep both adjacent rooms within a short haul of the same home storage.
 async function moveSharedDepotNorth(db,y) {
