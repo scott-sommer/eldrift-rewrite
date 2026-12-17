@@ -69,3 +69,5 @@ The normal-loop run on 7367485 broke the bank, recovered its attributed ruin, st
 The adoption command also accepts a visible bank outside the owned home, with the squad already assembled at the bank. Admission requires a known-safe corridor and measures the loaded leg from the hauler's current tile to the selected home depot. The runtime checks current and retained intel before dispatching return movement. On recall it may leave an unsafe origin, while the remaining corridor and home destination must still be admitted. The expedition keeps ownership until surviving members are back in the home room and pending cargo has settled.
 
 Run node tools/engine/smoke.cjs --power-bank-cross-room to exercise the loaded return from E0N1 to W0N1 with a code reload during travel. Outbound deployment and automatic recruitment remain open.
+
+On f30fb96 the bot reloaded at tick 25, the loaded hauler entered W0N1 at tick 27, and the expedition finished at tick 55 with all three creeps home and 750 confirmed power. The owned-room control also passed. [Native cross-room return evidence](evidence/power-bank-preview.json).

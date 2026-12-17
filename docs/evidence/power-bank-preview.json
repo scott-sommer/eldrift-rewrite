@@ -151,6 +151,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "c051fc3fe67b43e1672eae2c58fc8485beddfef38f6cc6f3986389ae838e2776",
       "uncompressedSha256": "f4122d3d271c008017d893a6428f464c5dcf9cd076f627aa3a3e4f3df4b63007"
+    },
+    {
+      "scenario": "power-bank-cross-room",
+      "nativeSource": "f30fb9659a9a5dc3ed9fb5f685136080f8d8987e",
+      "expectedStatus": "passed",
+      "bundleSha256": "06d4796330a6e94e0703976cfaeb05bff079ffe5f880af9cee2d2832adf47e64",
+      "rawFile": "docs/evidence/power-bank-cross-room-return.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "366e812220c230e6268d8de3aa050f813e49bcbee305983429baa57853259c55",
+      "uncompressedSha256": "a0885069c794e676f8e476b346c1282de5f6f940a995ba83b3ae8ff46b56d732"
+    },
+    {
+      "scenario": "power-bank-native",
+      "nativeSource": "f30fb9659a9a5dc3ed9fb5f685136080f8d8987e",
+      "expectedStatus": "passed",
+      "bundleSha256": "8c934a74becf74332d064acb889e9560d3ed9cb7cd3b53ba08adefc5b0790293",
+      "rawFile": "docs/evidence/power-bank-native-return.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "5dd8879861d153e2c04694964000283e46f5cf46ead1f2465c0d2e9d435f3a00",
+      "uncompressedSha256": "94f8ed0e0ac74268382aa573190daff80467698f3b061646ee146440a3ed2d8a"
     }
   ]
 }
