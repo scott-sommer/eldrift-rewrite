@@ -6,7 +6,7 @@ Use `require('main').terminals.queue({ id, from, to, resource, quantity, reserve
 
 `terminals.inspect(id)` shows the sent quantity and any outstanding attempt. The queue confirms native outgoing receipts before advancing the total. An accepted intent without a matching receipt is marked uncertain after three ticks and stays available for inspection and late confirmation. The queue avoids retrying that attempt while it remains unresolved. `terminals.remove(id)` removes an order without an outstanding attempt. An issued attempt stays in the queue until it is resolved.
 
-Send admission shares the per-structure boundary and reserves source stock, transaction energy and destination capacity through the quantity ledger. Owned-room transfer orders are the current scope. Market deals remain open under ED-37. The current operator interface is part of the rewrite and legacy command translation remains under ED-39.
+Send admission shares the per-structure boundary and reserves source stock, transaction energy and destination capacity through the quantity ledger. Owned-room transfer orders are the current scope. Automatic market deals use the same terminal action boundary. The current operator interface is part of the rewrite and legacy command translation remains under ED-39.
 
 Run `node tools/engine/smoke.cjs --terminal-sends` after building. The private engine verifies competing orders, cooldown, a code reload, charging the actual energy fee, filling destination capacity, and exact delivery of a 5,051-unit order in batches of 4,951 and 100. [Native evidence](evidence/terminal-sends.json) · [Screeps terminal and transaction API](https://docs.screeps.com/api/#StructureTerminal)
 

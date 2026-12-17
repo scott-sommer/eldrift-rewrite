@@ -2001,9 +2001,9 @@
     "file": "market.js",
     "sha256": "C84FEEAC1EA0414E7CBEEE8AF33FA9794C58749B0C4E732C8F3F3A762EC6E626",
     "physicalLines": 287,
-    "reviewStatus": "static inventory complete; individual behavior review pending",
-    "implementationStatus": "not ported",
-    "evidence": [],
+    "reviewStatus": "Legacy stock triggers, price filters, and existing order deals reviewed against ED-37",
+    "implementationStatus": "Existing-order buys and sales qualified on the pinned engine; live order races remain unqualified",
+    "evidence": ["docs/market-trade.md", "docs/evidence/terminal-sends.json"],
     "plannedIssues": [
       "ED-37"
     ],

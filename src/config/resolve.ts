@@ -28,6 +28,7 @@ export function resolveConfig(input: ConfigInput, tick: number): EffectiveConfig
   if (values.upgradeFleetStopEnergy >= values.upgradeFleetStartEnergy) throw new Error('Upgrade fleet stop must be below start energy');
   if (values.recoveryEnterEnergy >= values.recoveryExitEnergy) throw new Error('Recovery entry must be below exit energy');
   if (values.terminalEnergyLow >= values.terminalEnergyHigh) throw new Error('terminalEnergyLow must be below terminalEnergyHigh');
+  if (values.marketPowerSellTo >= values.marketPowerSellAbove) throw new Error('marketPowerSellTo must be below marketPowerSellAbove');
   validateWorkerBoostConfig(values);
   return { values: Object.freeze(values), sources: Object.freeze(sources) };
 }

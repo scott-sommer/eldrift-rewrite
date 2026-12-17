@@ -1,3 +1,4 @@
+import { validMarketPrices } from './market';
 import { snapshotLabBoostValue } from './lab-boost-roles';
 import { workerBoostValidators } from './worker-boosts';
 import { snapshotLabProductionValue } from './lab-production';
@@ -14,6 +15,12 @@ function bounded(value: unknown, maximum: number): boolean {
 }
 const validators: { [K in ConfigKey]: (value: unknown) => boolean } = {
   ...workerBoostValidators, ...labValidators, ...remoteValidators, ...planningValidators, ...constructionValidators, ...intelValidators, ...scoutValidators, ...observerValidators,
+  marketTradeEnabled: value => typeof value === 'boolean',
+  marketCreditReserve: value => bounded(value,100000000000),
+  marketEnergyReserve: value => bounded(value,300000) && Number.isInteger(value),
+  marketPowerSellAbove: value => bounded(value,10000000) && Number.isInteger(value),
+  marketPowerSellTo: value => bounded(value,10000000) && Number.isInteger(value),
+  marketTradePrices: validMarketPrices,
   terminalDrainEnabled: value => typeof value === 'boolean',
   terminalBalanceEnabled: value => typeof value === 'boolean',
   terminalBalanceEnergyReserve: value => bounded(value,300000) && Number.isInteger(value),
@@ -140,6 +147,10 @@ export function validatePatch(input: unknown, layer: string): Partial<RuntimeCon
     validateObserverScope(key, layer);
     if (!validators[key as ConfigKey](value)) throw new Error(`${layer}.${key}: invalid value`);
     const snapshot = snapshotLabBoostValue(key,snapshotLabProductionValue(key,value));
+    if (key === 'marketTradePrices' && validMarketPrices(snapshot)) {
+      patch[key] = Object.freeze(snapshot.map(item => Object.freeze({ ...item })));
+      continue;
+    }
     patch[key] = Array.isArray(snapshot) ? Object.freeze([...snapshot]) : snapshot;
   }
   return patch;

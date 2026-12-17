@@ -1,3 +1,5 @@
+import { legacyMarketPrices } from './market';
+import type { MarketPrice } from './market';
 import { workerBoostDefaults } from './worker-boosts';
 import type { WorkerBoostConfig } from './worker-boosts';
 import { labDefaults } from './labs';
@@ -15,6 +17,12 @@ import type { ConstructionConfig } from './construction';
 import { planningDefaults } from './planning';
 import type { PlanningConfig } from './planning';
 export interface RuntimeConfig extends WorkerBoostConfig, LabConfig, RemoteConfig, PlanningConfig, ConstructionConfig, IntelConfig, ScoutConfig, ObserverConfig {
+  marketTradeEnabled: boolean;
+  marketCreditReserve: number;
+  marketEnergyReserve: number;
+  marketPowerSellAbove: number;
+  marketPowerSellTo: number;
+  marketTradePrices: readonly MarketPrice[];
   terminalBalanceEnabled: boolean;
   terminalDrainEnabled: boolean;
   terminalBalanceEnergyReserve: number;
@@ -133,6 +141,8 @@ export interface RuntimeConfig extends WorkerBoostConfig, LabConfig, RemoteConfi
   allies: readonly string[];
 }
 export const defaults: Readonly<RuntimeConfig> = Object.freeze({
+  marketTradeEnabled: false,marketCreditReserve: 5000000,marketEnergyReserve: 5000,
+  marketPowerSellAbove: 100000,marketPowerSellTo: 80000,marketTradePrices: Object.freeze(legacyMarketPrices.map(price => Object.freeze(price))),
   terminalBalanceEnabled: false,terminalDrainEnabled: false,terminalBalanceEnergyReserve: 5000,
   nukerSupplyEnabled: false,nukerSupplyEnergyReserve: 300000,nukerSupplyGhodiumReserve: 0,
   powerProcessingEnabled: false,powerProcessingEnergyReserve: 300000,

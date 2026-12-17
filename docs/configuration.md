@@ -140,3 +140,7 @@ The lab API also exposes `previewBoostRoles(home, buffers, options?)` and `assig
 `terminalBalanceEnabled` defaults to false. Participating owned rooms use the shared terminal queue and retain `terminalBalanceEnergyReserve` energy, 5,000 by default, plus configured destination capacity. See [terminal transfers](terminal-sends.md).
 
 `terminalDrainEnabled` defaults to false. It opts the room into a mineral-first terminal evacuation and removes it from ordinary receiving and supply. When both `terminalBalanceEnabled` and `upgradeRoomEnabled` apply, the room uses the dedicated GH-family and energy stock goals.
+
+### Screeps market deals
+
+`marketTradeEnabled` defaults to false. The market runs with the configured `marketTradePrices`, `marketCreditReserve` and `marketEnergyReserve`. See [market policy](market-trade.md) for stock targets, power settings and receipt handling.

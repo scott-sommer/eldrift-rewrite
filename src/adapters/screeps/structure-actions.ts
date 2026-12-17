@@ -62,6 +62,11 @@ export function createNativeStructureActions(state: StatePort, memory: (request:
       if (!admission.admit(owner, [structureKey(spawn.id), bodyKey(creep.id)], energy(spawn.room, cost))) return ERR_BUSY;
       return spawn.renewCreep(creep);
     },
+    dealTerminal(terminal: StructureTerminal,order: string,amount: number,owner: string) {
+      if (!terminal.my || !terminal.isActive()) return ERR_NOT_OWNER;
+      if (!admission.admit(owner,[structureKey(terminal.id)])) return ERR_BUSY;
+      return Game.market.deal(order,amount,terminal.room.name);
+    },
     sendTerminal(terminal: StructureTerminal,resource: ResourceConstant,amount: number,destination: string,description: string,owner: string) {
       if (!terminal.my || !terminal.isActive()) return ERR_NOT_OWNER;
       if (!admission.admit(owner,[structureKey(terminal.id)])) return ERR_BUSY;
