@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Detached joint native capture with shared model validation delegated to the staged forecast opener",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-deferred-home-validation",
+      "nativeSource": "bd471667438d185d0b64d4f96c179a354091dea1",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "839b410e63efed79243bdfe0e88f1ec4008a26e7604163a354d74705686a47bb",
+      "rawFile": "docs/evidence/startup-native-joint-deferred-home-validation.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "fffa920c71eb55ab226422605f316a15b10ae5cf574106e207e47e9081f5e00b",
+      "uncompressedSha256": "c64d730cdfca6dd549f1f19f8ba6366bfbadacf8a250d1ca2f9c0847d818cd59"
+    }
+  ]
+}
