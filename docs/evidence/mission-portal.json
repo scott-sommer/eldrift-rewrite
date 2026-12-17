@@ -1,0 +1,44 @@
+{
+  "issue": "ED-33",
+  "scope": "Same-shard native mission portal selection with wrong-room and inter-shard decoys, shared landing clearance, observed roster arrival, follow-on formation and recall",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 559,
+    "targeted": 18,
+    "targetedMilliseconds": 581,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "mission-portal",
+      "nativeSource": "6137424ccc490e4c7049251bfaf1094da8ab51ed",
+      "expectedStatus": "passed",
+      "bundleSha256": "c16218202b436d19c0538ec0102334d048f2ad363669cc408aebf730b95aa2cf",
+      "rawFile": "docs/evidence/mission-portal-portal-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ac7a68df82c8617b617ce6734f3230f69b7aa9af3102ea2d00770e280f4d3ef0",
+      "uncompressedSha256": "2ddcf13d9d5558ef4b3c7920179075e491cabb628a9087fde088b442e3d28a64"
+    },
+    {
+      "scenario": "mission-train",
+      "nativeSource": "6137424ccc490e4c7049251bfaf1094da8ab51ed",
+      "expectedStatus": "passed",
+      "bundleSha256": "915a9186a591bffe1f4165513c413e059d2e7e66821d056530425a8aaba9bd68",
+      "rawFile": "docs/evidence/mission-train-portal-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6d7d4263fc54e65b53a0e0b25b3d748980c58860c33e0be7de7cba46df11adb8",
+      "uncompressedSha256": "0b9b5fe96947a310152a292a159afd054450e854466f026b6687b83bfbe2e479"
+    },
+    {
+      "scenario": "mission-controller",
+      "nativeSource": "6137424ccc490e4c7049251bfaf1094da8ab51ed",
+      "expectedStatus": "passed",
+      "bundleSha256": "0e64ae4de5551018e7008447875755a82e35de5a7914d56218f1b7ccf0494d7e",
+      "rawFile": "docs/evidence/mission-controller-portal-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "71c995b0088407a159cf7a6d05b8999d0ac125d731a635e6f4836159fd61d6ec",
+      "uncompressedSha256": "00653013d84dc354c984d56399001955e33cd3da7c3734d91fbfb24510a7d9e0"
+    }
+  ]
+}
