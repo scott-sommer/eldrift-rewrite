@@ -1,6 +1,6 @@
 {
   "issue": "ED-37",
-  "scope": "Terminal balancing, manual orders, market deals, legacy console calls and explicit legacy send import",
+  "scope": "Owned and recipient-bound foreign terminal sends, balances, market deals and explicit legacy send import",
   "native": [
     {
       "scenario": "terminal-sends",
@@ -121,6 +121,36 @@
       "rawEncoding": "gzip",
       "rawSha256": "e7f5bbb8776dde111fff1d6d70e65563e608ba7f9da614bb9326399d7a7a95a5",
       "uncompressedSha256": "f8f8730fa5a142cf8d76d00516cb4da82443fffd0e1637d58ef70637f1e2ab50"
+    },
+    {
+      "scenario": "terminal-external",
+      "nativeSource": "f8b4baf22ee8b5f4f526e0146f6912232f64be30",
+      "expectedStatus": "passed",
+      "bundleSha256": "f19005b62f5685899b0b8a92b12b9ef770ec94dedd9de688b4a9b306adc7fa20",
+      "rawFile": "docs/evidence/terminal-external-recipient.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1191d4acf8c0fab0d862c1ae9437a896b088c031b7453d5be6a8829a2f78096e",
+      "uncompressedSha256": "3e048e281704c60b31548750bdb0d9fd507a779812458a10249c1ae315095d75"
+    },
+    {
+      "scenario": "legacy-terminal",
+      "nativeSource": "f8b4baf22ee8b5f4f526e0146f6912232f64be30",
+      "expectedStatus": "passed",
+      "bundleSha256": "0cfbaa5b9e95a67be89ae10ab23353187bb56a03fe3919ccf1bc1b2c5422c7f1",
+      "rawFile": "docs/evidence/legacy-terminal-recipient.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "afa19c010285eba73d57d3f6b5b430fcf4209b66528aaa846e52b8e664762578",
+      "uncompressedSha256": "bd56f25acebab711c7d7eadfdabcf066bf6606ae682b3c95864c3ab09f17a4f1"
+    },
+    {
+      "scenario": "terminal-sends",
+      "nativeSource": "f8b4baf22ee8b5f4f526e0146f6912232f64be30",
+      "expectedStatus": "passed",
+      "bundleSha256": "1b46059f6788776408ed38480a342b706bbb3b22b2dbbb6301f2291374869f25",
+      "rawFile": "docs/evidence/terminal-sends-recipient.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4a5bd317b751c264703b882a8001aceb444ebc7bd29e92d888e7ca63b50d8d88",
+      "uncompressedSha256": "39c5a22ce58c67e0e5a8fac1f8d56833ff8181525c4feb7971b5e038c67ce59b"
     }
   ]
 }
