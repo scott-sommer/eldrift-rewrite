@@ -31,13 +31,18 @@ export function createNativeRemoteTransportCycle(state: StatePort, dispatch: Ret
   const bank = createNativeRemoteBanking(state,dispatch,binding.home,options,options.banking);
   const movement = options.serviceMovement ?? dispatch.movement;
   const haul = createNativeHaulingTask(state,dispatch,context.route,observeHauling,movement);
-  const combined = { ...haul,handlers: (task: Readonly<TaskRecord>) => bank.owns(task) ? bank.definitions.haul.handlers(task) : haul.handlers(task) };
+  const combined = { ...haul,skipUnchangedSave: true as const,handlers: (task: Readonly<TaskRecord>) => bank.owns(task) ? bank.definitions.haul.handlers(task) : haul.handlers(task) };
   const behaviors = { haul: combined }, definitions = { ...otherDefinitions,...behaviors };
   const tasks = remoteTransportTasks(state,definitions,binding.home), execute = createTaskRunner(state,behaviors,() => Game.time,definitions);
   const retire = (creep: Creep) => context.travel.retire(creep,binding.home,'remote-transport-return:' + creep.name);
   function existing(creep: Creep, task: TaskRecord, payload: HaulingTaskPayload, desired: RemoteTransportDemand | undefined): void {
     let approach: ReturnType<typeof context.approach>;
-    const runTask = () => probe.step('execute',() => execute(creep.name,creep));
+    let terminal = false;
+    const runTask = () => {
+      const outcome = probe.step('execute',() => execute(creep.name,creep));
+      terminal = outcome?.status === 'done' || outcome?.status === 'failed';
+      return outcome;
+    };
     serviceRemoteTransportTrip({
       settle: () => probe.step('settle',() => settleHaulingTask(state,definitions,creep,observeTransfer)),
       pending: () => tasks.pending(creep.id),
@@ -53,7 +58,7 @@ export function createNativeRemoteTransportCycle(state: StatePort, dispatch: Ret
         dispatch.activate();
         return approach ? context.withCollectionApproach(creep,desired!,approach,runTask) : runTask();
       },
-      completed: () => !tasks.head(creep.name),close: () => tasks.close(task),
+      completed: () => terminal && !tasks.head(creep.name),close: () => tasks.close(task),
     });
   }
   function prepareCollection(creep: Creep, demand: RemoteTransportDemand, task: TaskRecord) {
