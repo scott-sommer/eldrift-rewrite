@@ -4,7 +4,8 @@ import type { StartupDeliveryInput } from '../../src/capabilities/economy/startu
 import { openState } from '../../src/persistence/versioned-state';
 import { operatorSchema } from '../../src/features/operator/state';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
-import { createNativeHouseholdProposal } from '../../src/app/remotes/startup/household/proposal';
+import { createNativeRefillSelection } from '../../src/app/remotes/startup/household/refill-selection';
+import type { HouseholdTravelPlan } from '../../src/capabilities/economy/startup/household/travel';
 import { createStartupHousehold } from '../../src/capabilities/economy/startup/household/timeline';
 import { startupDeliveryInput } from '../fixtures/startup-delivery';
 import type { Position } from '../../src/capabilities/movement/step';
@@ -16,6 +17,8 @@ const horizon = 30;
 const point = (x: number): Position => ({ room: home,x,y: 15 });
 type Stocks = { spawn: number; storage: number; cargo: number; bank: number };
 interface Proof {
+  plan: HouseholdTravelPlan;
+  trips: number;
   calls: { tick: number; kind: string }[];
   expected: Stocks[];
   actual: Stocks[];
@@ -31,7 +34,7 @@ export function loop(): void {
   const creep = Game.creeps[distributor], cargo = creep?.store.energy ?? 0;
   proof.actual.push(stocks(spawn.store.energy,storage.store.energy,cargo));
   if (Game.time === 1) {
-    record(proof,'birth',spawn.spawnCreep([CARRY,MOVE],distributor,{ directions: [RIGHT],energyStructures: [spawn] }));
+    record(proof,'birth',spawn.spawnCreep([CARRY,MOVE],distributor,{ directions: [spawn.pos.getDirectionTo(proof.plan.spawn.exit.x,proof.plan.spawn.exit.y)],energyStructures: [spawn] }));
   }
   if (Game.time >= 8 && !Game.creeps[buyer] && !spawn.spawning && spawn.store.energy >= 100) {
     record(proof,'buyer',spawn.spawnCreep([MOVE,MOVE],buyer,{ directions: [TOP],energyStructures: [spawn] }));
@@ -49,12 +52,8 @@ function forecast(spawn: StructureSpawn,storage: StructureStorage): Proof {
   base.project.workers = [];
   base.project.remainingProgress = 0;
   base.couriers = [];
-  const plan = { home,body,spawn: { id: spawn.id,position: point(14),exit: point(15) },
-    source: { id: storage.id,position: point(18),pickup: point(17) },destination: { id: spawn.id,position: point(14),deposit: point(15) } };
-  const result = createNativeHouseholdProposal(createMemoryPort(() => Memory),1000)(base,{
-    observedAt: Game.time,plan,trips: 2,energy: 50,regeneration: { eligibleSpawns: [spawn.id],otherRoomEnergy: 0 },
-    request: { id: distributor,name: distributor,owner: 'local',room: home,body: [...body],priority: -1,readyAt: 0,expiresAt: 31,
-      placement: { spawn: spawn.id,exit: point(15) } },
+  const result = createNativeRefillSelection(createMemoryPort(() => Memory),1000)(base,{
+    buyer,carrier: { id: distributor,name: distributor,owner: 'local',room: home,body: [...body],priority: -1,readyAt: 0,expiresAt: 31 },
   });
   if (result.status !== 'ready') throw new Error('Refill calendar refused: '+result.reason);
   const model = createStartupHousehold({ ...result.input.household!,spawning: result.input.project.spawning });
@@ -65,15 +64,15 @@ function forecast(spawn: StructureSpawn,storage: StructureStorage): Proof {
     const frame = model.checkpoint();
     expected.push(stocks(frame.spawning.energy!.points[0]!.energy,frame.endpointEnergy,frame.redistribution.trips.reduce((sum,trip) => sum+trip.cargo,0)));
   }
-  return { calls: [],expected,actual: [],result: model.result(),shared: sharedCalendar(result.input) };
+  return { plan: result.plan,trips: result.input.household!.redistribution.trips.length,calls: [],expected,actual: [],result: model.result(),shared: sharedCalendar(result.input) };
 }
 
 function refill(proof: Proof,creep: Creep,spawn: StructureSpawn,storage: StructureStorage): void {
   const loaded = creep.store.energy > 0;
-  if (!loaded && proof.calls.filter(call => call.kind === 'pickup').length >= 2) return;
-  const x = loaded ? 15 : 17;
-  if (creep.pos.x !== x) {
-    record(proof,'move',creep.move(loaded ? LEFT : RIGHT));
+  if (!loaded && proof.calls.filter(call => call.kind === 'pickup').length >= proof.trips) return;
+  const target = loaded ? proof.plan.destination.deposit : proof.plan.source.pickup;
+  if (!creep.pos.isEqualTo(target.x,target.y)) {
+    record(proof,'move',creep.move(creep.pos.getDirectionTo(target.x,target.y)));
     return;
   }
   if (loaded) record(proof,'deposit',creep.transfer(spawn,RESOURCE_ENERGY,50));
