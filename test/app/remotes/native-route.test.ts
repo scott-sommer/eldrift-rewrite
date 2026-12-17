@@ -80,3 +80,15 @@ test('same-room corridors skip map routing but still observe the current admissi
   expect(nativeRemoteRoute(f.port,'E0N1','E0N1',f.policy,1,true,() => true)).toBeUndefined();
   expect(f.findRoute).not.toHaveBeenCalled();
 });
+
+test('a confirmed adjacent exit uses the admitted rooms without a second graph search', () => {
+  const f = fixture();
+  const describeExits = vi.fn(() => ({ 3: 'E0N1' }));
+  vi.stubGlobal('Game',{ ...Game,map: { ...Game.map,describeExits } });
+  expect(nativeRemoteRoute(f.port,'W0N1','E0N1',f.policy,2,false,() => true)?.allowedRooms).toEqual(['W0N1','E0N1']);
+  expect(nativeRemoteRoute(f.port,'W0N1','E0N1',f.policy,1,false,() => true)).toBeUndefined();
+  expect(describeExits).toHaveBeenCalledWith('W0N1');
+  expect(f.findRoute).not.toHaveBeenCalled();
+  f.policy.blockedRooms = ['E0N1'];
+  expect(nativeRemoteRoute(f.port,'W0N1','E0N1',f.policy,2,false,() => true)).toBeUndefined();
+});
