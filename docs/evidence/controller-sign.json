@@ -1,0 +1,41 @@
+{
+  "issue": "ED-39",
+  "scope": "Exact Sign marker intake, native signer recruitment and controller confirmation across reload and marker removal, preservation of existing signature and interior recall",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 22,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "controller-sign",
+      "nativeSource": "e43c19141a3fcf96fde98529c90789b1343b955f",
+      "expectedStatus": "passed",
+      "bundleSha256": "dbd1cf01d7fdff5e4468b6f00534c25369c0d311d5a4de9fcff13a4852edb041",
+      "rawFile": "docs/evidence/controller-sign-sign-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "dd889a443c2b091850e8a08ac3d0a5d146508ee0091f7d0407433f537447f5d3",
+      "uncompressedSha256": "353da0c71eae239da2a8143e88df5c3eeed06030f4805af8c3de9e096c2adf0d"
+    },
+    {
+      "scenario": "legacy-reserve",
+      "nativeSource": "e43c19141a3fcf96fde98529c90789b1343b955f",
+      "expectedStatus": "passed",
+      "bundleSha256": "08dbcb6ee41c7a558785dd2d7caaa22040afb423de664c432d1f773a85687291",
+      "rawFile": "docs/evidence/legacy-reserve-sign-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "36da03b6f962a840bab7c2f4517581b43f704afb15e4284ef42af48a9bd2590d",
+      "uncompressedSha256": "988b2c10114bae033a6a29779cd021dbabe62de8d66f0b7d7acc6f8f43552688"
+    },
+    {
+      "scenario": "expansion-claim",
+      "nativeSource": "e43c19141a3fcf96fde98529c90789b1343b955f",
+      "expectedStatus": "passed",
+      "bundleSha256": "c0ca714e3dc33423803582c6e08bb2f9e96675eb5e8cc48eb52420b0bf9b9d62",
+      "rawFile": "docs/evidence/expansion-claim-sign-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "232fcdedf8e4a122bfea7c4708111cd79ab036c50a7be43cbbe132ebf7beb2f8",
+      "uncompressedSha256": "cba2829207c26155a6df82d89f8e9fae322b09d35b44d9f15325e157dabd267e"
+    }
+  ]
+}
