@@ -59,7 +59,9 @@ import { createPersistentConfiguration } from './persistent-configuration';
 import { createGamePorts } from '../adapters/screeps/runtime';
 import { createMemoryPort } from '../adapters/screeps/memory';
 
-export interface NativeBotOptions { remoteServiceMovement?: RemoteServiceMovementFactory; remoteBirths?: RemoteFleetBirthPolicy; remoteStartupProbe?: RemoteStartupProbe; observeJointRoute?: Parameters<typeof createJointServiceRoutes>[3]; spawnEnergyPolicy?: typeof explicitSpawnEnergyPolicy }
+type NativeMovement = ReturnType<typeof createNativeDispatch>['movement'];
+export interface NativeBotOptions {
+  observeMovement?: (batch: NonNullable<ReturnType<NativeMovement['observedTraffic']>>) => void; remoteServiceMovement?: RemoteServiceMovementFactory; remoteBirths?: RemoteFleetBirthPolicy; remoteStartupProbe?: RemoteStartupProbe; observeJointRoute?: Parameters<typeof createJointServiceRoutes>[3]; spawnEnergyPolicy?: typeof explicitSpawnEnergyPolicy }
 /** One composition root; injected planning policy shares ordinary recruitment and final dispatch. */
 export function createNativeBot(options: NativeBotOptions = {}) {
   const constructionLedger = createConstructionReservationLedger();
@@ -101,6 +103,11 @@ export function createNativeBot(options: NativeBotOptions = {}) {
   return createGameLoop([createNativeBoostLabRoles(state), createNativeLabs(state,dispatch.structures,createNativeEmpireProduction(state,runtimeConfig)), createNativeRemoteReachabilityFeature(state,dispatch), createNativeRemoteCapacityFeature(state), scouts.feature, scouts.demand, createNativeObservers(state, dispatch.structures, ports), createNativeIntelFeature(state, ports), mining.feature, logistics.feature, workers.loss, workers.feature, support.feature, upgradeMaster.feature, createNativeUpgradeLifecycle(state, dispatch, runtimeConfig), createNativeUpgradeParking(state, dispatch, upgradeMaster.definitions), upgradeFleet, createNativeSupplyRecovery(state, dispatch, runtimeConfig), createNativeUpgradeSupply(state, dispatch, runtimeConfig), createNativeUpgradeRoom(state, dispatch), createNativePlanningFeature(state, runtimeConfig), createNativeConstructionFeature(state,constructionLedger), createNativeRemoteInfrastructureFeature(state,constructionLedger), createNativeRemoteManagementFeature(state,remoteWorkers.publish), remoteWorkers.recruitment, remoteWorkers.actors, constructionWorkers.recruitment, constructionWorkers.actors, reservationWorkers.recruitment, reservationWorkers.actors], {
     ...ports,
     config: configuration,
-  }, beforeTick, () => { dispatch.flush(); observeSpawnLoad(); });
+  }, beforeTick, () => { dispatch.flush();
+    if (options.observeMovement) {
+      const batch = dispatch.movement.observedTraffic();
+      if (batch) options.observeMovement(batch);
+    }
+    observeSpawnLoad(); });
 
 }

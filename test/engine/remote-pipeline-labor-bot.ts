@@ -7,7 +7,7 @@ import { observeSharedTraffic,sharedMotionMovement } from './pipeline-shared-mot
 import { pipelinePaidRouteExecution } from './pipeline-paid-route-execution';
 import { capturePipelinePaidOpening } from './pipeline-paid-opening-probe';
 import { observePipelinePaidOpening } from './pipeline-paid-courier-probe';
-import { observeSharedService, withSharedMovementTrace } from './pipeline-shared-service-trace';
+import { observeSharedService, recordJointTraffic, withSharedMovementTrace } from './pipeline-shared-service-trace';
 import { observePipelineScouts } from './pipeline-scout-probe';
 import { withPipelinePathProbe } from './pipeline-path-probe';
 import { captureStartupTrace } from './pipeline-configured-policy';
@@ -36,7 +36,7 @@ export function loop(): void {
     runtime = undefined;
     memory.pipelineJointResetAt = Game.time;
   }
-  runtime ??= createNativeBot({ ...movementProbe(), ...startupTraceOptions(),observeJointRoute: recordJointRoute,...((Memory as ConfiguredPipelineMemory).pipelineConfiguredMode ? {} : { remoteBirths: pipelineServicePolicy }),spawnEnergyPolicy: 'spawn-first-range-id-v1' });
+  runtime ??= createNativeBot({ ...movementProbe(), ...startupTraceOptions(),observeJointRoute: recordJointRoute,observeMovement: recordJointTraffic,...((Memory as ConfiguredPipelineMemory).pipelineConfiguredMode ? {} : { remoteBirths: pipelineServicePolicy }),spawnEnergyPolicy: 'spawn-first-range-id-v1' });
   runPipeline(() => withPipelinePathProbe(() => withPipelineServiceProbe(() => withSharedMovementTrace(runtime!))),before,probe);
 }
 function recordJointRoute(name: string,variant: string): void {

@@ -1,9 +1,17 @@
+import type { NativeBotOptions } from '../../src/app/native-bot';
+import type { TrafficResolution } from '../../src/capabilities/movement/traffic/model';
 import { sharedRouteStart,sharedRouteFrames } from './pipeline-shared-route-window';
 import { remoteFleetIdentity } from '../../src/features/remotes/fleet/identity';
 import type { ConfiguredPipelineMemory } from './pipeline-configured';
 interface ServiceCall { name: string; action: string; target: string; code: number; amount?: number }
 let clock = -1;
 let calls: ServiceCall[] = [];
+let traffic: { tick: number; resolution: TrafficResolution } | undefined;
+
+export const recordJointTraffic: NonNullable<NativeBotOptions['observeMovement']> = batch => {
+  if (!(Memory as ConfiguredPipelineMemory).pipelineJointReceiptMode || !enabled()) return;
+  traffic = { tick: Game.time,resolution: batch.resolution };
+};
 function enabled(): boolean {
   const memory = Memory as ConfiguredPipelineMemory;
   if (memory.pipelineJointReceiptMode) return Game.time >= 90;
@@ -22,8 +30,8 @@ export function recordSharedServiceCall(creep: Creep,action: string,target: stri
 /** Snapshot all occupants so unrelated traffic at a shared port remains visible. */
 export function observeSharedService(): Record<string,unknown> | undefined {
   if (!enabled()) return undefined;
-  return { tick: Game.time,containers: observeJointContainers(),calls: [...currentCalls()],units: Object.values(Game.creeps).slice(0,32).map(creep => ({
-    name: creep.name,owner: creep.memory.population?.owner ?? null,position: [creep.pos.roomName,creep.pos.x,creep.pos.y],
+  return { tick: Game.time,containers: observeJointContainers(),traffic: traffic?.tick === Game.time ? traffic.resolution : undefined,calls: [...currentCalls()],units: Object.values(Game.creeps).slice(0,32).map(creep => ({
+    id: creep.id,name: creep.name,owner: creep.memory.population?.owner ?? null,position: [creep.pos.roomName,creep.pos.x,creep.pos.y],
     energy: creep.store.energy,fatigue: creep.fatigue,spawning: creep.spawning,
   })) };
 }

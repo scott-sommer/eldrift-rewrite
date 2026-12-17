@@ -20,14 +20,15 @@ function compareJointTrajectory(memory,forecast,couriers) {
     return { request: courier.request,firstPosition,firstCargo,
       aroundFirstPosition: trafficWindow(trajectory.frames,native,firstPosition?.tick,3,4),
       aroundFirstCargo: trafficWindow(trajectory.frames,native,firstCargo?.tick,4,1),
-      aroundFirstReceiptDifference: end ? rows.filter(row => row.tick >= end-12 && row.tick <= end+1) : [] };
+      aroundFirstReceiptDifference: end ? rows.filter(row => row.tick >= end-12 && row.tick <= end+1) : [],
+      aroundFirstReceiptTraffic: trafficWindow(trajectory.frames,native,end || undefined,12,1) };
   });
 }
 function trafficWindow(frames,native,tick,before,after) {
   if (tick === undefined) return [];
   return frames.filter(frame => frame.tick >= tick-before && frame.tick <= tick+after).map(frame => {
     const observed = native.get(frame.tick);
-    return { ...frame,containers: observed?.containers ?? [],calls: observed?.calls ?? [],units: observed?.units ?? [] };
+    return { ...frame,containers: observed?.containers ?? [],traffic: observed?.traffic ?? null,calls: observed?.calls ?? [],units: observed?.units ?? [] };
   });
 }
 
