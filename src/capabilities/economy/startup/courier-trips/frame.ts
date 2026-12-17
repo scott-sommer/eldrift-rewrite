@@ -24,13 +24,14 @@ export interface OutsideTransit {
 export function advanceStartupCourierTripFrame(routes: readonly StartupCourierRoutes[],previous: readonly StartupCourierTrip[],workers: readonly StartupCourierState[],tick: number,occupants: readonly Occupant[],ports: CourierFramePorts,service: (ready: (worker: StartupCourierState,tick: number) => boolean) => void,outside?: OutsideTransit,admitted?: readonly string[]) {
   validateCourierTrips(routes,previous,workers,tick);
   const active = workers.filter(worker => tick >= routeOf(routes,worker.request).activeAt && tick < worker.expiresAt);
+  const outsideOccupants = outside?.states.length ? [...occupants,...outside.states] : occupants;
   const trips = active.map(worker => {
     const route = routeOf(routes,worker.request);
     const trip = finishDepotDeparture(previous.find(item => item.request === worker.request) ?? opening(route));
     const selected = chooseDetour(route,trip,ports.routeTileReserved,tick,true);
     const collection = chooseDetour(route,selected,ports.collectionTileOccupied,tick,'collection');
     const arrival = chooseDepotArrival(route,collection,occupants,tick);
-    return chooseDepotDeparture(route,arrival,routes,previous,tick);
+    return chooseDepotDeparture(route,arrival,routes,previous,outsideOccupants,tick);
   });
   const plans = trips.map((trip,index) => planOf(routeOf(routes,trip.request),trip,active[index]!));
   const requested = requestedActors(active,outside,admitted);

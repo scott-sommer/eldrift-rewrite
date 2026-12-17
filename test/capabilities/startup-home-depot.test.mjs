@@ -13,6 +13,16 @@ test('the measured depot departure clears the archived deadlock and survives res
     ...source.motion,terrain: [...source.motion.terrain,{ position: exit,rate: 2 }],
     routes: source.motion.routes.map(route => ({ ...route,depotDetour: { ...route.empty,path: [exit,...route.empty.path.slice(1)] } })),
   } })) };
+  const contended = createStartupHomeProject({ ...recovered,outsideMotion: undefined,outsideTraffic: [
+    { tick: 129,occupants: [{ unit: 'scout',position: exit }],requests: [] },
+  ] });
+  contended.advance(130);
+  const waiting = contended.checkpoint().sources.flatMap(source => source.trips).find(trip => trip.request === 'ed-W0N1-9');
+  expect(waiting?.detouring).toBeUndefined();
+  expect(waiting?.transit.position).not.toEqual(exit);
+  contended.advance(1);
+  expect(contended.checkpoint().sources.flatMap(source => source.trips).find(trip => trip.request === 'ed-W0N1-9'))
+    .toMatchObject({ detouring: 'depot',transit: { position: exit } });
   const baseline = createStartupHomeProject(input);
   baseline.advance(301);
   const forecast = createStartupHomeProject(recovered);

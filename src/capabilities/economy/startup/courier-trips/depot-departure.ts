@@ -1,18 +1,21 @@
 import { withinRange } from '../../../movement/path-model';
 import { chooseDetour,detourPlan,prepareDetour } from './exit-detour';
+import type { Occupant } from '../../../movement/traffic/model';
 import type { Position } from '../../../movement/step';
 import type { TransitPlan } from '../../../movement/transit/model';
 import type { StartupCourierRoutes,StartupCourierTrip } from './model';
 
 export function chooseDepotDeparture(route: StartupCourierRoutes,trip: StartupCourierTrip,routes: readonly StartupCourierRoutes[],
-  previous: readonly StartupCourierTrip[],tick: number): StartupCourierTrip {
+  previous: readonly StartupCourierTrip[],outside: readonly Occupant[],tick: number): StartupCourierTrip {
   if (!route.depotDetour || trip.leg !== 'empty' || trip.detouring || trip.transit.index !== 0) return trip;
   const first = route.empty.path[0]!;
   const inbound = previous.find(actor => actor.phase === 'deliver' && withinRange(actor.transit.position,first,0));
   if (!inbound) return trip;
   const incomingRoute = routes.find(item => item.request === inbound.request);
   const next = incomingRoute && inboundNext(incomingRoute,inbound);
-  if (!depotDepartureAvailable(route.empty,route.depotDetour,next,position => previous.some(actor => withinRange(actor.transit.position,position,0)))) return trip;
+  const occupied = (position: Position) => outside.some(actor => withinRange(actor.position,position,0)) ||
+    previous.some(actor => withinRange(actor.transit.position,position,0));
+  if (!depotDepartureAvailable(route.empty,route.depotDetour,next,occupied)) return trip;
   return chooseDetour(route,trip,(_unit,position) => withinRange(position,first,0),tick,'depot');
 }
 
