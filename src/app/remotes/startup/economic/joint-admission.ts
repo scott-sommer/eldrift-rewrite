@@ -14,6 +14,9 @@ import { createJointForecast } from './joint-forecast';
 type Planner = ReturnType<typeof createSharedStartupPlanningJob>;
 type Guard = () => boolean;
 type Status = 'unrequired' | 'rejected' | 'pending' | 'ready';
+// Phase-boundary checks leave time for the current operation and scratch persistence.
+const captureWorkBudget = 4.25;
+const advanceWorkBudget = 3.4;
 interface Pending {
   key: string;
   deadline: number;
@@ -35,7 +38,7 @@ export function createEconomicJointAdmission(state: StatePort,structures: Startu
       if (!required(query,config)) return 'unrequired';
       pruneExpired(pending);
       if (pending.size >= 128 && !pending.has(home)) return 'capacity';
-      const budget = withinBudget(guard,5),capture = captureNativeJointProposal(state,structures,config,observation,budget);
+      const budget = withinBudget(guard,captureWorkBudget),capture = captureNativeJointProposal(state,structures,config,observation,budget);
       if (capture.status !== 'prepared') return capture.reason;
       if (!budget()) return 'budget';
       const first = Math.min(...observation.options.births.map(birth => birth.request.readyAt));
@@ -50,7 +53,7 @@ export function createEconomicJointAdmission(state: StatePort,structures: Startu
       if (!required(query,config)) return 'unrequired';
       const job = pending.get(home);
       if (!job || job.key !== planningContextKey(query) || Game.time >= job.deadline) return 'rejected';
-      const status = advanceCandidate(state,home,job,current,config.remoteStartupFrames,withinBudget(guard,4));
+      const status = advanceCandidate(state,home,job,current,config.remoteStartupFrames,withinBudget(guard,advanceWorkBudget));
       if (status === 'rejected') { release(job); pending.delete(home); }
       return status;
     },
