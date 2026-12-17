@@ -30,3 +30,8 @@ function trackProgress(control: ScoutControl, { position, canMove }: ScoutContro
 export function scoutOnBorder(position: { x: number; y: number }): boolean {
   return position.x === 0 || position.y === 0 || position.x === 49 || position.y === 49;
 }
+
+/** Routine interior scouting yields contested tiles to ordinary service. */
+export function scoutTravelPriority(position: { x: number; y: number },dangerous: boolean): number {
+  return dangerous || scoutOnBorder(position) ? 0 : -1;
+}

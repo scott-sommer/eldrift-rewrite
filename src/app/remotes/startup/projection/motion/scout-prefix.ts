@@ -1,4 +1,4 @@
-import { scoutOnBorder } from '../../../../../features/intel/scout-control-tracking';
+import { scoutOnBorder, scoutTravelPriority } from '../../../../../features/intel/scout-control-tracking';
 import { createMatrixSnapshots } from '../../../../../adapters/screeps/matrix-snapshots';
 import { creepMobility } from '../../../../../adapters/screeps/mobility';
 import { movementPosition } from '../../../../../adapters/screeps/movement-traffic';
@@ -40,7 +40,7 @@ function currentScoutTravel(control: ScoutControl): control is ScoutControl & { 
 function scoutRouteGeometry(creep: Creep,target: string,movement: Movement,maximumFrames: number) {
   const route = movement.retainedRouteDetails(creep,{ room: target,x: 25,y: 25 },23);
   const origin = movementPosition(creep.pos),mobility = creepMobility(creep);
-  if (!route || !mobility.mobile || maximumFrames <= 0) return undefined;
+  if (!route || !mobility.mobile || maximumFrames <= 0 || scoutOnBorder(origin)) return undefined;
   const border = route.path.findIndex(point => point.room !== origin.room || scoutOnBorder(point));
   const maximum = Math.min(maximumFrames,route.expiresAt-Game.time);
   const path = route.path.slice(0,border < 0 ? maximum : Math.min(maximum,border));
@@ -56,7 +56,7 @@ function compileScoutPrefix(selected: NonNullable<ReturnType<typeof retainedScou
     return rate ? [{ position,rate }] : [];
   });
   if (terrain.length !== path.length+1) return { status: 'deferred' as const,reason: 'scout-terrain' };
-  const plan = { unit: creep.id,order: creep.name,owner: 'scout:'+creep.id,priority: 0,origin,path,weight: mobility.weight,recovery: mobility.recovery };
+  const plan = { unit: creep.id,order: creep.name,owner: 'scout:'+creep.id,priority: scoutTravelPriority(origin,false),origin,path,weight: mobility.weight,recovery: mobility.recovery };
   const motion: StartupHomeOutsideMotion = { actors: [{ plan,readyAt: 0,fatigue: creep.fatigue }],terrain };
   return { status: 'ready' as const,name: creep.name,expiresAt,path,motion };
 }

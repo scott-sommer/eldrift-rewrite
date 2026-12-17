@@ -15,6 +15,7 @@ import { nativeScoutPlan } from './native-scout-plan';
 import { nativeScoutRoute } from './native-scout-route';
 import { nativeScoutIntelPorts, nativeScoutPolicy } from './native-scout-policy';
 import { nativeScoutStabilization } from './native-scout-position';
+import { scoutTravelPriority } from '../features/intel/scout-control-tracking';
 export interface ScoutDispatch {
   activate(): void;
   movement: Pick<ReturnType<typeof createNativeDispatch>['movement'],'move'>;
@@ -29,10 +30,10 @@ export function nativeScoutPorts(state: StatePort, dispatch: Pick<ScoutDispatch,
     .map(unit => ({ room: summary.room, x: unit.x, y: unit.y }));
   const avoid = threatAvoidance(threats,config.scoutThreatRange,movementPosition(creep.pos));
   const dangerous = traversalThreat(store.peek(summary.room,Game.time).record,friendly) !== undefined;
-  const move = (destination: Position, range: number, avoids: Readonly<Record<string,number>>): Outcome => {
+  const move = (destination: Position, range: number, avoids: Readonly<Record<string,number>>,priority: number): Outcome => {
     const policy = nativeScoutRoute(state,creep,home,destination.room,config,avoids);
     if (!('version' in policy)) return policy;
-    return dispatch.movement.move(creep,{ owner: `scout:${creep.id}`, destination, range, policy, avoid });
+    return dispatch.movement.move(creep,{ owner: `scout:${creep.id}`, destination, range, policy, avoid,priority });
   };
   return { dangerous, ports: {
     capture: visited => store.observeSummary(summary,visited),
@@ -49,10 +50,10 @@ export function nativeScoutPorts(state: StatePort, dispatch: Pick<ScoutDispatch,
       return dispatch.movement.move(creep,{ owner: `scout:${creep.id}`, destination, range: 0, avoid,
         policy: { version: 'scout-local', maximumRooms: 1, blockedRooms: [], costs: {}, allowedRooms: [creep.pos.roomName] } });
     },
-    travel: (room,avoids) => move({ room, x: 25, y: 25 },23,avoids),
+    travel: (room,avoids) => move({ room, x: 25, y: 25 },23,avoids,scoutTravelPriority(creep.pos,dangerous)),
     fallback: avoids => {
       const goal = fallbackGoal?.();
-      return goal ? move(goal,1,avoids) : undefined;
+      return goal ? move(goal,1,avoids,0) : undefined;
     },
   } };
 }
