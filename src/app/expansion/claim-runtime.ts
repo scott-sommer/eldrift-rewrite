@@ -1,3 +1,4 @@
+import { activeBootstrap, expansionSpawn, handoffBootstrapWorkers, isExpansionWorker, matchesBootstrap, runBootstrapWorkers } from './bootstrap-workers';
 import { observePopulation } from '../../adapters/screeps/population';
 import { reconcileRenewableFleet } from '../../features/population/renewable-fleet';
 import { createExpansionRequests } from '../../features/operator/expansion-requests';
@@ -23,8 +24,8 @@ export function createNativeExpansionClaims(state: StatePort,getDispatch: () => 
     if (!intents.length) return;
     const units = observePopulation();
     for (const intent of intents) {
-      if (expansionController(intent)?.my) {
-        requests.remove(intent.home,intent.target);
+      if (intent.bootstrap || expansionController(intent)?.my) {
+        bootstrap(intent,units);
         continue;
       }
       const enabled = eligible(intent);
@@ -33,17 +34,32 @@ export function createNativeExpansionClaims(state: StatePort,getDispatch: () => 
     }
   } };
 
+  function bootstrap(intent: ExpansionRequest,units: ReturnType<typeof observePopulation>) {
+    if (expansionSpawn(intent.target)) {
+      handoffBootstrapWorkers(intent);
+      requests.remove(intent.home,intent.target);
+      return;
+    }
+    if (!intent.bootstrap) requests.beginBootstrap(intent.target);
+    runBootstrapWorkers(state,getDispatch(),intent,units);
+  }
+
   function recruit(intent: ExpansionRequest,enabled: boolean,units: ReturnType<typeof observePopulation>) {
     if (!ownsRoom(intent.home)) return;
     reconcileRenewableFleet(state,{ home: intent.home,target: intent.target,desired: 1,enabled,
       owner: ownerFor(intent.target),maximum: 1,priority: 10,priorityStep: 0,body: ['claim','move'] },units,[],Game.time);
   }
 
-  return { feature,admit(request: SpawnRequest) {
-    if (!request.owner.startsWith(prefix)) return true;
-    return requests.read().some(intent => ownerFor(intent.target) === request.owner
-      && intent.home === request.room && intent.target === request.home && eligible(intent));
-  } };
+  return {
+    feature,
+    bootstrapping: (room: string) => requests.read().some(intent => intent.target === room && intent.bootstrap && activeBootstrap(intent)),
+    admit(request: SpawnRequest) {
+      if (isExpansionWorker(request.owner)) return requests.read().some(intent => matchesBootstrap(request,intent));
+      if (!request.owner.startsWith(prefix)) return true;
+      return requests.read().some(intent => ownerFor(intent.target) === request.owner
+        && intent.home === request.room && intent.target === request.home && !intent.bootstrap && eligible(intent));
+    },
+  };
 }
 
 function eligible(intent: ExpansionRequest) {
@@ -55,8 +71,12 @@ function cancelObsolete(state: StatePort,intents: readonly ExpansionRequest[]) {
     if (state.read('spawning/' + room.name) === undefined) continue;
     const queue = createSpawnQueue(state,room.name);
     for (const request of queue.list()) {
-      if (!request.owner.startsWith(prefix)) continue;
-      if (!intents.some(item => item.home === room.name && ownerFor(item.target) === request.owner)) queue.cancel(request.id,request.owner);
+      if (isExpansionWorker(request.owner)) {
+        if (!intents.some(intent => matchesBootstrap(request,intent))) queue.cancel(request.id,request.owner);
+      } else if (request.owner.startsWith(prefix)
+        && !intents.some(item => item.home === room.name && !item.bootstrap && ownerFor(item.target) === request.owner)) {
+        queue.cancel(request.id,request.owner);
+      }
     }
   }
 }

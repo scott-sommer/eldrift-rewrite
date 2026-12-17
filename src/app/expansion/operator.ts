@@ -5,7 +5,8 @@ import { ownsRoom, targetAvailable } from './controller';
 export function createExpansionOperator(state: StatePort) {
   const requests = createExpansionRequests(state);
   return {
-    inspectClaims: requests.read,
+    inspectClaims: () => requests.read().filter(item => !item.bootstrap),
+    inspectBootstrap: () => requests.read().filter(item => item.bootstrap),
     cancelClaim(home: string,target: string) { return ownsRoom(home) && requests.remove(home,target); },
     processClaimFlags() {
       return Object.values(Game.flags).filter(flag => flag.name.startsWith('CreateRoom:'))
