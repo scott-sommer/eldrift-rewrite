@@ -1,3 +1,5 @@
+const powerBankPreview = process.argv.includes('--power-bank-preview');
+const { powerBankPreviewWorld, verifyPowerBankPreview } = require('./power-bank-preview.cjs');
 const { createDepotPressure } = require('./pipeline-depot.cjs');
 const depotPressure = process.argv.includes('--pipeline-depot-pressure') ? createDepotPressure() : undefined;
 const passiveDepot = process.argv.includes('--pipeline-depot-passive');
@@ -596,8 +598,10 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (process.argv.includes('--hauling-cycle')) modules.main = await actionBundle(root, 'hauling-cycle-bot');
   if (legacyBoostPreview) modules.main += String.fromCharCode(10) + 'globalThis.legacyBoostPreview = true;';
   if (legacyUpgradeFlag) modules.main += String.fromCharCode(10) + 'globalThis.legacyUpgradeFlag = true;';
+  if (powerBankPreview) modules.main = await actionBundle(root,'power-bank-preview-bot');
   evidence.provenance = provenance(root, modules.main);
   const bot = await server.world.addBot({ username: 'eldrift-smoke', room: 'W0N1', x: 15, y: 15, modules });
+  if (powerBankPreview) await powerBankPreviewWorld(server);
   if (constructionRemote) await constructionRemoteWorld(server, bot);
   if (constructionRun) {
     await server.world.setTerrain('W0N1', new TerrainMatrix());
@@ -1102,6 +1106,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
     if (planningCpu) await capturePlanningCpu(server, bot, tick, evidence);
   }
   const memory = JSON.parse(await bot.memory);
+  if (powerBankPreview) verifyPowerBankPreview(memory,evidence);
   if (depotPressure) depotPressure.verify(memory,evidence);
   if (passiveDepot) evidence.depotPassive = { tick: memory.pipelineDepotStart,trigger: memory.pipelineDepotTrigger,ownership: memory.pipelineDepotOwnership,frames: memory.pipelineDepotFrames ?? [] };
   if (remoteRefillAdmission) verifyRemoteRefillAdmission(memory,evidence,{ contested: contestedRefill,shared: sharedRefill,unfunded: unfundedSharedRefill,incumbent: incumbentRefill });
