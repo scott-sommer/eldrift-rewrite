@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "First production two-remote-room campaign with discovery and blocked joint admission",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-multi-room-first-run",
+      "nativeSource": "da628d98d6d7916549d5d45678575884bd7dc14e",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "5facb3957e4e57979bf034171d5f2bdea8e7d48679ba67789a1dbef722144ccf",
+      "rawFile": "docs/evidence/startup-native-joint-multi-room-first-run.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b57dcc168552b3dea65261669984ae1bb9818812847b8dad2817796221aeb259",
+      "uncompressedSha256": "818007859881d37b67363b623f49de1e08e7eca016d37ed94de806e7e045ecd7"
+    }
+  ]
+}
