@@ -1,0 +1,36 @@
+{
+  "issue": "ED-29",
+  "scope": "Shared refill forecast parity, short buyer deadline, and ordinary-placement fallback when zero CPU is available to the forecast.",
+  "native": [
+    {
+      "scenario": "household-refill-runtime",
+      "nativeSource": "b77053bc6603db348febc266983ed935cbd5dfef",
+      "expectedStatus": "passed",
+      "bundleSha256": "872838b6f156a0f7b3e473319cb7d8eb1043f6bbd1bf67ae0cceffd298f7a7e2",
+      "rawFile": "docs/evidence/startup-native-refill-budget-household-refill-runtime.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "cc0ec1364cbbedb1c829684d01db4a63931282bf25dfc0d0a0db6e1e091bfa38",
+      "uncompressedSha256": "9846a82634eb7960151e6896a701f2a9bc2efe413d333efabda3dd0a4a651b9a"
+    },
+    {
+      "scenario": "household-refill-runtime-budget",
+      "nativeSource": "b77053bc6603db348febc266983ed935cbd5dfef",
+      "expectedStatus": "passed",
+      "bundleSha256": "cd5ef7ae156f1c80c1328eaba77b362c6e82537c80a2af947b77b2c3a047205a",
+      "rawFile": "docs/evidence/startup-native-refill-budget-household-refill-runtime-budget.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d7088c0b740e9563c51caacd44e3c3f4ea61abd31b2376d76ac20035936a59da",
+      "uncompressedSha256": "78b587fe5097ed6d9f7d01f3c926c8e08bcf69abfc086f4c45222d26c29c342e"
+    },
+    {
+      "scenario": "household-refill-runtime-tight",
+      "nativeSource": "b77053bc6603db348febc266983ed935cbd5dfef",
+      "expectedStatus": "passed",
+      "bundleSha256": "b45c91eeceb9b7976828088bf422803df3be23152fc1eb21c82520da75a7c87e",
+      "rawFile": "docs/evidence/startup-native-refill-budget-household-refill-runtime-tight.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0dd9b496ea4f20c8e8b679d2ffdde16b6ed474c58ac02a98272d5e9c6aed2114",
+      "uncompressedSha256": "c8df4de8735bb2b443b97259d2afe1d022ad116b6b91c101e76b1be2df5348ea"
+    }
+  ]
+}
