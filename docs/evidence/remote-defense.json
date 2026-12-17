@@ -1,0 +1,41 @@
+{
+  "issue": "ED-32",
+  "scope": "Managed remote lease spawns separate hunter and core clearer, physical combat clears targets, durable reload and inward border recall, with remote mining and tower controls",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 28,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "remote-defense",
+      "nativeSource": "14d29f5c88ed9b4c29cd5761a7756ab4ea688e9d",
+      "expectedStatus": "passed",
+      "bundleSha256": "4558a361d8506a5194bc2fada39c6e4ef74842b2f16f2dd673598b25716cb772",
+      "rawFile": "docs/evidence/remote-defense-response-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "5397255521a4fcde7feee7a575c168b7d26b2614dad19a7202f2112aa17a8d24",
+      "uncompressedSha256": "f184aa1e683d42572057c890b402061660f22d5e18d78316c7b449f209953fc4"
+    },
+    {
+      "scenario": "remote-mining",
+      "nativeSource": "14d29f5c88ed9b4c29cd5761a7756ab4ea688e9d",
+      "expectedStatus": "passed",
+      "bundleSha256": "4f1785d4684298d98661ac45e78393eb26d619032165e34f0b10b0a44bd5d6f1",
+      "rawFile": "docs/evidence/remote-mining-response-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f76dbf77dba329e86522c04cac523346ae45e3300c762098d0cfccf28fdcf0dc",
+      "uncompressedSha256": "bbb6389b0c0c8bf84b6d13963975ad13edde8f967ceee216efc10e8c786bffd4"
+    },
+    {
+      "scenario": "tower-defense",
+      "nativeSource": "14d29f5c88ed9b4c29cd5761a7756ab4ea688e9d",
+      "expectedStatus": "passed",
+      "bundleSha256": "19d23a11feb17356b43c4d9ac67a6d836c09777601106f8949a726d1c1d9ee2e",
+      "rawFile": "docs/evidence/tower-defense-response-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "16b19130ab61fb78a14b9c470d1d47e883f791584a632a595887386a5deef5c1",
+      "uncompressedSha256": "a32746994b8dc7df17994b605536049fd2415bf7f2b5a496b470f18b32e5c1e1"
+    }
+  ]
+}
