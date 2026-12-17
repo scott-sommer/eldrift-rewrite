@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native competing expense with admitted ordinary navigation reuse for incumbent openings",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-expense-retained-opening",
+      "nativeSource": "4a17fe361b004be38d17930ae088fbc6cf6a9306",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "a2f446bf820fb74ede152ebedc6894124603b18fe84b4db4e503e54d59e4ffe8",
+      "rawFile": "docs/evidence/startup-native-joint-expense-retained-opening.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d1de4421d28e8902e83f392d7a7ee7f15e1634dd0c97d35ae4318e0002f313bf",
+      "uncompressedSha256": "313aa898687f9ea189e99041e51174c6705bc7878ac12b84f3c37e3e4d0b3ba9"
+    }
+  ]
+}
