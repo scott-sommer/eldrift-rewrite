@@ -32,5 +32,5 @@ function corridorPolicy(origin: string,allowedRooms: string[],retreat: boolean,t
     costs[room] = cost;
   }
   if (traversal.diagnostics().incomplete) return undefined;
-  return { version: JSON.stringify(['remote-corridor-v2',retreat,allowedRooms,costs]),blockedRooms: [],costs,maximumRooms,allowedRooms };
+  return { version: JSON.stringify(['remote-corridor-v2',retreat,allowedRooms,costs]),blockedRooms: [],costs,maximumRooms,allowedRooms,resolvedCorridor: true };
 }

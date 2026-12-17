@@ -1,3 +1,4 @@
+import { createRoomRouter } from '../../../src/capabilities/movement/room-route';
 import { afterEach, expect, test, vi } from 'vitest';
 import { nativeScoutIntelPorts } from '../../../src/app/native-scout-policy';
 import { nativeRemoteRoute } from '../../../src/app/remotes/native-route';
@@ -24,6 +25,10 @@ function fixture() {
 test('operational room routing returns an exact admitted corridor without modifying intel', () => {
   const f = fixture(), before = JSON.stringify(f.root);
   expect(nativeRemoteRoute(f.port,'W0N1','E0N1',f.policy,8,false,() => true)).toMatchObject({ allowedRooms: ['W0N1','E0N1'],maximumRooms: 8 });
+  const admitted = nativeRemoteRoute(f.port,'W0N1','E0N1',f.policy,8,false,() => true)!;
+  const findAgain = vi.fn(() => null), route = createRoomRouter(findAgain);
+  expect(route('W0N1','E0N1',admitted)).toMatchObject({ status: 'complete',rooms: ['W0N1','E0N1'] });
+  expect(findAgain).not.toHaveBeenCalled();
   expect(JSON.stringify(f.root)).toBe(before);
 });
 test('only retreat may escape an excluded origin, and its destination is never exempted', () => {

@@ -4,6 +4,8 @@ export interface RoutePolicy {
   costs: Readonly<Record<string, number>>;
   maximumRooms: number;
   allowedRooms?: readonly string[];
+  /** The allowance is an ordered route already resolved by the caller's room finder. */
+  resolvedCorridor?: true;
 }
 export type RoomRoute = { status: 'complete'; rooms: string[]; policyVersion: string }
   | { status: 'unavailable'; reason: 'destination-excluded' | 'no-route' | 'room-limit' };
@@ -25,13 +27,24 @@ export function createRoomRouter(find: RouteFinder) {
     if (excluded(destination)) return { status: 'unavailable', reason: 'destination-excluded' };
     if (origin === destination) return { status: 'complete', rooms: [origin], policyVersion: policy.version };
     const cost = (room: string) => excluded(room) ? Infinity : Object.hasOwn(policy.costs, room) ? policy.costs[room]! : 1;
-    const route = find(origin, destination, cost);
-    if (!route) return { status: 'unavailable', reason: 'no-route' };
-    if (route.at(-1) !== destination || route.some(excluded)) throw new Error('Route finder violated room policy');
-    const rooms = [origin, ...route];
-    if (rooms.length > policy.maximumRooms) return { status: 'unavailable', reason: 'room-limit' };
-    return { status: 'complete', rooms, policyVersion: policy.version };
+    const route = resolvedLeg(policy,origin,destination) ?? find(origin, destination, cost);
+    return finishRoute(origin,destination,route,excluded,policy);
   };
+}
+
+function finishRoute(origin: string,destination: string,route: readonly string[] | null,
+  excluded: (room: string) => boolean,policy: Readonly<RoutePolicy>): RoomRoute {
+  if (!route) return { status: 'unavailable',reason: 'no-route' };
+  if (route.at(-1) !== destination || route.some(excluded)) throw new Error('Route finder violated room policy');
+  const rooms = [origin,...route];
+  if (rooms.length > policy.maximumRooms) return { status: 'unavailable',reason: 'room-limit' };
+  return { status: 'complete',rooms,policyVersion: policy.version };
+}
+
+function resolvedLeg(policy: Readonly<RoutePolicy>, origin: string, destination: string): string[] | undefined {
+  const rooms = policy.allowedRooms;
+  if (!policy.resolvedCorridor || rooms?.[0] !== origin || rooms.at(-1) !== destination) return undefined;
+  return rooms.slice(1);
 }
 
 function validateCorridor(rooms: readonly string[] | undefined): void {
