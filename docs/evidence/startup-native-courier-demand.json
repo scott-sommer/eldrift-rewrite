@@ -210,6 +210,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "e2b8fc4260d90740331d97cefca1cade61b6b4e6db0f608a5924a6bb9c85808a",
       "uncompressedSha256": "e3ebf64d946c34d0abe7acf64b2fa223363184fd6436317e2b9c5873a9c77199"
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing",
+      "nativeSource": "e7affc5aca3cd08a96ba4c87bc0241b64d7a5b1e",
+      "expectedStatus": "failed",
+      "bundleSha256": "452360ac45270514b0de31b1f44aced7713a217032f3cf454d6bb1476d0f4576",
+      "rawFile": "docs/evidence/startup-native-courier-cycle-cpu.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6d6ffabc6cebf308705524e6a87d64c668c131f484982b312e0f23169c0e963b",
+      "uncompressedSha256": "5720b902c97981aed2571b9b454d148c02f3cf849e0dbd4a78b3b4d574fcebe0"
     }
   ]
 }
