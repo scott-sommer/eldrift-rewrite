@@ -1,3 +1,4 @@
+import { seedPlannedCouriers } from './pipeline-planned-courier-control';
 import { seedPlannedMiner } from './pipeline-planned-miner-control';
 import { projectProspectiveMiner } from './pipeline-prospective-miner';
 import type { ConfiguredPipelineMemory } from './pipeline-configured';
@@ -81,6 +82,7 @@ function project({ proposal,source,epoch,input,policy,compileTiming }: Candidate
   const prospectiveMiner = (Memory as ConfiguredPipelineMemory).pipelineConfiguredTraceMode
     ? compareMiner(proposal,input,result.spawning.births) : undefined;
   if (prospectiveMiner) seedPlannedMiner(prospectiveMiner);
+  seedPlannedCouriers(input,result.spawning.births,epoch);
   const control = createStartupHomeProject({ ...input,sources: input.sources.map(group => ({ ...group,
     motion: { ...group.motion,routes: group.motion.routes.map(({ request,approach,empty,loaded,exitDetour,depotDetour }) =>
       ({ request,approach,empty,loaded,...(exitDetour ? { exitDetour } : {}),...(depotDetour ? { depotDetour } : {}) })) } })) });

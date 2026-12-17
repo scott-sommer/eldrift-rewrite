@@ -1,4 +1,5 @@
 import type { PlannedMinerMemory } from './pipeline-planned-miner-control';
+import { followPlannedCourier } from './pipeline-planned-courier-control';
 import { followPlannedMiner } from './pipeline-planned-miner-control';
 import type { ConfiguredPipelineMemory } from './pipeline-configured';
 import { projectFrames } from './pipeline-home-frames';
@@ -63,7 +64,8 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
     },
     minerMove: (creep,command) => followPlannedMiner(movement,creep,command) ?? movement.move(creep,command),
     move(creep,command) {
-      const result = (Memory as PlannedMinerMemory).pipelinePlannedMinerHorizon ? movement.move(creep,command) : fixed.move(creep,command);
+      const result = (Memory as PlannedMinerMemory).pipelinePlannedMinerHorizon
+        ? followPlannedCourier(movement,creep,command) ?? movement.move(creep,command) : fixed.move(creep,command);
       if (traceTick() || earlyTraceTick()) commands.push({ name: creep.name,destination: command.destination,result });
       return result;
     },
