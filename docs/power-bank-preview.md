@@ -111,3 +111,5 @@ On 0ef40bb the observer refreshed the hidden bank at tick 125 and the expedition
 An operator can add extraHaulers to the formation and body request, ordered after the primary hauler. Each holds a distinct position adjacent to the bank. Automatic selection divides the expected power across the necessary haulers and rejects groups that cannot fit around the bank or meet the forecast. The expedition waits for all required bodies before engagement. Collection assigns only the remaining unattributed power and return tracks each hauler's cargo and receipt independently.
 
 Run node tools/engine/smoke.cjs --power-bank-multi-haul to verify a 1,500-power return with two haulers. The combat forecast still uses a single unboosted melee pair.
+
+On 89d12ab two different haulers each confirmed 750 power on tick 278. The expedition completed at tick 280 after the remaining squad arrived home. The single-hauler observer control, smoke 78, focused 12 and quality passed. [Native multi-hauler evidence](evidence/power-bank-preview.json).

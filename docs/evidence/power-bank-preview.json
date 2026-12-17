@@ -251,6 +251,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "aa82aa537a5355de78ce1bbfe677fc596a3d7386f6ed60047481bff606ac841e",
       "uncompressedSha256": "20f732a72cc919a19d9285ab9d05d95ed06a1a0db01e738ea3c7a26b4d6cbd3d"
+    },
+    {
+      "scenario": "power-bank-multi-haul",
+      "nativeSource": "89d12abe517b301c8f2326a98ed553842bcfdd8a",
+      "expectedStatus": "passed",
+      "bundleSha256": "2ed763cf260c02e86d7cce4e5e9b11abf7d15abd0af1c38a8db766120ec8b07a",
+      "rawFile": "docs/evidence/power-bank-multi-haul.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3521fd7b0309493afb8d738b8a4c3e68c0b9d5d7587b0d977c7a67173181e201",
+      "uncompressedSha256": "66fde05741b46e894d5fc0bac23966687b2c42b86b13ec7e60bc18fdad09e101"
+    },
+    {
+      "scenario": "power-bank-vision",
+      "nativeSource": "89d12abe517b301c8f2326a98ed553842bcfdd8a",
+      "expectedStatus": "passed",
+      "bundleSha256": "67a063bce136bff5291636f0042628ab341ee356d7a973c6adfa542fcf17be71",
+      "rawFile": "docs/evidence/power-bank-single-hauler-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "fcd5a25852668e873dd33ac2f3141a1674b17cd01bb9c1ca3789f880719dec64",
+      "uncompressedSha256": "bb09b61dfc1f4a6459cca2b36a464debb3e54231c5b257c2e983cb41fc8a6c47"
     }
   ]
 }
