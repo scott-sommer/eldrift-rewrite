@@ -1,0 +1,42 @@
+{
+  "issue": "ED-39",
+  "scope": "Explicit pre-recruitment under GCL pressure, owned spawnless NewSpawn bootstrap, and ordinary automatic expansion regression",
+  "fixture": "Test harness replenishes sponsor energy for the two marker scenarios. NewSpawn evidence reaches construction progress and uses the separately qualified common first-spawn lifecycle.",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 6,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "expansion-override",
+      "nativeSource": "ce6b014a29a1b15325b87c368b31453fc3489b79",
+      "expectedStatus": "passed",
+      "bundleSha256": "7b7fe7c28f95fdfbe21caa55c70b4885b544c6c306a1eb2452d7776b296707bc",
+      "rawFile": "docs/evidence/expansion-override-marker-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4562ca44e0b9d82fdcf470d43e15b74b5b2fab31acccd7cece787e70cf700e08",
+      "uncompressedSha256": "35e781e50e1fc5064b2f6f879d03be3889fce26d76dffaefc2203cee3f12d7e9"
+    },
+    {
+      "scenario": "new-spawn",
+      "nativeSource": "ce6b014a29a1b15325b87c368b31453fc3489b79",
+      "expectedStatus": "passed",
+      "bundleSha256": "d01205e2547ac1c4647061f693845b3397b48df2d119d5b2014af040f269890d",
+      "rawFile": "docs/evidence/new-spawn-marker-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "eb1d77827da909e8b3a8b12985eef6fa0126cf4ccd647d22f01bf1c6191cf60d",
+      "uncompressedSha256": "88d35443366e92e011ade956b03eb7485cf765cb77b8231a8f5c1772a2279b1e"
+    },
+    {
+      "scenario": "automatic-expansion",
+      "nativeSource": "ce6b014a29a1b15325b87c368b31453fc3489b79",
+      "expectedStatus": "passed",
+      "bundleSha256": "a8f200f83c7eea152cfe74623b3aa09bf12a4ee8263aa1228c3b9abd4bb46fa9",
+      "rawFile": "docs/evidence/automatic-expansion-marker-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "439e0b466af325d4e56f0b105ef12ee5d07cdb9680246275fd4233804d30604c",
+      "uncompressedSha256": "df28bd956b5676d9cef7ad487a506229e6db17250cd672e1779558638be0194f"
+    }
+  ]
+}
