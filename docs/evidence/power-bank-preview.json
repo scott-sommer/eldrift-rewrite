@@ -211,6 +211,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "e9c88258d680600a07b5edaeacb639ee5a62989d4fb63b806be75e033283d685",
       "uncompressedSha256": "a179fc6577734b5099f96fe6c9428625b4191b58c1f16a618f4e72c2760dbc6c"
+    },
+    {
+      "scenario": "power-bank-auto",
+      "nativeSource": "98a56720f74c89941b3606aa8ca0b3d54e90b329",
+      "expectedStatus": "passed",
+      "bundleSha256": "78dc5ecbbe93fd0ba79221d424041305eeee9c4c760b7f35960ce00ef1fa3649",
+      "rawFile": "docs/evidence/power-bank-automatic-cycle.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "03af9b3ff81aaafdd38ab2b9dae1108777b9deaa0b81754aae2665ff07c34f6a",
+      "uncompressedSha256": "2c8da97dad3c46981d4e5ef925395e9aead21d5762aa913b82775a654f3be90d"
+    },
+    {
+      "scenario": "power-bank-recruit",
+      "nativeSource": "98a56720f74c89941b3606aa8ca0b3d54e90b329",
+      "expectedStatus": "passed",
+      "bundleSha256": "e6355b5e58d5ca3147c30601539333a18cbbd8d7b93abe9a15696355bced183f",
+      "rawFile": "docs/evidence/power-bank-measured-recruitment-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6f71c071998463a6c947f760daa13f3d93df3902963941296f20d6e7016992ad",
+      "uncompressedSha256": "67bad4f8373c36fe4348bc6652cc51b982d1a330f4e169292f74626b134d2559"
     }
   ]
 }
