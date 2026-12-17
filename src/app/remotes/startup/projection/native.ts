@@ -12,8 +12,8 @@ import { startupProjectionSchedule } from './schedule';
 import { startupProjectionInput } from './input';
 import type { NativeStartupQuote, NativeStartupProjection, NativeStartupProjectionOptions, NativeCohortProjection } from './model';
 /** Initial prospective cohort strategy; refuses current labor/stock it cannot yet represent honestly. */
-export function createNativeStartupProjection(state: StatePort, cohorts?: NativeCohortProjection,minerArrival?: StartupMinerArrival) {
-  const observe = createNativeStartupProjectionInput(state,cohorts,minerArrival);
+export function createNativeStartupProjection(state: StatePort, cohorts?: NativeCohortProjection,minerArrival?: StartupMinerArrival,roster?: StartupHomeRoster) {
+  const observe = createNativeStartupProjectionInput(state,cohorts,minerArrival,roster);
   return (...args: Parameters<typeof observe>): NativeStartupProjection => {
     const observed = observe(...args);
     if (observed.status === 'ready') createStartupProject(observed.input);

@@ -1,3 +1,4 @@
+import type { StartupHomeRoster } from '../home-roster';
 import { observeStartupHomeRoster } from '../home-roster';
 import type { createMatrixSnapshots } from '../../../../../adapters/screeps/matrix-snapshots';
 import { remoteFleetIdentity } from '../../../../../features/remotes/fleet/identity';
@@ -36,12 +37,12 @@ export function createNativeStartupHomeMotionProjection(state: StatePort,snapsho
 }
 
 /** Bind the current native observations. Shared validation belongs to the forecast opener. */
-export function createNativeStartupHomeMotionCapture(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>) {
+export function createNativeStartupHomeMotionCapture(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>,capturedRoster?: StartupHomeRoster) {
   const prepare = (groups: readonly PreparedSourceProjection[],guard: () => boolean = () => true) => {
     if (!guard()) return deferred('budget');
     const ordered = [...groups].sort((a,b) => a.quote.plan.source.localeCompare(b.quote.plan.source));
     if (!compatibleRoster(ordered)) return deferred('home-motion-roster');
-    const roster = observeStartupHomeRoster(state,ordered[0]!.quote.plan.home);
+    const roster = capturedRoster ?? observeStartupHomeRoster(state,ordered[0]!.quote.plan.home);
     const project = createNativeStartupMotionCapture(state,snapshots,roster);
     const sources: CapturedSource[] = [];
     for (const { quote,options,blockers,paidNames,paidMiners } of ordered) {

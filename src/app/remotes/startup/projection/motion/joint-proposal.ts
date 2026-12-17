@@ -18,7 +18,7 @@ type PaidBinding = Extract<ReturnType<ReturnType<typeof createNativePaidCourierC
 export type PreparePaidSearch = () => ReturnType<PaidBinding['prepare']>;
 export type BeginPaidExit = NonNullable<ReturnType<PaidBinding['prepareExitDetour']>>;
 type Probe = (group: PaidHomeGroup,opening: PaidCourierContinuation,expected: PaidCourierContinuation,measure: (options: PaidCourierContinuationOptions) => PaidCourierContinuationResult,prepare: PreparePaidSearch,beginExit: BeginPaidExit | undefined) => void;
-export type JointCompilePhase = 'approvals' | 'paid-observation' | 'paid-observation-reused' | 'paid-capture' | 'paid-routes' | 'paid-routes-reused' | 'detour-capture' | 'home-projection' | 'collection-detours';
+export type JointCompilePhase = 'approvals' | 'approvals-reused' | 'paid-observation' | 'paid-observation-reused' | 'paid-capture' | 'paid-routes' | 'paid-routes-reused' | 'detour-capture' | 'home-projection' | 'collection-detours';
 type Groups = Parameters<ReturnType<typeof createNativeStartupHomeMotionCapture>['prepare']>[0][number][];
 type Phase = (completed: JointCompilePhase) => void;
 
@@ -33,16 +33,16 @@ interface CourierCapture {
 
 /** Capture every operand for joint work before any courier, source or detour search runs. */
 export function captureNativeJointProposal(state: StatePort,structures: StartupStructures,config: Readonly<RuntimeConfig>,
-  { quote,options,input }: RemoteStartupProposalObservation,guard: () => boolean,phase?: Phase) {
+  { quote,options,input,paidApprovals,roster }: RemoteStartupProposalObservation,guard: () => boolean,phase?: Phase) {
   if (quote.observedAt !== Game.time || !guard()) return deferred('joint-proposal-admission');
-  const approvals = createStartupApprovals(state,quote.plan.home).read().approvals;
+  const approvals = paidApprovals ?? createStartupApprovals(state,quote.plan.home).read().approvals;
   const snapshots = createMatrixSnapshots();
   const compile = createNativePaidCourierContinuation(state,snapshots);
-  phase?.('approvals');
+  phase?.(paidApprovals ? 'approvals-reused' : 'approvals');
   const groups: Groups = [{ quote,options,paidNames: [],blockers: [] }];
   const couriers: CourierCapture[] = [];
   for (const cohort of input.shared?.cohorts ?? []) {
-    const approval = approvals.find(row => row.job.source === cohort.source && row.job.room === cohort.room && row.job.observedAt === cohort.observedAt && row.approvedAt === cohort.approvedAt);
+    const approval = approvals.find(row => row.job.source === cohort.source && row.job.room === cohort.room && row.job.generation === cohort.generation && row.job.observedAt === cohort.observedAt && row.approvedAt === cohort.approvedAt);
     if (!approval) return deferred('missing-paid-approval');
     const group = { cohort,plan: approval.quote.plan };
     const peer = observePaidMotionQuote(state,group,config,structures,guard,snapshots,approval.quote);
@@ -58,7 +58,7 @@ export function captureNativeJointProposal(state: StatePort,structures: StartupS
   if (!guard()) return deferred('budget');
   const detours = prepareJointDetours(state,quote,groups.slice(1).map(group => group.quote.plan),config.remoteMaximumPathOps,guard,snapshots);
   phase?.('detour-capture');
-  const home = createNativeStartupHomeMotionCapture(state,snapshots).prepare(groups,guard);
+  const home = createNativeStartupHomeMotionCapture(state,snapshots,roster).prepare(groups,guard);
   phase?.('home-projection');
   if (home.status !== 'prepared') return home;
   return { status: 'prepared' as const,observedAt: quote.observedAt,couriers,home: home.begin,detours };

@@ -40,6 +40,7 @@ function verifyPlannedMiner(memory,forecast,couriers) {
   if (memory.pipelinePlannedCourierHorizon) {
     assert.ok(Object.values(memory.pipelinePlannedCourierMoves ?? {}).some(row => row.applied > 0));
     const staged = memory.pipelineStagedPaidSearch;
+    assert.ok(memory.pipelineJointProposal.compileTiming.phases.some(row => row.phase === 'approvals-reused'),'joint capture must reuse qualified proposal approvals');
     assert.equal(staged?.matches,true,'later admitted searches must match the synchronous paid compilation');
     const paidCount = memory.pipelineJointProposal.openings.reduce((sum,group) => sum+group.paid.length,0);
     assert.ok(paidCount > 1);

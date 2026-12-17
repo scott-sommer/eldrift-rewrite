@@ -12,7 +12,12 @@ export type StartupSurvey = (room: string,source: string) => SourceStartupSurvey
 
 /** Undefined permits ordinary allocation; null defers births; placement binds a selected origin. */
 export type RemoteBirthSelection = SpawnPlacement | null | undefined;
+type StartupApproval = import('../../../features/remotes/startup/approvals/model').StartupApproval;
+export type PaidMotionApproval = { approvedAt: number; job: Pick<StartupApproval['job'],'room' | 'source' | 'generation' | 'observedAt'>; quote: StartupApproval['quote'] };
+
 export interface RemoteStartupProposalObservation {
+  readonly roster?: import('./projection/home-roster').StartupHomeRoster;
+  readonly paidApprovals?: readonly PaidMotionApproval[];
   readonly quote: import('./projection/motion/model').NativeMotionQuote;
   readonly options: Readonly<import('./projection/model').NativeStartupProjectionOptions>;
   readonly input: import('../../../capabilities/economy/startup/delivery-model').StartupDeliveryInput;
