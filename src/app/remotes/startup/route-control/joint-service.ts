@@ -1,3 +1,4 @@
+import { createApprovedCourierGuidance } from './approved-courier-guidance';
 import { readJointRouteSnapshot,writeJointRouteSnapshot } from './joint-service-snapshot';
 import type { JointRouteSnapshot } from './joint-service-snapshot';
 import { atJointCollection,jointGoalOccupied,observeJointRouteTraffic } from './joint-route-traffic';
@@ -31,6 +32,7 @@ interface HomeRoutes { epoch: number; expiresAt: number; programs: ReadonlyMap<s
 /** Recoverable guidance for already-approved productive service. The movement dispatcher retains native legality and traffic authority. */
 export function createJointServiceRoutes(state: StatePort,movement: Pick<Movement,'move' | 'follow' | 'observedTraffic'>,
   config: (home: string) => Readonly<RuntimeConfig>,observe?: (name: string,variant: Guidance['variant'] | 'hold',next: TransitPlan['origin'] | undefined) => void) {
+  const approved = createApprovedCourierGuidance(state,config);
   const assignments = createRemoteAssignmentStore(state),homes = new Map<string,HomeRoutes>(),loaded = new Set<string>();
   const dispatched = new Set<string>(),recovering = new Set<string>(),fallback = new Set<string>(),directlyBlocked = new Set<string>();
   let observedAt = -1;
@@ -87,7 +89,14 @@ export function createJointServiceRoutes(state: StatePort,movement: Pick<Movemen
   function move(creep: Creep,command: MovementCommand) {
     if (command.range !== 0 || fallback.has(creep.id)) return movement.move(creep,command);
     const admitted = admittedProgram(creep);
-    if (!admitted) return movement.move(creep,command);
+    if (!admitted) {
+      const next = approved(creep,command);
+      if (!next) return movement.move(creep,command);
+      const result = movement.follow(creep,command,next.plan,next.index);
+      if (result.status === 'running') { dispatched.add(creep.id); observe?.(creep.name,next.variant,next.plan.path[next.index]); }
+      if (result.status === 'blocked' && result.reason !== 'fatigue') directlyBlocked.add(creep.id);
+      return result;
+    }
     const { program,routes } = admitted;
     restoreMarker(creep,routes.epoch,program);
     const traffic = observeJointRouteTraffic(creep,command.destination,routes.programs,queuedCollectors);
