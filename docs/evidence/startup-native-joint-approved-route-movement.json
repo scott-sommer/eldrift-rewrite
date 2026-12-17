@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Enabled native approved courier path guidance, gated payment, and full-horizon receipt comparison",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-guided-movement",
+      "nativeSource": "489810048183131d159454e4d6547aa18e834070",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "22c5f594bca7b1a964325e7477bc42679e8fef35d94dc047f93e29748eb173a9",
+      "rawFile": "docs/evidence/startup-native-joint-approved-route-movement.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a5c1b50807a51602e6b2c93236c92370c6bdb341785e2255f4a94f2260a17ae2",
+      "uncompressedSha256": "bb46836609c3cef40aa9d5312e4c9a87fae7d3c78f74ce6b8440fba2eec47088"
+    }
+  ]
+}
