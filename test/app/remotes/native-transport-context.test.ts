@@ -140,3 +140,27 @@ test('an unsafe collection room with available budget still cancels the trip and
   expect(createQuantityReservations(f.state).list(10)).toEqual([]);
   expect(f.dispatch.movement.move).toHaveBeenCalledTimes(1);
 });
+
+test('the immediate pickup reuses its own route while retaining guard, source and lease checks',() => {
+  const f = fixture(), creep = { ...f.creep,id: 'courier' } as Creep;
+  let available = true;
+  const context = createNativeRemoteTransportContext(f.state,f.dispatch,f.binding,{ ...f.options,guard: () => available });
+  const request = { id: 'pickup',owner: context.owner(f.demand),source: 'first',sink: 'home',resource: 'energy',quantity: 10,priority: 0,expiresAt: 50 };
+  const view = context.source(creep,f.demand)!;
+  const nativeRoute = vi.spyOn(Game.map,'findRoute').mockClear();
+  context.withCollectionApproach(creep,f.demand,view,() => {
+    expect(context.route(creep,request,'collect')).toBe(view.route);
+    expect(nativeRoute).not.toHaveBeenCalled();
+    available = false;
+    expect(context.route(creep,request,'collect')).toBeUndefined();
+    available = true;
+    f.first.pos.x = 1;
+    expect(context.route(creep,request,'collect')).toBeUndefined();
+    f.first.pos.x = 9;
+  });
+  expect(context.route(creep,request,'collect')).toEqual(view.route);
+  expect(nativeRoute).toHaveBeenCalledOnce();
+  const assignments = createRemoteAssignmentStore(f.state);
+  assignments.reconcile({ home: 'W0N1',tick: 10,lifetime: 100,expectedRevision: assignments.read().revision,plans: [] });
+  expect(context.withCollectionApproach(creep,f.demand,view,() => context.route(creep,request,'collect'))).toBeUndefined();
+});

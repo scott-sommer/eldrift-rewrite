@@ -4,6 +4,7 @@ import { selectedTransportSource, selectedTransportRequest } from './transport-s
 import type { RemoteTransportService } from './transport-service';
 import { eligibleTransportSource, transportSources } from './native-transport-sources';
 import type { RemoteTransportSource } from './native-transport-sources';
+import type { RoutePolicy } from '../../capabilities/movement/room-route';
 import type { StatePort } from '../../persistence/versioned-state';
 import type { LogisticsRequest } from '../../capabilities/logistics/request';
 import { createRemoteAssignmentStore } from '../../features/remotes/assignment-store';
@@ -19,10 +20,14 @@ import type { createNativeDispatch } from '../native-dispatch';
 export interface NativeRemoteTransportOptions extends NativeRemoteOptions {
   serviceMovement?: RemoteServiceMovement; trace?: TransportProbe; minimumBatch: number; requestLifetime: number; service?: RemoteTransportService; banking?: NativeRemoteBankingPolicy;
 }
+interface CollectionApproach { position: { room: string; x: number; y: number }; route: RoutePolicy; visible: boolean }
+interface ImmediateCollection { actor: string; tick: number; demand: RemoteTransportDemand; view: CollectionApproach }
+
 export function createNativeRemoteTransportContext(state: StatePort, dispatch: ReturnType<typeof createNativeDispatch>, binding: RemoteActorBinding, options: NativeRemoteTransportOptions) {
   if (![options.minimumBatch,options.requestLifetime].every(value => Number.isSafeInteger(value) && value >= 1)) throw new Error('Invalid remote transport limits');
   const assignments = createRemoteAssignmentStore(state), intel = createIntelStore(state);
   const travel = createNativeRemoteMovement(state,dispatch,options), policy = { terminalReserve: 0,...options.banking };
+  let immediateCollection: ImmediateCollection | undefined;
   function current(input: RemoteTransportDemand | undefined): RemoteTransportDemand | undefined {
     const value = input && assignments.resolve(input,Game.time);
     return value?.kind === 'mine' && value.home === binding.home ? value : undefined;
@@ -33,7 +38,7 @@ export function createNativeRemoteTransportContext(state: StatePort, dispatch: R
   }
   function authority(request: LogisticsRequest): RemoteTransportDemand | undefined {
     const token = transportToken(request);
-    if (!token || !owns(request) || !selectedTransportRequest(request,options.service)) return undefined;
+    if (!token || token.home !== binding.home || token.actor !== binding.owner || !selectedTransportRequest(request,options.service)) return undefined;
     const value = assignments.resolve(token,Game.time);
     return value?.kind === 'mine' ? value : undefined;
   }
@@ -63,10 +68,20 @@ export function createNativeRemoteTransportContext(state: StatePort, dispatch: R
     const demand = authority(request);
     if (!demand || request.resource !== RESOURCE_ENERGY) return undefined;
     if (phase === 'deliver') return sinks().some(sink => sink.id === request.sink) ? travel.route(creep,binding.home,binding.home,true) : undefined;
-    const view = approach(creep,demand);
+    const view = collectionApproach(creep,demand);
     return view && validSource(request.source,view.position,options.service) ? view.route : undefined;
   }
-  return { current,owns,authority,approach,source,sinks,route,travel,owner: (demand: RemoteTransportDemand) => remoteTransportOwner(demand,binding.owner) };
+  function collectionApproach(creep: Creep,demand: RemoteTransportDemand): CollectionApproach | undefined {
+    const current = immediateCollection;
+    if (!current || current.actor !== creep.id || current.tick !== Game.time || !sameCollectionDemand(current.demand,demand)) return approach(creep,demand);
+    return options.guard() ? current.view : undefined;
+  }
+  function withCollectionApproach<T>(creep: Creep,demand: RemoteTransportDemand,view: CollectionApproach,execute: () => T): T {
+    const previous = immediateCollection;
+    immediateCollection = { actor: creep.id,tick: Game.time,demand,view };
+    try { return execute(); } finally { immediateCollection = previous; }
+  }
+  return { current,owns,authority,approach,source,sinks,route,travel,withCollectionApproach,owner: (demand: RemoteTransportDemand) => remoteTransportOwner(demand,binding.owner) };
 }
 function neutral(controller: { owner: string | null; reservation: { username: string } | null } | null | undefined, username: string): boolean {
   return !controller?.owner && (!controller?.reservation || controller.reservation.username === username);
@@ -75,4 +90,9 @@ function neutral(controller: { owner: string | null; reservation: { username: st
 function validSource(id: string, source: { room: string; x: number; y: number }, service?: RemoteTransportService): boolean {
   const target = Game.getObjectById(id as Id<RemoteTransportSource>);
   return !!target && eligibleTransportSource(target,source) && selectedTransportSource(target,service);
+}
+
+function sameCollectionDemand(a: RemoteTransportDemand,b: RemoteTransportDemand): boolean {
+  return a.id === b.id && a.assignment === b.assignment && a.generation === b.generation
+    && a.home === b.home && a.room === b.room && a.source === b.source;
 }

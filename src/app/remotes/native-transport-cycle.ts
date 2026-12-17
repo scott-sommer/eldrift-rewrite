@@ -69,7 +69,9 @@ export function createNativeRemoteTransportCycle(state: StatePort, dispatch: Ret
     for (const sink of sinks) {
       if (!options.guard()) return;
       if (probe.step('admit',() => admit(creep,demand,view.endpoint!,sink,maximum))) {
-        dispatch.activate(); probe.step('execute',() => execute(creep.name,creep)); return;
+        dispatch.activate();
+        context.withCollectionApproach(creep,demand,view,() => probe.step('execute',() => execute(creep.name,creep)));
+        return;
       }
     }
     if (sinks.length) stage(creep,view);
