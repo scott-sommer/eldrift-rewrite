@@ -5,7 +5,9 @@ interface ServiceCall { name: string; action: string; target: string; code: numb
 let clock = -1;
 let calls: ServiceCall[] = [];
 function enabled(): boolean {
-  return (Memory as ConfiguredPipelineMemory).pipelineConfiguredVariant === 'shared' && ((Game.time >= 90 && Game.time < sharedRouteStart+sharedRouteFrames) || (Game.time >= 305 && Game.time <= 340));
+  const memory = Memory as ConfiguredPipelineMemory;
+  if (memory.pipelineJointReceiptMode) return Game.time >= 90;
+  return memory.pipelineConfiguredVariant === 'shared' && ((Game.time >= 90 && Game.time < sharedRouteStart+sharedRouteFrames) || (Game.time >= 305 && Game.time <= 340));
 }
 function currentCalls(): ServiceCall[] {
   if (clock !== Game.time) { clock = Game.time; calls = []; }

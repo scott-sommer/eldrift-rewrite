@@ -1,3 +1,4 @@
+import { recordJointTrajectory } from './pipeline-joint-trajectory';
 import { captureJointProposal,finishJointProposal } from './pipeline-joint-proposal';
 import { captureOpeningMotion,finishOpeningMotion } from './pipeline-approval-motion';
 import type { RemoteStartupProbe } from '../../src/app/remotes/startup/model';
@@ -85,6 +86,7 @@ function before(): void {
   }
 }
 function probe(): Record<string,unknown> {
+  recordJointTrajectory();
   finishOpeningMotion();
   finishJointProposal(state);
   recordCalibrationFrame();

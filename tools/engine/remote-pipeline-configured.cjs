@@ -1,3 +1,4 @@
+const { compareJointTrajectory } = require('./pipeline-joint-trajectory.cjs');
 const { compareProspectiveReceipts } = require('./pipeline-shared-receipts.cjs');
 const { verifySharedHome,verifySharedDeadlineProbe } = require('./pipeline-shared-home.cjs');
 const assert = require('node:assert/strict');
@@ -56,6 +57,7 @@ function verifyJointReceipts(memory,evidence,approval) {
   evidence.receipts = { forecast,comparisons,predicted: totals('predicted'),actual: totals('actual') };
   assert.ok(comparisons.every(group => group.couriers.some(row => row.actual.length > 0)),'both sources must have actual native receipts');
   assert.ok(evidence.receipts.predicted.receipts > 0,'forecast must include receipts');
+  evidence.receipts.trajectory = compareJointTrajectory(memory,forecast,couriers);
 }
 function verifyRefused(memory,evidence) {
   const rows = memory.pipelineRows, births = Object.values(memory.pipelineBirths), last = rows.at(-1);
