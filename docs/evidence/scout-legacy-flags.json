@@ -1,0 +1,26 @@
+{
+  "issue": "ED-39",
+  "scope": "Exact home Scout flag matching, live updates, reload and configured fallback control",
+  "native": [
+    {
+      "scenario": "scout-legacy-flags",
+      "nativeSource": "61b6c47201d6cbc2556818875786b88a1d6a2dfb",
+      "expectedStatus": "passed",
+      "bundleSha256": "dcf19604ef355f437b5676848efe064803008069d9d85fb1a5e95f799c4e3fac",
+      "rawFile": "docs/evidence/scout-legacy-flags-flag-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e1ba86f37d3e83fbb8217b3934354d32c344a62d694b9878b76ae3240055acce",
+      "uncompressedSha256": "d9a014a7ffeb99f88e835f0a349cd0f766b5b26a91af48e86764a4530fb84124"
+    },
+    {
+      "scenario": "scout-fallback",
+      "nativeSource": "61b6c47201d6cbc2556818875786b88a1d6a2dfb",
+      "expectedStatus": "passed",
+      "bundleSha256": "298f114ed4f6ec893e81003966c97779a20d84786e4e791ba056d4a7ab32cd33",
+      "rawFile": "docs/evidence/scout-fallback-flag-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ceccd4f71e0661a3546679ac3d8894b0d305a500f00c7ef05a736babcb738712",
+      "uncompressedSha256": "3e81a502fb7a514e3c90d8cc49cf83726cd77c5b6be031fb9c3e4e6b5b186e8d"
+    }
+  ]
+}
