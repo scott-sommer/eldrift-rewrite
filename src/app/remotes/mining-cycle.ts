@@ -21,21 +21,25 @@ export function createRemoteMiningCycle<Context>(state: StatePort,binding: { hom
   const behaviors = { 'remote-mine': createRemoteMiningTaskBehavior(state,ports),...banking };
   const definitions = { ...otherDefinitions,...behaviors },execute = createTaskRunner(state,behaviors,ports.clock,definitions);
   const head = (context: Context) => peekState(state,'tasks/'+ports.unit(context),taskSchema(ports.unit(context),definitions))?.queue[0];
-  function prepare(context: Context,demand?: RemoteMiningDemand): boolean {
-    const task = head(context),name = ports.unit(context);
-    if (!task && ports.cargo(context) > 0) { ports.retire(context,binding.home,'remote-return:'+name); return false; }
-    if (!demand && task?.kind === 'remote-mine') cancelTask(state,name,task.id,definitions);
-    if (demand?.home === binding.home) assignRemoteTask(state,definitions,'remote-mine',name,demand,ports.clock(),ports.lifetime(context));
-    return true;
+  function service(context: Context,demand?: RemoteMiningDemand): void {
+    const task = head(context), name = ports.unit(context);
+    if (!demand && task?.kind === 'remote-mine') {
+      cancelTask(state,name,task.id,definitions);
+      if (head(context)) execute(name,context);
+      else ports.retire(context,binding.home,'remote-return:'+name);
+      return;
+    }
+    const assigned = demand?.home === binding.home && (task || ports.cargo(context) === 0)
+      ? assignRemoteTask(state,definitions,'remote-mine',name,demand,ports.clock(),ports.lifetime(context)) : undefined;
+    if (task || assigned) execute(name,context);
+    else ports.retire(context,binding.home,'remote-return:'+name);
   }
   return { definitions,
     run(context: Context,demand?: RemoteMiningDemand): void {
       if (!ports.eligible(context)) return;
       const mode = ports.mode(context,definitions);
-      if (mode === 'hold') return;
-      if (mode === 'service' && !prepare(context,demand)) return;
-      if (head(context)) execute(ports.unit(context),context);
-      else if (mode === 'service') ports.retire(context,binding.home,'remote-return:'+ports.unit(context));
+      if (mode === 'service') service(context,demand);
+      if (mode === 'bank' && head(context)) execute(ports.unit(context),context);
     },
   };
 }
