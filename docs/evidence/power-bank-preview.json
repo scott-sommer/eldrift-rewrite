@@ -111,6 +111,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "0fe4d8ab5de9b9dd771d9efa702f2e01e050dd5ce9db251571b8ff8a82e64755",
       "uncompressedSha256": "c2a3d674a856981b844161b36b25e21d28d6e4df9a96d26fd187e027750f6d2b"
+    },
+    {
+      "scenario": "power-bank-preview",
+      "nativeSource": "336996d52b27fe1bd62db310af9219e2904d41ac",
+      "expectedStatus": "passed",
+      "bundleSha256": "4e1a293065be7db6d259f08cbc5bd396760c2d72add8f3077915c43918d7b426",
+      "rawFile": "docs/evidence/power-bank-paired-combat.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "61549f6d5ce69c864c45822ab421edf7f935c27bcc05d1a209b4e9c14d25ffae",
+      "uncompressedSha256": "dc81698984ef3cdce5937ce242796d85b968b4c4c8a36c07b3ed9151f1c9c560"
     }
   ]
 }
