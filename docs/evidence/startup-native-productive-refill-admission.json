@@ -1,0 +1,36 @@
+{
+  "issue": "ED-29",
+  "scope": "Clean productive native admission follows witnessed household refills and preserves the exact delayed remote queue clocks. Includes ordinary refill and deadline controls.",
+  "native": [
+    {
+      "scenario": "remote-refill-admission",
+      "nativeSource": "026a263df9c89c8aa9112b47f452ae47d22f9dd0",
+      "expectedStatus": "passed",
+      "bundleSha256": "15e530a6dd7128ae7458a0785fd1cc15aee6883f1284f4d60d26fcc50643f930",
+      "rawFile": "docs/evidence/startup-native-productive-refill-admission-remote-refill-admission.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6163ea345e8217c5ba4d8775ba5d4e402937b1ada320537429da48b54946b00e",
+      "uncompressedSha256": "bb08719e07a2ae14106f038f6da0c2b7583b3f7e146286731f30835a472b0785"
+    },
+    {
+      "scenario": "household-refill-runtime",
+      "nativeSource": "026a263df9c89c8aa9112b47f452ae47d22f9dd0",
+      "expectedStatus": "passed",
+      "bundleSha256": "e7247a4890ea7765e949b5c378491b32bbfa04a58a18ee7b5f86661486b373db",
+      "rawFile": "docs/evidence/startup-native-productive-refill-admission-household-refill-runtime.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "509b9d875e2e0e3099f532a36f6391b2dddceb63b7e7d6ce64dc3fa777f2af02",
+      "uncompressedSha256": "63e0dd3d8b1956052ecf928a160339a235fd568a9b81e28c35abbb16635fe3b9"
+    },
+    {
+      "scenario": "household-refill-runtime-tight",
+      "nativeSource": "026a263df9c89c8aa9112b47f452ae47d22f9dd0",
+      "expectedStatus": "passed",
+      "bundleSha256": "3687b3acf5960f35a6a69854c547e4fe78b1005bced9c59fd0ff4c8312fc2e96",
+      "rawFile": "docs/evidence/startup-native-productive-refill-admission-household-refill-runtime-tight.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e96358f24451bd2fa5f5c774c6751d05adc078478b3ccdf937fec4b06cef9858",
+      "uncompressedSha256": "82fdab5b644e1cab8ea4f3fad30596f90f221a39b2eb18cd0f4697308f1fe631"
+    }
+  ]
+}
