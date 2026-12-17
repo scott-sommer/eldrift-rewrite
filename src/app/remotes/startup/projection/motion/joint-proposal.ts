@@ -40,7 +40,7 @@ export function compileNativeJointProposal(state: StatePort,structures: StartupS
   const projected = createNativeStartupHomeMotionProjection(state)(groups,guard);
   phase?.('home-projection');
   if (projected.status !== 'ready') return projected;
-  const peers = groups.slice(1).map(group => group.quote.plan.collection);
+  const peers = groups.slice(1).map(group => group.quote.plan);
   const sources = projected.input.sources.map(source => {
     const motion = source.id === quote.plan.source
       ? bindCollectionDetours(state,quote,source.motion,peers,config.remoteMaximumPathOps,guard) : source.motion;

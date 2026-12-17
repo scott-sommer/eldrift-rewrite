@@ -14,24 +14,27 @@ import type { NativeMotionQuote } from './model';
 
 type Route = StartupProjectMotionInput['routes'][number];
 type CollectionDetour = NonNullable<Route['collectionDetour']>;
+interface PeerService { collection: Position; station: Position }
 
 /** Capture an alternative only for fixed legs that cross another source's service tile. */
 export function bindCollectionDetours(state: StatePort,quote: NativeMotionQuote,motion: StartupProjectMotionInput,
-  peers: readonly Position[],maximumOps: number,guard: () => boolean): StartupProjectMotionInput {
+  peers: readonly PeerService[],maximumOps: number,guard: () => boolean): StartupProjectMotionInput {
   const first = motion.routes[0];
   if (!first || !peers.length || !guard()) return motion;
   const intel = createIntelStore(state),context = { intel: (room: string) => intel.peek(room,Game.time).record };
   const snapshots = createMatrixSnapshots(),rooms = [...quote.rooms];
   const matrices = prepareRemoteMatrices(context,rooms,1,snapshots);
   const terrain = createMotionTerrain(nativeMotionEnvironment(matrices,rooms));
-  const avoid = new Set(peers.map(tileKey)),legs = startupTravelLegs(quote.plan);
+  const avoided = new Set(peers.map(peer => tileKey(peer.collection)));
+  const blocked = peers.flatMap(peer => [peer.collection,peer.station]);
+  const legs = startupTravelLegs(quote.plan);
   const paths = new Map<'empty' | 'loaded',readonly Position[]>();
   for (const [name,index] of [['empty',3],['loaded',4]] as const) {
-    const primary = first[name],crossing = primary.path.findIndex(point => avoid.has(tileKey(point)));
+    const primary = first[name],crossing = primary.path.findIndex(point => avoided.has(tileKey(point)));
     if (crossing < 0) continue;
     const prefix = primary.path.slice(0,crossing),request = legs[index]!;
     const origin = prefix.at(-1) ?? primary.origin;
-    const measured = measureRemoteLeg(context,{ ...request,origin,blocked: [...(request.blocked ?? []),...peers],clock: 'action' },rooms,maximumOps,snapshots,guard);
+    const measured = measureRemoteLeg(context,{ ...request,origin,blocked: [...(request.blocked ?? []),...blocked],clock: 'action' },rooms,maximumOps,snapshots,guard);
     if (measured.status === 'complete' && measured.path && !terrain.path(origin,measured.path,guard)) paths.set(name,[...prefix,...measured.path]);
   }
   if (!paths.size) return motion;
