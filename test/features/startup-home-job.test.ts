@@ -1,3 +1,4 @@
+import { createHomeJobStore } from '../../src/features/remotes/startup/planning/home-job-store';
 import { createJointForecast } from '../../src/app/remotes/startup/economic/joint-forecast';
 import { expect,test,vi } from 'vitest';
 import * as wire from '../../src/features/remotes/startup/planning/home-job-input';
@@ -124,4 +125,17 @@ test('a shared home opens one admitted stage at a time from the detached two-sou
   const command = { revision: 1,tick: openedAt!+1,binding: context.binding };
   expect(planner.advance(command,31)).toMatchObject({ status: 'complete',through: 31 });
   expect(planner.result({ ...command,revision: 2 })).toEqual(expected.result());
+});
+
+test('shared planning enforces the exact encoded record limit when input is reused',() => {
+  const memory = {},store = createHomeJobStore(createMemoryPort(() => memory),'W0N1');
+  const checkpoint = createStartupHomeProject(startupHomeBirthInput()).checkpoint();
+  const job = { binding: 'budget',observedAt: 1,expiresAt: 10,input: '',checkpoint };
+  const overhead = JSON.stringify({ revision: 1,clock: 1,job }).length;
+  const remaining = 262144-overhead;
+  job.input = '"'.repeat(Math.floor(remaining/2))+'x'.repeat(remaining%2);
+  expect(JSON.stringify({ revision: 1,clock: 1,job }).length).toBe(262144);
+  expect(store.save(0,1,job)).toBe('saved');
+  expect(store.save(1,2,{ ...job,binding: job.binding+'x' })).toBe('capacity');
+  expect(store.read()).toMatchObject({ revision: 1,clock: 1 });
 });

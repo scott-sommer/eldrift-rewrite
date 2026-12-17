@@ -29,13 +29,24 @@ export function createHomeJobStore(state: StatePort,home: string) {
   if (!room(home)) throw new Error('Invalid shared home planning room');
   const key = stateKey('remoteStartupHomePlanning',home);
   const read = () => peekState(state,key,schema) ?? schema.initial();
+  let measuredInput: string | undefined,encodedInputLength = 0;
+  function recordLength(record: HomeJobRecord): number {
+    const { job } = record;
+    if (!job) return JSON.stringify(record).length;
+    // The immutable input is already JSON text, so its quoted size includes escaping.
+    if (measuredInput !== job.input) {
+      measuredInput = job.input;
+      encodedInputLength = JSON.stringify(job.input).length;
+    }
+    return JSON.stringify({ ...record,job: { ...job,input: '' } }).length+encodedInputLength-2;
+  }
   return {
     read,
     save(revision: number,clock: number,job: HomeJob | null): 'saved' | 'conflict' | 'capacity' {
       return updateState(state,key,schema,current => {
         if (revision !== current.revision || clock < current.clock) return { result: 'conflict' } as const;
         const next = { revision: revision+1,clock,job };
-        if (JSON.stringify(next).length > maximumRecordLength) return { result: 'capacity' } as const;
+        if (recordLength(next) > maximumRecordLength) return { result: 'capacity' } as const;
         return { result: 'saved',data: next } as const;
       });
     },
