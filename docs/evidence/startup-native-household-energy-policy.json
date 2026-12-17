@@ -1,0 +1,61 @@
+{
+  "issue": "ED-29",
+  "scope": "Native SDK payment ordering for guarded household labor and exact remote-capital conservation under the explicit room-wide policy. The mixed-policy run retains an unexplained five-energy surplus.",
+  "native": [
+    {
+      "scenario": "automatic-household-labor-sdk-order",
+      "nativeSource": "ef6477a0d68f1dfbf8cf14176445bf0a5738f992",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "ee748e59e7eb9c25b3ac3526b3d239fcf2a9064e4eca62dacee905d50db3f065",
+      "rawFile": "docs/evidence/startup-native-household-energy-policy-sdk-order.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1fa5bf1cc35b46c9b59fbf762c78ce0e3a27d057d6bf6a3c3ac1e01dac158c9a",
+      "uncompressedSha256": "e1eb72ce24e7642bb2a5491f50ddc2932b53f965546c2388d37510e27bf22460"
+    },
+    {
+      "scenario": "remote-pipeline-automatic-labor-mixed-policy",
+      "nativeSource": "fbad2e7d0e47530b66a67789cbbb39a3c62a68fb",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "45ec90b55e76dee5f27006933502156ad5adf181c09183046375b3ca952411f1",
+      "rawFile": "docs/evidence/startup-native-household-energy-policy-mixed-policy.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "32b637b7e634dc73fa17c91e0827e9dcc14e586a39118585b8a5a2677efad0a6",
+      "uncompressedSha256": "8d0b87146c518229c8b7b1cf802b38906e670adf0c542d95baba09965e7e02ce"
+    },
+    {
+      "scenario": "automatic-household-labor-underfunded",
+      "nativeSource": "ef6477a0d68f1dfbf8cf14176445bf0a5738f992",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "a5f0e9b513931c517f8bc9e15a2f639f95e7ea93b210ce0643d65d0f426de9f8",
+      "rawFile": "docs/evidence/startup-native-household-energy-policy-underfunded.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4a3a4e248af1055d869c0388a5b1a12ace2a27a124a89ace93a59bae5c740c1f",
+      "uncompressedSha256": "5e89aae387531d29fba63347ff337194cb71893bac3d57f294f4f2f54e6226fa"
+    },
+    {
+      "scenario": "automatic-household-labor-queued-remote",
+      "nativeSource": "ef6477a0d68f1dfbf8cf14176445bf0a5738f992",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "95028a25c796a4b7d64d388cca55f4a0bf4d573e7710019391e0ae929a0ef2dd",
+      "rawFile": "docs/evidence/startup-native-household-energy-policy-queued-remote.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1c69582ad4d517da8a7792399ebfffaaff1d7b8f2672488b4403147a2665cc13",
+      "uncompressedSha256": "95e6008cd6494fd9a91935df2d19b325bc4127393be47b3ab6ca083a86ff33a2"
+    },
+    {
+      "scenario": "remote-pipeline-automatic-labor",
+      "nativeSource": "35a54ceb13431d3a603384f0cc0ffef93c20c46d",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "144d9717df77649d3d6992210e1f0a7635da123f258b7bb183978730b0305a18",
+      "rawFile": "docs/evidence/startup-native-household-energy-policy-room-order.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "36a4d596bf242af9ad9b350da50cbebb47458651101d210296a41683ca40ed68",
+      "uncompressedSha256": "0a4b03b2f24c6662402e36e8ef216c52b330cad38997fb6b03c531b39c471439"
+    }
+  ]
+}
