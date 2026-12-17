@@ -89,3 +89,17 @@ if (review.status === 'ready') labs.configure('W0N1', review.patch);
 ```
 
 The preview leaves Memory untouched. The existing lab configuration path applies the reviewed patch and retains responsibility for native ownership checks. The engine rehearsal converted a live XGH2O role, stocked the lab, confirmed two boosted WORK parts, reloaded the module and closed the boost courier queue. The unmodified boost scenario passed as a control. The first migration and control runs both failed the older cleanup assertion because it included an active upgrader's one-tick collection reservation. The revised verifier requires that exact claim to match the live worker task, current tick and next-tick expiry, and still refuses unmatched claims. [Native evidence](evidence/legacy-boost-migration.json).
+
+## Upgrade Room marker migration
+
+Legacy controller.js used a case-sensitive Upgrade substring on a native flag and selected the room at the flag position. The rewrite exposes an explicit migration for visible owned rooms:
+
+```javascript
+const rooms = require('main').rooms;
+const review = rooms.previewLegacyUpgrade('W0N1');
+if (review.status === 'ready') rooms.applyLegacyUpgrade('W0N1', review.intent);
+```
+
+The preview is read-only. Application checks the same flag names and positions again, refuses an explicitly disabled room override, and writes only the specialist runtime setting upgradeRoomEnabled. Flags and other operator settings are retained. Reapplying the same marker is idempotent. Lifecycle, spawning, master and supply options require their own configuration.
+
+The 24-tick private scenario on 66deb53 kept the empire default disabled and enabled the specialist runtime only through the migrated room override. It recorded 6,846 controller progress, renewal and 42 boosted WORK parts with reloads at ticks 7 and 15. The ordinary Upgrade Room control also passed. [Native evidence](evidence/legacy-upgrade-flag.json).

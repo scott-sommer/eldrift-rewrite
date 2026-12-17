@@ -1,0 +1,26 @@
+{
+  "issue": "ED-44",
+  "scope": "Explicit migration of a legacy Upgrade flag into an owned room configuration and native specialist runtime.",
+  "native": [
+    {
+      "scenario": "legacy-upgrade-flag",
+      "nativeSource": "66deb53090cbf5f3711d50b4ded41a17f7e69b6d",
+      "expectedStatus": "passed",
+      "bundleSha256": "013b101913a7df5a34feef2dd16e111dacf8736b00ba6a5b2fa0b85fa5516ab3",
+      "rawFile": "docs/evidence/legacy-upgrade-flag-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3c7a1d86881a5f9c86a0fae2618b1eb4065610ae75a2585feae7ec56ed4fdc50",
+      "uncompressedSha256": "80f0c1ded0e1246e40a64a3f6cb004c7839fc3700f66662d92365ffe058cd44f"
+    },
+    {
+      "scenario": "upgrade-room",
+      "nativeSource": "66deb53090cbf5f3711d50b4ded41a17f7e69b6d",
+      "expectedStatus": "passed",
+      "bundleSha256": "383a0c7e544e22a3c8706242a60ca85671227354f38e2c76985a385093bcf684",
+      "rawFile": "docs/evidence/legacy-upgrade-flag-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3fb87cbf9989f148bd3ae3a0ec1818478a0783de88cbab09be175ed51a2133a6",
+      "uncompressedSha256": "64a51a062187103112a03040dcf6009d02a8d3c629fa60276530ce6687cf2536"
+    }
+  ]
+}
