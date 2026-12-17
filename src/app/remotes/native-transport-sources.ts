@@ -11,6 +11,13 @@ export function transportSources(room: Room, source: Position): RemoteTransportS
   return [...containers,...room.find(FIND_DROPPED_RESOURCES)].filter(item => eligibleTransportSource(item,source))
     .sort((a,b) => stock(b)-stock(a) || a.id.localeCompare(b.id));
 }
+/** The quoted station identifies a single tile, so no room-wide ranking is needed. */
+export function stationContainer(room: Room,source: Position,station: Position): StructureContainer | undefined {
+  if (source.room !== station.room) return undefined;
+  return room.lookForAt(LOOK_STRUCTURES,station.x,station.y).find((item): item is StructureContainer =>
+    item.structureType === STRUCTURE_CONTAINER && eligibleTransportSource(item,source));
+}
+
 function stock(target: RemoteTransportSource): number {
   return 'resourceType' in target ? target.amount : target.store.energy;
 }

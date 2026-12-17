@@ -20,8 +20,8 @@ function fixture() {
   if (demand.kind !== 'mine') throw new Error('Expected mine');
   const container = (id: string,energy: number) => ({ id,structureType: 'container',pos: { roomName: 'E0N1',x: 9,y: 10 },store: { energy } });
   const first = container('first',10), second = container('second',100);
-  vi.stubGlobal('STRUCTURE_CONTAINER','container'); vi.stubGlobal('FIND_STRUCTURES',1); vi.stubGlobal('FIND_DROPPED_RESOURCES',2); vi.stubGlobal('RESOURCE_ENERGY','energy'); vi.stubGlobal('ERR_NO_PATH',-2);
-  vi.stubGlobal('Game',{ time: 10,rooms: { W0N1: { controller: { my: true } },E0N1: { find: (kind: number) => kind === 1 ? [first,second] : [] } },
+  vi.stubGlobal('STRUCTURE_CONTAINER','container'); vi.stubGlobal('LOOK_STRUCTURES','structure'); vi.stubGlobal('FIND_STRUCTURES',1); vi.stubGlobal('FIND_DROPPED_RESOURCES',2); vi.stubGlobal('RESOURCE_ENERGY','energy'); vi.stubGlobal('ERR_NO_PATH',-2);
+  vi.stubGlobal('Game',{ time: 10,rooms: { W0N1: { controller: { my: true } },E0N1: { find: (kind: number) => kind === 1 ? [first,second] : [],lookForAt: (_kind: string,x: number,y: number) => [first,second].filter(item => item.pos.x === x && item.pos.y === y) } },
     getObjectById: (id: string) => id === 'first' ? first : second,
     map: { getRoomStatus: () => ({ status: 'normal' }),findRoute: (origin: string,target: string) => origin === target ? [] : [{ room: target,exit: 3 }] } });
   const dispatch = { activate: vi.fn(),movement: { move: vi.fn() } } as unknown as ReturnType<typeof createNativeDispatch>;
@@ -53,7 +53,13 @@ test('selected transport uses only its quoted container and refuses changed requ
   const f = fixture(); f.second.pos.x = 10; f.second.pos.y = 9;
   const service = { station: { room: 'E0N1',x: 9,y: 10 },collection: { room: 'E0N1',x: 8,y: 10 },deposit: { room: 'W0N1',x: 1,y: 1 },endpoint: 'home' };
   const context = createNativeRemoteTransportContext(f.state,f.dispatch,f.binding,{ ...f.options,service });
+  const scan = vi.spyOn(Game.rooms.E0N1!,'find'), look = vi.spyOn(Game.rooms.E0N1!,'lookForAt');
+  expect(context.source(f.creep,f.demand)?.endpoint).toBeUndefined();
+  expect(look).not.toHaveBeenCalled();
+  Object.assign(f.creep.pos,{ roomName: 'E0N1',x: 8,y: 10 });
   expect(context.source(f.creep,f.demand)?.endpoint?.id).toBe('first');
+  expect(look).toHaveBeenCalledWith(LOOK_STRUCTURES,9,10);
+  expect(scan).not.toHaveBeenCalled();
   const request = { id: 'fixed-trip',owner: context.owner(f.demand),source: 'first',sink: 'home',resource: 'energy',quantity: 10,priority: 0,expiresAt: 50,service: transportService(service) };
   expect(context.route(f.creep,request,'collect')).toBeDefined();
   expect(context.authority({ ...request,sink: 'alternate' })).toBeUndefined();

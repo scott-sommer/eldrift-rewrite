@@ -2,9 +2,11 @@ import type { RemoteServiceMovement } from './service-movement';
 import type { TransportProbe } from './transport-probe';
 import { selectedTransportSource, selectedTransportRequest } from './transport-service';
 import type { RemoteTransportService } from './transport-service';
-import { eligibleTransportSource, transportSources } from './native-transport-sources';
+import { eligibleTransportSource, stationContainer, transportSources } from './native-transport-sources';
 import type { RemoteTransportSource } from './native-transport-sources';
 import type { RoutePolicy } from '../../capabilities/movement/room-route';
+import { withinRange } from '../../capabilities/movement/path-model';
+import { movementPosition } from '../../adapters/screeps/movement-traffic';
 import type { StatePort } from '../../persistence/versioned-state';
 import type { LogisticsRequest } from '../../capabilities/logistics/request';
 import { createRemoteAssignmentStore } from '../../features/remotes/assignment-store';
@@ -60,7 +62,10 @@ export function createNativeRemoteTransportContext(state: StatePort, dispatch: R
   function source(creep: Creep, demand: RemoteTransportDemand) {
     const view = approach(creep,demand); if (!view) return undefined;
     const room = Game.rooms[demand.room];
-    return { ...view,endpoint: room && transportSources(room,view.position).find(source => selectedTransportSource(source,options.service)) };
+    const service = options.service;
+    if (!room || service && !withinRange(movementPosition(creep.pos),service.collection,0)) return { ...view,endpoint: undefined };
+    const endpoint = service ? stationContainer(room,view.position,service.station) : transportSources(room,view.position)[0];
+    return { ...view,endpoint };
   }
   function sinks() {
     const room = Game.rooms[binding.home];
