@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Detached travel snapshot preparation and separately admitted native path search",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-detached-travel-search",
+      "nativeSource": "819ccdecb96ad2419bea8215b1daabafa396e9af",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "68cb6ebc3b8015ccbff8e2d27cf99ea678581e5de3f4889752f6e58dc74fb92b",
+      "rawFile": "docs/evidence/startup-native-joint-detached-travel-search.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f27e34b0b3c8f50535f8f29df0facd30982f5875b8f2ac95749f7ca53b78c70d",
+      "uncompressedSha256": "6183ee9eefa10c635f0407cb9759d49610af6242e59da3e21a04ac77b7f01f74"
+    }
+  ]
+}
