@@ -20,9 +20,10 @@ import { remoteMiningDemand } from '../../../features/remotes/assignment-demand'
 import { settleRemoteFleetTransfers } from './confirmations';
 import { remoteFleetWorkEnabled } from './spawn-policy';
 import { healthyRemoteActor } from './health';
+export type RemoteActorSliceObserver = (start: number,deadline: number,home?: string) => void;
 type RemoteActorServices = Pick<RemoteFleetBirthPolicy,'service' | 'trace'>;
 export function createNativeRemoteActors(state: StatePort, dispatch: ReturnType<typeof createNativeDispatch>, config: (home: string) => Readonly<RuntimeConfig>,
-  definitions: Readonly<Record<string,TaskDefinition>>, services?: RemoteActorServices,serviceMovement?: RemoteServiceMovement): EmpireFeature {
+  definitions: Readonly<Record<string,TaskDefinition>>, services?: RemoteActorServices,serviceMovement?: RemoteServiceMovement,observeSlice?: RemoteActorSliceObserver): EmpireFeature {
   const cursor = createRemoteActorCursor(state);
   return { id: 'remote-actors',scope: 'empire',urgency: 'urgent',interval: 1,run(context) {
     retireLostRemoteHomes(state,Object.values(Game.rooms),Game.time);
@@ -30,18 +31,22 @@ export function createNativeRemoteActors(state: StatePort, dispatch: ReturnType<
     if (!groups.length) return;
     settleRemoteFleetTransfers(state,groups.flatMap(group => group.creeps),definitions);
     const budget = Math.max(context.config.values.remoteWorkerCpuBudget,...[...context.rooms.values()].map(room => room.values.remoteWorkerCpuBudget));
-    const deadline = Math.min(Game.cpu.getUsed()+budget,Game.cpu.tickLimit*0.9), guard = () => Game.cpu.getUsed() < deadline;
+    const start = Game.cpu.getUsed(), deadline = Math.min(start+budget,Game.cpu.tickLimit*0.9);
+    const guard = () => Game.cpu.getUsed() < deadline;
+    observeSlice?.(start,deadline);
     for (const group of cursor.order(groups)) {
       if (!guard()) break;
       const policy = context.rooms.get(group.name)?.values ?? config(group.name);
-      runHomeActors(state,dispatch,group.name,group.creeps,policy,definitions,guard,services,serviceMovement);
+      runHomeActors(state,dispatch,group.name,group.creeps,policy,definitions,guard,services,serviceMovement,observeSlice);
       cursor.save(group.name);
     }
   } };
 }
 function runHomeActors(state: StatePort, dispatch: ReturnType<typeof createNativeDispatch>, home: string, creeps: Creep[], policy: Readonly<RuntimeConfig>,
-  definitions: Readonly<Record<string,TaskDefinition>>, parentGuard: () => boolean, services?: RemoteActorServices,serviceMovement?: RemoteServiceMovement): void {
-  const deadline = Game.cpu.getUsed()+policy.remoteWorkerCpuBudget, guard = () => parentGuard() && Game.cpu.getUsed() < deadline;
+  definitions: Readonly<Record<string,TaskDefinition>>, parentGuard: () => boolean, services?: RemoteActorServices,serviceMovement?: RemoteServiceMovement,observeSlice?: RemoteActorSliceObserver): void {
+  const start = Game.cpu.getUsed(), deadline = start+policy.remoteWorkerCpuBudget;
+  const guard = () => parentGuard() && Game.cpu.getUsed() < deadline;
+  observeSlice?.(start,deadline,home);
   const profiles = createRemoteFleetStore(state,home).read().actors, assignments = createRemoteAssignmentStore(state), cursor = createRemoteActorCursor(state,home);
   const ownedHome = Game.rooms[home]?.controller?.my === true;
   const evacuation = createFleetEvacuation(state,dispatch,home,policy,definitions);

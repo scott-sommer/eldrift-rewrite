@@ -13,12 +13,13 @@ import { publishRemoteFleet } from '../../../features/remotes/fleet/plan';
 import { validRemoteTaskPayload } from '../task';
 import { createNativeRemoteRecruitment } from './recruitment';
 import { createNativeRemoteActors } from './actors';
+import type { RemoteActorSliceObserver } from './actors';
 import type { createNativeDispatch } from '../../native-dispatch';
 export const remoteFleetDefinitions = { 'remote-mine': { phases: ['work'],validPayload: validRemoteTaskPayload } };
 export function createNativeRemoteWorkers(state: StatePort, dispatch: ReturnType<typeof createNativeDispatch>, config: (home: string) => Readonly<RuntimeConfig>,
-  otherDefinitions: Readonly<Record<string,TaskDefinition>>, permit: RemoteBirthPermit = () => true,births?: RemoteFleetBirthPolicy,serviceMovement?: RemoteServiceMovement) {
+  otherDefinitions: Readonly<Record<string,TaskDefinition>>, permit: RemoteBirthPermit = () => true,births?: RemoteFleetBirthPolicy,serviceMovement?: RemoteServiceMovement,observeSlice?: RemoteActorSliceObserver) {
   const definitions = { ...otherDefinitions,...remoteFleetDefinitions };
-  return { definitions: remoteFleetDefinitions,recruitment: createNativeRemoteRecruitment(state,dispatch,permit,births),actors: createNativeRemoteActors(state,dispatch,config,definitions,births,serviceMovement),
+  return { definitions: remoteFleetDefinitions,recruitment: createNativeRemoteRecruitment(state,dispatch,permit,births),actors: createNativeRemoteActors(state,dispatch,config,definitions,births,serviceMovement,observeSlice),
     admit: (request: SpawnRequest) => admitRemoteFleetSpawn(state,request,config,births),
     publish(request: RemoteManagementRequest, result: { assignments: RemoteAssignment[]; portfolio: RemotePortfolio }): void {
       const policy = config(request.home);

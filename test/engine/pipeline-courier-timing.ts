@@ -7,6 +7,8 @@ type Movement = Parameters<NonNullable<NativeBotOptions['observeMovement']>>[0];
 interface TimingFrame {
   tick: number;
   budget: { phase: string; cpu: number }[];
+  slices?: { start: number; deadline: number; home?: string }[];
+  actors?: { phase: string; cpu: number }[];
   traffic?: Movement;
   deniedUnits?: { unit: string; name: string; room: string; x: number; y: number }[];
 }
@@ -18,9 +20,23 @@ function current(): TimingFrame | undefined {
 }
 
 export const observeCourierBudget: RemoteStartupProbe = (profile,phase) => {
-  if (profile.kind !== 'courier' || !/^actor:/.test(phase) || !/:(denied|yield|deferred)$/.test(phase)) return;
+  if (!phase.startsWith('actor:')) return;
   const evidence = current();
-  if (evidence && evidence.budget.length < 24) evidence.budget.push({ phase,cpu: Game.cpu.getUsed() });
+  if (!evidence) return;
+  if (/^actor:[^:]+:(begin|execute|done|yield|deferred)$/.test(phase)) {
+    const actors = evidence.actors ??= [];
+    if (actors.length < 32) actors.push({ phase,cpu: Game.cpu.getUsed() });
+  }
+  if (profile.kind === 'courier' && /:(denied|yield|deferred)$/.test(phase) && evidence.budget.length < 24) {
+    evidence.budget.push({ phase,cpu: Game.cpu.getUsed() });
+  }
+};
+
+export const observeRemoteActorSlice: NonNullable<NativeBotOptions['observeRemoteActorSlice']> = (start,deadline,home) => {
+  const evidence = current();
+  if (!evidence) return;
+  const slices = evidence.slices ??= [];
+  if (slices.length < 8) slices.push({ start,deadline,...(home ? { home } : {}) });
 };
 
 export function observeCourierTraffic(batch: Movement): void {

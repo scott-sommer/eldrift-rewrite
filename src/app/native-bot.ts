@@ -62,6 +62,7 @@ import { createMemoryPort } from '../adapters/screeps/memory';
 
 type NativeMovement = ReturnType<typeof createNativeDispatch>['movement'];
 export interface NativeBotOptions {
+  observeRemoteActorSlice?: Parameters<typeof createNativeRemoteWorkers>[7];
   observeMovement?: (batch: NonNullable<ReturnType<NativeMovement['observedTraffic']>>) => void; remoteServiceMovement?: RemoteServiceMovementFactory; remoteBirths?: RemoteFleetBirthPolicy; remoteStartupProbe?: RemoteStartupProbe; observeJointRoute?: Parameters<typeof createJointServiceRoutes>[3]; spawnEnergyPolicy?: typeof explicitSpawnEnergyPolicy }
 /** One composition root; injected planning policy shares ordinary recruitment and final dispatch. */
 export function createNativeBot(options: NativeBotOptions = {}) {
@@ -97,7 +98,7 @@ export function createNativeBot(options: NativeBotOptions = {}) {
     const policy = nativeWorkerSettings(owner,home,runtimeConfig(home));
     return !!policy?.workersEnabled && policy.workerSpawningEnabled;
   },taskDefinitions);
-  const remoteWorkers = createNativeRemoteWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit,options.remoteBirths ?? createNativeEconomicStartup(state,dispatch.structures,options.remoteStartupProbe,jointRoutes.publish,dispatch.movement,options.remoteServiceMovement ? undefined : jointRoutes.approvedOpening,refillCalendar.read),serviceMovement);
+  const remoteWorkers = createNativeRemoteWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit,options.remoteBirths ?? createNativeEconomicStartup(state,dispatch.structures,options.remoteStartupProbe,jointRoutes.publish,dispatch.movement,options.remoteServiceMovement ? undefined : jointRoutes.approvedOpening,refillCalendar.read),serviceMovement,options.observeRemoteActorSlice);
   const constructionWorkers = createNativeRemoteConstructionWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit);
   const reservationWorkers = createNativeReservationWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit);
   const maintainCreeps = createCreepMaintenance(state, ownedCreepRoster, taskDefinitions, withScoutRetirement(state, createLogisticsRetirement(state), () => Game.time), withLaborReceiptRetirement(unit => settleHaulingTask(state,taskDefinitions,unit,observeTransfer)));
