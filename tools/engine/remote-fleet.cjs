@@ -28,8 +28,8 @@ async function remoteFleetWorld(server,bot,mode,longHaul) {
     await db['rooms.objects'].removeWhere({ room: 'E0N1',type: 'container' });
   }
 }
-function createRemoteFleetChanges(mode) {
-  const seen = new Set(), metadata = { mode,streamedRows: [],confirmationResets: [],replacement: null,damage: null };
+function createRemoteFleetChanges(mode,contended) {
+  const seen = new Set(), metadata = { mode,contended,streamedRows: [],confirmationResets: [],replacement: null,damage: null };
   async function change(server,bot,modules,index) {
     const { db } = await server.world.load();
     if (index === 1) await db['rooms.objects'].removeWhere({ room: 'E0N1',type: 'creep',name: 'reservation-witness' });
@@ -76,9 +76,11 @@ async function verifyRemoteFleet(memory,evidence,metadata,server) {
   assert.ok(rows.some(row => row.units.some(unit => unit.kind === 'courier' && unit.tasks.includes('haul'))));
   assert.ok(last.units.every(unit => unit.room === 'W0N1' && unit.cargo === 0 && unit.tasks.length === 0 && !unit.spawning));
   assert.equal(last.quantities,0); assert.equal(last.miningClaims,0);
+  const contention = metadata.contended ? verifyContendedBirth(memory,rows) : undefined;
+  if (contention) evidence.remoteFleet.contention = contention;
   let passiveEnergy = 0;
   for (let index=0; index<rows.length-1; index++) {
-    const current = rows[index], next = rows[index+1], spent = next.birthCost-current.birthCost;
+    const current = rows[index], next = rows[index+1], spent = next.birthCost-current.birthCost+(next.tick === contention?.paidAt ? contention.cost : 0);
     const generated = current.spawnEnergy-spent < 300 ? 1 : 0; passiveEnergy += generated;
     assert.equal(next.spawnEnergy,current.spawnEnergy-spent+generated,'pinned engine passive spawn generation must match each observed step');
     assert.ok(next.storageEnergy >= next.credited,'credit cannot precede physical home stock');
@@ -88,7 +90,7 @@ async function verifyRemoteFleet(memory,evidence,metadata,server) {
   evidence.remoteFleet.passiveSpawnEnergy = passiveEnergy;
   evidence.remoteFleet.maximumUncreditedPhysical = Math.max(...rows.map(row => row.storageEnergy-row.credited));
   assert.equal(last.storageEnergy,last.credited,'final confirmed ledger must exactly match home storage');
-  assert.equal(last.homeTotal,(metadata.mode === 'lifetime' ? 3300 : 1300)-last.birthCost+last.credited+passiveEnergy,'home inventory must separate births, confirmed deliveries and passive spawn energy');
+  assert.equal(last.homeTotal,(metadata.mode === 'lifetime' ? 3300 : 1300)-last.birthCost-(contention?.cost ?? 0)+last.credited+passiveEnergy,'home inventory must separate births, confirmed deliveries and passive spawn energy');
   const { db } = await server.world.load(), source = await db['rooms.objects'].findOne({ room: 'E0N1',type: 'source' });
   const container = await db['rooms.objects'].findOne({ room: 'E0N1',type: 'container' });
   evidence.remoteFleet.finalWorld = { sourceEnergy: source.energy,containerEnergy: container.store.energy };
@@ -167,4 +169,15 @@ function verifyNaturalHandoffs(rows,servicePoints) {
     }
   }
   return handoffs;
+}
+
+function verifyContendedBirth(memory,rows) {
+  const expense = memory.remoteFleetExpense;
+  assert.ok(expense?.replacement,'a ready remote request must share the native spawn with the local request');
+  assert.equal(expense.paidAt,expense.requestedAt,'the local request must win the contested spawn');
+  assert.equal(expense.cost,150);
+  assert.ok(expense.spawnFinishedAt > expense.paidAt && expense.parkedAt >= expense.spawnFinishedAt,'the local creep must be born and clear the spawn lane');
+  const replacement = rows.find(row => row.tick >= expense.paidAt && row.units.some(unit => unit.id !== expense.initialMiner && unit.kind === 'miner'));
+  assert.ok(replacement && replacement.tick >= expense.spawnFinishedAt,'the replacement must wait for the contested spawn to become free');
+  return { ...expense,replacementBirthAt: replacement.tick };
 }
