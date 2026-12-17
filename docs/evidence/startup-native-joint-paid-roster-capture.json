@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native joint regression after source capture stops requiring an already compiled paid route",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-paid-roster-capture",
+      "nativeSource": "b8f97142f7e12b373b686aa9ba11ec5f33eaf882",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "801619c1f2d7980d111b0bf0082603943f99c3869450536dba7281f3c4b3ef3f",
+      "rawFile": "docs/evidence/startup-native-joint-paid-roster-capture.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a6bf4dc45dbff4a06f172a1920f44813d5ea837a6ce4cfd508192b589ce8b7c6",
+      "uncompressedSha256": "fe7d6d8a2659d4fbf6efcad2d84981b882b0bcea19867d4509fd1c0a7276318f"
+    }
+  ]
+}
