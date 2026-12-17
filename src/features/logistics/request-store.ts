@@ -16,7 +16,7 @@ export function createLogisticsRequests(port: StatePort, room: string) {
       validTick(tick);
       return 200 - read().records.filter(record => record.request.expiresAt >= tick).length;
     },
-    submit(request: LogisticsRequest, tick: number): void {
+    submit(request: LogisticsRequest, tick: number): LogisticsRequest | undefined {
       validTick(tick);
       validateLogisticsRequest(request);
       if (request.expiresAt <= tick) throw new Error('Expired logistics request');
@@ -24,9 +24,10 @@ export function createLogisticsRequests(port: StatePort, room: string) {
       const existing = records.find(record => matches(record, request.owner, request.id));
       if (existing) {
         if (!sameRequest(existing.request, request)) throw new Error('Logistics request identity conflict');
-        return;
+        return pendingRequest(existing,tick);
       }
       save([...records, { request, cancelled: false, receipts: [] }]);
+      return { ...request };
     },
     pending(tick: number): LogisticsRequest[] {
       validTick(tick);
@@ -38,9 +39,7 @@ export function createLogisticsRequests(port: StatePort, room: string) {
     findPending(owner: string, id: string, tick: number): LogisticsRequest | undefined {
       validTick(tick);
       const record = read().records.find(record => matches(record,owner,id));
-      if (!record || record.cancelled || record.request.expiresAt <= tick) return undefined;
-      const remaining = record.request.quantity-delivered(record);
-      return remaining > 0 ? { ...record.request,quantity: remaining } : undefined;
+      return record && pendingRequest(record,tick);
     },
     confirm(owner: string, id: string, receipt: DeliveryReceipt, tick: number, issuedAt = tick): boolean {
       validTick(tick);
@@ -62,6 +61,11 @@ export function createLogisticsRequests(port: StatePort, room: string) {
       return true;
     },
   };
+}
+function pendingRequest(record: LogisticsRecord, tick: number): LogisticsRequest | undefined {
+  if (record.cancelled || record.request.expiresAt <= tick) return undefined;
+  const remaining = record.request.quantity - delivered(record);
+  return remaining > 0 ? { ...record.request, quantity: remaining } : undefined;
 }
 function addReceipt(record: LogisticsRecord, receipt: DeliveryReceipt): boolean {
   if (typeof receipt.id !== 'string' || !receipt.id || !Number.isSafeInteger(receipt.amount) || receipt.amount < 1) throw new Error('Invalid delivery receipt');

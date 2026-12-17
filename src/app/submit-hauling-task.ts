@@ -28,9 +28,9 @@ export function submitHaulingTask(state: StatePort, definitions: Readonly<Record
   const admitted = { ...request,quantity: amount };
   function rollback(): void { queue.cancel(request.owner,request.id); createQuantityReservations(state).releaseScope(scope); }
   try {
-    queue.submit(admitted,input.tick);
+    const active = queue.submit(admitted,input.tick);
     const assigned = assignHaulingTask(state,definitions,input.name,request.id,
-      { home: input.home,unitId: input.unitId,request: admitted,...(input.sinkRoom ? { sinkRoom: input.sinkRoom } : {}) },input.tick,admitted.expiresAt);
+      { home: input.home,unitId: input.unitId,request: admitted,...(input.sinkRoom ? { sinkRoom: input.sinkRoom } : {}) },input.tick,admitted.expiresAt,() => active);
     if (!assigned) rollback();
     return assigned;
   } catch (error) { rollback(); throw error; }
