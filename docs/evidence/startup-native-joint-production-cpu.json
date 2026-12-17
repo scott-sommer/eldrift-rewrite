@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Production joint planning CPU deltas and repeated exact late-reset receipts",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-production-cpu",
+      "nativeSource": "e85a2bd33a00478ddbb970e3df10b1dba79c28dd",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "89c675b8ff279f215ca45d039eba415ee40104fa679a906eb01b4d330df02aa7",
+      "rawFile": "docs/evidence/startup-native-joint-production-cpu.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6af23be39c2f324caf8b1ae9019d0b6d6746663df7b695202c1f842972a7f8a8",
+      "uncompressedSha256": "0f17a0c9d2402013a56d2fb08c799038d9ad3f3fe8e3e04c2885ccb09f3c0eec"
+    }
+  ]
+}
