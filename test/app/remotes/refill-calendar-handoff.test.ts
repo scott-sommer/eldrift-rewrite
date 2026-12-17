@@ -40,12 +40,14 @@ test('only a confirmed delivery by the correctly paid distributor unlocks the qu
     births: [{ request: 'house',startAt: epoch,activeAt: epoch+6,owner: 'house',home,body: ['carry','move'] }],
   } as unknown as EconomicExecutionContext;
   const queue = createLogisticsRequests(state,home),owner = haulingOwner(home);
-  queue.submit({ id: 'r',owner,source: 'bank',sink: 'spawn',resource: 'energy',quantity: 100,priority: 0,expiresAt: 150 },epoch);
+  queue.submit({ id: 'r',owner,source: 'bank',sink: 'spawn',resource: 'energy',quantity: 150,priority: 0,expiresAt: 150 },epoch);
   expect(witnessedRefillCalendar(state,current,[birth])).toBe(false);
   queue.confirm(owner,'r',{ id: logisticsPool('attempt','other','scope','111'),amount: 50 },112,111);
   expect(witnessedRefillCalendar(state,current,[birth])).toBe(false);
   queue.confirm(owner,'r',{ id: logisticsPool('attempt','unit','scope','111'),amount: 50 },112,111);
   expect(witnessedRefillCalendar(state,current,[birth])).toBe(true);
+  queue.confirm(owner,'r',{ id: logisticsPool('attempt','unit','scope','110'),amount: 20 },112,110);
+  expect(witnessedRefillCalendar(state,current,[birth])).toBe(false);
   current.births[0]!.activeAt++;
   expect(witnessedRefillCalendar(state,current,[birth])).toBe(false);
 });
