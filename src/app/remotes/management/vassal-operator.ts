@@ -30,6 +30,7 @@ export function createVassalOperator(state: StatePort) {
         });
     },
     inspectVassals(home?: string) { return vassals.read().filter(item => home === undefined || item.home === home); },
+    resetVassal(home: string,remote: string) { return owns(home) && vassals.reset(home,remote); },
     removeVassal(home: string,remote: string) { return owns(home) && vassals.remove(home,remote); },
   };
 }

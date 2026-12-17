@@ -52,7 +52,7 @@ function processOperatorFlags(flags: ReturnType<typeof createNativeRemoteFlags>,
 function managementPolicy(home: Room,discovered: ReturnType<typeof advanceNativeRemoteDiscovery>,config: Readonly<RuntimeConfig>,manual: readonly ManualMine[],reservations: readonly ManualReservation[],vassals: readonly Vassal[]) {
   const selected = manual.filter(item => item.home === home.name);
   const requested = reservations.filter(item => item.home === home.name).map(item => item.room);
-  const rooms = sponsoredCandidateRooms(home.name,[...selected.map(item => item.room),...requested],discovered.rooms,vassals).slice(0,Math.min(64,config.remoteDiscoveryRooms));
+  const rooms = sponsoredCandidateRooms(home.name,[...selected.map(item => item.room),...requested],discovered.rooms,vassals,Game.time).slice(0,Math.min(64,config.remoteDiscoveryRooms));
   if (discovered.status !== 'complete' && !rooms.length) return;
   const policy = nativeRemoteManagementPolicy(home,rooms,config);
   if (!policy) return;

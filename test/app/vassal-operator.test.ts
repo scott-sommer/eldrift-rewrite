@@ -35,3 +35,24 @@ test('remote candidates honor exclusive sponsorship and prioritize explicit requ
   expect(sponsoredCandidateRooms('W0N1',['E0N2'],['E0N3','E0N1'],vassals)).toEqual(['E0N2','E0N1','E0N3']);
   expect(sponsoredCandidateRooms('W0N2',['E0N1'],['E0N3'],vassals)).toEqual(['E0N3']);
 });
+
+test('a separate attack in the watch window occupies the room until a sponsor resets it', () => {
+  const memory = {};
+  const port = createMemoryPort(() => memory);
+  const store = createVassalStore(port);
+  const entry = { home: 'W0N1',room: 'E0N1' };
+  expect(store.add(entry)).toBe('registered');
+  const first = store.attack(entry,10);
+  expect(first).toEqual({ ...entry,invadedUntil: 2010,watchUntil: 3010 });
+  expect(store.attack(entry,2009)).toEqual(first);
+  const reloaded = createVassalStore(port);
+  expect(sponsoredCandidateRooms(entry.home,[entry.room],[],reloaded.read(),2009)).toEqual([]);
+  expect(sponsoredCandidateRooms(entry.home,[entry.room],[],reloaded.read(),2010)).toEqual([entry.room]);
+  expect(reloaded.attack(entry,2010)).toEqual({ ...first,occupied: true });
+  expect(sponsoredCandidateRooms(entry.home,[],[],reloaded.read(),9000)).toEqual([]);
+  expect(reloaded.reset('W0N2',entry.room)).toBe(false);
+  expect(reloaded.reset(entry.home,entry.room)).toBe(true);
+  expect(reloaded.read()).toEqual([entry]);
+  reloaded.attack(entry,10);
+  expect(reloaded.attack(entry,3010)).toEqual({ ...entry,invadedUntil: 5010,watchUntil: 6010 });
+});
