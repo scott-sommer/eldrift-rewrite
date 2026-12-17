@@ -1,3 +1,4 @@
+import { createNativeBuildFlags } from './native-build-flags';
 import { createNativeMarket } from './native-market';
 import { createNativeTerminalSends } from './native-terminal-sends';
 import { admitKeeperSpawn,createNativeKeeperRecruitment } from './keepers/recruitment-runtime';
@@ -122,6 +123,7 @@ export function createNativeBot(options: NativeBotOptions = {}) {
   const reservationWorkers = createNativeReservationWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit);
   const maintainCreeps = createCreepMaintenance(state, ownedCreepRoster, taskDefinitions, withScoutRetirement(state, createLogisticsRetirement(state), () => Game.time), withLaborReceiptRetirement(unit => settleHaulingTask(state,taskDefinitions,unit,observeTransfer)));
   const admitTick = createTickAdmission(state,createMigrationGate(state,[],ports),() => ports.clock().tick,maintainCreeps);
+  const buildFlags = createNativeBuildFlags(state);
   const beforeTick = boosts.before(() => { if (!admitTick()) return false; keeperPatrols.claim(); keeperRecruitment.claim(); keeperExtraction.claim(); powerRecruitment.claim(); powerExpeditions.claim(); serviceMovement?.before?.(); dispatch.prepare(); return true; });
   // Gameplay registration is separate from configuration-controlled activation.
   return createGameLoop([keeperPatrols.feature, keeperRecruitment.feature, keeperExtraction.feature, createNativePowerProcessing(state,dispatch.structures), createNativeNukerSupply(state), createNativeTerminalSends(state,dispatch.structures), createNativeMarket(state,dispatch.structures), powerRecruitment.feature, powerExpeditions.feature, createAutomaticPowerExpeditions(state), createNativeBoostLabRoles(state), createNativeLabs(state,dispatch.structures,createNativeEmpireProduction(state,runtimeConfig)), createNativeRemoteReachabilityFeature(state,dispatch), createNativeRemoteCapacityFeature(state), scouts.feature, scouts.demand, createNativeObservers(state, dispatch.structures, ports), createNativeIntelFeature(state, ports), mining.feature, logistics.feature, workers.loss, workers.feature, support.feature, upgradeMaster.feature, createNativeUpgradeLifecycle(state, dispatch, runtimeConfig), createNativeUpgradeParking(state, dispatch, upgradeMaster.definitions), upgradeFleet, createNativeSupplyRecovery(state, dispatch, runtimeConfig), createNativeUpgradeSupply(state, dispatch, runtimeConfig), createNativeUpgradeRoom(state, dispatch), createNativePlanningFeature(state, runtimeConfig), createNativeConstructionFeature(state,constructionLedger), createNativeRemoteInfrastructureFeature(state,constructionLedger), createNativeRemoteManagementFeature(state,remoteWorkers.publish), remoteWorkers.recruitment, remoteWorkers.actors, constructionWorkers.recruitment, constructionWorkers.actors, reservationWorkers.recruitment, reservationWorkers.actors], {
@@ -132,6 +134,8 @@ export function createNativeBot(options: NativeBotOptions = {}) {
       const batch = dispatch.movement.observedTraffic();
       if (batch) options.observeMovement(batch,dispatch.movement.submittedTraffic);
     }
-    observeSpawnLoad(); });
+    observeSpawnLoad();
+    if (Game.time % 50 === 47) buildFlags(() => ports.usedCpu() < ports.clock().tickLimit * 0.5);
+  });
 
 }

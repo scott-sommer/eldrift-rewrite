@@ -613,7 +613,7 @@
     "source": "`utilV2.js`, exposed from `consoleCommands.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "not ported",
+    "implementationStatus": "typed Build marker admission through planning and construction",
     "sourceCandidates": [
       {
         "file": "consoleCommands.js",

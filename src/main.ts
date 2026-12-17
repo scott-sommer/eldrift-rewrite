@@ -20,11 +20,17 @@ export const expeditions = createNativeExpeditionOperator();
 export const terminals = createNativeTerminalOperator();
 export const remotes = createNativeRemoteFlags(createMemoryPort(() => Memory));
 
-export function loop() {
+function installConsoleCommands() {
   const console = Game as Game & { sendResources?: typeof terminals.sendResources; addReservation?: typeof remotes.addReservation; removeReservation?: typeof remotes.removeReservation; processMiningFlags?: typeof remotes.processMiningFlags };
   console.sendResources ??= terminals.sendResources;
   console.addReservation ??= remotes.addReservation;
   console.removeReservation ??= remotes.removeReservation;
   console.processMiningFlags ??= () => remotes.processMiningFlags();
+}
+
+export function loop() {
+  installConsoleCommands();
+  const console = Game as Game & { processBuildFlags?: typeof construction.processBuildFlags };
+  console.processBuildFlags ??= construction.processBuildFlags;
   run();
 }

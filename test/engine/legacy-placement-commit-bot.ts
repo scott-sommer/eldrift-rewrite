@@ -5,13 +5,16 @@ import { construction } from '../../src/main';
 import { runRoomPlanning } from './stamp-room-bot';
 
 type LegacyFixtureMemory = Memory & {
+  legacyBuildFlag?: { initial: unknown; afterPlanning?: unknown; kept?: boolean };
   build?: unknown; legacyStage?: unknown; legacyConstruction?: { id: string; tick: number; revision: number };
   legacyRoad?: { id: string; tick: number }; legacyBuildEvents?: { builder: string; target: string; amount: number }[];
 };
 
 export function loop(): void {
   const memory = Memory as LegacyFixtureMemory;
-  if (Game.time === 1) {
+  const flagMode = (globalThis as typeof globalThis & { legacyBuildFlag?: boolean }).legacyBuildFlag === true;
+  if (Game.time === 1 && flagMode) seedBuildFlag(memory);
+  if (Game.time === 1 && !flagMode) {
     memory.build = { W0N1: { road: [{ t: 'road',pos: { x: 24,y: 25,roomName: 'W0N1' },
       level: 2,priority: -1000,source: 'flag',tag: 'legacy-operator-road' }] } };
     const preview = construction.previewLegacy('W0N1');
@@ -32,6 +35,9 @@ export function loop(): void {
     if (site) memory.legacyConstruction = { id: site.id,tick: Game.time,revision };
   }
   if (build) observeLegacyRoad(memory,builder);
+  if (revision > 0 && memory.legacyBuildFlag && !memory.legacyBuildFlag.afterPlanning) {
+    memory.legacyBuildFlag.afterPlanning = construction.processBuildFlags();
+  }
 }
 
 function observeLegacyRoad(memory: LegacyFixtureMemory,builder: Creep | undefined): void {
@@ -45,4 +51,11 @@ function observeLegacyRoad(memory: LegacyFixtureMemory,builder: Creep | undefine
   }
   const road = room.lookForAt(LOOK_STRUCTURES,24,25).find(item => item.structureType === STRUCTURE_ROAD);
   if (road) memory.legacyRoad = { id: road.id,tick: Game.time };
+}
+
+function seedBuildFlag(memory: LegacyFixtureMemory) {
+  const flag = 'Build:road:W0N1:2';
+  new RoomPosition(24,25,'W0N1').createFlag(flag);
+  new RoomPosition(24,26,'W0N1').createFlag('Build:road:W0N2:2');
+  memory.legacyBuildFlag = { initial: construction.processBuildFlags(),kept: !!Game.flags[flag] };
 }

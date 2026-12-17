@@ -1,3 +1,4 @@
+import { createNativeBuildFlags } from './native-build-flags';
 import { framedIdentity } from '../core/framed-identity';
 import { createLegacyPlacementStage } from '../features/planning/legacy-placement-stage';
 import { createMemoryPort } from '../adapters/screeps/memory';
@@ -23,6 +24,7 @@ export function createNativeConstructionOperator() {
     return { plan,types,result,intent };
   }
   return {
+    processBuildFlags: createNativeBuildFlags(state),
     previewLegacy(room: string) {
       const view = inspect(room);
       return view ? { room,tick: Game.time,...view.result,intent: view.intent } : { status: 'unavailable' as const };
@@ -35,7 +37,10 @@ export function createNativeConstructionOperator() {
       if (result.status !== 'assessed' || !result.validation.ok) return { status: 'refused' as const,result };
       if (view.intent !== intent) return { status: 'changed' as const };
       const entries = result.preview.candidates.map(candidate => candidate.entry);
-      const changed = createLegacyPlacementStage(state,room,view.types).stage(view.plan,entries);
+      const stage = createLegacyPlacementStage(state,room,view.types);
+      const pending = stage.pending(view.plan);
+      if (pending.length && JSON.stringify(pending) !== JSON.stringify(entries)) return { status: 'pending' as const };
+      const changed = stage.stage(view.plan,entries);
       return { status: 'staged' as const,changed,planRevision: view.plan.revision,entries: entries.length };
     },
   };

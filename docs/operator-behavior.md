@@ -47,3 +47,9 @@ Run `node tools/engine/smoke.cjs --legacy-mine` after building. The native fixtu
 With `remoteLegacyFlagsEnabled`, place `Reserve:<homeRoom>` or `Reserve2:<homeRoom>:label` directly on a remote controller. The sponsor must be owned. The marker remains while vision is pending or if validation refuses it. Accepted requests are saved before the marker is consumed.
 
 An explicit reservation can receive a controller-only lease through the regular reservation quote, population and funding rules. Mining remains independently eligible through discovery or an explicit Mine request. Use `Game.addReservation(room, home)` to request by room, `require('main').remotes.inspectReservations(home)` to inspect saved requests, and `Game.removeReservation(room)` to remove the operator request. The manager reevaluates its lease on the next eligible pass.
+
+## Legacy Build flags
+
+Place `Build:<structureType>:<room>[:rcl]` at the requested tile in a visible owned room. Numbered Build prefixes support multiple markers. The room token must match the marker's room and the optional RCL is an integer from 1 to 8, defaulting to 1.
+
+`Game.processBuildFlags()` or `require('main').construction.processBuildFlags()` stages valid placements with operator priority. The periodic scan also processes them on ticks where the tick number modulo 50 is 47, subject to the local tick CPU budget. The regular planner validates and commits placements before the construction executor can act. The marker stays while a placement is staged and is removed on a subsequent scan after the placement commits. Invalid and conflicting markers remain for review.

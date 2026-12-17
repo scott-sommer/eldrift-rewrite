@@ -39,6 +39,10 @@ export function createLegacyPlacementStage(state: StatePort, room: string, types
       const stage = peekState(state,key,schema);
       return stage?.baseRevision === plan.revision ? overlay(plan,stage.entries) : plan;
     },
+    pending(plan: PlanState) {
+      const saved = peekState(state,key,schema);
+      return saved?.baseRevision === plan.revision ? saved.entries : [];
+    },
     stage(plan: PlanState, entries: PlanEntry[]) {
       const next = { baseRevision: plan.revision,entries };
       if (!schema.valid(next) || !plans.valid(overlay(plan,entries))) throw new Error('Invalid legacy placement stage');
