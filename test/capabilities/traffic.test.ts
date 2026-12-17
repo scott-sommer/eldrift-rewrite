@@ -41,7 +41,7 @@ test('exit transit and landing both contend with other destinations', () => {
 test('exit dependencies allow a landing occupant to leave and propagate its blockage', () => {
   const exit = { ...move('a', 48, 0), to: pos(0, 'E0N0'), via: pos(49) };
   const inward = { ...move('b', 0, 1), from: pos(0, 'E0N0'), to: pos(1, 'E0N0') };
-  expect(accepted([exit, inward])).toEqual(['a', 'b']);
+  expect(accepted([exit, inward])).toEqual(['b', 'a']);
   expect(accepted([exit, inward], [{ unit: 'block', position: pos(1, 'E0N0') }])).toEqual([]);
 });
 
@@ -65,4 +65,21 @@ test('a failed priority winner yields its destination to a feasible swap',() => 
   expect(accepted([...requests].reverse())).toEqual(['b','c']);
   expect(accepted([requests[0]!,{ ...requests[1]!,group: 'swap' },requests[2]!,
     { ...move('d',24,25),group: 'swap' }],[{ unit: 'parked',position: pos(25) }])).toEqual([]);
+});
+
+test('clearing a landing beats equal-priority competition without overriding explicit priorities', () => {
+  const arriving = move('z',0,1);
+  const peer = move('a',2,1);
+  const following = { ...move('next',48,0),from: pos(48,'W1N0'),via: pos(49,'W1N0') };
+  expect(accepted([peer,arriving,following])).toEqual(['z','next']);
+  expect(accepted([following,arriving,{ ...peer,priority: 1 }])).toEqual(['a']);
+});
+
+test('a dependency that clears a landing wins against an equal-priority interior approach', () => {
+  const landing = move('landing',0,1);
+  const leaving = move('z',1,2);
+  const competing = move('a',3,2);
+  expect(accepted([competing,leaving,landing])).toEqual(['landing','z']);
+  expect(accepted([landing,leaving,{ ...competing,priority: 1 }])).toEqual(['a']);
+  expect(accepted([landing,competing,{ ...leaving,mobile: false }])).toEqual(['a']);
 });

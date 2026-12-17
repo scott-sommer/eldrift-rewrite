@@ -1,4 +1,5 @@
 import { admitWaitingTraffic } from './admit-waiting';
+import { borderClearance } from './border-clearance';
 import type { Denial, Occupant, TrafficRequest, TrafficResolution } from './model';
 import { tileKey, trafficTargets } from './model';
 import { trafficOccupancy, validateRequests } from './validation';
@@ -36,7 +37,8 @@ export function resolveTraffic(requests: readonly TrafficRequest[], occupants: r
   const occupied = trafficOccupancy(occupants);
   validateRequests(requests, occupied, maximum);
   const denied = new Map<string, Denial>();
-  const ordered = [...requests].sort(compareRequests);
+  const clearance = borderClearance(requests,occupied);
+  const ordered = [...requests].sort((a,b) => compareRequests(a,b,clearance));
   const winners = select(ordered, legal, denied);
   if (prune(ordered,winners,occupied,denied)) {
     while (prune(ordered,winners,occupied,denied)) { /* each pass removes at least one request */ }
@@ -46,7 +48,7 @@ export function resolveTraffic(requests: readonly TrafficRequest[], occupants: r
 }
 
 
-function compareRequests(a: TrafficRequest,b: TrafficRequest): number {
-  return b.priority-a.priority || compareText(a.order ?? a.unit,b.order ?? b.unit) || compareText(a.unit,b.unit);
+function compareRequests(a: TrafficRequest,b: TrafficRequest,clearance: ReadonlySet<string>): number {
+  return b.priority-a.priority || Number(clearance.has(b.unit))-Number(clearance.has(a.unit)) || compareText(a.order ?? a.unit,b.order ?? b.unit) || compareText(a.unit,b.unit);
 }
 function compareText(a: string,b: string): number { return a < b ? -1 : a > b ? 1 : 0; }

@@ -1,4 +1,4 @@
-export const trafficOrderPolicy = 'planned-name-feasible-dependencies-v2';
+export const trafficOrderPolicy = 'planned-name-border-clearance-v3';
 import type { Position } from '../step';
 export interface TrafficRequest {
   unit: string;
