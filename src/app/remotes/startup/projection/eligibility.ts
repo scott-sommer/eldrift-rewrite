@@ -3,8 +3,19 @@ import type { NativeStartupQuote, NativeStartupProjectionOptions } from './model
 export function startupProjectionRefusal(quote: NativeStartupQuote, options: NativeStartupProjectionOptions): string | undefined {
   if (quote.observedAt !== Game.time || quote.facts.observedAt !== Game.time) return 'stale-observation';
   if (!validCompleteStartupTravel(quote,quote.facts.home) || !sameGeometry(quote)) return 'quote-facts';
-  return sourceStateRefusal(quote,options);
+  return householdRefusal(quote,options) ?? sourceStateRefusal(quote,options);
 }
+function householdRefusal(quote: NativeStartupQuote,options: NativeStartupProjectionOptions): string | undefined {
+  const household = options.household;
+  if (!household) return;
+  const { home,endpoint,stock } = quote.facts;
+  if (household.observedAt !== quote.observedAt || household.home !== home || household.endpoint !== endpoint.id) return 'household-context';
+  if (household.funding.initialEnergy > stock.availableSpawnEnergy || household.funding.capacity > stock.spawnCapacity
+    || household.schedule.endpointEnergy > endpoint.energy) return 'household-stock';
+  if (options.refills.length || household.funding.refills.length) return 'household-refill-owner';
+  return undefined;
+}
+
 function sourceStateRefusal(quote: NativeStartupQuote, options: NativeStartupProjectionOptions): string | undefined {
   const station = quote.facts.station.facts;
   if (station.status === 'ready' && !supportedDecay(station.ticksToDecay)) return 'station-decay-phase';

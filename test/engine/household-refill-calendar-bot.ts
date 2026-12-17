@@ -1,3 +1,6 @@
+import { bindHomeMotion } from '../../src/app/remotes/startup/projection/motion/home-assembly';
+import { createStartupHomeProject } from '../../src/capabilities/economy/startup/home/project';
+import type { StartupDeliveryInput } from '../../src/capabilities/economy/startup/delivery-model';
 import { openState } from '../../src/persistence/versioned-state';
 import { operatorSchema } from '../../src/features/operator/state';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
@@ -16,6 +19,7 @@ interface Proof {
   calls: { tick: number; kind: string }[];
   expected: Stocks[];
   actual: Stocks[];
+  shared: ReturnType<typeof sharedCalendar>;
   result: ReturnType<ReturnType<typeof createStartupHousehold>['result']>;
 }
 
@@ -37,7 +41,7 @@ export function loop(): void {
 
 function forecast(spawn: StructureSpawn,storage: StructureStorage): Proof {
   const base = startupDeliveryInput(), body = ['carry','move'] as const;
-  base.project.spawning = { room: home,requests: [{ id: buyer,name: buyer,owner: 'local',room: home,body: ['move','move'],priority: 0,readyAt: 7,expiresAt: 31 }],
+  base.project.spawning = { room: home,requests: [{ id: buyer,name: buyer,owner: 'local',room: home,body: ['move','move'],priority: 0,readyAt: 7,expiresAt: 31,placement: { spawn: spawn.id,exit: { ...point(14),y: 14 } } }],
     spawns: [{ id: spawn.id,room: home,availableAt: 0 }],liveNames: new Set(),unaffordable: 'skip',
     funding: { capacity: 300,initialEnergy: spawn.store.energy,refills: [] },
     cash: { homeEnergy: spawn.store.energy+storage.store.energy,protectedEnergy: 0,horizon,readyAt: 0,selfHarvestedConstruction: 0,flows: [] } };
@@ -61,7 +65,7 @@ function forecast(spawn: StructureSpawn,storage: StructureStorage): Proof {
     const frame = model.checkpoint();
     expected.push(stocks(frame.spawning.energy!.points[0]!.energy,frame.endpointEnergy,frame.redistribution.trips.reduce((sum,trip) => sum+trip.cargo,0)));
   }
-  return { calls: [],expected,actual: [],result: model.result() };
+  return { calls: [],expected,actual: [],result: model.result(),shared: sharedCalendar(result.input) };
 }
 
 function refill(proof: Proof,creep: Creep,spawn: StructureSpawn,storage: StructureStorage): void {
@@ -81,4 +85,15 @@ function stocks(spawn: number,storage: number,cargo: number): Stocks {
 function record(proof: Proof,kind: string,code: ScreepsReturnCode): void {
   if (code !== OK) throw new Error(kind+' refused: '+code);
   proof.calls.push({ tick: Game.time,kind });
+}
+
+function sharedCalendar(input: StartupDeliveryInput) {
+  const draft = { ...input,motion: { routes: [],blockers: [],terrain: [] } };
+  const captured = bindHomeMotion([draft,draft],['east','north'],Game.time,input.homeSink.freeCapacity);
+  if (captured.status !== 'captured') throw new Error('Shared refill calendar refused: '+captured.reason);
+  const model = createStartupHomeProject(captured.input);
+  model.advance(horizon+1);
+  const result = model.result();
+  return { household: result.household,competingBirthEnergy: result.competingBirthEnergy,births: result.spawning.births,
+    endingEnergy: result.spawning.cash.endingEnergy,sourceCredit: result.sources.map(source => source.projectReturn.deliveredEnergy) };
 }

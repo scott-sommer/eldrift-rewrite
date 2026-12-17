@@ -42,7 +42,8 @@ export function captureNativeJointProposal(state: StatePort,structures: StartupS
   const corridors = createContinuationCorridors(state,snapshots);
   const compile = createNativePaidCourierContinuation(state,snapshots,corridors);
   phase?.(paidApprovals ? 'approvals-reused' : 'approvals');
-  const groups: Groups = [{ quote,options,paidNames: [],blockers: [] }];
+  const homeOptions = jointHouseholdOptions(options,input,quote);
+  const groups: Groups = [{ quote,options: homeOptions,paidNames: [],blockers: [] }];
   const couriers: CourierCapture[] = [];
   const exits = [quote.plan.spawn.exit,...scheduledExitTiles(roster,options.horizon)];
   for (const cohort of input.shared?.cohorts ?? []) {
@@ -57,7 +58,7 @@ export function captureNativeJointProposal(state: StatePort,structures: StartupS
     if (paid.status !== 'ready') return paid;
     phase?.('paid-capture');
     couriers.push(...paid.couriers);
-    groups.push({ quote: peer,options: { ...options,births: [] },paidNames: paid.couriers.map(worker => worker.name),blockers: [],
+    groups.push({ quote: peer,options: { ...homeOptions,births: [] },paidNames: paid.couriers.map(worker => worker.name),blockers: [],
       paidMiners: { names: cohort.workers.filter(worker => worker.body.includes('work')).map(worker => worker.request),maximumOps: config.remoteMaximumPathOps } });
   }
   if (!guard()) return deferred('budget');
@@ -94,6 +95,13 @@ function paidObservationPhase(peer: ReturnType<typeof observePaidMotionQuote>,ap
   return peer.status === 'complete' && approved?.identity === peer.identity &&
     approved.legs.length === peer.legs.length && approved.legs.every(leg => leg.path)
     ? 'paid-observation-reused' : 'paid-observation';
+}
+
+function jointHouseholdOptions(options: RemoteStartupProposalObservation['options'],input: RemoteStartupProposalObservation['input'],quote: NativeMotionQuote) {
+  if (!input.household) return options;
+  const { home,endpoint } = quote.plan;
+  return { ...options,household: { home,endpoint: endpoint.id,observedAt: quote.observedAt,
+    schedule: input.household,funding: input.project.spawning.funding } };
 }
 
 function scheduledExitTiles(roster: RemoteStartupProposalObservation['roster'],horizon: number): Position[] {

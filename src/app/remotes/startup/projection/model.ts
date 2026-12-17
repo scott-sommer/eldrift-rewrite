@@ -12,6 +12,8 @@ export interface NativeStartupQuote extends CompleteStartupTravel { observedAt: 
 /** Request ready/expiry clocks are offsets from this observation, never absolute game ticks. */
 export type StartupBirthProposal = { request: SpawnRequest; retireTicks: number } & ({ kind: 'miner' } | { kind: 'courier'; minimumBatch: number });
 export interface NativeStartupProjectionOptions {
+  /** A captured home calendar and its corresponding physical funding snapshot. */
+  household?: { observedAt: number; home: string; endpoint: string; schedule: NonNullable<StartupDeliveryInput['household']>; funding: StartupSpawnFunding };
   incumbentMinimumBatch?: number;
   horizon: number; protectedEnergy: number; births: readonly StartupBirthProposal[]; unaffordable: UnaffordablePolicy;
   repairPolicy: Readonly<MiningRepairPolicy> | null;

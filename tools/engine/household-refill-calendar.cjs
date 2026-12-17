@@ -24,6 +24,11 @@ function verifyHouseholdRefill(memory,evidence) {
   assert.deepEqual(proof.result.redistribution,{ cargo: 0,picked: 100,delivered: 100,lost: 0,endpointEnergy: 400 });
   assert.equal(proof.result.cash.deliveredEnergy,0);
   assert.equal(proof.result.cash.birthEnergy,200);
+  assert.deepEqual(proof.shared.births,proof.result.births);
+  assert.deepEqual(proof.shared.household,{ birthEnergy: 100,constructionEnergy: 0,upkeepEnergy: 0,refilledEnergy: 100,fulfilled: true });
+  assert.equal(proof.shared.competingBirthEnergy,100);
+  assert.deepEqual(proof.shared.sourceCredit,[0,0]);
+  assert.equal(proof.shared.endingEnergy,proof.actual[proof.expected.length-1].bank);
   assert.equal(proof.result.births.find(birth => birth.request === 'refill-buyer').startAt+1,buyer.tick);
 }
 

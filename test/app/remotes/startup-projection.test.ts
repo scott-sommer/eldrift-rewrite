@@ -168,3 +168,18 @@ test('another source paid workforce remains an explicit liability until the shar
   const before = JSON.stringify(f.root); expect(f.convert(f.quote,f.options)).toEqual({ status: 'deferred',reason: 'existing-workforce' });
   expect(JSON.stringify(f.root)).toBe(before);
 });
+
+test('a declared household can only use the observed home clock, endpoint and stock',() => {
+  const f = startupProjectionFixture();
+  const { home,endpoint } = f.quote.facts;
+  f.options.household = { home,endpoint: endpoint.id,observedAt: 1,
+    funding: { capacity: 1300,initialEnergy: 1300,refills: [] },
+    schedule: { endpointEnergy: 10,redistribution: { horizon: f.options.horizon,trips: [] } } };
+  const result = f.convert(f.quote,f.options);
+  expect(result).toMatchObject({ status: 'ready',input: { household: f.options.household.schedule } });
+  f.options.household.observedAt = 0;
+  expect(f.convert(f.quote,f.options)).toEqual({ status: 'deferred',reason: 'household-context' });
+  f.options.household.observedAt = 1;
+  f.options.household.funding.initialEnergy++;
+  expect(f.convert(f.quote,f.options)).toEqual({ status: 'deferred',reason: 'household-stock' });
+});
