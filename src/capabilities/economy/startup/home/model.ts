@@ -33,6 +33,7 @@ export interface StartupHomeProjectInput {
   sink: StartupDeliveryInput['homeSink'];
   household?: StartupDeliveryInput['household'];
   sources: readonly StartupHomeSourceInput[];
+  avoidOccupiedCourierGoals?: true;
   courierDispatch?: readonly StartupHomeCourierDispatch[];
   outsideMotion?: StartupHomeOutsideMotion;
   outsideTraffic?: readonly StartupHomeTrafficFrame[];

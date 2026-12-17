@@ -24,9 +24,13 @@ function active(worker: StartupCourierState,routes: readonly StartupCourierRoute
   return !!route && route.activeAt < tick && tick <= worker.expiresAt;
 }
 function validTrip(value: unknown): boolean {
-  if (!record(value) || !keys(value,['request','phase','leg','serviceAt','transit',...(value.detouring === undefined ? [] : ['detouring'])])) return false;
+  if (!record(value) || !keys(value,tripFields(value))) return false;
   if (typeof value.request !== 'string' || !integer(value.serviceAt) || (value.detouring !== undefined && value.detouring !== true && value.detouring !== 'collection')) return false;
-  return validState(value.transit);
+  return (value.recoveringTraffic === undefined || value.recoveringTraffic === true) && validState(value.transit);
+}
+function tripFields(value: Record<string,unknown>): string[] {
+  const required = ['request','phase','leg','serviceAt','transit'];
+  return [...required,...['detouring','recoveringTraffic'].filter(key => value[key] !== undefined)];
 }
 function validState(state: unknown): boolean {
   if (!record(state)) return false;

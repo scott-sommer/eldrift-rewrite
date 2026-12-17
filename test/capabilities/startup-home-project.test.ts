@@ -276,3 +276,28 @@ test('a collection detour bypasses a peer waiting for stock and resumes from the
   expect(restored.result()).toEqual(project.result());
   expect(restored.result().sources[0]!.delivery.receipts.map(receipt => receipt.energy)).toEqual([32,18]);
 });
+
+test('an occupied exact goal holds a recovering courier until the goal clears, including after restore',() => {
+  const input = startupHomeInput();
+  const source = input.sources[0]!,opening = source.motion.openings![0]!;
+  opening.fatigue = 0;
+  const goal = opening.plan.path.at(-1)!;
+  const next = opening.plan.path[0]!;
+  input.avoidOccupiedCourierGoals = true;
+  input.outsideTraffic = [
+    { tick: opening.readyAt,occupants: [{ unit: 'blocker',position: next }],requests: [] },
+    { tick: opening.readyAt+1,occupants: [{ unit: 'blocker',position: goal }],requests: [] },
+  ];
+  const project = createStartupHomeProject(input);
+  project.advance(opening.readyAt+1);
+  const saved = project.checkpoint();
+  expect(saved.sources[0]!.trips[0]).toMatchObject({ recoveringTraffic: true,transit: { index: 0 } });
+  expect(() => createStartupHomeProject({ spawning: input.spawning,sink: input.sink,sources: input.sources,outsideTraffic: input.outsideTraffic! },saved)).toThrow();
+  const restored = createStartupHomeProject(input,saved);
+  restored.advance(1);
+  expect(restored.checkpoint().sources[0]!.trips[0]!.transit.index).toBe(0);
+  restored.advance(1);
+  expect(restored.checkpoint().sources[0]!.trips[0]!.transit.index).toBe(1);
+  project.advance(2);
+  expect(restored.checkpoint()).toEqual(project.checkpoint());
+});

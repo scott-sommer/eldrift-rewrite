@@ -45,7 +45,7 @@ function assembleStartupHomeProject(input: ReturnType<typeof prepareStartupHomeP
   let tick = saved?.tick ?? 0,binding = saved?.binding;
   const reservedExit = createPlannedExitGuard(input.spawning.requests);
   const collectionDetours = sources.some(source => source.motion.routes.some(route => route.collectionDetour));
-  const ports = { legal: (request: TrafficRequest) => input.terrain.has(tileKey(request.to)) &&
+  const ports = { avoidOccupiedCourierGoals: input.avoidOccupiedCourierGoals,legal: (request: TrafficRequest) => input.terrain.has(tileKey(request.to)) &&
     input.terrain.has(tileKey(request.via ?? request.to)) && !reservedExit(request.unit,request.to,births,tick),
     routeTileReserved: (unit: string,position: TrafficRequest['to']) => reservedExit(unit,position,births,tick),
     terrain(position: Parameters<typeof tileKey>[0]) { const fact = input.terrain.get(tileKey(position)); if (!fact) throw new Error('Missing home terrain'); return fact.rate; } };

@@ -1,9 +1,8 @@
-import type { OutsideTransit } from './frame';
+import type { OutsideTransit,CourierFramePorts } from './frame';
 import { advanceStartupCourierTripFrame } from './frame';
 import type { StartupCourierRoutes,StartupCourierTrip } from './model';
 import type { StartupCourierState } from '../delivery-model';
 import type { Occupant } from '../../../movement/traffic/model';
-import type { TransitFramePorts } from '../../../movement/transit/frame';
 export interface StartupCourierGroup {
   source: string;
   routes: readonly StartupCourierRoutes[];
@@ -12,10 +11,10 @@ export interface StartupCourierGroup {
   service: (worker: StartupCourierState,ready: (worker: StartupCourierState,tick: number) => boolean) => void;
 }
 /** One shared movement frame; source owners retain stock and receipts, and share their actual sink owner. */
-export function advanceStartupCourierGroups(groups: readonly StartupCourierGroup[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts) {
+export function advanceStartupCourierGroups(groups: readonly StartupCourierGroup[],tick: number,occupants: readonly Occupant[],ports: CourierFramePorts) {
   return advanceStartupCourierGroupFrame(groups,tick,occupants,ports).groups;
 }
-export function advanceStartupCourierGroupFrame(groups: readonly StartupCourierGroup[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts,outside?: OutsideTransit,admitted?: readonly string[]) {
+export function advanceStartupCourierGroupFrame(groups: readonly StartupCourierGroup[],tick: number,occupants: readonly Occupant[],ports: CourierFramePorts,outside?: OutsideTransit,admitted?: readonly string[]) {
   validateGroups(groups);
   const orders = new Map(groups.flatMap(group => group.routes.map(route => [route.request,route.approach.order ?? route.request] as const)));
   const workers = groups.flatMap(group => group.workers).sort((a,b) => compareName(orders.get(a.request)!,orders.get(b.request)!) || compareName(a.request,b.request));

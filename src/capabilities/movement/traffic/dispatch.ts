@@ -1,5 +1,6 @@
 import { createTrafficAuthority } from './authority';
 import type { TrafficPorts } from './authority';
+import { congestionDenial } from './model';
 import type { TrafficRequest } from './model';
 import type { MovementIntent } from '../step';
 type Settlement = (unit: string, tick: number, outcome: 'issued' | 'traffic-blocked') => void;
@@ -19,7 +20,7 @@ export function createTrafficDispatch(ports: TrafficPorts, settle: Settlement) {
       const batch = authority.flush();
       if (!batch) return batch;
       for (const denial of batch.resolution.denied) {
-        if (['destination-conflict', 'dependency-blocked', 'group-blocked'].includes(denial.reason)) settle(denial.unit, tick, 'traffic-blocked');
+        if (congestionDenial(denial.reason)) settle(denial.unit, tick, 'traffic-blocked');
       }
       for (const outcome of batch.outcomes) {
         if ('intent' in outcome && outcome.intent.status === 'issued') settle(outcome.unit, tick, 'issued');

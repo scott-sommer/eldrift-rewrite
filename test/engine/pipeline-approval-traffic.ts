@@ -1,3 +1,4 @@
+import type { ConfiguredPipelineMemory } from './pipeline-configured';
 import { encodeHomeJobInput,decodeHomeJobInput } from '../../src/features/remotes/startup/planning/home-job-input';
 import { observedOutsideFrame } from './pipeline-outside-traffic';
 import { sharedRouteStart } from './pipeline-shared-route-window';
@@ -34,7 +35,8 @@ export function seedApprovalTraffic(source: string,epoch: number,input: StartupD
 export function seedJointTraffic(source: string,epoch: number,input: StartupHomeProjectInput): void {
   const memory = Memory as TrafficMemory;
   if (memory.pipelineJointTrafficOpening || memory.pipelineJointTraffic) return;
-  const end = Math.min(sharedRouteStart,epoch+input.spawning.cash.horizon+1,epoch+128);
+  const limit = (Memory as ConfiguredPipelineMemory).pipelineConfiguredTraceMode ? 179 : sharedRouteStart;
+  const end = Math.min(limit,epoch+input.spawning.cash.horizon+1,epoch+128);
   if (end <= epoch) return;
   const names = input.sources.flatMap(group => {
     const requests = new Set(group.couriers.map(courier => courier.request));
@@ -102,7 +104,8 @@ function finishJoint({ source,epoch,start,end,encoded,frames }: Opening) {
   const prefix = comparablePrefix(traffic,withTraffic,epoch,end,through);
   const fixedPrefix = comparablePrefix(fixed,fixedTraffic,epoch,end,through);
   const baseline = replayPrefix(input,epoch,through);
-  return { ...window,status: 'captured' as const,through,baseline,withTraffic,prefix,fixedTraffic,fixedPrefix };
+  const occupiedGoals = replayPrefix({ ...traffic,avoidOccupiedCourierGoals: true },epoch,through);
+  return { ...window,status: 'captured' as const,through,baseline,withTraffic,prefix,fixedTraffic,fixedPrefix,occupiedGoals };
 }
 
 function withoutExitDetours(input: StartupHomeProjectInput): StartupHomeProjectInput {

@@ -1,3 +1,4 @@
+import { occupiedGoalRequests,recoveryTrips } from './traffic-recovery';
 import { chooseDetour,detourPlan } from './exit-detour';
 import { advanceTransitFrame } from '../../../movement/transit/frame';
 import type { TransitFramePorts } from '../../../movement/transit/frame';
@@ -9,14 +10,16 @@ import type { StartupCourierState } from '../delivery-model';
 import type { StartupCourierRoutes, StartupCourierTrip } from './model';
 import { validateCourierTrips } from './validation';
 /** Motion gates existing collection/settlement; the caller retains the single accounting owner. */
-export function advanceStartupCourierTrips(routes: readonly StartupCourierRoutes[],previous: readonly StartupCourierTrip[],workers: readonly StartupCourierState[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts,service: (ready: (worker: StartupCourierState,tick: number) => boolean) => void): StartupCourierTrip[] {
+export function advanceStartupCourierTrips(routes: readonly StartupCourierRoutes[],previous: readonly StartupCourierTrip[],workers: readonly StartupCourierState[],tick: number,occupants: readonly Occupant[],ports: CourierFramePorts,service: (ready: (worker: StartupCourierState,tick: number) => boolean) => void): StartupCourierTrip[] {
   return advanceStartupCourierTripFrame(routes,previous,workers,tick,occupants,ports,service).trips;
 }
+export interface CourierFramePorts extends TransitFramePorts { avoidOccupiedCourierGoals?: boolean }
+
 export interface OutsideTransit {
   plans: readonly TransitPlan[];
   states: readonly TransitState[];
 }
-export function advanceStartupCourierTripFrame(routes: readonly StartupCourierRoutes[],previous: readonly StartupCourierTrip[],workers: readonly StartupCourierState[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts,service: (ready: (worker: StartupCourierState,tick: number) => boolean) => void,outside?: OutsideTransit,admitted?: readonly string[]) {
+export function advanceStartupCourierTripFrame(routes: readonly StartupCourierRoutes[],previous: readonly StartupCourierTrip[],workers: readonly StartupCourierState[],tick: number,occupants: readonly Occupant[],ports: CourierFramePorts,service: (ready: (worker: StartupCourierState,tick: number) => boolean) => void,outside?: OutsideTransit,admitted?: readonly string[]) {
   validateCourierTrips(routes,previous,workers,tick);
   const active = workers.filter(worker => tick >= routeOf(routes,worker.request).activeAt && tick < worker.expiresAt);
   const trips = active.map(worker => {
@@ -26,9 +29,11 @@ export function advanceStartupCourierTripFrame(routes: readonly StartupCourierRo
     return chooseDetour(route,selected,ports.collectionTileOccupied,tick,'collection');
   });
   const plans = trips.map((trip,index) => planOf(routeOf(routes,trip.request),trip,active[index]!));
-  const moved = advanceTransitFrame([...plans,...(outside?.plans ?? [])],
-    [...trips.map(trip => trip.transit),...(outside?.states ?? [])],tick,occupants,ports,requestedActors(active,outside,admitted));
-  const next = trips.map((trip,index) => ({ ...trip,transit: moved.states[index]! }));
+  const requested = requestedActors(active,outside,admitted);
+  const states = [...trips.map(trip => trip.transit),...(outside?.states ?? [])];
+  const effective = ports.avoidOccupiedCourierGoals ? occupiedGoalRequests(trips,plans,states,occupants,requested) : requested;
+  const moved = advanceTransitFrame([...plans,...(outside?.plans ?? [])],states,tick,occupants,ports,effective);
+  const next = recoveryTrips(trips,moved,ports.avoidOccupiedCourierGoals);
   const cargo = active.map(worker => worker.cargo);
   service((worker,frame) => {
     if (frame !== tick) throw new Error('Courier service clock mismatch');

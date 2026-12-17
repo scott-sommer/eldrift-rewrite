@@ -59,7 +59,7 @@ function verifySharedReceipts(memory,evidence) {
     const compare = candidate => candidate.status === 'ready' ? candidate.sources.map(source => ({
       source: source.source,couriers: compareCourierReceipts(source.receipts,actual.filter(row => row.source === source.source)),
     })) : candidate;
-    evidence.sharedHome.jointTrafficComparison = { through: jointTraffic.through,baseline: compare(jointTraffic.baseline),withTraffic: compare(jointTraffic.prefix),fixedTraffic: compare(jointTraffic.fixedPrefix) };
+    evidence.sharedHome.jointTrafficComparison = { through: jointTraffic.through,baseline: compare(jointTraffic.baseline),withTraffic: compare(jointTraffic.prefix),fixedTraffic: compare(jointTraffic.fixedPrefix),occupiedGoals: compare(jointTraffic.occupiedGoals ?? { status: 'unavailable' }) };
   }
   for (const comparison of comparisons) {
     assert.deepEqual(comparison.receipts.actual,comparison.receipts.predicted,'Every source settled receipt frame and amount must match its prospective calendar');

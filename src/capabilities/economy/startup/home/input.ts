@@ -35,7 +35,7 @@ function prepareHomeTraffic(raw: StartupHomeProjectInput,sources: readonly { mot
   if (outsideTraffic.size && raw.outsideMotion) throw new Error('Home outside traffic overlaps planned motion');
   const outsideMotion = prepareOutsideMotion(raw.outsideMotion,terrain,courierIds);
   const courierDispatch = prepareCourierDispatch(raw.courierDispatch ?? [],horizon,courierIds);
-  return { terrain,blockers,outsideTraffic,outsideMotion,courierDispatch };
+  return { terrain,blockers,outsideTraffic,outsideMotion,courierDispatch,avoidOccupiedCourierGoals: raw.avoidOccupiedCourierGoals === true };
 }
 
 function validateRoster(raw: StartupHomeProjectInput): void {

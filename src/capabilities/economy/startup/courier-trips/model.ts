@@ -6,5 +6,5 @@ export interface StartupCourierRoutes {
   collectionDetour?: StartupCourierRoutes['exitDetour'];
 }
 export interface StartupCourierTrip {
-  request: string; phase: 'collect' | 'deliver'; leg: 'approach' | 'empty' | 'loaded' | 'opening'; serviceAt: number; transit: TransitState; detouring?: true | 'collection';
+  request: string; phase: 'collect' | 'deliver'; leg: 'approach' | 'empty' | 'loaded' | 'opening'; serviceAt: number; transit: TransitState; detouring?: true | 'collection'; recoveringTraffic?: true;
 }

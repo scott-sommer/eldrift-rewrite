@@ -32,10 +32,10 @@ function validTransition(request: TrafficRequest): boolean {
   return !!step && tileKey(step.landing) === tileKey(request.to) && tileKey(step.local) === tileKey(request.via ?? request.to);
 }
 
-export function homeTrafficFrame(occupants: readonly Occupant[],ports: TransitFramePorts,outside?: StartupHomeTrafficFrame) {
+export function homeTrafficFrame<Ports extends TransitFramePorts>(occupants: readonly Occupant[],ports: Ports,outside?: StartupHomeTrafficFrame) {
   if (!outside) return { occupants,ports };
   const outsideRequests = new Set(outside.requests);
-  const combined: TransitFramePorts = { ...ports,outsideRequests: outside.requests,
-    legal: request => outsideRequests.has(request) || ports.legal(request) };
+  const combined = { ...ports,outsideRequests: outside.requests,
+    legal: (request: TrafficRequest) => outsideRequests.has(request) || ports.legal(request) };
   return { occupants: [...occupants,...outside.occupants],ports: combined };
 }
