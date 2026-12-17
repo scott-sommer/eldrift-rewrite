@@ -16,7 +16,7 @@ export function trafficOccupancy(occupants: readonly Occupant[]): Map<string, st
 function validateRequest(request: TrafficRequest, units: Set<string>, occupied: ReadonlyMap<string, string>): void {
   if (!request.unit || !request.owner || !Number.isFinite(request.priority) || units.has(request.unit)) throw new Error('Invalid or duplicate traffic owner');
   if (!validTrafficOrder(request.order)) throw new Error('Invalid traffic order');
-  if (request.group !== undefined && !request.group) throw new Error('Empty traffic group');
+  if (!validTrafficGroup(request)) throw new Error('Invalid traffic group');
   if (occupied.get(tileKey(request.from)) !== request.unit) throw new Error('Traffic origin does not match observation');
   trafficTargets(request);
   units.add(request.unit);
@@ -27,6 +27,11 @@ export function validateRequests(requests: readonly TrafficRequest[], occupied: 
   for (const request of requests) validateRequest(request, units, occupied);
 }
 
+
+export function validTrafficGroup({ group,groupSize }: Pick<TrafficRequest,'group' | 'groupSize'>): boolean {
+  if (group === undefined) return groupSize === undefined;
+  return !!group && (groupSize === undefined || Number.isSafeInteger(groupSize) && groupSize > 0);
+}
 
 export function validTrafficOrder(value: unknown): boolean {
   return value === undefined || typeof value === 'string' && value.length > 0 && value.length <= 240;

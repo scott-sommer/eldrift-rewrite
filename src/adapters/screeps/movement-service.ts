@@ -20,6 +20,7 @@ export interface MovementCommand {
   policy: RoutePolicy;
   priority?: number;
   group?: string;
+  groupSize?: number;
   allowPartial?: boolean;
   avoid?: readonly Position[];
 }
@@ -53,7 +54,7 @@ export function createMovementService(arbiter: Arbiter = createActionArbiter(() 
       const transition = movementTransition(from, direction);
       if (!transition) return { status: 'blocked', reason: 'invalid-transition' };
       return dispatch.submit({ unit, order: creep.name, owner: command.owner, from, to: transition.landing, via: transition.local,
-        priority: command.priority ?? 0, mobile: true, ...(command.group ? { group: command.group } : {}) });
+        priority: command.priority ?? 0, mobile: true, ...(command.group ? { group: command.group,...(command.groupSize === undefined ? {} : { groupSize: command.groupSize }) } : {}) });
     },
     rejected: code => ({ status: 'failed', reason: String(code) }),
   });

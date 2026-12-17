@@ -10,6 +10,7 @@ import type { MissionRun } from '../../features/missions/run-model';
 import type { Cardinal,MissionStage } from '../../features/missions/plan';
 import type { createNativeDispatch } from '../native-dispatch';
 import { claimMissionController,defaultMissionSign,signMissionController } from './controller-stages';
+import { runTrainStage } from './train';
 import { missionMovement } from './movement';
 import { moveBoxMembers } from '../formation/box-movement';
 
@@ -33,6 +34,7 @@ function stageOutcome(dispatch: Dispatch,stage: MissionStage,members: readonly M
   switch (stage.kind) {
     case 'Rally': return rally(dispatch,stage.position,members,owner);
     case 'Form': return form(dispatch,stage,members.filter(member => member.role !== 'C'),owner);
+    case 'Train': return runTrainStage(dispatch,stage,members,owner);
     case 'Claim': return claimMissionController(dispatch,stage.position,owner,members.find(member => member.role === 'C')?.unit);
     case 'Sign': return signMissionController(dispatch,stage.position,owner,members[0]!.unit,run.signText ?? defaultMissionSign);
     default: return { status: 'failed',reason: 'unsupported-stage' };

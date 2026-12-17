@@ -83,3 +83,13 @@ test('a dependency that clears a landing wins against an equal-priority interior
   expect(accepted([landing,leaving,{ ...competing,priority: 1 }])).toEqual(['a']);
   expect(accepted([landing,competing,{ ...leaving,mobile: false }])).toEqual(['a']);
 });
+
+test('a declared group missing a member cannot move or claim its destination', () => {
+  const head = { ...move('head',20,21,10),group: 'train',groupSize: 2 };
+  const follower = { ...move('tail',19,20,10),group: 'train',groupSize: 2 };
+  const outsider = move('ordinary',22,21);
+  const incomplete = resolveTraffic([head,outsider],occupancy([head,follower,outsider]),() => true);
+  expect(incomplete.accepted.map(request => request.unit)).toEqual(['ordinary']);
+  expect(incomplete.denied).toEqual([{ unit: 'head',reason: 'group-blocked' }]);
+  expect(accepted([head,follower,outsider])).toEqual(['head','tail']);
+});

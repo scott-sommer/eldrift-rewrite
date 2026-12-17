@@ -18,7 +18,7 @@ export function moveBoxMembers(dispatch: Dispatch,members: readonly BoxMove[],ow
     const command = { owner,destination,range: 0,policy };
     if (!translate) dispatch.movement.move(unit,command);
     else dispatch.movement.follow(unit,command,{ unit: unit.id,order: unit.name,owner,priority: 0,weight: 0,recovery: 0,
-      origin,path: [destination],group: owner },0);
+      origin,path: [destination],group: owner,groupSize: members.length },0);
   }
 }
 

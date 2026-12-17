@@ -12,6 +12,7 @@ export interface TrafficRequest {
   priority: number;
   mobile: boolean;
   group?: string;
+  groupSize?: number;
 }
 export interface Occupant { unit: string; position: Position }
 export type Denial = 'immobile' | 'invalid-step' | 'destination-conflict' | 'dependency-blocked' | 'group-blocked';

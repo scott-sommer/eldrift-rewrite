@@ -19,7 +19,7 @@ export function followPlannedMovement(view: PlannedMovementView,command: Planned
   if (!allowedStep(command,transition.landing.room)) return blocked('planned-movement-room-policy',view.tick);
   return movementStep({ tick: view.tick,position: from,destination: command.destination,range: command.range,fatigue: view.fatigue,allowPartial: false },{
     route: () => ({ status: 'ready',direction,incomplete: false }),
-    move: () => submit({ unit: view.unit,order: view.name,owner: command.owner,from,to: transition.landing,via: transition.local,priority: plan.priority,mobile: true,...(plan.group ? { group: plan.group } : {}) }),
+    move: () => submit({ unit: view.unit,order: view.name,owner: command.owner,from,to: transition.landing,via: transition.local,priority: plan.priority,mobile: true,...(plan.group ? { group: plan.group,...(plan.groupSize === undefined ? {} : { groupSize: plan.groupSize }) } : {}) }),
     rejected: code => ({ status: 'blocked',reason: 'planned-movement-intent:'+code,retryAt: view.tick+1 }),
   });
 }

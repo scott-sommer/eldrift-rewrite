@@ -1,4 +1,5 @@
 import { admitWaitingTraffic } from './admit-waiting';
+import { completeTrafficGroups } from './groups';
 import { borderClearance } from './border-clearance';
 import type { Denial, Occupant, TrafficRequest, TrafficResolution } from './model';
 import { tileKey, trafficTargets } from './model';
@@ -38,7 +39,7 @@ export function resolveTraffic(requests: readonly TrafficRequest[], occupants: r
   validateRequests(requests, occupied, maximum);
   const denied = new Map<string, Denial>();
   const clearance = borderClearance(requests,occupied);
-  const ordered = [...requests].sort((a,b) => compareRequests(a,b,clearance));
+  const ordered = completeTrafficGroups([...requests].sort((a,b) => compareRequests(a,b,clearance)),denied);
   const winners = select(ordered, legal, denied);
   if (prune(ordered,winners,occupied,denied)) {
     while (prune(ordered,winners,occupied,denied)) { /* each pass removes at least one request */ }
