@@ -1,0 +1,36 @@
+{
+  "issue": "ED-35",
+  "scope": "Assigned Source Keeper patrol, native lair timing and safe recall",
+  "native": [
+    {
+      "scenario": "keeper-patrol",
+      "nativeSource": "e032c466a48af78c53000d993aa4fe965afacaae",
+      "expectedStatus": "passed",
+      "bundleSha256": "a81473f9440cdad7dbed94d31ba6af4f30d562f5f4b61a02b05df17fa8e8ab23",
+      "rawFile": "docs/evidence/keeper-patrol.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "fec50d90b9edfa80f8c8dff06b0e63888370af3cd5c18233b76e86c9c3e0df33",
+      "uncompressedSha256": "4b1b5b0155051d08d000e177157c3ad40d716e7f3cc7e13479386d9377c254cc"
+    },
+    {
+      "scenario": "keeper-patrol-retreat",
+      "nativeSource": "e032c466a48af78c53000d993aa4fe965afacaae",
+      "expectedStatus": "passed",
+      "bundleSha256": "e559223965aaa82c35ffda5ed8b52d7fa7120c0ace0edc5d1a45311ba7b8f61e",
+      "rawFile": "docs/evidence/keeper-patrol-retreat.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "54b7c0cfd2fe87cb4d1287e4785616d1154edf3017a2be589198966331806902",
+      "uncompressedSha256": "1e9907065305a8ca01572b8a9dc12fab71605435c5acbaeb16d50eae0800ba87"
+    },
+    {
+      "scenario": "power-bank-observer",
+      "nativeSource": "e032c466a48af78c53000d993aa4fe965afacaae",
+      "expectedStatus": "passed",
+      "bundleSha256": "f8833596ebfb04be7c6156647d4d1c087ae4136f43b16fd13c44d8e802047c0e",
+      "rawFile": "docs/evidence/keeper-control-power-observer.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0bac709419d8404cc9af2a12b3eee74bdc10091d5589723614c6ca8f09ec67cb",
+      "uncompressedSha256": "c356ef30f1c42f0ccd44851234bc7d310bb90c2c309874db2dbb47c76eb69428"
+    }
+  ]
+}
