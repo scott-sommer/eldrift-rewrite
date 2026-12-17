@@ -18,9 +18,10 @@ export function advanceEconomicProposal(state: StatePort, home: string, current:
   const discard = (): false => { joint?.cancel(current); discardEconomicProposal(state,home,current); return false; };
   if (current.binding !== query.binding || Game.time >= deadline || Game.time > query.expiresAt || !startupQueueMatches(state,home,query,{ births: current.births })) return discard();
   if (joint && config.remoteStartupJointForecast && query.input.shared?.cohorts.length) trace?.('joint:advance:begin');
-  const jointStatus = joint?.advance(current,config,guard) ?? noJointStatus(current,config);
+  let jointRejection: string | undefined;
+  const jointStatus = joint?.advance(current,config,guard,reason => { jointRejection = reason; }) ?? noJointStatus(current,config);
   if (jointStatus !== 'unrequired') trace?.('joint:'+jointStatus);
-  if (jointStatus === 'rejected') return discard();
+  if (jointStatus === 'rejected') { if (jointRejection) trace?.('joint:refusal:'+jointRejection); return discard(); }
   const completed = completeEconomicPlanning(state,home,current,config.remoteStartupFrames,guard);
   if (!completed || !guard() || jointStatus === 'pending') return false;
   if (jointStatus === 'ready' && !joint?.matches(current,completed.spawning.births,report => trace?.('joint:receipts',report))) { trace?.('joint:birth-mismatch'); return discard(); }

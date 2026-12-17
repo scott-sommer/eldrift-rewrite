@@ -14,6 +14,7 @@ import { createJointForecast } from './joint-forecast';
 
 type Planner = ReturnType<typeof createSharedStartupPlanningJob>;
 type Guard = () => boolean;
+type Explain = (reason: string) => void;
 type Status = 'unrequired' | 'rejected' | 'pending' | 'ready';
 // Phase-boundary checks leave time for the current operation and scratch persistence.
 const captureWorkBudget = 4.25;
@@ -50,12 +51,13 @@ export function createEconomicJointAdmission(state: StatePort,structures: Startu
       pending.set(home,{ key: planningContextKey(query),deadline,compile: createJointCompilation(capture,5) });
       return 'captured';
     },
-    advance(current: EconomicExecutionContext,config: Readonly<RuntimeConfig>,guard: Guard): Status {
+    advance(current: EconomicExecutionContext,config: Readonly<RuntimeConfig>,guard: Guard,explain?: Explain): Status {
       const { query } = current,home = query.input.project.spawning.room;
       if (!required(query,config)) return 'unrequired';
       const job = pending.get(home);
-      if (!job || job.key !== planningContextKey(query) || Game.time >= job.deadline) return 'rejected';
-      const status = advanceCandidate(state,home,job,current,config.remoteStartupFrames,withinBudget(guard,advanceWorkBudget));
+      if (!job || job.key !== planningContextKey(query)) return reject(explain,'missing-capture');
+      if (Game.time >= job.deadline) return reject(explain,'deadline');
+      const status = advanceCandidate(state,home,job,current,config.remoteStartupFrames,withinBudget(guard,advanceWorkBudget),explain);
       if (status === 'rejected') { release(job); pending.delete(home); }
       return status;
     },
@@ -90,49 +92,55 @@ function release(job: Pending | undefined): void {
   if (job?.forecast && job.planner) job.forecast.withdraw(job.planner,Game.time);
 }
 
-function advanceCandidate(state: StatePort,home: string,job: Pending,current: EconomicExecutionContext,frames: number,guard: Guard): Status {
+function advanceCandidate(state: StatePort,home: string,job: Pending,current: EconomicExecutionContext,frames: number,guard: Guard,explain?: Explain): Status {
   if (job.births) return 'ready';
   if (!guard()) return 'pending';
   if (!job.forecast) {
     const compiled = job.compile.advance(Game.time,job.deadline,guard);
     if (compiled.status === 'pending') return 'pending';
-    if (compiled.status === 'deferred') return 'rejected';
+    if (compiled.status === 'deferred') return reject(explain,'compile:'+compiled.reason);
     const planner = createSharedStartupPlanningJob(state,home);
     const input = prepareJointServiceInput(compiled.input);
     const forecast = createJointForecast(planner,input,current.query.source,current.query.observedAt,current.query.binding,job.deadline);
-    if (!forecast) return 'rejected';
+    if (!forecast) return reject(explain,'forecast-deadline');
     job.input = input;
     job.planner = planner;
     job.forecast = forecast;
   }
-  return advanceForecast(job,job.forecast,job.planner!,current,frames,guard);
+  return advanceForecast(job,job.forecast,job.planner!,current,frames,guard,explain);
 }
 
-function advanceForecast(job: Pending,forecast: NonNullable<Pending['forecast']>,planner: Planner,current: EconomicExecutionContext,frames: number,guard: Guard): Status {
+function advanceForecast(job: Pending,forecast: NonNullable<Pending['forecast']>,planner: Planner,current: EconomicExecutionContext,frames: number,guard: Guard,explain?: Explain): Status {
   if (!job.opened) {
     const opened = forecast.open(Game.time,guard);
     if (opened.status === 'saved') { job.opened = true; return 'pending'; }
-    return opened.reason === 'admission' ? 'pending' : 'rejected';
+    return opened.reason === 'admission' ? 'pending' : reject(explain,'open:'+opened.reason);
   }
-  if (job.completedAt !== undefined) return Game.time > job.completedAt ? finalizeForecast(job,forecast,planner,current) : 'pending';
+  if (job.completedAt !== undefined) return Game.time > job.completedAt ? finalizeForecast(job,forecast,planner,current,explain) : 'pending';
   const progress = forecast.advance(planner,Game.time,frames,guard);
-  if (progress.status === 'deferred') return progress.reason === 'admission' ? 'pending' : 'rejected';
+  if (progress.status === 'deferred') return progress.reason === 'admission' ? 'pending' : reject(explain,'advance:'+progress.reason);
   if (progress.status === 'complete') job.completedAt = Game.time;
   return 'pending';
 }
 
-function finalizeForecast(job: Pending,forecast: NonNullable<Pending['forecast']>,planner: Planner,current: EconomicExecutionContext): Status {
+function finalizeForecast(job: Pending,forecast: NonNullable<Pending['forecast']>,planner: Planner,current: EconomicExecutionContext,explain?: Explain): Status {
   const result = forecast.result(planner,Game.time);
   forecast.withdraw(planner,Game.time);
-  if (!result) return 'rejected';
+  if (!result) return reject(explain,'missing-result');
   const assessment = assessStartupHomeSource(result,current.query.source,current.query.input.project.spawning.cash.horizon,current.policy);
-  if (assessment.status !== 'assessed' || !assessment.accepted) return 'rejected';
+  if (assessment.status !== 'assessed') return reject(explain,'assessment:'+assessment.reason);
+  if (!assessment.accepted) return reject(explain,'assessment:'+assessment.rejected.join(','));
   job.births = result.spawning.births;
   const epoch = current.query.observedAt;
   job.receipts = { epoch,through: epoch+result.through,source: current.query.source,sources: result.sources.map(group => ({
     source: group.id,receipts: group.delivery.receipts.map(({ request,tick,energy }) => ({ request,tick: epoch+tick,energy })),
   })) };
   return 'ready';
+}
+
+function reject(explain: Explain | undefined,reason: string): Status {
+  explain?.(reason);
+  return 'rejected';
 }
 
 function sameCohortBirths(query: StartupPlanningQuery,joint: readonly StartupScheduledBirth[],single: readonly StartupScheduledBirth[]): boolean {
