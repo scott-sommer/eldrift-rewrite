@@ -1,0 +1,32 @@
+{
+  "issue": "ED-39",
+  "scope": "Native ownership handoff into planner-selected first-spawn construction, runtime reload, worker replacement and completed spawn with builder roster handoff",
+  "fixture": "Sponsor energy replenished by the test harness at native spawn and extension capacities. Workers harvest target-room energy for construction.",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 8,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "expansion-bootstrap",
+      "nativeSource": "4a228eff8562a7e0d43579bdc25b7c2d69168a45",
+      "expectedStatus": "passed",
+      "bundleSha256": "1bfe9d793b39cf4f2969d2ed1d484f62115219f852f1730e506e7db0b5d9f531",
+      "rawFile": "docs/evidence/expansion-bootstrap-bootstrap-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1323528eb9a9d58b4e766fb62ee5ba09b4d40caa17ce991aac37e16e1729ffa6",
+      "uncompressedSha256": "973bfab3b3db6bb48a9433bd1e10e6c06022489af6187274cad0931b3e081009"
+    },
+    {
+      "scenario": "expansion-claim",
+      "nativeSource": "4a228eff8562a7e0d43579bdc25b7c2d69168a45",
+      "expectedStatus": "passed",
+      "bundleSha256": "eaa852f5b6140df109cff4b90917d9767fdde6e8df1c017924cc477cc1ca3073",
+      "rawFile": "docs/evidence/expansion-claim-bootstrap-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a2b7862ffdf13ded1892881336216e8da9d0e8703a8e7d1acb883e28b5643508",
+      "uncompressedSha256": "d4c7eb50412e43869ad3c2ef60292514494ea3492f21315340f90089539f7691"
+    }
+  ]
+}
