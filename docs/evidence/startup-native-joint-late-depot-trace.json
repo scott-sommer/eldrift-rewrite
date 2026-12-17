@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native late depot selection and traffic authority trace",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-late-depot-trace",
+      "nativeSource": "b65fd5f6d698cb3fafe16a3d4c82eacf8e2e0091",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "45dcc2741d3dae22fb49c8abeba9e687bc43f9355298f7619066cc447c199e44",
+      "rawFile": "docs/evidence/startup-native-joint-late-depot-trace.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "adfa2213e15be29886eaf01e902592065cef21618d7b59e1d79cc1d3db0ddd43",
+      "uncompressedSha256": "55f44bbdc2e7e7907dc5dc5a80f186822a0ccb68c6a2032df91f08896dd64d02"
+    }
+  ]
+}
