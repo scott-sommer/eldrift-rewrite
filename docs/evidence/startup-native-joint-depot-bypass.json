@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native measured depot departure bypass with full-horizon receipt counterexample",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-depot-bypass",
+      "nativeSource": "f9dc82ff890eea97dd223c87c50ba4e50c9f4c03",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "058e623ff2c03018a9bf2a33b9ec93ee5dc7062a7cd990445feebd9095c2344d",
+      "rawFile": "docs/evidence/startup-native-joint-depot-bypass.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "97e96d172a3ca34953e1f6a54e65a42f324b21b3b94a116b5d85659922fb4ab5",
+      "uncompressedSha256": "4b5a9b94ce504fb38c048d77ee056eff43be392ffd258f71c3ac8be3e794dfc4"
+    }
+  ]
+}
