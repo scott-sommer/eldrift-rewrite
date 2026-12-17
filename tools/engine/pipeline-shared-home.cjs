@@ -48,6 +48,7 @@ function verifyPlannedMiner(memory,forecast,couriers) {
     const home = memory.pipelineStagedHomeAssembly;
     assert.equal(home?.matches,true,'later source assembly must match the synchronous home input');
     assert.ok(home.slices.length >= 3 && home.slices[0].tick >= staged.completedAt,'source assembly must cross native ticks');
+    assert.ok(home.slices.reduce((sum,slice) => sum+slice.steps,0) >= 13,'home assembly must advance measured travel legs');
     const detours = memory.pipelineStagedJointDetours;
     assert.equal(detours?.matches,true,'later detour measurements must match the synchronous home input');
     assert.ok(detours.slices.length >= 4 && detours.slices[0].tick > home.completedAt,'detours must start from the staged home input');

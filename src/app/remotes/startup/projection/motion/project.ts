@@ -21,13 +21,19 @@ export function createNativeStartupMotionProjection(state: StatePort,snapshots?:
   const capture = createNativeStartupMotionCapture(state,snapshots,roster);
   return (...args: Parameters<typeof capture>): NativeStartupProjection => {
     const source = capture(...args);
-    return source.status === 'captured' ? source.assemble() : source;
+    if (source.status !== 'captured') return source;
+    const admit = args[3] ?? (() => true),stages = source.begin(admit);
+    while (admit()) {
+      const stage = stages.next();
+      if (stage.done) return stage.value;
+    }
+    return deferred('budget');
   };
 }
 
 /** Capture all SDK and ledger operands before handing off the detached source assembly. */
 export function createNativeStartupMotionCapture(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>,roster?: StartupHomeRoster) {
-  const compile = createNativeStartupMotionGeometry(state,snapshots);
+  const { prepare } = createNativeStartupMotionGeometry(state,snapshots);
   return (quote: NativeMotionQuote,options: NativeStartupProjectionOptions,blockers: StartupProjectMotionInput['blockers'],
     guard: () => boolean = () => true,paid: readonly PaidCourierContinuation[] = [],paidMiners?: PaidMinerApproach) => {
     if (!guard()) return deferred('budget');
@@ -37,17 +43,20 @@ export function createNativeStartupMotionCapture(state: StatePort,snapshots?: Re
     const projected = createNativeStartupProjectionInput(state,() => ({ status: 'ready',workers }),observePaidMinerArrival(state,quote,paidMiners,guard,snapshots),roster)(quote,options,guard);
     if (projected.status !== 'ready') return projected;
     if (projected.input.initial?.couriers.length) return deferred('motion-incumbent-opening');
-    const measured = compile(quote,options.births,guard);
-    if (measured.status !== 'ready') return measured;
+    const geometry = prepare(quote,options.births,guard);
+    if (geometry.status !== 'prepared') return geometry;
     if (!guard()) return deferred('budget');
     const book = captureOpeningBookings(state,quote,paid.length > 0);
     const captured = copyPlain({ blockers,paid });
-    const assemble = (replacement = captured.paid) => {
+    function* begin(admit: () => boolean,replacement = captured.paid): Generator<void,NativeStartupProjection> {
       if (replacement !== captured.paid && !samePaidRoster(captured.paid,replacement)) return deferred('motion-incumbent-binding');
+      const measured = yield* geometry.begin(admit);
+      if (measured.status !== 'ready') return measured;
+      if (!admit()) return deferred('budget');
       const booked = book(replacement);
       return booked ? bindMotion(projected,measured.geometry,captured.blockers,booked) : deferred('motion-incumbent-stock');
     };
-    return { status: 'captured' as const,assemble };
+    return { status: 'captured' as const,begin };
   };
 }
 
