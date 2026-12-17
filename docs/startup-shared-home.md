@@ -360,3 +360,11 @@ The shared engine fixture pins the two source identities and coordinates to the 
 In `engine-VsDg1l` on clean source `e68751a`, the new cohort's projected receipts ended at tick 318. Across all eight-tick samples from 326 through 390, the paid courier waiting for stock held E0N1 (4, 25) and the proposed couriers stayed at (3, 24) and (2, 24). The paid station had zero energy while the proposed station accumulated 510. Native couriers settled 6 further receipts totaling 584 energy after tick 318, and 1406 energy over the approval window. The result identifies a fixed-route blockage at a competing collection tile. The existing spawn-exit detour only handles spawn reservations.
 
 Quality, 77 smoke tests and 27 targeted tests passed. The 1,000-tick engine run completed without bot errors and failed the exact production receipt comparison. See the [pinned congestion evidence](evidence/startup-native-joint-late-congestion.json).
+
+## A measured bypass for an occupied collection tile
+
+The native joint compiler can bind a bypass where a proposed courier's empty or loaded route crosses a peer collection tile. The alternate preserves the route prefix up to the step before the crossing. The forecast selects it when the peer courier has arrived and is still waiting for a minimum batch. The checkpoint restores the selected variant and cursor. The initial whole-leg alternate let the trailing courier move but left the lead blocked. Measuring from the tile just before the crossing let both couriers use the bypass.
+
+In `engine-6xtXiI` on clean source `736ed25`, the proposed cohort forecast delivered 1,456 energy and passed the source return assessment at a margin of 506. The same-input fixed-collection control delivered 946 energy and failed at a margin of minus 4. The bypass produced 6 modeled receipts totaling 510 energy after tick 318. Native settled 1406 energy within the approval window. Exact receipt timing and amounts still diverged, and the production approval path continues to use the existing forecast.
+
+Quality, 77 smoke tests and 49 targeted tests passed. The 1,000-tick campaign completed without bot errors and failed the exact production receipt comparison. See the [collection bypass evidence](evidence/startup-native-joint-collection-bypass.json).

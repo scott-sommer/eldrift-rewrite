@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Pinned joint forecast with measured collection bypass and same-run fixed-collection control",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-joint-collection-bypass",
+      "nativeSource": "736ed255b9db26bc4854dd63241abfbf27a98c23",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "8ce7d1537c03064210e8a83ce24d501655d83b9bd43a3c7337064ee575962fed",
+      "rawFile": "docs/evidence/startup-native-joint-collection-bypass.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4aab0266bda11830e0f028b59596cb540723ecf3aef68860c9811c56886a11bb",
+      "uncompressedSha256": "7867872edd8395a9b04e48620fd79fba4d2eadf4234b23ffc76f79a198d1d20d"
+    }
+  ]
+}
