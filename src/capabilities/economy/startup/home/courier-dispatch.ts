@@ -1,6 +1,4 @@
 import { actorsAfter } from '../../../../core/scheduling/actor-rotation';
-import { prioritizeRemoteService } from '../../../../core/scheduling/remote-service-order';
-import type { RemoteServiceRole } from '../../../../core/scheduling/remote-service-order';
 import type { StartupHomeCourierDispatch } from './model';
 
 /** Missing frames use normal service order. An explicit empty frame admits no courier work. */
@@ -21,21 +19,17 @@ export function prepareCourierDispatch(frames: readonly StartupHomeCourierDispat
 export interface StartupDispatchActor {
   name: string;
   request?: string;
-  role?: RemoteServiceRole;
   activeAt: number;
   expiresAt: number;
 }
 
 /** A caller supplies visit capacity. An actor's CPU cost is a separate assumption. */
-export function projectCourierDispatch(actors: readonly StartupDispatchActor[],after: string | null,visitLimits: readonly number[],epoch?: number): StartupHomeCourierDispatch[] {
+export function projectCourierDispatch(actors: readonly StartupDispatchActor[],after: string | null,visitLimits: readonly number[]): StartupHomeCourierDispatch[] {
   validateDispatchRoster(actors,after,visitLimits);
-  if (epoch !== undefined && (!Number.isSafeInteger(epoch+visitLimits.length) || epoch < 0)) throw new Error('Invalid startup dispatch epoch');
   let cursor = after;
   return visitLimits.map((limit,tick) => {
     const roster = actors.filter(actor => actor.activeAt <= tick && tick < actor.expiresAt);
-    const ordered = actorsAfter(roster,cursor);
-    const visits = epoch === undefined ? ordered : prioritizeRemoteService(ordered,epoch+tick,actor => actor.role);
-    const visited = visits.slice(0,limit);
+    const visited = actorsAfter(roster,cursor).slice(0,limit);
     cursor = visited.at(-1)?.name ?? cursor;
     return { tick,requests: visited.flatMap(actor => actor.request === undefined ? [] : [actor.request]) };
   });

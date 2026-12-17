@@ -1,5 +1,4 @@
 import { nativeRemoteActorGroups } from '../../../fleet/actor-roster';
-import { remoteFleetIdentity } from '../../../../../features/remotes/fleet/identity';
 import { createRemoteActorCursor } from '../../../../../features/remotes/fleet/actor-cursor';
 import { projectCourierDispatch } from '../../../../../capabilities/economy/startup/home/courier-dispatch';
 import type { StartupHomeProjectInput } from '../../../../../capabilities/economy/startup/home/model';
@@ -13,9 +12,9 @@ export function observeHomeCourierDispatch(state: StatePort,input: StartupHomePr
   const couriers = new Set(input.sources.flatMap(source => source.initial?.couriers.map(courier => courier.id) ?? []));
   if ([...couriers].some(name => !group.creeps.some(creep => creep.name === name))) return { status: 'deferred' as const,reason: 'unknown-courier-dispatch' };
   const roster = group.creeps.map(creep => ({
-    name: creep.name,role: remoteFleetIdentity(creep.memory.population!.owner)!.kind,activeAt: 0,expiresAt: creep.ticksToLive ?? 0,...(couriers.has(creep.name) ? { request: creep.name } : {}),
+    name: creep.name,activeAt: 0,expiresAt: creep.ticksToLive ?? 0,...(couriers.has(creep.name) ? { request: creep.name } : {}),
   }));
   if (roster.some(actor => actor.expiresAt <= 0)) return { status: 'deferred' as const,reason: 'unknown-dispatch-lifetime' };
   const after = createRemoteActorCursor(state,home).read();
-  return { status: 'ready' as const,after,roster,frames: projectCourierDispatch(roster,after,visitLimits,Game.time) };
+  return { status: 'ready' as const,after,roster,frames: projectCourierDispatch(roster,after,visitLimits) };
 }

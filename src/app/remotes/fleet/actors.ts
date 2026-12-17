@@ -1,5 +1,4 @@
 import { createFleetEvacuation } from './evacuation';
-import { prioritizeRemoteService } from '../../../core/scheduling/remote-service-order';
 import { retireLostRemoteHomes } from './lost-homes';
 import { nativeRemoteActorGroups } from './actor-roster';
 import type { RemoteServiceMovement } from '../service-movement';
@@ -54,8 +53,7 @@ function runHomeActors(state: StatePort, dispatch: ReturnType<typeof createNativ
   let deferred: boolean;
   function admittedGuard(): boolean { const available = guard(); if (!available) deferred = true; return available; }
   const cycles = createActorCycles({ state,dispatch,home,policy,definitions,guard: admittedGuard,...(serviceMovement ? { serviceMovement } : {}),...(services?.trace ? { trace: (owner: string,unit: string,phase: string) => traceActor(services,profiles.find(profile => profile.owner === owner),unit,phase) } : {}) });
-  const ordered = cursor.order(creeps);
-  for (const creep of prioritizeRemoteService(ordered,Game.time,creep => remoteFleetIdentity(creep.memory.population!.owner)?.kind)) {
+  for (const creep of cursor.order(creeps)) {
     if (!guard()) { traceActor(services,profiles.find(actor => actor.owner === creep.memory.population!.owner),creep.name,'deferred'); break; }
     const owner = creep.memory.population!.owner, identity = remoteFleetIdentity(owner)!, profile = profiles.find(actor => actor.owner === owner);
     traceActor(services,profile,creep.name,'begin');
