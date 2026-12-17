@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Source-scoped return assessment against joint funding and native settled income",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-joint-source-return",
+      "nativeSource": "cc8eea628234f34875819f634ff7fb3c66d242c7",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "3443a21a6c63565b99d06b8ed5018dcf549c8b9030e01f5220f1f8da3247dec5",
+      "rawFile": "docs/evidence/startup-native-joint-source-return.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0b36ddbb6822d7aec8b05c19e46df3dc889c9979e6a55a556842a1389d90931e",
+      "uncompressedSha256": "06c33eaa65e5a0666b371d6814c6c9f2bd7133d84f340ba595d635ff2aaabbec"
+    }
+  ]
+}

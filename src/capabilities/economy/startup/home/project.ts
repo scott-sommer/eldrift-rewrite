@@ -1,3 +1,4 @@
+import { startupHomeSourceReturn } from './source-return';
 import { createPlannedExitGuard } from './spawn-exits';
 import type { TrafficRequest } from '../../../movement/traffic/model';
 import { openStartupHomeState } from './state';
@@ -74,6 +75,13 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
       let frames = 0; while (tick <= horizon && frames < maximumFrames && guard()) { step(); frames++; }
       return { frames,through: tick,done: tick > horizon };
     },
-    result() { return copyPlain({ through: tick,spawning: timeline.result(),sink: sink.result(),sources: sources.map(source => ({ id: source.id,...source.state.result(tick,source.workers.reduce((sum,worker) => sum+worker.cargo,0),source.settled),trips: source.trips })) }); },
+    result() {
+      const spawning = timeline.result(), results = sources.map(source => {
+        const result = source.state.result(tick,source.workers.reduce((sum,worker) => sum+worker.cargo,0),source.settled);
+        const credit = Math.min(result.opening.constructionEnergyFromOpening,source.input.project.remainingProgress);
+        return { id: source.id,...result,trips: source.trips,projectReturn: startupHomeSourceReturn(source.input,births,source.settled,result.construction.completeAt,credit) };
+      });
+      return copyPlain({ through: tick,spawning,sink: sink.result(),sources: results });
+    },
   };
 }

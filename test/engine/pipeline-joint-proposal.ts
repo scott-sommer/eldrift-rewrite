@@ -1,3 +1,5 @@
+import { assessStartupHomeSource } from '../../src/capabilities/economy/startup/home/assessment';
+import { startupEconomicPolicy } from '../../src/app/remotes/startup/economic/policy';
 import { compileNativeJointProposal } from '../../src/app/remotes/startup/projection/motion/joint-proposal';
 import { seedJointTraffic } from './pipeline-approval-traffic';
 import { recordApprovalRoutes } from './pipeline-approval-navigation';
@@ -11,7 +13,7 @@ import { configurationFor } from '../../src/config/provider';
 import { operatorSchema } from '../../src/features/operator/state';
 import { peekState } from '../../src/persistence/versioned-state';
 
-interface Candidate { source: string; epoch: number; input: StartupHomeProjectInput }
+interface Candidate { source: string; epoch: number; input: StartupHomeProjectInput; policy: ReturnType<typeof startupEconomicPolicy> }
 interface JointMemory extends Memory { pipelineJointProposal?: ReturnType<typeof project> | { status: 'deferred'; epoch: number; reason: string } }
 let pending: Candidate | undefined;
 
@@ -21,9 +23,9 @@ export function captureJointProposal(state: StatePort,proposal: RemoteStartupPro
   if (!proposal.input.shared || memory.pipelineJointProposal || pending) return;
   const epoch = proposal.quote.observedAt;
   try {
-    const compiled = compose(state,proposal);
+    const { compiled,policy } = compose(state,proposal);
     if (compiled.status === 'deferred') { memory.pipelineJointProposal = { ...compiled,epoch }; return; }
-    pending = { source: proposal.quote.plan.source,epoch,input: compiled.input };
+    pending = { source: proposal.quote.plan.source,epoch,input: compiled.input,policy };
   } catch (error) {
     memory.pipelineJointProposal = { status: 'deferred',epoch,reason: String(error) };
   }
@@ -32,10 +34,11 @@ export function captureJointProposal(state: StatePort,proposal: RemoteStartupPro
 function compose(state: StatePort,proposal: RemoteStartupProposalObservation) {
   const { quote } = proposal;
   const config = resolveConfig(configurationFor(peekState(state,'operator/config',operatorSchema) ?? {},quote.plan.home),Game.time).values;
-  return compileNativeJointProposal(state,{ availableEnergy: (_home,energy) => energy },config,proposal,() => true,(group,opening,measure) => {
+  const compiled = compileNativeJointProposal(state,{ availableEnergy: (_home,energy) => energy },config,proposal,() => true,(group,opening,measure) => {
     const withPeerStation = measure({ blocked: [quote.plan.station] });
     recordApprovalRoutes(quote.observedAt,group.plan.station,quote.plan.station,opening,withPeerStation);
   });
+  return { compiled,policy: startupEconomicPolicy(config) };
 }
 
 export function finishJointProposal(): void {
@@ -48,13 +51,13 @@ export function finishJointProposal(): void {
   catch (error) { (Memory as JointMemory).pipelineJointProposal = { status: 'deferred',epoch: candidate.epoch,reason: String(error) }; }
 }
 
-function project({ source,epoch,input }: Candidate) {
+function project({ source,epoch,input,policy }: Candidate) {
   const simulation = createStartupHomeProject(input),horizon = input.spawning.cash.horizon;
   const count = Math.min(93,horizon+1);
   const frames = projectFrames(simulation,count);
   simulation.advance(horizon+1-count);
   const result = simulation.result();
-  return { status: 'ready' as const,source,epoch,horizon,frames,bank: result.spawning.cash,
+  return { status: 'ready' as const,source,epoch,horizon,frames,bank: result.spawning.cash,assessment: assessStartupHomeSource(result,source,horizon,policy),
     births: result.spawning.births,openings: input.sources.map(group => ({ source: group.id,paid: group.initial?.couriers.map(courier => ({ request: courier.id,remainingSpawnTicks: courier.remainingSpawnTicks })) ?? [] })),
-    sources: result.sources.map(group => ({ source: group.id,receipts: group.delivery.receipts.map(({ request,tick,energy }) => ({ request,tick: epoch+tick,energy })) })) };
+    sources: result.sources.map(group => ({ source: group.id,projectReturn: group.projectReturn,receipts: group.delivery.receipts.map(({ request,tick,energy }) => ({ request,tick: epoch+tick,energy })) })) };
 }

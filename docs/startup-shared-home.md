@@ -344,3 +344,11 @@ The application adapter now compiles a fresh proposal with its retained paid pee
 In `engine-VYkEnp` the adapter composed the two cohorts at tick 97. The paired 93-frame comparison again matched nine of ten receipts with detours and three with fixed routes. At tick 165 the forecast allowed couriers 6 and 8 to swap E0N1 (4, 25) and (3, 24). Neither courier issued a move in the native trace. At tick 166 native courier 6 started a different route. It issued its transfer at 173 and confirmed at 174. The trace localizes the first mismatch in that service cycle to movement dispatch or traffic resolution. It does not identify which decision suppressed each native move.
 
 Quality, 77 smoke tests and 44 targeted tests passed. The 1,000-tick campaign ran without bot errors and failed the original exact production receipt gate. See the [joint compiler and movement evidence](evidence/startup-native-joint-compiler.json).
+
+## Source return under joint funding
+
+The shared forecast now calculates a return for each source from its settled receipts, owned scheduled births, construction benchmark and opening assets. The house tests still use the shared bank's capital and shortfall. Assessment defers when the forecast has expenses without source attribution. The source calculation is derived from the existing checkpointed birth and receipt data.
+
+In `engine-Qq4V7N`, the second proposal's joint forecast had a positive home recovery margin of 1,428 energy. The proposed source forecast only 946 delivered against 950 in birth costs and failed the source recovery and final return checks. The paid peer contributed the other 1,456 projected delivered energy to the home bank. The production scalar forecast had priced 1,444 deliveries for the proposed source, and native settled 1,406 within its approval window. That discrepancy shows the private joint forecast would reject a cohort that recovered its birth cost in this run. The source assessment is qualified as a funding boundary. Production still needs a more accurate prospective receipt model before using that assessment for admission.
+
+Quality, 77 smoke tests and 66 targeted tests passed. The 1,000-tick campaign completed without bot errors and failed the exact production receipt gate. See the [joint source assessment and native receipts](evidence/startup-native-joint-source-return.json).

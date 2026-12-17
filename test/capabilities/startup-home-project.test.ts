@@ -1,6 +1,7 @@
+import { assessStartupHomeSource } from '../../src/capabilities/economy/startup/home/assessment';
 import { projectCourierDispatch } from '../../src/capabilities/economy/startup/home/courier-dispatch';
 import { expect,test } from 'vitest';
-import { startupHomeBirthInput,startupHomeInput } from '../fixtures/startup-home';
+import { startupHomeBirthInput,startupHomeHouseholdInput,startupHomeInput } from '../fixtures/startup-home';
 import { createStartupHomeProject } from '../../src/capabilities/economy/startup/home/project';
 test('two source inventories share one sink and receipt-funded home cash ledger',() => {
   const project = createStartupHomeProject(startupHomeInput()); project.advance(31); const result = project.result();
@@ -225,4 +226,28 @@ test('a bound exit detour continues from its checkpoint when an ordinary leg bec
   project.advance(1); restored.advance(1);
   expect(restored.checkpoint()).toEqual(project.checkpoint());
   expect(restored.checkpoint().sources[0]!.trips[0]).toMatchObject({ detouring: true,transit: { position: route.empty.path[1],index: 2 } });
+});
+
+
+const sourceReturnPolicy = { minimumRecoveryMargin: 0,minimumDeliveredEnergy: 20,maximumRecoveryTicks: 30,maximumHouseholdCapital: 500 };
+
+test('each source must recover its own opening inventory from its own settled receipts',() => {
+  const input = startupHomeInput(),project = createStartupHomeProject(input);
+  project.advance(8);
+  const restored = createStartupHomeProject(input,JSON.parse(JSON.stringify(project.checkpoint())));
+  restored.advance(23);
+  const result = restored.result();
+  expect(result.spawning.cash.deliveredEnergy).toBe(50);
+  expect(assessStartupHomeSource(result,'a',30,sourceReturnPolicy)).toMatchObject({ accepted: true,deliveredEnergy: 32,recoveryAt: 7,recoveryMargin: 0 });
+  expect(assessStartupHomeSource(result,'b',30,sourceReturnPolicy)).toMatchObject({ accepted: false,deliveredEnergy: 18,recoveryAt: null,recoveryMargin: -14,
+    rejected: ['delivery','recovery-deadline','final-return'] });
+});
+
+test('source return charges only the owned births and defers returns with unattributed home spending',() => {
+  const project = createStartupHomeProject(startupHomeBirthInput());
+  project.advance(31);
+  expect(project.result().sources.map(source => source.projectReturn.birthEnergy)).toEqual([100,100]);
+  const sharedHousehold = createStartupHomeProject(startupHomeHouseholdInput());
+  sharedHousehold.advance(31);
+  expect(assessStartupHomeSource(sharedHousehold.result(),'a',30,sourceReturnPolicy)).toEqual({ status: 'deferred',reason: 'unattributed-home-cost' });
 });

@@ -1,15 +1,22 @@
 import { laborFulfilled } from './household/labor/fulfillment';
 import type { HouseholdLaborJob, HouseholdLaborState } from './household/labor/model';
-import type { forecastStartupProject } from './project';
+import type { StartupCashForecast } from './cash-model';
+import type { StartupScheduledBirth } from './spawn-model';
 export interface StartupReturnPolicy {
   minimumRecoveryMargin: number; minimumDeliveredEnergy: number;
   maximumRecoveryTicks: number; maximumHouseholdCapital: number;
 }
 export type StartupRejection = 'household-funding' | 'capital-budget' | 'construction'
   | 'service-birth' | 'labor-work' | 'delivery' | 'recovery-deadline' | 'final-return';
-type ProjectResult = ReturnType<typeof forecastStartupProject>;
+export interface StartupAssessmentResult {
+  construction: { completeAt: number | null };
+  delivery: { projectedThrough: number };
+  spawning: { births: readonly StartupScheduledBirth[]; labor?: { jobs: HouseholdLaborState[] } };
+  cash: Pick<StartupCashForecast,'requiredHomeEnergy' | 'homeShortfall'>;
+  projectCash: Pick<StartupCashForecast,'deliveredEnergy' | 'firstRecoveryAt' | 'constructionRecoveryMargin'>;
+}
 /** Forecast policy only: acceptance grants no birth, lease or capital ownership. */
-export function assessStartupProject(result: ProjectResult, horizon: number, policy: StartupReturnPolicy, requiredBirths: readonly string[], requiredLabor: readonly HouseholdLaborJob[] = []) {
+export function assessStartupProject(result: StartupAssessmentResult, horizon: number, policy: StartupReturnPolicy, requiredBirths: readonly string[], requiredLabor: readonly HouseholdLaborJob[] = []) {
   validatePolicy(policy,horizon);
   const rejected: StartupRejection[] = [];
   if (result.delivery.projectedThrough !== horizon+1) throw new Error('Incomplete startup assessment horizon');
@@ -36,9 +43,9 @@ function validatePolicy(policy: StartupReturnPolicy, horizon: number): void {
   if (!Number.isSafeInteger(horizon) || horizon < 0 || horizon > 10000 || policy.maximumRecoveryTicks > horizon) throw new Error('Invalid startup assessment horizon');
 }
 
-function serviceRejections(result: ProjectResult, requiredBirths: readonly string[], requiredLabor: readonly HouseholdLaborJob[]): StartupRejection[] {
+function serviceRejections(result: StartupAssessmentResult, requiredBirths: readonly string[], requiredLabor: readonly HouseholdLaborJob[]): StartupRejection[] {
   const rejected: StartupRejection[] = [];
   if (requiredBirths.some(id => !result.spawning.births.some(birth => birth.request === id))) rejected.push('service-birth');
-  if (!laborFulfilled(result.spawning as { labor?: { jobs: HouseholdLaborState[] } },requiredLabor)) rejected.push('labor-work');
+  if (!laborFulfilled(result.spawning,requiredLabor)) rejected.push('labor-work');
   return rejected;
 }
