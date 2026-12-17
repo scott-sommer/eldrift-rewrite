@@ -81,7 +81,7 @@ async function verifyRemoteFleet(memory,evidence,metadata,server) {
   if (contention) evidence.remoteFleet.contention = contention;
   let passiveEnergy = 0;
   for (let index=0; index<rows.length-1; index++) {
-    const current = rows[index], next = rows[index+1], spent = next.birthCost-current.birthCost+(next.tick === contention?.paidAt ? contention.cost : 0);
+    const current = rows[index], next = rows[index+1], spent = next.birthCost-current.birthCost+(current.tick === contention?.paidAt ? contention.cost : 0);
     const generated = current.spawnEnergy-spent < 300 ? 1 : 0; passiveEnergy += generated;
     assert.equal(next.spawnEnergy,current.spawnEnergy-spent+generated,'pinned engine passive spawn generation must match each observed step');
     assert.ok(next.storageEnergy >= next.credited,'credit cannot precede physical home stock');
