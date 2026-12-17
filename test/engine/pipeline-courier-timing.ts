@@ -8,6 +8,7 @@ interface TimingFrame {
   tick: number;
   budget: { phase: string; cpu: number }[];
   traffic?: Movement;
+  deniedUnits?: { unit: string; name: string; room: string; x: number; y: number }[];
 }
 let frame: TimingFrame | undefined;
 function current(): TimingFrame | undefined {
@@ -24,7 +25,13 @@ export const observeCourierBudget: RemoteStartupProbe = (profile,phase) => {
 
 export function observeCourierTraffic(batch: Movement): void {
   const evidence = current();
-  if (evidence) evidence.traffic = batch;
+  if (!evidence) return;
+  evidence.traffic = batch;
+  const conflicts = batch.resolution.denied.filter(entry => entry.reason === 'destination-conflict');
+  if (conflicts.length) evidence.deniedUnits = conflicts.flatMap(({ unit }) => {
+    const creep = Game.getObjectById(unit as Id<Creep>);
+    return creep ? [{ unit,name: creep.name,room: creep.pos.roomName,x: creep.pos.x,y: creep.pos.y }] : [];
+  });
 }
 
 export function courierTimingFrame(): TimingFrame | undefined { return current(); }
