@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Source-by-source shared-home opening and cold restore in the strict native comparison",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-staged-home-preparation",
+      "nativeSource": "760ec0b923763711d8d683d40338884843145a19",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "5b451c2e102c1e2410c35391471d7025f1846333795b86c3e8933f6816256cfd",
+      "rawFile": "docs/evidence/startup-native-joint-staged-home-preparation.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7eb4bfe0ea60d105ce954daacba47127c9288be06cd5206c7cd5b4f974815c40",
+      "uncompressedSha256": "1267c3f9d64eaad1a0d13a71ad76a14c904e55b4f468a3ea6becd88bca5b8f2d"
+    }
+  ]
+}
