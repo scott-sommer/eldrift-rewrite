@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
 import { createStartupPlanningJob } from '../../src/features/remotes/startup/planning/runner';
+import * as startupProject from '../../src/capabilities/economy/startup/project';
 import * as approvalValidation from '../../src/features/remotes/startup/approvals/validation';
 import { createStartupApprovals } from '../../src/features/remotes/startup/approvals/catalog';
 import { createStartupForecastAdmission } from '../../src/features/remotes/startup/candidates/birth-admission';
@@ -77,5 +78,15 @@ test('identical stored approval data skips replay validation while a change at t
     state.write(key,envelope);
     expect(catalog.read().approvals).toHaveLength(1);
     expect(spy).toHaveBeenCalledTimes(2);
+  } finally { spy.mockRestore(); }
+});
+
+test('cold validation restores a completed checkpoint once before adoption checks',() => {
+  const f = fixture(); expect(f.approvals.capture(f.proposal,0)).toBe('saved');
+  const fresh = createMemoryPort(() => f.root);
+  const spy = vi.spyOn(startupProject,'restoreStartupProject');
+  try {
+    expect(createStartupApprovals(fresh,f.home).read().approvals).toHaveLength(1);
+    expect(spy).toHaveBeenCalledTimes(1);
   } finally { spy.mockRestore(); }
 });

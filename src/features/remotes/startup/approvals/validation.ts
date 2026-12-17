@@ -6,17 +6,27 @@ import { validateStartupReturnPolicy } from '../../../../capabilities/economy/st
 import { sameSpawnPlacement } from '../../../../capabilities/spawning/placement';
 import { natural, object, room } from '../../assignment-validation';
 import { remoteFleetIdentity } from '../../fleet/identity';
-import { validPlanningJob } from '../planning/validation';
+import { takeValidatedPlanningProject,validPlanningJob } from '../planning/validation';
 import { decodeStartupPlanningInput } from '../planning/input';
 import { validCompleteStartupTravel } from '../selection-validation';
 import type { StartupApproval } from './model';
+type RestoredProject = ReturnType<typeof restoreStartupProject>;
+type PlanningInput = ReturnType<typeof decodeStartupPlanningInput>;
+
 export function completedStartupApproval(approval: StartupApproval) {
-  const input = decodeStartupPlanningInput(approval.job.input), project = restoreStartupProject(input,approval.job.checkpoint);
-  return project.advance(0).done ? project.result() : undefined;
+  const input = decodeStartupPlanningInput(approval.job.input);
+  return completedResult(restoreStartupProject(input,approval.job.checkpoint));
 }
 export function assessStartupApproval(approval: StartupApproval) {
-  const result = completedStartupApproval(approval); if (!result) return undefined;
-  const input = decodeStartupPlanningInput(approval.job.input), participants = [...input.project.workers,...input.couriers].map(worker => worker.request);
+  const input = decodeStartupPlanningInput(approval.job.input);
+  return assessResult(approval,input,restoreStartupProject(input,approval.job.checkpoint));
+}
+function completedResult(project: RestoredProject) {
+  return project.advance(0).done ? project.result() : undefined;
+}
+function assessResult(approval: StartupApproval,input: PlanningInput,project: RestoredProject) {
+  const result = completedResult(project); if (!result) return undefined;
+  const participants = [...input.project.workers,...input.couriers].map(worker => worker.request);
   return assessStartupCandidate(result,input,approval.policy,participants);
 }
 export function validStartupApproval(value: unknown, home: string, clock: number): value is StartupApproval {
@@ -24,21 +34,23 @@ export function validStartupApproval(value: unknown, home: string, clock: number
   const approval = value as unknown as StartupApproval;
   if (!validWindow(approval,clock)) return false;
   if (!validRooms(approval) || approval.job.room !== approval.quote.plan.room || approval.job.source !== approval.quote.plan.source) return false;
-  return coherentApproval(approval,home);
+  const project = takeValidatedPlanningProject(approval.job);
+  return !!project && coherentApproval(approval,home,project);
 }
 function validRooms(approval: StartupApproval): boolean {
   const rooms = approval.rooms;
   return Array.isArray(rooms) && rooms.length <= 64 && rooms.every(room) && new Set(rooms).size === rooms.length && rooms.includes(approval.quote.plan.home) && rooms.includes(approval.job.room);
 }
-function coherentApproval(approval: StartupApproval, home: string): boolean {
+function coherentApproval(approval: StartupApproval, home: string, project: RestoredProject): boolean {
   try {
     validateStartupReturnPolicy(approval.policy);
-    if (Object.keys(approval.policy).length !== 4 || !cohortMatches(approval,home) || !timingMatches(approval)) return false;
-    return assessStartupApproval(approval)?.accepted === true;
+    const input = decodeStartupPlanningInput(approval.job.input);
+    if (Object.keys(approval.policy).length !== 4 || !cohortMatches(approval,home,input) || !timingMatches(approval,input)) return false;
+    return assessResult(approval,input,project)?.accepted === true;
   } catch { return false; }
 }
-function cohortMatches(approval: StartupApproval, home: string): boolean {
-  const input = decodeStartupPlanningInput(approval.job.input), plan = approval.quote.plan;
+function cohortMatches(approval: StartupApproval, home: string,input: PlanningInput): boolean {
+  const plan = approval.quote.plan;
   const participants = new Set([...input.project.workers,...input.couriers].map(worker => worker.request));
   return input.project.spawning.requests.filter(request => participants.has(request.id)).every(request => {
     const identity = remoteFleetIdentity(request.owner);
@@ -55,8 +67,8 @@ function requestMatchesPlan(request: SpawnRequest, plan: StartupTravelPlan, kind
     && sameSpawnPlacement(request.placement,{ spawn: plan.spawn.id,exit: plan.spawn.exit });
 }
 
-function timingMatches(approval: StartupApproval): boolean {
-  const input = decodeStartupPlanningInput(approval.job.input), legs = new Map(approval.quote.legs.map(leg => [leg.kind,leg.ticks]));
+function timingMatches(approval: StartupApproval,input: PlanningInput): boolean {
+  const legs = new Map(approval.quote.legs.map(leg => [leg.kind,leg.ticks]));
   return input.project.workers.every(worker => worker.travelTicks >= legs.get('miner-approach')! && worker.retireTicks >= legs.get('miner-return')!+1)
     && input.couriers.every(worker => courierTimingMatches(worker,legs));
 }
