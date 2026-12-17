@@ -1,0 +1,41 @@
+{
+  "issue": "ED-32",
+  "scope": "Standing Defend marker and threat-scaled home roster, live clearance, ally exclusion and bounded recruitment, with remote and tower controls",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 6,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "home-defense",
+      "nativeSource": "1154e67b4ad8ffb8230c71caaead04b9feb18e2a",
+      "expectedStatus": "passed",
+      "bundleSha256": "346d250e90feca5b5a288f15d624dec35346d846ad251d8f409180e45091b2ed",
+      "rawFile": "docs/evidence/home-defense-home-defense-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "9bbdee0522d6f05ac17170245da5cfe8dac91c38fd9f224eee55a01ae0dc3865",
+      "uncompressedSha256": "935dbcf06c26ccc316a8de28b7bd6070b2596a52ff5f4014c90824825b64297f"
+    },
+    {
+      "scenario": "remote-defense",
+      "nativeSource": "1154e67b4ad8ffb8230c71caaead04b9feb18e2a",
+      "expectedStatus": "passed",
+      "bundleSha256": "6a5ab8d9a64c9a2664aa997cd5ec934171b812ab50d1b089333b3e5cfd1105a6",
+      "rawFile": "docs/evidence/remote-defense-home-defense-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1a81e7696e9c9f0c0c93c897e5d6dc09d2a182c0bb8003c1837826f230d424ee",
+      "uncompressedSha256": "5f58478ea8c059db7a31eb15a99d52042d32ddb0fe33fac1e599fabd3436a5e8"
+    },
+    {
+      "scenario": "tower-defense",
+      "nativeSource": "1154e67b4ad8ffb8230c71caaead04b9feb18e2a",
+      "expectedStatus": "passed",
+      "bundleSha256": "3cff39458c8e0b543de57796478e740c95195c1244dfae8a1d5fa2903ba9f9e9",
+      "rawFile": "docs/evidence/tower-defense-home-defense-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c8352b3945a163aec745b1adae0f7d660c2b28ab170e549d6ed3cb1dfad5535c",
+      "uncompressedSha256": "829aeb5ab0f655b843ed99642a468b8148e028eba3c8e26dfc50821b5ec41043"
+    }
+  ]
+}
