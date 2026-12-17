@@ -19,6 +19,15 @@ function observedReceipts(memory) {
   }
   return observed;
 }
+function compareOccupiedGoalPrefix(memory,joint) {
+  assert.equal(joint?.occupiedGoals?.status,'ready');
+  const actual = observedReceipts(memory).filter(row => row.issuedAt >= joint.epoch && row.tick < joint.through);
+  return joint.occupiedGoals.sources.map(source => ({
+    source: source.source,
+    couriers: compareCourierReceipts(source.receipts,actual.filter(row => row.source === source.source)),
+  }));
+}
+
 function frames(receipts) {
   const sums = new Map();
   for (const receipt of receipts) sums.set(receipt.tick,(sums.get(receipt.tick) ?? 0)+receipt.energy);
@@ -137,4 +146,4 @@ function compareScoutDispatch(memory,scout) {
     return { tick: scout.epoch+frame.tick,forecast: frame.requests,actual };
   });
 }
-module.exports = { verifySharedReceipts,compareSharedMotion };
+module.exports = { compareOccupiedGoalPrefix,verifySharedReceipts,compareSharedMotion };
