@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native depot recovery and frozen prospective forecast input for offline replay",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-depot-deadlock",
+      "nativeSource": "2dce278d9059579e963ee062eee25df190c795a1",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "f52cb2b7c4d70d14be9b402da5358697a4d6f9b5b729cba5fac5e5e5c42f5973",
+      "rawFile": "docs/evidence/startup-native-joint-depot-deadlock.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "511343668af0db8b76e955d001b75350d625ed3a31a1cee582e21f714b427bca",
+      "uncompressedSha256": "0561b7f0abb6bffce25b4d65f2375efbe8ce08faf3a16b44e87bd2354e0e2f17"
+    }
+  ]
+}
