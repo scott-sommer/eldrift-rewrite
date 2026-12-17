@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native local expenditure cancels stale cross-room birth commitments and exposes paid-peer receipt divergence",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-multi-room-expense",
+      "nativeSource": "cbbc8f54aab9ee889324a2daf2583ade2a17ce73",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "80edf379127d8f15a4e869117d9ca844d735b5f1ed10c4942396899c0748fd6b",
+      "rawFile": "docs/evidence/startup-native-joint-multi-room-expense.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "946cbd824ccfa7552d96672e6acb337cdb29e23527c20bf9e8e46c1cc53e4748",
+      "uncompressedSha256": "9a7324561161cf6fbdcf7f1e49f8961fac8e2cebf2cb727df88d803fa4c5a65e"
+    }
+  ]
+}
