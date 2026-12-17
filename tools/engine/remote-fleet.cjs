@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const { remoteTransportWorld } = require('./remote-transport.cjs');
+const { loseFleetHome,verifyFleetHomeLoss } = require('./remote-fleet-home-loss.cjs');
 const { reloadStampDraft } = require('./stamp-draft.cjs');
 async function remoteFleetWorld(server,bot,mode,longHaul) {
   await remoteTransportWorld(server,bot);
@@ -34,6 +35,10 @@ function createRemoteFleetChanges(mode,contended) {
     const { db } = await server.world.load();
     if (index === 1) await db['rooms.objects'].removeWhere({ room: 'E0N1',type: 'creep',name: 'reservation-witness' });
     const memory = JSON.parse((await bot.memory) || '{}'), row = memory.remoteFleetRows?.at(-1), now = Number(await server.world.gameTime);
+    if (mode === 'home-loss' && !metadata.homeLoss && memory.remoteFleetLossUnit) {
+      metadata.homeLoss = await loseFleetHome(db,memory,row,now);
+      return reloadStampDraft(server,bot,modules,index,[index]);
+    }
     if (mode === 'lifetime' && row && metadata.streamedRows.at(-1)?.tick !== row.tick) metadata.streamedRows.push(row);
     if (mode === 'replacement' && !metadata.replacement && row?.credited >= 100 && row.tick >= 100) {
       const unit = row.units.find(unit => unit.kind === 'courier' && !unit.spawning);
@@ -70,6 +75,7 @@ async function verifyRemoteFleet(memory,evidence,metadata,server) {
   const rows = metadata.mode === 'lifetime' ? [...metadata.streamedRows,...memory.remoteFleetRows] : memory.remoteFleetRows, last = rows.at(-1);
   if (metadata.mode === 'lifetime') { delete metadata.streamedRows; rows.forEach((row,index) => assert.equal(row.tick,index+1)); }
   evidence.remoteFleet = { rows,metadata,reloads: memory.stampReloads,attempts: memory.remoteFleetAttempts,receipts: memory.remoteFleetReceipts,bindings: memory.remoteFleetBindings };
+  if (metadata.mode === 'home-loss') return verifyFleetHomeLoss(memory,evidence);
   assert.equal(rows.length,metadata.mode === 'lifetime' ? 1750 : metadata.mode === 'bootstrap' ? 1500 : metadata.mode === 'budget' ? 280 : 260); assert.deepEqual(evidence.errors,[]); assert.deepEqual(evidence.messages,[]);
   assert.ok(last.revokedAt >= 180); assert.ok(last.credited >= 200);
   assert.ok(rows.some(row => row.units.some(unit => unit.kind === 'miner' && unit.room === 'E0N1' && unit.tasks.includes('remote-mine'))));

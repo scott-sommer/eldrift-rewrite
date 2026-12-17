@@ -1,3 +1,4 @@
+import { clearLostRemoteFleetQueues } from './lost-home-queues';
 import { nativeRemoteActorGroups } from './actor-roster';
 import type { RemoteServiceMovement } from '../service-movement';
 import { createActorCycles } from './actor-cycles';
@@ -24,6 +25,7 @@ export function createNativeRemoteActors(state: StatePort, dispatch: ReturnType<
   definitions: Readonly<Record<string,TaskDefinition>>, services?: RemoteActorServices,serviceMovement?: RemoteServiceMovement): EmpireFeature {
   const cursor = createRemoteActorCursor(state);
   return { id: 'remote-actors',scope: 'empire',urgency: 'urgent',interval: 1,run(context) {
+    clearLostRemoteFleetQueues(state,Object.values(Game.rooms));
     const groups = nativeRemoteActorGroups();
     if (!groups.length) return;
     settleRemoteFleetTransfers(state,groups.flatMap(group => group.creeps),definitions);
@@ -41,6 +43,7 @@ function runHomeActors(state: StatePort, dispatch: ReturnType<typeof createNativ
   definitions: Readonly<Record<string,TaskDefinition>>, parentGuard: () => boolean, services?: RemoteActorServices,serviceMovement?: RemoteServiceMovement): void {
   const deadline = Game.cpu.getUsed()+policy.remoteWorkerCpuBudget, guard = () => parentGuard() && Game.cpu.getUsed() < deadline;
   const profiles = createRemoteFleetStore(state,home).read().actors, assignments = createRemoteAssignmentStore(state), cursor = createRemoteActorCursor(state,home);
+  const ownedHome = Game.rooms[home]?.controller?.my === true;
   let deferred: boolean;
   function admittedGuard(): boolean { const available = guard(); if (!available) deferred = true; return available; }
   const cycles = createActorCycles({ state,dispatch,home,policy,definitions,guard: admittedGuard,...(serviceMovement ? { serviceMovement } : {}),...(services?.trace ? { trace: (owner: string,unit: string,phase: string) => traceActor(services,profiles.find(profile => profile.owner === owner),unit,phase) } : {}) });
@@ -48,7 +51,7 @@ function runHomeActors(state: StatePort, dispatch: ReturnType<typeof createNativ
     if (!guard()) { traceActor(services,profiles.find(actor => actor.owner === creep.memory.population!.owner),creep.name,'deferred'); break; }
     const owner = creep.memory.population!.owner, identity = remoteFleetIdentity(owner)!, profile = profiles.find(actor => actor.owner === owner);
     traceActor(services,profile,creep.name,'begin');
-    const selected = actorService(profile,policy,services), service = fleetServiceOptions(selected);
+    const selected = ownedHome ? actorService(profile,policy,services) : null, service = fleetServiceOptions(selected);
     const lease = selected !== null && active(creep,profile,policy) ? resolveRemoteFleetAssignment(assignments,profile!,Game.time) : undefined;
     const demand = lease && remoteAssignmentDemands(lease,Game.time).find((item): item is RemoteMiningDemand => item.kind === 'mine' && item.source === identity.source);
     deferred = false; traceActor(services,profile,creep.name,'execute');
