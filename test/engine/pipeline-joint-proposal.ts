@@ -1,6 +1,7 @@
 import { advanceJointDeadline,startJointDeadline } from './pipeline-joint-deadline';
 import { assessStartupHomeSource } from '../../src/capabilities/economy/startup/home/assessment';
 import { startupEconomicPolicy } from '../../src/app/remotes/startup/economic/policy';
+import type { JointCompilePhase } from '../../src/app/remotes/startup/projection/motion/joint-proposal';
 import { compileNativeJointProposal } from '../../src/app/remotes/startup/projection/motion/joint-proposal';
 import { seedJointTraffic } from './pipeline-approval-traffic';
 import { recordApprovalRoutes } from './pipeline-approval-navigation';
@@ -14,7 +15,7 @@ import { configurationFor } from '../../src/config/provider';
 import { operatorSchema } from '../../src/features/operator/state';
 import { peekState } from '../../src/persistence/versioned-state';
 
-interface Candidate { source: string; epoch: number; input: StartupHomeProjectInput; policy: ReturnType<typeof startupEconomicPolicy>; maximumFrames: number; compileCpu: number }
+interface Candidate { source: string; epoch: number; input: StartupHomeProjectInput; policy: ReturnType<typeof startupEconomicPolicy>; maximumFrames: number; compileCpu: number; compileTiming: ReturnType<typeof createCompileTiming>['result'] }
 interface JointMemory extends Memory { pipelineJointProposal?: ReturnType<typeof project> | { status: 'deferred'; epoch: number; reason: string } }
 let pending: Candidate | undefined;
 
@@ -25,9 +26,9 @@ export function captureJointProposal(state: StatePort,proposal: RemoteStartupPro
   const epoch = proposal.quote.observedAt;
   try {
     const started = Game.cpu.getUsed();
-    const { compiled,policy,maximumFrames } = compose(state,proposal);
+    const { compiled,policy,maximumFrames,compileTiming } = compose(state,proposal);
     if (compiled.status === 'deferred') { memory.pipelineJointProposal = { ...compiled,epoch }; return; }
-    pending = { source: proposal.quote.plan.source,epoch,input: compiled.input,policy,maximumFrames,compileCpu: Game.cpu.getUsed()-started };
+    pending = { source: proposal.quote.plan.source,epoch,input: compiled.input,policy,maximumFrames,compileCpu: Game.cpu.getUsed()-started,compileTiming };
   } catch (error) {
     memory.pipelineJointProposal = { status: 'deferred',epoch,reason: String(error) };
   }
@@ -36,11 +37,24 @@ export function captureJointProposal(state: StatePort,proposal: RemoteStartupPro
 function compose(state: StatePort,proposal: RemoteStartupProposalObservation) {
   const { quote } = proposal;
   const config = resolveConfig(configurationFor(peekState(state,'operator/config',operatorSchema) ?? {},quote.plan.home),Game.time).values;
+  const timing = createCompileTiming();
   const compiled = compileNativeJointProposal(state,{ availableEnergy: (_home,energy) => energy },config,proposal,() => true,(group,opening,measure) => {
+    const started = Game.cpu.getUsed();
     const withPeerStation = measure({ blocked: [quote.plan.station] });
     recordApprovalRoutes(quote.observedAt,group.plan.station,quote.plan.station,opening,withPeerStation);
-  });
-  return { compiled,policy: startupEconomicPolicy(config),maximumFrames: config.remoteStartupFrames };
+    timing.result.peerDiagnostic += Game.cpu.getUsed()-started;
+  },timing.mark);
+  return { compiled,policy: startupEconomicPolicy(config),maximumFrames: config.remoteStartupFrames,compileTiming: timing.result };
+}
+
+function createCompileTiming() {
+  const result = { phases: [] as { phase: JointCompilePhase; cpu: number }[],peerDiagnostic: 0 };
+  let previous = Game.cpu.getUsed();
+  return { result,mark(phase: JointCompilePhase) {
+    const current = Game.cpu.getUsed();
+    result.phases.push({ phase,cpu: current-previous });
+    previous = current;
+  } };
 }
 
 export function finishJointProposal(state: StatePort): void {
@@ -55,7 +69,7 @@ export function finishJointProposal(state: StatePort): void {
   catch (error) { (Memory as JointMemory).pipelineJointProposal = { status: 'deferred',epoch: candidate.epoch,reason: String(error) }; }
 }
 
-function project({ source,epoch,input,policy }: Candidate) {
+function project({ source,epoch,input,policy,compileTiming }: Candidate) {
   const simulation = createStartupHomeProject(input),horizon = input.spawning.cash.horizon;
   const count = Math.min(93,horizon+1);
   const frames = projectFrames(simulation,count);
@@ -66,7 +80,7 @@ function project({ source,epoch,input,policy }: Candidate) {
       ({ request,approach,empty,loaded,...(exitDetour ? { exitDetour } : {}) })) } })) });
   control.advance(horizon+1);
   const fixedCollectionAssessment = assessStartupHomeSource(control.result(),source,horizon,policy);
-  return { status: 'ready' as const,source,epoch,horizon,frames,tail,fixedCollectionAssessment,bank: result.spawning.cash,assessment: assessStartupHomeSource(result,source,horizon,policy),
+  return { status: 'ready' as const,source,epoch,horizon,compileTiming,frames,tail,fixedCollectionAssessment,bank: result.spawning.cash,assessment: assessStartupHomeSource(result,source,horizon,policy),
     births: result.spawning.births,openings: input.sources.map(group => ({ source: group.id,paid: group.initial?.couriers.map(courier => ({ request: courier.id,remainingSpawnTicks: courier.remainingSpawnTicks })) ?? [] })),
     sources: result.sources.map(group => ({ source: group.id,projectReturn: group.projectReturn,receipts: group.delivery.receipts.map(({ request,tick,energy }) => ({ request,tick: epoch+tick,energy })) })) };
 }
