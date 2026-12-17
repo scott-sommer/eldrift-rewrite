@@ -31,6 +31,8 @@ interface RouteChoice {
   tick: number;
   request: string;
   range: number;
+  position: TransitPlan['origin'];
+  routeOrigin: TransitPlan['origin'] | null;
   ownerMatched: boolean;
   withinHorizon: boolean;
   hasDeparture: boolean;
@@ -110,9 +112,12 @@ export function followPlannedCourier(movement: Movement,creep: Creep,command: Pa
 }
 
 function traceDepartureChoice(route: Route | undefined,creep: Creep,range: number): RouteChoice | undefined {
-  if (!route || Game.time < 305 || Game.time > 340 || !withinRange(route.empty.origin,movementPosition(creep.pos),0)) return undefined;
-  const record: RouteChoice = { tick: Game.time,request: route.request,range,ownerMatched: route.approach.owner === creep.memory.population?.owner,
-    withinHorizon: Game.time < releaseAt,hasDeparture: !!route.depotDetour,base: null,selected: null };
+  const position = movementPosition(creep.pos);
+  const departureWindow = Game.time >= 305 && Game.time <= 340 && route && withinRange(route.empty.origin,position,0);
+  if (!departureWindow && (Game.time < 311 || Game.time > 314)) return undefined;
+  const record: RouteChoice = { tick: Game.time,request: creep.name,range,position,routeOrigin: route?.empty.origin ?? null,
+    ownerMatched: !!route && route.approach.owner === creep.memory.population?.owner,
+    withinHorizon: Game.time < releaseAt,hasDeparture: !!route?.depotDetour,base: null,selected: null };
   ((Memory as CourierControlMemory).pipelinePlannedRouteChoices ??= []).push(record);
   return record;
 }
