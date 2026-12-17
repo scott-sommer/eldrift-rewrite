@@ -75,7 +75,9 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
 function traceTick(): boolean { return Game.time >= sharedRouteStart && Game.time < sharedRouteStart+sharedRouteFrames; }
 
 function earlyTraceTick(): boolean {
-  return (Memory as ConfiguredPipelineMemory).pipelineConfiguredTraceMode === true && Game.time >= 160 && Game.time <= 175;
+  if ((Memory as ConfiguredPipelineMemory).pipelineConfiguredTraceMode !== true) return false;
+  if (Game.time >= 160 && Game.time <= 175) return true;
+  return (Memory as PlannedMinerMemory).pipelinePlannedMinerHorizon === true && Game.time >= 183 && Game.time <= 195;
 }
 
 export function observeSharedTraffic() {
