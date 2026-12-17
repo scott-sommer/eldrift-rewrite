@@ -1,0 +1,34 @@
+{
+  "issue": "ED-39",
+  "scope": "Player attack against a sponsored remote miner, isolated lease withdrawal, retained registration and explicit reset. Targeted unit tests cover the second attack and occupation timing.",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 514,
+    "targeted": 25,
+    "targetedMilliseconds": 392,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "vassal",
+      "nativeSource": "81b51ef8f0f58ef64fe5dfb6883ca2d90f339d52",
+      "expectedStatus": "passed",
+      "bundleSha256": "8392132d6a097cce25c01b21083deadb6a72dabaeaaddb35b654de9e0ddcfe3d",
+      "rawFile": "docs/evidence/vassal-vassal-lifecycle.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6c7bb15e1df4bb49cfde7a771f6bea5fbff54181fd6b45c1f76084e72d7a5314",
+      "uncompressedSha256": "bdde04a577ee30ba9a9e49846f206e2bdc10e517337a4901c4af03671a457eeb"
+    },
+    {
+      "scenario": "remote-defense",
+      "nativeSource": "81b51ef8f0f58ef64fe5dfb6883ca2d90f339d52",
+      "expectedStatus": "passed",
+      "bundleSha256": "ca264faf66413f638e124a0032fa00f3061cf523dae55aa73101e51c2d92b28a",
+      "rawFile": "docs/evidence/remote-defense-vassal-lifecycle.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c77077c722add3cdc4128283b0f1e4251263a4bce73708937c98ded0db816511",
+      "uncompressedSha256": "70edb8a124c49989b2341f5974d6613c3296d8e075ab844daa59c2bc16c7f712"
+    }
+  ]
+}
