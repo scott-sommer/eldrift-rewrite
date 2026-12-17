@@ -1,11 +1,11 @@
 const assert = require('node:assert/strict');
 const { remotePipelineWorld } = require('./remote-pipeline.cjs');
 
-async function remoteRefillAdmissionWorld(server,bot,contested = false,shared = false,shortNorth = false) {
+async function remoteRefillAdmissionWorld(server,bot,contested = false,shared = false,shortNorth = false,standardCpu = false) {
   await remotePipelineWorld(server,bot,false,shared,shared,shared);
   const { db } = await server.world.load();
   const rooms = db['rooms.objects'];
-  if (shared) await db.users.update({ _id: bot.id },{ $set: { cpu: 500 } });
+  if (shared && !standardCpu) await db.users.update({ _id: bot.id },{ $set: { cpu: 500 } });
   await rooms.removeWhere({ room: 'W0N1',type: 'extension' });
   await rooms.update({ room: 'E0N1',type: 'container' },{ $set: { nextDecayTime: 100 } });
   await rooms.update({ room: 'W0N1',type: 'spawn' },{ $set: { x: contested ? 47 : 43,y: shared ? 8 : 25,store: { energy: 150 } } });
@@ -15,6 +15,8 @@ async function remoteRefillAdmissionWorld(server,bot,contested = false,shared = 
     await rooms.update({ room: 'W0N2',type: 'source' },{ $set: { x: 45,y: 47 } });
     await rooms.update({ room: 'W0N2',type: 'container' },{ $set: { x: 45,y: 48 } });
   }
+  const [user] = await db.users.find({ _id: bot.id });
+  return user.cpu;
 }
 
 async function addObserver(server,bot,room,x,y) {

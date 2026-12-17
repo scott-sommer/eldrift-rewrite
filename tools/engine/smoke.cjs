@@ -596,7 +596,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (reachabilityMode) await remoteReachabilityWorld(server,bot,reachabilityMode);
   if (remoteCapacityMode) await remoteCapacityWorld(server,bot,remoteCapacityMode);
   if (reservationVision) await reservationVisionWorld(server,bot);
-  if (remoteRefillAdmission) await remoteRefillAdmissionWorld(server,bot,contestedRefill,sharedRefill,fundedSharedRefill);
+  if (remoteRefillAdmission) evidence.nativeCpuAllowance = await remoteRefillAdmissionWorld(server,bot,contestedRefill,sharedRefill,fundedSharedRefill,process.argv.includes('--incumbent-standard-cpu'));
   if (remotePipeline) await remotePipelineWorld(server,bot,remotePipelineLabor,remotePipelineCalibration,remotePipelineConfiguredVariant === 'shared',jointMultiRoom);
   if (reservationPopulation) await reservationPopulationWorld(server,bot);
   if (reservationSelection) await reservationSelectionWorld(server,bot);

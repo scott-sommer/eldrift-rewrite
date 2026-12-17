@@ -1,6 +1,7 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
 import { createStartupPlanningJob } from '../../src/features/remotes/startup/planning/runner';
+import * as approvalValidation from '../../src/features/remotes/startup/approvals/validation';
 import { createStartupApprovals } from '../../src/features/remotes/startup/approvals/catalog';
 import { createStartupForecastAdmission } from '../../src/features/remotes/startup/candidates/birth-admission';
 import { remoteFleetOwner } from '../../src/features/remotes/fleet/identity';
@@ -55,4 +56,26 @@ test('retained route/body/clock evidence cannot underprice the selected geometry
   const f = fixture(); f.quote.legs[0]!.ticks = 1;
   expect(() => f.approvals.capture(f.proposal,0)).toThrow('Invalid completed startup approval');
   expect(f.state.read('remoteStartupApprovals/'+f.home)).toBeUndefined();
+});
+
+test('identical stored approval data skips replay validation while a change at the same revision is revalidated',() => {
+  const f = fixture(); f.approvals.capture(f.proposal,0);
+  const state = createMemoryPort(() => f.root),catalog = createStartupApprovals(state,f.home);
+  const spy = vi.spyOn(approvalValidation,'validStartupApproval');
+  try {
+    expect(catalog.read().approvals).toHaveLength(1);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(createStartupApprovals(state,f.home).read().approvals).toHaveLength(1);
+    expect(spy).toHaveBeenCalledTimes(1);
+    const key = 'remoteStartupApprovals/'+f.home;
+    const envelope = state.read(key) as { version: number; owner: string; data: ReturnType<typeof catalog.read> };
+    const invalid = structuredClone(envelope);
+    invalid.data.approvals[0]!.job.checkpoint.tick = 0;
+    state.write(key,invalid);
+    expect(() => catalog.read()).toThrow('invalid state data');
+    expect(spy).toHaveBeenCalledTimes(2);
+    state.write(key,envelope);
+    expect(catalog.read().approvals).toHaveLength(1);
+    expect(spy).toHaveBeenCalledTimes(2);
+  } finally { spy.mockRestore(); }
 });
