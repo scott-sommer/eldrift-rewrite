@@ -1,6 +1,6 @@
 {
   "issue": "ED-37",
-  "scope": "Exact terminal batching, shared cooldown, receipt recovery and Upgrade Room supply regression",
+  "scope": "Explicit terminal orders and automatic resource balance with shared cooldown, reservations and observed receipts",
   "native": [
     {
       "scenario": "terminal-sends",
@@ -21,6 +21,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "ef8da2a3666386ca1ff1bcbe8c82347c8ff8e7862c63f1a6f56d1c8990b05d00",
       "uncompressedSha256": "a83c3e00cdb3769f6f3d6588fb5ffb6e787815f15f3d9b9112530b15a3b6b11e"
+    },
+    {
+      "scenario": "terminal-balance",
+      "nativeSource": "802b77478becc3a1c38baebc4914a94af07ca79c",
+      "expectedStatus": "passed",
+      "bundleSha256": "3028c2db5feaefcc8ec33ede8f1c0a32ca3ac6e61ea57e169b054af389ccbddd",
+      "rawFile": "docs/evidence/terminal-balance-terminal-balance.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "40e3474cf98cf4156114b298aa2dc09d7abbc10953e1b3e4861a0a14f43e61ca",
+      "uncompressedSha256": "471b5957e2f4fcb2ba75270cf3f7ead5d154d71c9e3b7ead612c6381fc97eb31"
+    },
+    {
+      "scenario": "terminal-sends",
+      "nativeSource": "802b77478becc3a1c38baebc4914a94af07ca79c",
+      "expectedStatus": "passed",
+      "bundleSha256": "3db7aedb503d975236f0b5ed32665be2c311e7aae8360da9f8744e87a028535e",
+      "rawFile": "docs/evidence/terminal-sends-terminal-balance.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ed5f98c690e5f16abadc4fc888ee7cbb2142e0d9ec4d3cc84db56a90866b00a6",
+      "uncompressedSha256": "71dd44e63aaa3e92415edeae0b8c97cb180e061656118f7e9c23c0cedafc1bf4"
     }
   ]
 }
