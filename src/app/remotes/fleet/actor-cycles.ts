@@ -20,8 +20,10 @@ export function createActorCycles(ports: ActorCyclePorts) {
     const key = JSON.stringify([owner,service]), cached = cycles.get(key); if (cached) return cached;
     const options = { maximumRooms: policy.remoteMaximumRouteRooms,guard,policy: (_home: string,username: string) => nativeRemoteTraversalFor(username,policy) };
     const binding = { home,owner };
-    const cycle = kind === 'miner' ? createNativeRemoteMiningCycle(state,dispatch,binding,{ ...options,...service.mining },definitions)
-      : createNativeRemoteTransportCycle(state,dispatch,binding,{ ...options,minimumBatch: policy.remoteMinimumBatch,requestLifetime: policy.remoteTripLifetime,...service.transport,...(ports.serviceMovement ? { serviceMovement: ports.serviceMovement } : {}),...(ports.trace ? { trace: (unit: string,phase: string) => ports.trace!(owner,unit,phase) } : {}) },definitions);
+    const movement = ports.serviceMovement ? { serviceMovement: ports.serviceMovement } : {};
+    const minerMove = ports.serviceMovement?.minerMove;
+    const cycle = kind === 'miner' ? createNativeRemoteMiningCycle(state,dispatch,binding,{ ...options,...service.mining,...(minerMove ? { serviceMovement: { move: minerMove } } : {}) },definitions)
+      : createNativeRemoteTransportCycle(state,dispatch,binding,{ ...options,minimumBatch: policy.remoteMinimumBatch,requestLifetime: policy.remoteTripLifetime,...service.transport,...movement,...(ports.trace ? { trace: (unit: string,phase: string) => ports.trace!(owner,unit,phase) } : {}) },definitions);
     cycles.set(key,cycle); return cycle;
   };
 }

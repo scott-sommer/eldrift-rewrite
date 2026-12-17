@@ -1,3 +1,4 @@
+import { seedPlannedMiner } from './pipeline-planned-miner-control';
 import { projectProspectiveMiner } from './pipeline-prospective-miner';
 import type { ConfiguredPipelineMemory } from './pipeline-configured';
 import { advanceJointDeadline,startJointDeadline } from './pipeline-joint-deadline';
@@ -79,6 +80,7 @@ function project({ proposal,source,epoch,input,policy,compileTiming }: Candidate
   const result = simulation.result();
   const prospectiveMiner = (Memory as ConfiguredPipelineMemory).pipelineConfiguredTraceMode
     ? compareMiner(proposal,input,result.spawning.births) : undefined;
+  if (prospectiveMiner) seedPlannedMiner(prospectiveMiner);
   const control = createStartupHomeProject({ ...input,sources: input.sources.map(group => ({ ...group,
     motion: { ...group.motion,routes: group.motion.routes.map(({ request,approach,empty,loaded,exitDetour }) =>
       ({ request,approach,empty,loaded,...(exitDetour ? { exitDetour } : {}) })) } })) });

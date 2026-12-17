@@ -6,10 +6,11 @@ function verifySharedDeadlineProbe(memory,evidence) {
     .map(({ tick,probe }) => ({ tick,traffic: probe?.sharedTraffic,service: probe?.sharedService }));
   const jointTraffic = memory.pipelineJointTraffic;
   const occupiedGoalComparison = compareOccupiedGoalPrefix(memory,jointTraffic);
-  evidence.sharedDeadlineProbe = { proof,synchronous,earlyTraffic,earlyNavigation: memory.pipelineEarlyCourierNavigation,jointTraffic,occupiedGoalComparison };
+  evidence.sharedDeadlineProbe = { proof,synchronous,earlyTraffic,earlyNavigation: memory.pipelineEarlyCourierNavigation,jointTraffic,occupiedGoalComparison,plannedMinerMoves: memory.pipelinePlannedMinerMoves };
   const couriers = occupiedGoalComparison.flatMap(group => group.couriers);
   assert.ok(couriers.some(row => row.actual.length > 0),'occupied-goal replay must cover actual receipts');
-  assert.ok(couriers.every(row => row.firstDifference === null),'occupied-goal replay must match native receipts in the captured prefix');
+  if (memory.pipelinePlannedMinerProbe) assert.ok(memory.pipelinePlannedMinerMoves?.length > 0,'the miner control must drive native approach commands');
+  else assert.ok(couriers.every(row => row.firstDifference === null),'occupied-goal replay must match native receipts in the captured prefix');
   assert.equal(earlyTraffic.length,16);
   assert.ok(earlyTraffic.every(row => row.traffic?.commands && row.service?.units));
   assert.equal(memory.pipelineRows.length,180);

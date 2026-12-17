@@ -1,3 +1,4 @@
+import { followPlannedMiner } from './pipeline-planned-miner-control';
 import type { ConfiguredPipelineMemory } from './pipeline-configured';
 import { projectFrames } from './pipeline-home-frames';
 import { observeApprovalTraffic } from './pipeline-approval-traffic';
@@ -58,6 +59,7 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
       outside.finish();
       fixed.before();
     },
+    minerMove: (creep,command) => followPlannedMiner(movement,creep,command) ?? movement.move(creep,command),
     move(creep,command) {
       const result = fixed.move(creep,command);
       if (traceTick() || earlyTraceTick()) commands.push({ name: creep.name,destination: command.destination,result });

@@ -10,12 +10,14 @@ import { createNativeRemoteMovement } from './native-movement';
 import type { NativeRemoteOptions } from './native-movement';
 import { createRemoteStationObservation } from './native-station';
 import type { RemoteMiningDemand, RemoteMiningTaskPorts } from './mining-task';
-export interface NativeRemoteMiningServiceOptions extends NativeRemoteOptions { station?: Position }
+import type { RemoteServiceMovement } from './service-movement';
+export interface NativeRemoteMiningServiceOptions extends NativeRemoteOptions { station?: Position; serviceMovement?: RemoteServiceMovement }
 /** Travel uses retained intel; extraction acquires a current safe station tile through the existing mining owner. */
 export function createNativeRemoteMiningService(state: StatePort, dispatch: ReturnType<typeof createNativeDispatch>, options: NativeRemoteMiningServiceOptions): RemoteMiningTaskPorts<Creep> {
   const travel = createNativeRemoteMovement(state,dispatch,options), intel = createIntelStore(state);
   const assignments = createStationAssignments(state), observe = createRemoteStationObservation(state);
-  const mine = createNativeMiner(dispatch.arbiter,dispatch.movement);
+  const movement = options.serviceMovement ?? dispatch.movement;
+  const mine = createNativeMiner(dispatch.arbiter,movement);
   function release(owner: string): void {
     if (state.read('reservations/empire') !== undefined) assignments.release(owner);
   }
@@ -39,7 +41,7 @@ export function createNativeRemoteMiningService(state: StatePort, dispatch: Retu
   }
   function approach(creep: Creep, demand: RemoteMiningDemand, owner: string, policy: RoutePolicy, source: { x: number; y: number }): Outcome {
     release(owner); dispatch.activate();
-    dispatch.movement.move(creep,{ owner,destination: options.station ?? { room: demand.room,x: source.x,y: source.y },range: options.station ? 0 : 1,policy });
+    movement.move(creep,{ owner,destination: options.station ?? { room: demand.room,x: source.x,y: source.y },range: options.station ? 0 : 1,policy });
     return { status: 'running' };
   }
   function extract(creep: Creep, demand: RemoteMiningDemand, owner: string, policy: RoutePolicy): Outcome {
