@@ -130,3 +130,7 @@ scoutFallbackFlag='' disables the optional scout flag goal. A nonblank selector 
 
 
 The lab API also exposes `previewBoostRoles(home, buffers, options?)` and `assignBoostRoles(...)` to select IDs automatically. It excludes manual reserved IDs, preserves a viable reaction network by default when reactions are enabled, and writes only a complete feasible existing `labBoostRoles` policy. See [automatic allocation](boost-lab-allocation.md) for tradeoffs and refusal behavior.
+
+### Nuker supply
+
+`nukerSupplyEnabled` defaults to false. It enables warehouse supply for ghodium followed by energy. The default protected warehouse balances are 0 ghodium and 300,000 energy, configurable through `nukerSupplyGhodiumReserve` and `nukerSupplyEnergyReserve`. See [advanced structure parity](advanced-structures.md).

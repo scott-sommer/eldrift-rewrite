@@ -3584,6 +3584,7 @@
     "reviewStatus": "ED-21 behavior review mapped in docs/logistics-acceptance.md; later feature obligations retained",
     "implementationStatus": "selective logistics/mining capabilities ported; module-wide parity remains open",
     "evidence": [
+      "docs/advanced-structures.md",
       "docs/logistics-acceptance.md",
       "docs/logistics.md"
     ],
@@ -3770,8 +3771,9 @@
     "sha256": "B0B32452B8C5245975F5B9B09BB9BE01A4E25757D3C4D777871DC266E48BB287",
     "physicalLines": 331,
     "reviewStatus": "Active mineral-container collection, lab input/output/boost supply, bank selection, renewal/retirement and sleep side effects source-reviewed; responsibilities separated rather than attributed wholesale to boost orchestration",
-    "implementationStatus": "partial: shared mineral container/bank transport and industry hauling qualified, including fresh mineral extraction through banked OH; nuker/power-spawn supply, full legacy storage balancing and role lifecycle/control compatibility remain",
+    "implementationStatus": "partial: shared mineral container/bank transport and industry hauling qualified, including fresh mineral extraction through banked OH; nuker and power-spawn supply separately qualified through shared logistics; full legacy storage balancing and role lifecycle/control compatibility remain",
     "evidence": [
+      "docs/advanced-structures.md",
       "docs/logistics-acceptance.md",
       "docs/logistics.md",
       "docs/industry-lab-transport.md",

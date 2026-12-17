@@ -23,3 +23,7 @@ ED-36 now qualifies [automatic local reaction chains](industry-lab-production.md
 ED-36 now qualifies [explicit boost orchestration](industry-boosts.md). booster.js and boost-lab transport remain partial until legacy aliases/tier choices, producer/operator bridges and specialist paths are completed; observed actor readiness does not establish concrete combat-mission parity.
 
 ED-36 consolidated functional acceptance is now evidenced atd2bd05b:2,009fullunits, both-OS manual full-unit CI and63clean native scenarios. See [acceptance and scope](industry-acceptance-audit.md); this does not close downstream module/control/trade/mission or release parity.
+
+## Advanced structure evidence
+
+The [ED-38 structure audit](advanced-structures.md) records factory placement, nuker supply, power processing and observer behavior against the legacy baseline.

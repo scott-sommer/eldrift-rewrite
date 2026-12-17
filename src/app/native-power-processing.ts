@@ -5,11 +5,10 @@ import type { RoomFeature } from './runtime-model';
 import type { createNativeStructureActions } from '../adapters/screeps/structure-actions';
 import { nativeLabWarehouses } from './native-lab-transport';
 import { reconcileServiceRequest } from '../features/logistics/service-request';
-import type { ServiceTransfer } from '../features/logistics/service-request';
+import { structureRefill } from './native-structure-refill';
 
 const owner = 'power-processing';
 const resources = ['power','energy'] as const;
-type ProcessingResource = typeof resources[number];
 
 export function createNativePowerProcessing(state: StatePort,actions: Pick<ReturnType<typeof createNativeStructureActions>,'processPower'>): RoomFeature {
   return { id: owner,urgency: 'background',interval: 1,run(context) {
@@ -38,17 +37,8 @@ function activePowerSpawn(room: Room) {
 function reconcileSupplies(state: StatePort,room: Room,config: Readonly<RuntimeConfig>,spawn: StructurePowerSpawn | undefined) {
   const warehouses = spawn ? nativeLabWarehouses(state,room,config) : [];
   for (const resource of resources) {
-    const desired = spawn && supply(spawn,warehouses,resource,resource === 'energy' ? config.powerProcessingEnergyReserve : 0);
+    const desired = spawn && structureRefill({ id: spawn.id,free: spawn.store.getFreeCapacity(resource) },warehouses,
+      resource,resource === 'energy' ? config.powerProcessingEnergyReserve : 0,'refill-power-spawn');
     reconcileServiceRequest(state,room.name,Game.time,owner+':'+resource,config.labTransportPriority,desired);
   }
-}
-
-function supply(spawn: StructurePowerSpawn,warehouses: ReturnType<typeof nativeLabWarehouses>,resource: ProcessingResource,reserve: number): ServiceTransfer | undefined {
-  const free = spawn.store.getFreeCapacity(resource);
-  if (free <= 0) return;
-  const total = warehouses.reduce((sum,warehouse) => sum+(warehouse.stock[resource] ?? 0),0);
-  const source = warehouses.find(warehouse => (warehouse.stock[resource] ?? 0) > 0);
-  if (!source) return;
-  const quantity = Math.min(free,source.stock[resource] ?? 0,total-reserve);
-  return quantity > 0 ? { direction: 'refill-power-spawn',source: source.id,sink: spawn.id,resource,quantity } : undefined;
 }
