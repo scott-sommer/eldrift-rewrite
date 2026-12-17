@@ -1,3 +1,4 @@
+import type { QualifiedBirthPlacement } from './birth-placement';
 import type { StartupSpawnInput } from '../../../../../capabilities/economy/startup/spawn-model';
 import type { EnergyEffect } from '../../../../../capabilities/resources/energy-inventory/model';
 import type { createStartupSpawnTimeline } from '../../../../../capabilities/economy/startup/spawn-timeline';
@@ -34,4 +35,12 @@ export function qualifiedRefillBirths(spawning: Omit<StartupSpawnInput,'liveName
       || request.body.some(part => part !== 'carry' && part !== 'move')) throw new Error('Invalid refill birth request');
   }
   return requested;
+}
+export function createRefillCashScope(requests: ReadonlySet<string>,sources: ReadonlySet<string>,ids?: readonly string[],carriers: readonly string[] = []) {
+  const opening = { ids,carriers,sources };
+  return (placements: readonly QualifiedBirthPlacement[],through: number) => {
+    if (!requests.size || !ids) return opening;
+    const born = placements.filter(body => requests.has(body.request) && body.activeAt <= through).map(body => body.unit);
+    return { ids: [...ids,...born],carriers: [...carriers,...born],sources: new Set([...sources,...born]) };
+  };
 }

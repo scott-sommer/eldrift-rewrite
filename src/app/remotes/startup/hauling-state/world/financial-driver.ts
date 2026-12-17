@@ -4,7 +4,7 @@ import { reconcileClosedCash } from './closed-cash';
 import { validateOpeningCash } from './opening-cash';
 import { placeActivatedBirths,qualifiedBirthPlacements } from './birth-placement';
 import type { QualifiedBirthPlacement } from './birth-placement';
-import { homeRefillSources,postHomeRefills,qualifiedRefillBirths } from './refills';
+import { homeRefillSources,postHomeRefills,qualifiedRefillBirths,createRefillCashScope } from './refills';
 import { settleHomeAmbient } from './ambient';
 import { spawnAdmissionDebits } from './spawn-debits';
 import { copyPlain } from '../../../../../core/plain-data';
@@ -47,8 +47,8 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
   if (tick !== timeline.checkpoint().tick) throw new Error('Home financial checkpoint clock mismatch');
   const placements = qualifiedBirthPlacements(input.spawning.requests,saved?.births ?? [],scope.epoch);
   const refillBirths = qualifiedRefillBirths(input.spawning,input.refillBirths ?? [],cashIds !== undefined);
-  const bornRefillers = (through: number) => placements.filter(body => refillBirths.has(body.request) && body.activeAt <= scope.epoch+through).map(body => body.unit);
-  if (saved && cashIds) reconcileClosedCash(world,timeline,[...cashIds,...bornRefillers(tick-1)],scope,world.checkpoint().inventory.effects);
+  const refillCash = createRefillCashScope(refillBirths,refillSources,cashIds,input.cashCarriers);
+  if (saved && cashIds) reconcileClosedCash(world,timeline,refillCash(placements,scope.epoch+tick-1).ids,scope,world.checkpoint().inventory.effects);
   function usable(): void { if (failed) throw new Error('Cannot resume failed home financial forecast'); }
   return {
     step(frame: (absoluteTick: number,births: readonly StartupScheduledBirth[],activating: readonly QualifiedBirthPlacement[]) => HomeHaulingFrame) {
@@ -63,13 +63,12 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
           const absoluteTick = scope.epoch+tick,activating = placements.filter(body => body.activeAt === absoluteTick);
           return { born: activating,frame: placeActivatedBirths(frame(absoluteTick,births,copyPlain(activating)),activating),debits };
         });
-        const born = bornRefillers(tick),closedIds = cashIds && [...cashIds,...born];
-        const carriers = [...(input.cashCarriers ?? []),...born];
-        const { receipts,survivingCash } = settleDeliveryCash(world,timeline,physical,scope,tick,closedIds);
-        const salvage = settleCarrierLosses(timeline,tick,physical.expiredCargo,carriers,survivingCash);
-        postHomeRefills(timeline,physical.effects,new Set([...refillSources,...born]));
+        const closed = refillCash(placements,scope.epoch+tick);
+        const { receipts,survivingCash } = settleDeliveryCash(world,timeline,physical,scope,tick,closed.ids);
+        const salvage = settleCarrierLosses(timeline,tick,physical.expiredCargo,closed.carriers,survivingCash);
+        postHomeRefills(timeline,physical.effects,closed.sources);
         const flows = settleHomeAmbient(world,timeline,receipts,input.spawning.funding.energyLayout?.regeneration !== undefined,salvage);
-        reconcileClosedCash(world,timeline,closedIds,scope,physical.effects);
+        reconcileClosedCash(world,timeline,closed.ids,scope,physical.effects);
         tick++;
         return { physical,births,receipts,flows };
       } catch (error) { failed = true; throw error; }
