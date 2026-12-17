@@ -1,0 +1,54 @@
+{
+  "issue": "ED-34",
+  "scope": "Formation-to-train ordering, fatigue hold, detached tail reassembly, grouped border crossing, exact destination completion and roster recall with box, traffic and exit controls",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 556,
+    "targeted": 18,
+    "targetedMilliseconds": 325,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "mission-train",
+      "nativeSource": "0828f654ce6fe106302c78be7c63f98028fbee0f",
+      "expectedStatus": "passed",
+      "bundleSha256": "9db11a3eb49a85913a609b3e57cc9895b8fe53de131b33a1a72fec41d3a6c598",
+      "rawFile": "docs/evidence/mission-train-train-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a208dcb3916105139c0529f291b4985d5cec88dcceb2d49018fd8deaecb70312",
+      "uncompressedSha256": "a13a6ea4dbf1b200127eddddd5f90d0e12c30f49bdee1125f435bf0a46aa1c7b"
+    },
+    {
+      "scenario": "legacy-box",
+      "nativeSource": "0828f654ce6fe106302c78be7c63f98028fbee0f",
+      "expectedStatus": "passed",
+      "bundleSha256": "b61fd30ac206b651ca7d71d6a64b7b656e742d8a3dc5b31484e729b6d6298909",
+      "rawFile": "docs/evidence/legacy-box-train-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "143f2a9b57f373629606f2c0af065f97b6922f7e274728d71108ec63f3076952",
+      "uncompressedSha256": "f7b5979f79a5100d196ad7f3fbcd2eebce3175939ee97a2a9b25341672e89cf7"
+    },
+    {
+      "scenario": "traffic",
+      "nativeSource": "0828f654ce6fe106302c78be7c63f98028fbee0f",
+      "expectedStatus": "passed",
+      "bundleSha256": "35d39ea956d4333733906c0cf3f969ad825f19ce3e0862dbb47725bc1d661137",
+      "rawFile": "docs/evidence/traffic-train-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1cf2063ad1d2a414a78889f8dff6ffe19b24bc831279adb547a318f95692f1fc",
+      "uncompressedSha256": "d75b5f7cc94c6e3efb376cfd12e90cc88df024ceb4669a4bb6b0d980d855cf7e"
+    },
+    {
+      "scenario": "exits",
+      "nativeSource": "0828f654ce6fe106302c78be7c63f98028fbee0f",
+      "expectedStatus": "passed",
+      "bundleSha256": "969546f656734a58e513665c2ee98da8e1fe5092e133b26abd64acba89eb9309",
+      "rawFile": "docs/evidence/exits-train-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "00a145c46770cedf8ec9879679007218e707fe5c65e8b881781adccd40cba845",
+      "uncompressedSha256": "900b79a95f72b88b3c2074e840120da5ea71c7902ff1eef150cd6ae00447c1ca"
+    }
+  ]
+}
