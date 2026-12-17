@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native cold recovery after the approval quote expires with exact full-horizon receipts in this run",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-late-reset",
+      "nativeSource": "5d9222ef624cc40ecf07bb6be2dc485d33caa4c9",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "e5e323a5be52e49d7d6eba3872364f6b6534236e3b029a618fb3bf7b419390f1",
+      "rawFile": "docs/evidence/startup-native-joint-late-reset.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4f719a710397cae0a2a6ab875f622425db27e93d03da0b86c135ad724d293fac",
+      "uncompressedSha256": "de69d88bb756624f00fa95ab7806d56bec1c69f8186164d99604b9fad68417e9"
+    }
+  ]
+}
