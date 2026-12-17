@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native joint deadline and receipts after courier corridor preparation reuse",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-shared-corridor-capture",
+      "nativeSource": "ebbbfae023b5d58e6e0f6027542ec6c9f19b2ef7",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "a20e58080b0fb18b415f045f6b215bdd7d84f4c2a9718ddc76b6c191b505bffd",
+      "rawFile": "docs/evidence/startup-native-joint-shared-corridor-capture.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "2eb48b71c7bc0efab01f3ff575f23e71ef235c8299b0124cacf9deef299a18b1",
+      "uncompressedSha256": "49cedcfea44b27f07f53ddc8c5d41be31d80eebf8e2957d52b4e70ff5a207ac8"
+    }
+  ]
+}
