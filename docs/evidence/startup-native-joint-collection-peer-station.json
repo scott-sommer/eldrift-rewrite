@@ -1,17 +1,17 @@
 {
   "issue": "ED-29",
   "scope": "Native measured collection bypass recompiled around the waiting collector and its peer mining station",
-  "native": [
+  "diagnostic": [
     {
       "scenario": "configured-shared-joint-collection-peer-station",
-      "nativeSource": "6513b53423727126cad07014a018de0084295aab",
       "expectedStatus": "passed",
       "workingTreeModified": true,
       "bundleSha256": "0b9de735f099806668a230677942f3a460860f9ac2feac56e883ec809d45b561",
       "rawFile": "docs/evidence/startup-native-joint-collection-peer-station.json.gz",
       "rawEncoding": "gzip",
       "rawSha256": "5fc8c746dfe8d6f4b70b7687245300b05c7d5237f4175edc432d3fd7cb1da33c",
-      "uncompressedSha256": "748bc12e80cdf36315d4428b8a9a3f8d57afe59d116e73662a17e2b6c64a5273"
+      "uncompressedSha256": "748bc12e80cdf36315d4428b8a9a3f8d57afe59d116e73662a17e2b6c64a5273",
+      "observedCommit": "6513b53423727126cad07014a018de0084295aab"
     }
   ]
 }
