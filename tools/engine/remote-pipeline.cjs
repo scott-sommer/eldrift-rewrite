@@ -2,7 +2,7 @@ const { verifyPipelineLabor } = require('./remote-pipeline-labor.cjs');
 const assert = require('node:assert/strict');
 const { reservationPopulationWorld } = require('./reservation-population.cjs');
 const { reloadStampDraft } = require('./stamp-draft.cjs');
-async function remotePipelineWorld(server,bot,labor = false,calibration = false,shared = false) {
+async function remotePipelineWorld(server,bot,labor = false,calibration = false,shared = false,multiRoom = false) {
   await reservationPopulationWorld(server,bot);
   const { db } = await server.world.load();
   await db['rooms.objects'].removeWhere({ room: 'E0N1',type: 'creep' });
@@ -12,8 +12,10 @@ async function remotePipelineWorld(server,bot,labor = false,calibration = false,
     await db['rooms.objects'].removeWhere({ room: 'E0N1',type: 'source',x: 6,y: 25 });
     const source = { energy: 1500,energyCapacity: 1500,ticksToRegeneration: 300 };
     await server.world.addRoomObject('E0N1','source',6,25,{ ...source,_id: '23f81cd76381466' });
-    await server.world.addRoomObject('E0N1','source',10,25,{ ...source,_id: 'f7591cd7652f4cd' });
-    await server.world.addRoomObject('E0N1','container',9,25,{ store: { energy: 0 },storeCapacity: 2000,hits: 250000,hitsMax: 250000,nextDecayTime: 100 });
+    const room = multiRoom ? 'W0N2' : 'E0N1',x = multiRoom ? 43 : 10,y = multiRoom ? 44 : 25;
+    if (multiRoom) await server.world.addRoomObject(room,'controller',40,43,{ user: null,level: 0 });
+    await server.world.addRoomObject(room,'source',x,y,{ ...source,_id: 'f7591cd7652f4cd' });
+    await server.world.addRoomObject(room,'container',x-1,y,{ store: { energy: 0 },storeCapacity: 2000,hits: 250000,hitsMax: 250000,nextDecayTime: 100 });
   }
   if (labor) await server.world.addRoomObject('W0N1','constructionSite',46,26,{ user: bot.id,structureType: 'road',progress: 297,progressTotal: 300 });
 }

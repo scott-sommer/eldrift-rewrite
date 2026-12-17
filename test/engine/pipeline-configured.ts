@@ -12,7 +12,7 @@ import { operatorSchema } from '../../src/features/operator/state';
 import type { StatePort } from '../../src/persistence/versioned-state';
 import type { CalibrationMemory } from './pipeline-cohort-calibration';
 import type { PipelineServiceMemory } from './pipeline-service-policy';
-export interface ConfiguredPipelineMemory extends CalibrationMemory, PipelineServiceMemory, PathProbeMemory { pipelineConfiguredMode?: boolean; pipelineJointAdmissionMode?: boolean; pipelineJointResetMode?: 'early' | 'after-quote'; pipelineJointResetAt?: number; pipelineJointPostResetMoves?: Record<string,number>; pipelineJointRouteMoves?: Record<string,number>; pipelineJointRouteVariants?: Record<string,number>; pipelineJointReceiptMode?: boolean; pipelineJointReceiptForecasts?: RemoteStartupJointReport[]; pipelineConfiguredTraceMode?: boolean; pipelineConfiguredActorTraceMode?: boolean; pipelineConfiguredCourierTraceMode?: boolean; pipelineConfiguredYieldTraceMode?: boolean; pipelineStartupTrace?: { tick: number; phase: string; owner: string; cpu: number }[]; pipelineConfiguredVariant?: 'refused' | 'changed' | 'budget' | 'shared'; pipelineSharedApprovals?: SharedHomeApproval[]; pipelineConfiguredRevisitRequestedAt?: number; pipelineConfiguredChanges?: number[]; pipelineConfiguredRejected?: { observedAt: number; through: number }[]; pipelineConfiguredPlanning?: { tick: number; through: number; observedAt: number }[]; pipelineConfiguredApproval?: { approvedAt: number; observedAt: number } }
+export interface ConfiguredPipelineMemory extends CalibrationMemory, PipelineServiceMemory, PathProbeMemory { pipelineConfiguredMode?: boolean; pipelineJointAdmissionMode?: boolean; pipelineJointMultiRoom?: boolean; pipelineJointResetMode?: 'early' | 'after-quote'; pipelineJointResetAt?: number; pipelineJointPostResetMoves?: Record<string,number>; pipelineJointRouteMoves?: Record<string,number>; pipelineJointRouteVariants?: Record<string,number>; pipelineJointReceiptMode?: boolean; pipelineJointReceiptForecasts?: RemoteStartupJointReport[]; pipelineConfiguredTraceMode?: boolean; pipelineConfiguredActorTraceMode?: boolean; pipelineConfiguredCourierTraceMode?: boolean; pipelineConfiguredYieldTraceMode?: boolean; pipelineStartupTrace?: { tick: number; phase: string; owner: string; cpu: number }[]; pipelineConfiguredVariant?: 'refused' | 'changed' | 'budget' | 'shared'; pipelineSharedApprovals?: SharedHomeApproval[]; pipelineConfiguredRevisitRequestedAt?: number; pipelineConfiguredChanges?: number[]; pipelineConfiguredRejected?: { observedAt: number; through: number }[]; pipelineConfiguredPlanning?: { tick: number; through: number; observedAt: number }[]; pipelineConfiguredApproval?: { approvedAt: number; observedAt: number } }
 const planningChanged = createPipelineRevisionGate('remoteStartupPlanning/W0N1','remotes',7);
 /** Test-only configuration and passive evidence collection; no proposal, queue, selection or approval publication. */
 export function observeConfiguredPipeline(state: StatePort): void {
@@ -20,7 +20,9 @@ export function observeConfiguredPipeline(state: StatePort): void {
   if (Game.time === 1) {
     const record = openState(state,'operator/config',operatorSchema);
     record.empire = { ...record.empire as object,...configuredStartupSettings(memory.pipelineConfiguredVariant),
-      ...(memory.pipelineJointAdmissionMode ? { remoteStartupJointForecast: true } : {}) };
+      ...(memory.pipelineJointAdmissionMode ? { remoteStartupJointForecast: true } : {}),
+      ...(memory.pipelineJointMultiRoom ? { scoutAssignedRooms: ['E0N1','W0N2'],remoteBlockedRooms: ['W0N0','W1N1'],
+        remoteLeaseLifetime: 400,remoteScanLifetime: 180,intelMaximumAge: 400 } : {}) };
     saveState(state,'operator/config',operatorSchema,record);
   }
   changeConfiguredPolicy(state,memory);
