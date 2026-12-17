@@ -31,6 +31,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "e948fed9cc1488ee2b4aa46ad6f0ccb98763e918ddc3b60d9141b627b2d48dd8",
       "uncompressedSha256": "f3114921b4395be803b87d582e75fc5ff95d69e6eb7b1316a7fa6ddbf416ebaf"
+    },
+    {
+      "scenario": "legacy-mine-validated",
+      "nativeSource": "134f6c1a8a070c850fc2c0756080ce25dedeb80d",
+      "expectedStatus": "passed",
+      "bundleSha256": "a0d6ee77b8f5eefc72963000bae37fa41720f59dd5a5e39ab87d2884166625bc",
+      "rawFile": "docs/evidence/legacy-mine-validated.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4aaba952c81a414ab72dc02fee53b5fc6c480350a51e57a7a4c90eb3b2d8cbb9",
+      "uncompressedSha256": "6429d80ecf10c7d9841039ea2e9fc3bfc19e0d8dd92667a22a68cfbbc493e14f"
     }
   ]
 }
