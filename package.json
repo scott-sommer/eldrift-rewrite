@@ -14,6 +14,7 @@
     "test:watch": "vitest --config tools/vitest.smoke.config.mjs",
     "test:smoke": "vitest run --config tools/vitest.smoke.config.mjs",
     "check:bundle": "npm run build && node tools/check-bundle.mjs",
+    "check:reproducible-build": "node tools/check-reproducible-build.mjs",
     "check:boundaries": "node tools/check-boundaries.mjs",
     "trace": "node tools/trace.mjs",
     "upload": "node tools/upload.mjs",
