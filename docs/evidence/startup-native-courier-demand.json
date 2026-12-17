@@ -230,6 +230,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "744d9dfa1da5dd8e0a7f11800bee6b19731fcb1fd355547348c7bea6614c68f5",
       "uncompressedSha256": "db9de1e40decf5e0144a1787c986f2e1ed796bd0da4ea2b444fe2aa6bfab2051"
+    },
+    {
+      "scenario": "scout-control",
+      "nativeSource": "021f5806ecbc778605a3f1b5e265b0f5a1827701",
+      "expectedStatus": "passed",
+      "bundleSha256": "62442c19871b09a6f6ea355addc194eecd7fd1712295ed265dd4605342230b00",
+      "rawFile": "docs/evidence/startup-native-scout-priority-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3346b30f7753f6116157acbf461c7c723be1e33e1ecd104cabcfeb2e91f1d6e1",
+      "uncompressedSha256": "943faca5600a0aece356b38a847fe3d4c9d554d75e1e38aedddf6b2000f53f99"
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing",
+      "nativeSource": "021f5806ecbc778605a3f1b5e265b0f5a1827701",
+      "expectedStatus": "failed",
+      "bundleSha256": "5fda1979010055ad4ded165e804d8fd818f67cb59c924e646790fecbb923f588",
+      "rawFile": "docs/evidence/startup-native-scout-priority-strict.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "43b4e999c4528b05c49d6b0909ce09d5d8b6794ae7960fac0df844d9e1988bba",
+      "uncompressedSha256": "570094bbd7649aed31ad7e17fb41ee8784cffe7bcc721011dc704851fdf67379"
     }
   ]
 }
