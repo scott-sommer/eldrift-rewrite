@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native room landing clearance and its effect on the full-horizon receipt comparison",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-border-clearance",
+      "nativeSource": "1dec41d583ba90d4b0fd20a57fe363a69887897c",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "90f2db93e07804c95443becc08d8d7f6a61ab5655a5bd8f02a9914f225e7f27a",
+      "rawFile": "docs/evidence/startup-native-joint-border-clearance.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "46e0fd343bef275915a382d8c1d409e3d21a1217ceedbf513652444a23f7d4a9",
+      "uncompressedSha256": "8bdec497a2986e69d9fc463f1b265700fa0f82fb46df9f78e5559ae98da2e530"
+    }
+  ]
+}

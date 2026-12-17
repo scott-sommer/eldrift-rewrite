@@ -488,3 +488,11 @@ The live compiler found W0N1 (47, 24) for all four courier routes. The 410-tick 
 A depot bypass must now share the normal route from its second step onward. The forecast clears the bypass marker at the second step and keeps the normal cursor, which lets subsequent route decisions select a collection detour. Restore from the first bypass tile is covered by the archived replay test.
 
 The full-horizon forecast advanced from 35 receipts and 2,408 energy to 40 receipts and 2,894 energy, with its final receipt at tick 389. Native settled 40 receipts and 2,900 energy, ending at tick 394. The first 15 receipts and 17 total matched exactly by courier, tick and amount. Courier 9 used the depot bypass at tick 227, cleared it at 228 and was on the collection bypass by 321. The strict comparison still failed on individual receipt timing and amounts despite the close totals. See the [native depot rejoin comparison](evidence/startup-native-joint-depot-rejoin.json).
+
+## Room landing clearance
+
+In the preceding run courier 5 reached E0N1 (0, 24) at tick 204, but its exit from the landing depended on courier 9 winning an interior tile. Courier 9 lost that contention, so courier 5's move was denied by dependency. At tick 205 the engine had sent courier 5 back to W0N1 (49, 24) without a successful movement intent at tick 204.
+
+Shared traffic resolution now gives an inward movement request and its same-priority dependencies precedence over ordinary name ordering. Explicit priorities still win and the existing solver still checks legality, destination conflicts and stationary occupants before moves are issued. The startup execution binding versions the new traffic order.
+
+The clean 410-tick experiment accepted the landing clearance at tick 204 and recorded courier 5 at E0N1 (1, 25) the following tick. The first unmatched receipt moved from native tick 220 to 218 against the unchanged forecast at 217. The forecast and native totals were 2,894 and 2,900 energy, with 40 and 39 receipts respectively. Sixteen receipts matched exactly, compared with 17 in the preceding run. The native correction prevents the reproduced bounce but does not qualify full-calendar parity. See the [native border clearance evidence](evidence/startup-native-joint-border-clearance.json).
