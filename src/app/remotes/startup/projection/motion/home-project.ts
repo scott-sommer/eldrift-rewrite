@@ -52,7 +52,8 @@ function compatibleRoster(groups: readonly SourceProjection[]): boolean {
 
 function bindHome(drafts: readonly StartupDeliveryInput[],groups: readonly SourceProjection[]) {
   const first = drafts[0]!,common = homeEconomy(first);
-  if (drafts.some(input => JSON.stringify(homeEconomy(input)) !== JSON.stringify(common))) return deferred('home-motion-economy');
+  const commonIdentity = JSON.stringify(common);
+  if (drafts.slice(1).some(input => JSON.stringify(homeEconomy(input)) !== commonIdentity)) return deferred('home-motion-economy');
   const sources = drafts.map((input,index) => sourceInput(groups[index]!.quote.plan.source,input));
   const requests = sources.flatMap((source,index) => drafts[index]!.project.spawning.requests.filter(request => source.requests.includes(request.id)));
   const owned = new Set(requests.map(request => request.id));
