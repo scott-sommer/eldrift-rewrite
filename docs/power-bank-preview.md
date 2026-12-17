@@ -137,3 +137,11 @@ Enable powerExpeditionCombatBoosts alongside powerExpeditionsEnabled to let auto
 Run node tools/engine/smoke.cjs --power-bank-auto-boosted to verify the stocked case. Run node tools/engine/smoke.cjs --power-bank-auto-boost-fallback to verify unboosted recovery when the healer compound is unavailable.
 
 On b2ecd7c the stocked automatic case dealt five 240-damage strikes and delivered 750 power at tick 180. The missing-stock case created no boost jobs, dealt twenty 60-damage strikes and delivered the same amount at tick 190. Smoke 78, focused 20 and quality passed. [Native automatic boost evidence](evidence/power-bank-preview.json).
+
+## Processing recovered power
+
+Set powerProcessingEnabled on the empire or owned-room configuration to run an active power spawn. The legacy equivalent used Memory.processPower and the power-farming processing pause. The feature uses the shared structure-intent gate and issues supply requests for power and energy through ordinary hauling. Set powerProcessingEnergyReserve to the warehouse energy floor for these supply requests. Pausing processing cancels unadmitted replenishment requests, and admitted deliveries remain under the logistics owner's settlement rules.
+
+The native fixture starts with one power in the processor and three in storage. It checks the initial pause, resumes processing, and verifies both the account credit and the final warehouse reserve. Run node tools/engine/smoke.cjs --power-processing.
+
+The full-health bank qualification uses a seeded 2,000,000-hit bank, a 5,000-tick nominal decay window and a 750-power drop. Opt-in automatic recruitment targets that drop under a fixture energy-per-power ceiling of 20. Run node tools/engine/smoke.cjs --power-bank-full-health. This fixture does not represent the larger drops that require more spawn funding or logistics capacity.

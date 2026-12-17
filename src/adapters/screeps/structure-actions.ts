@@ -62,6 +62,11 @@ export function createNativeStructureActions(state: StatePort, memory: (request:
       if (!admission.admit(owner, [structureKey(spawn.id), bodyKey(creep.id)], energy(spawn.room, cost))) return ERR_BUSY;
       return spawn.renewCreep(creep);
     },
+    processPower(spawn: StructurePowerSpawn,owner: string): number {
+      if (!spawn.my || !spawn.isActive()) return ERR_NOT_OWNER;
+      if (!admission.admit(owner,[structureKey(spawn.id)])) return ERR_BUSY;
+      return spawn.processPower();
+    },
     observe(observer: StructureObserver, room: string, owner: string): number {
       if (!observer.my) return ERR_NOT_OWNER;
       if (!admission.admit(owner, [structureKey(observer.id)])) return ERR_BUSY;

@@ -15,6 +15,8 @@ import type { ConstructionConfig } from './construction';
 import { planningDefaults } from './planning';
 import type { PlanningConfig } from './planning';
 export interface RuntimeConfig extends WorkerBoostConfig, LabConfig, RemoteConfig, PlanningConfig, ConstructionConfig, IntelConfig, ScoutConfig, ObserverConfig {
+  powerProcessingEnabled: boolean;
+  powerProcessingEnergyReserve: number;
   powerExpeditionsEnabled: boolean;
   powerExpeditionMinimumPairs: number;
   powerExpeditionCombatBoosts: boolean;
@@ -125,6 +127,7 @@ export interface RuntimeConfig extends WorkerBoostConfig, LabConfig, RemoteConfi
   allies: readonly string[];
 }
 export const defaults: Readonly<RuntimeConfig> = Object.freeze({
+  powerProcessingEnabled: false,powerProcessingEnergyReserve: 300000,
   powerExpeditionsEnabled: false,powerExpeditionMinimumPairs: 1,powerExpeditionCombatBoosts: false,powerExpeditionBoostTimeout: 40,powerExpeditionReserve: 300,powerExpeditionMaximumEnergyPerPower: 4,
   ...workerBoostDefaults, ...labDefaults, ...remoteDefaults, ...planningDefaults, ...constructionDefaults, ...intelDefaults, ...scoutDefaults, ...observerDefaults,
   recoverySupportEnabled: true,

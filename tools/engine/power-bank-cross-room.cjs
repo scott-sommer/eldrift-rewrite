@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { TerrainMatrix } = require('screeps-server-mockup');
 
-async function seedCrossRoomBank(server,bot,deploy,recruit,vision,multi,boosted,missingBoost,stockFallback) {
+async function seedCrossRoomBank(server,bot,deploy,recruit,vision,multi,boosted,missingBoost,stockFallback,fullHealth) {
   await server.world.addRoom('E0N1');
   for (const room of ['W0N1','E0N1']) await server.world.setTerrain(room,new TerrainMatrix());
   await server.world.addRoomObject('E0N1','controller',20,20,{ user: null,level: 0 });
@@ -12,7 +12,7 @@ async function seedCrossRoomBank(server,bot,deploy,recruit,vision,multi,boosted,
     user: bot.id,store: {},storeCapacity: 1000000,hits: 10000,hitsMax: 10000,
   });
   await server.world.addRoomObject('E0N1','powerBank',4,25,{
-    hits: 1200,hitsMax: 2000000,store: { power: multi ? 1500 : 750 },decayTime: multi ? 550 : 201,
+    hits: fullHealth ? 2000000 : 1200,hitsMax: 2000000,store: { power: multi ? 1500 : 750 },decayTime: multi ? 550 : 201,
   });
   if (vision) await server.world.addRoomObject('W0N1','observer',17,15,{
     user: bot.id,hits: 500,hitsMax: 500,
@@ -23,16 +23,16 @@ async function seedCrossRoomBank(server,bot,deploy,recruit,vision,multi,boosted,
   });
   if (recruit) {
     for (let i = 0; i < 55; i++) await server.world.addRoomObject('W0N1','extension',5+i%10,5+Math.floor(i/10),{
-      user: bot.id,store: { energy: multi ? 200 : 50 },storeCapacityResource: { energy: multi ? 200 : 50 },hits: 1000,hitsMax: 1000,
+      user: bot.id,store: { energy: multi || fullHealth ? 200 : 50 },storeCapacityResource: { energy: multi || fullHealth ? 200 : 50 },hits: 1000,hitsMax: 1000,
     });
     if (boosted) for (const [x,resource] of [[17,'XUH2O'],[19,'XLHO2']]) {
       if ((missingBoost || stockFallback) && resource === 'XLHO2') continue;
       await server.world.addRoomObject('W0N1','lab',x,17,{
-        user: bot.id,store: { [resource]: 120,energy: 100 },storeCapacityResource: { [resource]: 3000,energy: 2000 },
+        user: bot.id,store: { [resource]: fullHealth ? 1000 : 120,energy: fullHealth ? 1000 : 100 },storeCapacityResource: { [resource]: 3000,energy: 2000 },
         storeCapacity: null,hits: 500,hitsMax: 500,cooldownTime: 0,
       });
     }
-    await db['rooms.objects'].update({ room: 'E0N1',type: 'powerBank' },{ $set: { decayTime: multi ? 550 : 400 } });
+    await db['rooms.objects'].update({ room: 'E0N1',type: 'powerBank' },{ $set: { decayTime: fullHealth ? 5001 : multi ? 550 : 400 } });
     return;
   }
   for (const [name,x,y,parts,capacity] of [
@@ -45,7 +45,7 @@ async function seedCrossRoomBank(server,bot,deploy,recruit,vision,multi,boosted,
   });
 }
 
-function verifyCrossRoomBank(memory,evidence,deploy,recruit,automatic,vision,vanished,multi,multiCombat,boosted,missingBoost,stockFallback) {
+function verifyCrossRoomBank(memory,evidence,deploy,recruit,automatic,vision,vanished,multi,multiCombat,boosted,missingBoost,stockFallback,fullHealth) {
   const report = memory.crossRoomPower;
   evidence.crossRoomPower = report;
   assert.deepEqual(evidence.errors,[]);
@@ -69,6 +69,24 @@ function verifyCrossRoomBank(memory,evidence,deploy,recruit,automatic,vision,van
     assert.ok(memory.powerBankObserverReceipts.some(receipt => receipt.request.owner !== 'power-expeditions'
       && receipt.outcome === 'observed' && receipt.completedAt < handoff.completedAt));
     assert.ok(report.rows.every(row => !row.witness));
+  }
+  if (fullHealth) {
+    assert.equal(report.adoption,null);
+    const ready = report.rows.find(row => row.phase === 'travel');
+    assert.ok(ready,JSON.stringify({ formation: report.formation,first: report.rows[0],last: report.rows.at(-1) }));
+    assert.deepEqual(ready.boosts,[17,22]);
+    const engaged = report.rows.find(row => row.phase === 'engage');
+    assert.equal(engaged.bankHits,2000000);
+    const combatReload = report.rows.find(row => row.tick === evidence.powerBankFullHealthCombatReload);
+    assert.equal(combatReload?.phase,'engage');
+    assert.ok(combatReload.bankHits > 0 && combatReload.bankHits < 2000000);
+    const strikes = report.rows.flatMap(row => row.strikes);
+    assert.equal(strikes.length,981);
+    assert.ok(strikes.every(strike => strike.damage === 2040));
+    const complete = report.rows.find(row => row.phase === 'complete');
+    assert.equal(complete.delivered,750);
+    assert.equal(complete.stored,750);
+    return;
   }
   if (missingBoost) {
     assert.equal(report.adoption.status,'queued');
