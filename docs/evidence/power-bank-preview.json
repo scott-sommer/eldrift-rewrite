@@ -271,6 +271,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "fcd5a25852668e873dd33ac2f3141a1674b17cd01bb9c1ca3789f880719dec64",
       "uncompressedSha256": "bb09b61dfc1f4a6459cca2b36a464debb3e54231c5b257c2e983cb41fc8a6c47"
+    },
+    {
+      "scenario": "power-bank-multi-combat",
+      "nativeSource": "181757a4876dd1b8e985ff61516602e4b9c8afd5",
+      "expectedStatus": "passed",
+      "bundleSha256": "965bf55ce9bfacbc686bafc39404a8674ecf247b46f5ba7b197ee3a49c515583",
+      "rawFile": "docs/evidence/power-bank-multi-combat.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c13cffd589a0c373efbc7e400165c3bb1c046922527b721ceb63e739f94fb2e9",
+      "uncompressedSha256": "3e1346a42af56e776a813275ab78d65f5d11c6e4fc2c408c28c42bd654603c92"
+    },
+    {
+      "scenario": "power-bank-multi-haul",
+      "nativeSource": "181757a4876dd1b8e985ff61516602e4b9c8afd5",
+      "expectedStatus": "passed",
+      "bundleSha256": "28346ff44576b7bad4699ffb02e4dc18d4b052c9c12d02d2da2e68ec40d3e15a",
+      "rawFile": "docs/evidence/power-bank-single-combat-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "5d05cea2282db68823de4e7cf63b5ad9dea1654ebeb7963c05df158a62b65cae",
+      "uncompressedSha256": "065f52e3e33e5eb4ce47a96963176aa2ec95ac887aa0464a2874cd1168be1cb6"
     }
   ]
 }

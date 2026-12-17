@@ -119,3 +119,5 @@ On 89d12ab two different haulers each confirmed 750 power on tick 278. The exped
 Each additional attacker has a dedicated healer and two distinct formation tiles. The automatic planner sizes the pair count within the body and geometry limits. Set powerExpeditionMinimumPairs to raise the minimum above its default of one. Operator roster and formation requests can supply matching extraCombat arrays of attacker and healer pairs. The forecast checks reflected damage for each pair, and the live executor waits for all required stations before attacking.
 
 Returning creeps clear the room border before the lifecycle counts them home. Run node tools/engine/smoke.cjs --power-bank-multi-combat to verify two pairs attacking together and two haulers delivering the recovered power. This mode uses unboosted bodies.
+
+On 181757a two attackers each struck for 60 damage per tick across 10 engagement ticks. Both haulers returned 750 power, and the expedition completed at tick 306 after the returning squad cleared the home border. The one-pair control, smoke 78, focused 12 and quality passed. [Native multi-pair evidence](evidence/power-bank-preview.json).
