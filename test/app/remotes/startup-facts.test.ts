@@ -1,4 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
+import { createNativeStartupFacts } from '../../../src/app/remotes/startup/facts';
+import { observeStartupWorkers } from '../../../src/app/remotes/startup/worker-facts';
 import { startupFactsFixture } from '../../fixtures/native-startup-facts';
 import { startupPosition } from '../../fixtures/remote-startup';
 import { logisticsPool } from '../../../src/capabilities/logistics/request';
@@ -13,6 +15,17 @@ test('current source, exact station, endpoint, stock and spawn observations are 
   f.source.energy = 42; f.endpoint.store.energy = 2; f.request.station.x = 4;
   expect(result.facts.source.energy).toBe(1500); expect(result.facts.endpoint.energy).toBe(700); expect(result.facts.station.x).toBe(5);
   expect(JSON.stringify(f.root)).toBe(before); expect(JSON.parse(JSON.stringify(result))).toEqual(result);
+});
+test('peer quotes reuse only a current home workforce observation',() => {
+  const f = startupFactsFixture();
+  f.game.creeps.worker = f.activeMiner();
+  const workers = observeStartupWorkers(f.request.home,undefined,() => true)!;
+  const facts = createNativeStartupFacts(f.state,{ availableEnergy: (_home,energy) => energy },
+    { observedAt: f.game.time,home: f.request.home,workers });
+  delete f.game.creeps.worker;
+  expect(facts(f.request)).toMatchObject({ facts: { workers } });
+  f.game.time++; f.request.tick++;
+  expect(facts(f.request)).toMatchObject({ facts: { workers: [] } });
 });
 test('a different adjacent container cannot hide planned construction; ready stock is observed explicitly',() => {
   const f = startupFactsFixture();

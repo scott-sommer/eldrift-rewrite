@@ -6,9 +6,9 @@ import { plannedMobility } from '../../../../../capabilities/movement/planned-mo
 import { pathTravelClock } from '../../../../../adapters/screeps/path-travel-clock';
 import { createMotionTerrain } from './terrain';
 import type { StartupBirthProposal } from '../model';
-import type { NativeMotionQuote,NativeMotionGeometry,MotionGeometryEnvironment } from './model';
+import type { MotionGeometryQuote,NativeMotionGeometry,MotionGeometryEnvironment } from './model';
 /** Compile physical geometry only; home obligations and financial authority remain separate. */
-export function compileStartupMotionGeometry(quote: NativeMotionQuote,births: readonly StartupBirthProposal[],environment: MotionGeometryEnvironment,guard: () => boolean): NativeMotionGeometry {
+export function compileStartupMotionGeometry(quote: MotionGeometryQuote,births: readonly StartupBirthProposal[],environment: MotionGeometryEnvironment,guard: () => boolean): NativeMotionGeometry {
   return finishStartupMotionGeometry(stageStartupMotionGeometry(quote,births,environment,guard),guard);
 }
 
@@ -21,7 +21,7 @@ export function finishStartupMotionGeometry(stages: ReturnType<typeof stageStart
 }
 
 /** Advance one measured travel leg at a time against a captured environment. */
-export function* stageStartupMotionGeometry(quote: NativeMotionQuote,births: readonly StartupBirthProposal[],
+export function* stageStartupMotionGeometry(quote: MotionGeometryQuote,births: readonly StartupBirthProposal[],
   environment: MotionGeometryEnvironment,guard: () => boolean): Generator<void,NativeMotionGeometry> {
   if (!validCompleteStartupTravel(quote,quote.plan.home) || !matchingStartupMotionTopology(quote,environment.topology)) return { status: 'deferred',reason: 'motion-topology' };
   const requests = startupTravelLegs(quote.plan),terrain = createMotionTerrain(environment);
@@ -38,7 +38,7 @@ export function* stageStartupMotionGeometry(quote: NativeMotionQuote,births: rea
   if (!guard()) return { status: 'deferred',reason: 'budget' };
   return { status: 'ready',observedAt: quote.observedAt,quoteIdentity: quote.identity,geometry: { routes,terrain: terrain.result() } };
 }
-export function matchingStartupMotionTopology(quote: NativeMotionQuote,topology: string): boolean {
+export function matchingStartupMotionTopology(quote: MotionGeometryQuote,topology: string): boolean {
   try {
     const identity: unknown = JSON.parse(quote.identity);
     if (!Array.isArray(identity) || typeof identity[1] !== 'string') return false;
@@ -47,7 +47,7 @@ export function matchingStartupMotionTopology(quote: NativeMotionQuote,topology:
   } catch { return false; }
 }
 
-function* collectGeometry(quote: NativeMotionQuote,requests: ReturnType<typeof startupTravelLegs>,terrain: ReturnType<typeof createMotionTerrain>,guard: () => boolean): Generator<void,string | undefined> {
+function* collectGeometry(quote: MotionGeometryQuote,requests: ReturnType<typeof startupTravelLegs>,terrain: ReturnType<typeof createMotionTerrain>,guard: () => boolean): Generator<void,string | undefined> {
   for (const [index,leg] of quote.legs.entries()) {
     if (!guard()) return 'budget';
     const request = requests[index]!;

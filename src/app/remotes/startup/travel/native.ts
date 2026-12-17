@@ -1,3 +1,4 @@
+import type { StartupWorkforceObservation } from '../worker-facts';
 import { copyPlain } from '../../../../persistence/plain-data';
 import { createMatrixSnapshots } from '../../../../adapters/screeps/matrix-snapshots';
 import { prepareRemoteMatrices } from '../../assessment/matrices';
@@ -9,9 +10,9 @@ import type { StatePort } from '../../../../persistence/versioned-state';
 import type { StartupStructures } from '../model';
 import type { NativeStartupTravelRequest, StartupTravelOptions } from './model';
 /** Exact, fixed-tile static strategy; persists completed legs, never reserves capital or grants execution authority. */
-export function createNativeStartupTravel(state: StatePort, structures: StartupStructures, inputOptions: StartupTravelOptions, snapshots = createMatrixSnapshots()) {
+export function createNativeStartupTravel(state: StatePort, structures: StartupStructures, inputOptions: StartupTravelOptions, snapshots = createMatrixSnapshots(),workforce?: StartupWorkforceObservation) {
   const options = { ...inputOptions }; validateOptions(options);
-  const observe = createStartupTravelContext(state,structures,options);
+  const observe = createStartupTravelContext(state,structures,options,workforce);
   return (input: NativeStartupTravelRequest, maximumLegs = 5, guard: () => boolean = () => true,approvedGeometry?: CompleteStartupTravel) => {
     validateRequest(input,maximumLegs); const request = copyPlain(input), context = observe(request,guard);
     if (context.status !== 'ready') return { ...context,completedLegs: 0 };
@@ -34,6 +35,6 @@ function validateRequest(request: NativeStartupTravelRequest, maximumLegs: numbe
 }
 function walkable(point: NativeStartupTravelRequest['exit'], matrices: ReturnType<typeof prepareRemoteMatrices>): boolean {
   if (point.x === 0 || point.x === 49 || point.y === 0 || point.y === 49) return false;
-  const matrix = matrices.matrix(point.room);
-  return !!matrix && matrix.get(point.x,point.y) !== 255 && Game.rooms[point.room]!.getTerrain().get(point.x,point.y) !== TERRAIN_MASK_WALL;
+  const cost = matrices.cost(point.room,point.x,point.y);
+  return cost !== undefined && cost !== 255 && Game.rooms[point.room]!.getTerrain().get(point.x,point.y) !== TERRAIN_MASK_WALL;
 }

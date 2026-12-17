@@ -25,8 +25,9 @@ export function createNativeStartupProjection(state: StatePort, cohorts?: Native
 export function createNativeStartupProjectionInput(state: StatePort, cohorts?: NativeCohortProjection,minerArrival?: StartupMinerArrival,roster?: StartupHomeRoster) {
   function prepare(quote: NativeStartupQuote, options: NativeStartupProjectionOptions, guard: () => boolean = () => true) {
     if (!guard()) return { status: 'deferred' as const,reason: 'budget' };
-    quote = copyPlain(quote); options = copyPlain(options);
     const reason = startupProjectionRefusal(quote,options); if (reason) return { status: 'deferred' as const,reason };
+    quote = cohorts ? copyPlain(quote) : captureScalarQuote(quote);
+    options = copyPlain(options);
     const obligations = cohorts?.(quote,options,guard); if (obligations?.status === 'deferred') return obligations;
     const observed = obligations ? { ...quote,facts: { ...quote.facts,workers: [...obligations.workers] } } : quote;
     const home = startupRoster(state,quote.plan.home,roster);
@@ -50,6 +51,11 @@ export function createNativeStartupProjectionInput(state: StatePort, cohorts?: N
   return Object.assign(capture,{ prepare });
 }
 
+
+function captureScalarQuote(quote: NativeStartupQuote): NativeStartupQuote {
+  const { observedAt,identity,status,operations,plan,legs,facts } = quote;
+  return copyPlain({ observedAt,identity,status,operations,plan,facts,legs: legs.map(({ kind,ticks,operations,arrival }) => ({ kind,ticks,operations,arrival })) });
+}
 
 function startupRoster(state: StatePort,home: string,roster?: StartupHomeRoster): StartupHomeRoster | undefined {
   if (!roster) return observeStartupHomeRoster(state,home);

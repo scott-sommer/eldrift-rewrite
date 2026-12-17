@@ -34,7 +34,7 @@ interface CourierCapture {
 
 /** Capture every operand for joint work before any courier, source or detour search runs. */
 export function captureNativeJointProposal(state: StatePort,structures: StartupStructures,config: Readonly<RuntimeConfig>,
-  { quote,options,input,paidApprovals,roster }: RemoteStartupProposalObservation,guard: () => boolean,phase?: Phase) {
+  { quote,options,input,paidApprovals,roster,workforce }: RemoteStartupProposalObservation,guard: () => boolean,phase?: Phase) {
   if (quote.observedAt !== Game.time || !guard()) return deferred('joint-proposal-admission');
   const approvals = paidApprovals ?? createStartupApprovals(state,quote.plan.home).read().approvals;
   const snapshots = createMatrixSnapshots();
@@ -46,7 +46,7 @@ export function captureNativeJointProposal(state: StatePort,structures: StartupS
     const approval = approvals.find(row => row.job.source === cohort.source && row.job.room === cohort.room && row.job.generation === cohort.generation && row.job.observedAt === cohort.observedAt && row.approvedAt === cohort.approvedAt);
     if (!approval) return deferred('missing-paid-approval');
     const group = { cohort,plan: approval.quote.plan };
-    const peer = observePaidMotionQuote(state,group,config,structures,guard,snapshots,approval.quote);
+    const peer = observePaidMotionQuote(state,group,config,structures,guard,snapshots,approval.quote,workforce);
     phase?.(paidObservationPhase(peer,approval.quote));
     if (peer.status !== 'complete') return deferred('paid-travel:'+peer.reason);
     const paid = capturePaidRoutes(compile,group,config,quote.plan.spawn.exit,guard,peer);

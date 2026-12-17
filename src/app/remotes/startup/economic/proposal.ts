@@ -1,3 +1,4 @@
+import type { StartupWorkforceObservation } from '../worker-facts';
 import { observeStartupHomeRoster } from '../projection/home-roster';
 import { createPaidHomeProjection } from './paid-projection';
 import { createNativeStartupGeometry } from '../native-geometry';
@@ -28,7 +29,10 @@ export function prepareEconomicProposal(state: StatePort, structures: StartupStr
   if (!guard()) return undefined;
   const roster = observeStartupHomeRoster(state,quote.plan.home);
   const paidApprovals: PaidMotionApproval[] = [];
-  const projected = createNativeStartupProjection(state,createPaidHomeProjection(state,config,approval => paidApprovals.push(approval),roster.profiles),undefined,roster)(quote,options,guard);
+  let workforce: StartupWorkforceObservation | undefined;
+  const paid = createPaidHomeProjection(state,config,{ profiles: roster.profiles,
+    approval: approval => paidApprovals.push(approval),workforce: observed => { workforce = observed; } });
+  const projected = createNativeStartupProjection(state,paid,undefined,roster)(quote,options,guard);
   trace(profile,projected.status === 'ready' ? 'projection:ready' : 'projection:'+projected.reason);
   if (projected.status !== 'ready') return undefined;
   const binding = createNativeStartupExecutionBinding(state)(quote.plan,quote.rooms,config,startupEconomicPolicy(config)); if (!binding) return undefined;
@@ -36,6 +40,6 @@ export function prepareEconomicProposal(state: StatePort, structures: StartupStr
   if (query.observedAt+config.remoteStartupPlanningLead >= query.expiresAt) return undefined;
   const selections = createStartupSelections(state,profile.home);
   if (!selections.publish(selections.read().revision,Game.time,{ generation: profile.generation,binding,expiresAt: query.expiresAt,quote })) return undefined;
-  trace(profile,'proposal:selected',{ quote,options,input: projected.input,paidApprovals,roster });
+  trace(profile,'proposal:selected',{ quote,options,input: projected.input,paidApprovals,roster,...(workforce ? { workforce } : {}) });
   return query;
 }

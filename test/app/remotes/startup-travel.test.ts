@@ -7,7 +7,7 @@ import { startupTravelPlan } from '../../fixtures/startup-travel';
 import type { NativeStartupTravelRequest } from '../../../src/app/remotes/startup/travel/model';
 const controls = vi.hoisted(() => ({ observe: vi.fn(),measure: vi.fn(),topology: 'before',blocked: false }));
 vi.mock('../../../src/app/remotes/startup/travel/context',() => ({ createStartupTravelContext: () => controls.observe }));
-vi.mock('../../../src/app/remotes/assessment/matrices',() => ({ prepareRemoteMatrices: () => ({ version: controls.topology,matrix: () => ({ get: () => controls.blocked ? 255 : 0 }) }) }));
+vi.mock('../../../src/app/remotes/assessment/matrices',() => ({ prepareRemoteMatrices: () => ({ version: controls.topology,cost: () => controls.blocked ? 255 : 0 }) }));
 vi.mock('../../../src/app/remotes/assessment/travel',() => ({ measureRemoteLeg: (...args: unknown[]) => controls.measure(...args) }));
 vi.mock('../../../src/adapters/screeps/matrix-snapshots',() => ({ createMatrixSnapshots: () => ({}) }));
 beforeEach(() => {

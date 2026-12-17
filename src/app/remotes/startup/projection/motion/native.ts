@@ -13,13 +13,15 @@ export function createNativeStartupMotionGeometry(state: StatePort,snapshots = c
   function prepare(quote: NativeMotionQuote,births: readonly StartupBirthProposal[],guard: () => boolean = () => true) {
     if (!guard()) return { status: 'deferred' as const,reason: 'budget' };
     if (quote.observedAt !== Game.time || quote.facts.observedAt !== Game.time) return { status: 'deferred' as const,reason: 'stale-observation' };
-    quote = copyPlain(quote); births = copyPlain(births);
+    const { observedAt,identity,status,operations,plan,legs } = quote;
+    const geometryQuote = copyPlain({ observedAt,identity,status,operations,plan,legs });
+    const capturedBirths = copyPlain(births);
     const context = { intel: (room: string) => intel.peek(room,Game.time).record };
     if (quote.rooms.length > 64 || !quote.rooms.includes(quote.plan.home) || !quote.rooms.includes(quote.plan.room)) return { status: 'deferred' as const,reason: 'motion-rooms' };
     if (quote.rooms.some(room => !Game.rooms[room] && !context.intel(room).summary)) return { status: 'deferred' as const,reason: 'motion-room-facts' };
     const matrices = prepareRemoteMatrices(context,quote.rooms,1,snapshots);
     const environment = nativeMotionEnvironment(matrices,quote.rooms);
-    return { status: 'prepared' as const,begin: (admit: () => boolean) => stageStartupMotionGeometry(quote,births,environment,admit) };
+    return { status: 'prepared' as const,begin: (admit: () => boolean) => stageStartupMotionGeometry(geometryQuote,capturedBirths,environment,admit) };
   }
   function compile(quote: NativeMotionQuote,births: readonly StartupBirthProposal[],guard: () => boolean = () => true): NativeMotionGeometry {
     const prepared = prepare(quote,births,guard);

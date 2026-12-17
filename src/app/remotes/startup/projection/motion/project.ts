@@ -47,7 +47,8 @@ export function createNativeStartupMotionCapture(state: StatePort,snapshots?: Re
     const workers = quote.facts.workers.filter(worker => !names.has(worker.name));
     if (names.size !== paidNames.length || quote.facts.workers.length-workers.length !== names.size) return deferred('motion-incumbent-binding');
     if (paidBirthCollision(options,names)) return deferred('motion-incumbent-birth');
-    const projected = createNativeStartupProjectionInput(state,() => ({ status: 'ready',workers }),undefined,roster).prepare(quote,options,guard);
+    const projected = createNativeStartupProjectionInput(state,undefined,undefined,roster).prepare(
+      { ...quote,facts: { ...quote.facts,workers } },options,guard);
     if (projected.status !== 'prepared') return projected;
     const arrivals = preparePaidMinerArrival(state,quote,paidMiners,guard,snapshots);
     const geometry = prepare(quote,options.births,guard);

@@ -16,6 +16,7 @@ type StartupApproval = import('../../../features/remotes/startup/approvals/model
 export type PaidMotionApproval = { approvedAt: number; job: Pick<StartupApproval['job'],'room' | 'source' | 'generation' | 'observedAt'>; quote: StartupApproval['quote'] };
 
 export interface RemoteStartupProposalObservation {
+  readonly workforce?: import('./worker-facts').StartupWorkforceObservation;
   readonly roster?: import('./projection/home-roster').StartupHomeRoster;
   readonly paidApprovals?: readonly PaidMotionApproval[];
   readonly quote: import('./projection/motion/model').NativeMotionQuote;

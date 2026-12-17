@@ -2,6 +2,8 @@ import { nativeUsedCapacity } from '../../../adapters/screeps/store-usage';
 import { remotePopulationIdentity } from '../reachability/identity';
 import { movementPosition } from '../../../adapters/screeps/movement-traffic';
 import type { StartupWorkerFacts } from './facts-model';
+export interface StartupWorkforceObservation { observedAt: number; home: string; workers: readonly StartupWorkerFacts[] }
+
 /** Include the whole room cohort: reservers/builders and other-source liabilities are not free. */
 export function observeStartupWorkers(home: string, room: string | undefined, guard: () => boolean): StartupWorkerFacts[] | undefined {
   const workers: StartupWorkerFacts[] = [];
@@ -14,6 +16,12 @@ export function observeStartupWorkers(home: string, room: string | undefined, gu
     workers.push(observeStartupWorker(creep));
   }
   return workers.sort((a,b) => a.name.localeCompare(b.name));
+}
+
+export function observeStartupRoomWorkers(home: string,room: string,guard: () => boolean,observed?: StartupWorkforceObservation) {
+  if (!observed || observed.observedAt !== Game.time || observed.home !== home) return observeStartupWorkers(home,room,guard);
+  if (!guard()) return undefined;
+  return observed.workers.filter(worker => remotePopulationIdentity(worker.owner)?.room === room);
 }
 
 /** Detached native unit facts, including actors whose ownership is not yet qualified. */

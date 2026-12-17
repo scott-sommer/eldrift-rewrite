@@ -4,12 +4,13 @@ import { movementPosition } from '../../../adapters/screeps/movement-traffic';
 import { startupHomeStock, startupClaimedPools } from './stock';
 import { observeStartupEndpoint } from './endpoint-facts';
 import { observeStartupStation } from './station-facts';
-import { observeStartupWorkers } from './worker-facts';
+import type { StartupWorkforceObservation } from './worker-facts';
+import { observeStartupRoomWorkers } from './worker-facts';
 import type { StatePort } from '../../../persistence/versioned-state';
 import type { StartupStructures } from './model';
 import type { StartupFactsRequest, StartupFactsResult } from './facts-model';
 /** Native observation boundary only; no route, schedule, demand, claims or income are invented. */
-export function createNativeStartupFacts(state: StatePort, structures: StartupStructures) {
+export function createNativeStartupFacts(state: StatePort, structures: StartupStructures,workforce?: StartupWorkforceObservation) {
   const assignments = createRemoteAssignmentStore(state);
   return (request: StartupFactsRequest, guard: () => boolean = () => true): StartupFactsResult => {
     validateRequest(request);
@@ -20,7 +21,7 @@ export function createNativeStartupFacts(state: StatePort, structures: StartupSt
     const claims = startupClaimedPools(state);
     const station = observeStartupStation(room,request.station,claims), endpoint = observeStartupEndpoint(request.endpoint,home,claims);
     if (!station || !endpoint) return { status: 'deferred',reason: 'station-or-endpoint' };
-    const workers = observeStartupWorkers(request.home,request.room,guard);
+    const workers = observeStartupRoomWorkers(request.home,request.room,guard,workforce);
     if (!workers || !guard()) return { status: 'deferred',reason: 'budget-or-workforce-capacity' };
     return { status: 'observed',facts: { observedAt: Game.time,home: home.name,room: room.name,
       source: sourceFacts(source),
