@@ -41,3 +41,7 @@ Pass combatPairs as an array of { attacker, healer } member ids to derive combat
 Combat pair feasibility assumes uninterrupted healing at melee range. The preview does not place creeps, issue healing or attack intents, or establish that the required formation fits the room.
 
 On 336996d the private engine forecast accepted two attack parts with three heal parts and computed 20 attack ticks for the seeded 1,200-hit bank. Two heal parts triggered the hit-back refusal. The previews left Memory unchanged. Smoke 78, focused 11 and quality passed. [Native paired forecast](evidence/power-bank-preview.json).
+
+## Identifying recovered power
+
+Call require('main').expeditions.inspectPowerBankRecovery(bankId, room, x, y) with the saved bank identity and tile. The operator reports unseen rooms, visible empty tiles, the current bank identity, or a recoverable ruin whose original structure id matches the saved bank. The lifecycle uses its existing drop state for this confirmed recoverable cargo. The pinned engine creates a ruin after destruction. The fixture withdraws from that ruin and confirms delivery with a transfer event and the sink balance. Nearby loose power is ignored.

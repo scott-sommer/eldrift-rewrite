@@ -2,6 +2,7 @@ import { expeditions,loop as botLoop } from '../../src/main';
 
 export function loop(): void {
   botLoop();
+  recordFight();
   const memory = Memory as Memory & { powerBankPreview?: unknown };
   if (memory.powerBankPreview) return;
   const tick = Game.time;
@@ -36,4 +37,31 @@ function pairedLaunch(bank: string) {
     ],
   });
   return { supported: preview(3),underhealed: preview(2) };
+}
+
+function recordFight(): void {
+  const room = Game.rooms.W0N1;
+  const attacker = Game.creeps['bank-attacker'], healer = Game.creeps['bank-healer'], hauler = Game.creeps['bank-hauler'];
+  if (!room || !hauler) return;
+  const bank = room.find(FIND_STRUCTURES).find(structure => structure.structureType === STRUCTURE_POWER_BANK);
+  const memory = Memory as Memory & { powerBankFight?: { bank: string | undefined }[] };
+  const previousBank = memory.powerBankFight?.[0]?.bank;
+  const recovery = previousBank && expeditions.inspectPowerBankRecovery(previousBank,room.name,24,25);
+  const remains = recovery && 'ruin' in recovery ? Game.getObjectById(recovery.ruin as Id<Ruin>) : null;
+  const mismatched = expeditions.inspectPowerBankRecovery('unrelated-bank',room.name,24,25);
+  const cargo = hauler.store.getUsedCapacity(RESOURCE_POWER);
+  const row = {
+    tick: Game.time,bank: bank?.id,bankHits: bank?.hits,attackerHits: attacker?.hits,haul: cargo,
+    piles: room.find(FIND_DROPPED_RESOURCES).filter(item => item.resourceType === RESOURCE_POWER)
+      .map(item => ({ id: item.id,x: item.pos.x,y: item.pos.y,amount: item.amount })),
+    stored: room.storage?.store.getUsedCapacity(RESOURCE_POWER),
+    events: room.getEventLog().filter(event => event.event === EVENT_OBJECT_DESTROYED || event.event === EVENT_ATTACK || event.event === EVENT_TRANSFER),
+    attack: bank && attacker?.attack(bank),heal: bank && attacker && healer?.heal(attacker),
+    remains: remains ? { id: remains.id,bank: remains.structure.id,power: remains.store.getUsedCapacity(RESOURCE_POWER) } : undefined,
+    mismatchedRemains: mismatched.sight.kind === 'drop',
+    recovery: recovery || undefined,
+    collect: !bank && remains ? hauler.withdraw(remains,RESOURCE_POWER) : undefined,
+    deposit: cargo && room.storage ? hauler.transfer(room.storage,RESOURCE_POWER) : undefined,
+  };
+  (memory.powerBankFight ??= []).push(row);
 }

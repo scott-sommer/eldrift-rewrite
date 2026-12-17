@@ -7,6 +7,18 @@ async function powerBankPreviewWorld(server,bot) {
   for (let i = 0; i < 40; i++) await server.world.addRoomObject('W0N1','extension',5+i%5,5+Math.floor(i/5),{
     user: bot.id,store: { energy: 50 },storeCapacityResource: { energy: 50 },hits: 1000,hitsMax: 1000,
   });
+  for (const [name,x,y,parts,capacity] of [
+    ['bank-attacker',23,25,['move','move','attack','attack'],0],
+    ['bank-healer',23,26,['move','heal','heal','heal'],0],
+    ['bank-hauler',25,25,[...Array(15).fill('carry'),'move'],750],
+  ]) await server.world.addRoomObject('W0N1','creep',x,y,{
+    user: bot.id,name,body: parts.map(type => ({ type,hits: 100 })),store: {},storeCapacity: capacity,
+    hits: 100*parts.length,hitsMax: 100*parts.length,spawning: false,fatigue: 0,ageTime: 1500,
+  });
+  await server.world.addRoomObject('W0N1','storage',26,25,{
+    user: bot.id,store: {},storeCapacity: 1000000,hits: 10000,hitsMax: 10000,
+  });
+  await server.world.addRoomObject('W0N1','energy',25,26,{ power: 50,resourceType: 'power' });
   await server.world.addRoomObject('W0N1','powerBank',24,25,{
     hits: 1200,hitsMax: 2000000,store: { power: 750 },decayTime: 201,
   });
@@ -16,6 +28,8 @@ function verifyPowerBankPreview(memory,evidence) {
   assert.deepEqual(evidence.errors,[]);
   const report = memory.powerBankPreview;
   evidence.powerBankPreview = report;
+  evidence.powerBankFight = memory.powerBankFight;
+  verifyFight(memory.powerBankFight);
   assert.equal(report.unchanged,true);
   assert.equal(report.launch.status,'quoted',JSON.stringify(report.launch));
   assert.equal(report.launch.energy,1030);
@@ -42,6 +56,27 @@ function verifyPowerBankPreview(memory,evidence) {
   });
   assert.deepEqual(report.underfilled.banks[0].quote,{ status: 'refused',reason: 'haul-capacity' });
 }
+function verifyFight(rows) {
+  const [first] = rows;
+  const destruction = rows.find(row => row.events.some(event => event.event === 2 && event.objectId === first.bank));
+  assert.equal(rows.filter(row => row.attack === 0).length,20);
+  assert.equal(destruction.tick,first.tick+20);
+  assert.equal(destruction.remains?.bank,first.bank,JSON.stringify(destruction));
+  assert.equal(destruction.remains.power,750);
+  assert.equal(destruction.recovery.sight.kind,'drop');
+  assert.equal(rows.find(row => row.tick === destruction.tick+1).recovery.sight.kind,'empty');
+  assert.equal(destruction.collect,0);
+  assert.ok(rows.every(row => !row.mismatchedRemains && row.attackerHits === 400));
+  assert.ok(destruction.piles.some(pile => pile.x === 25 && pile.y === 26 && pile.amount > 0));
+  const collected = rows.find(row => row.haul === 750);
+  assert.equal(collected.tick,destruction.tick+1);
+  assert.equal(collected.deposit,0);
+  const delivered = rows.find(row => row.stored === 750);
+  assert.equal(delivered.tick,collected.tick+1);
+  assert.equal(delivered.haul,0);
+  assert.ok(delivered.events.some(event => event.event === 12 && event.data.resourceType === 'power' && event.data.amount === 750));
+}
+
 async function powerBankObserverWorld(server,bot) {
   await server.world.setTerrain('W0N1',new TerrainMatrix());
   await server.world.addRoomObject('W0N1','storage',23,24,{

@@ -1,3 +1,4 @@
+import { observePowerBankRecovery } from './native-power-bank-recovery';
 import { previewPowerBankLaunch } from './native-power-bank-launch';
 import { previewPowerBankRoute } from './native-power-bank-route';
 import { createMemoryPort } from '../adapters/screeps/memory';
@@ -11,6 +12,7 @@ export function createNativeExpeditionOperator() {
   const state = createMemoryPort(() => Memory);
   const intel = createIntelStore(state);
   return {
+    inspectPowerBankRecovery: observePowerBankRecovery,
     previewPowerBankRoute(home: string,bank: string,bodies: Parameters<typeof previewPowerBankRoute>[3]) {
       return previewPowerBankRoute(state,home,bank,bodies);
     },
