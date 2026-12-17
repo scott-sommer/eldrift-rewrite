@@ -1,3 +1,4 @@
+import { createNativePowerExpeditions } from './expeditions/runtime';
 import { createRefillCalendarHandoff } from './remotes/startup/household/refill-calendar-handoff';
 import type { RemoteServiceMovementFactory } from './remotes/service-movement';
 import { createJointServiceRoutes } from './remotes/startup/route-control/joint-service';
@@ -74,6 +75,7 @@ export function createNativeBot(options: NativeBotOptions = {}) {
   const dispatch = createNativeDispatch(state,request => admitLaborBirth(request) && startup.admit(request) && admitReachableRemoteSpawn(state,request) && remoteWorkers.admit(request) && admitRemoteConstructionSpawn(state,request,runtimeConfig) && admitReservationSpawn(state,request,runtimeConfig) && admitRemoteWorkforceSpawn(state,request,runtimeConfig),(spawn,request,pending) => options.spawnEnergyPolicy || request.admission?.kind === 'household-labor'
     ? physicalEnergy(spawn,request,pending) : undefined,() => observeServicePorts(),!!options.spawnEnergyPolicy);
   if (options.observeMovementPath) dispatch.movement.watchPath(options.observeMovementPath);
+  const powerExpeditions = createNativePowerExpeditions(state,dispatch);
   const recovery = createNativeRecovery(state);
   const configuration = createPersistentConfiguration(state, () => ports.clock().tick);
   const runtimeConfig = (room?: string) => resolveConfig(configuration(room), Game.time).values;
@@ -105,9 +107,9 @@ export function createNativeBot(options: NativeBotOptions = {}) {
   const reservationWorkers = createNativeReservationWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit);
   const maintainCreeps = createCreepMaintenance(state, ownedCreepRoster, taskDefinitions, withScoutRetirement(state, createLogisticsRetirement(state), () => Game.time), withLaborReceiptRetirement(unit => settleHaulingTask(state,taskDefinitions,unit,observeTransfer)));
   const admitTick = createTickAdmission(state,createMigrationGate(state,[],ports),() => ports.clock().tick,maintainCreeps);
-  const beforeTick = boosts.before(() => { if (!admitTick()) return false; serviceMovement?.before?.(); dispatch.prepare(); return true; });
+  const beforeTick = boosts.before(() => { if (!admitTick()) return false; powerExpeditions.claim(); serviceMovement?.before?.(); dispatch.prepare(); return true; });
   // Gameplay registration is separate from configuration-controlled activation.
-  return createGameLoop([createNativeBoostLabRoles(state), createNativeLabs(state,dispatch.structures,createNativeEmpireProduction(state,runtimeConfig)), createNativeRemoteReachabilityFeature(state,dispatch), createNativeRemoteCapacityFeature(state), scouts.feature, scouts.demand, createNativeObservers(state, dispatch.structures, ports), createNativeIntelFeature(state, ports), mining.feature, logistics.feature, workers.loss, workers.feature, support.feature, upgradeMaster.feature, createNativeUpgradeLifecycle(state, dispatch, runtimeConfig), createNativeUpgradeParking(state, dispatch, upgradeMaster.definitions), upgradeFleet, createNativeSupplyRecovery(state, dispatch, runtimeConfig), createNativeUpgradeSupply(state, dispatch, runtimeConfig), createNativeUpgradeRoom(state, dispatch), createNativePlanningFeature(state, runtimeConfig), createNativeConstructionFeature(state,constructionLedger), createNativeRemoteInfrastructureFeature(state,constructionLedger), createNativeRemoteManagementFeature(state,remoteWorkers.publish), remoteWorkers.recruitment, remoteWorkers.actors, constructionWorkers.recruitment, constructionWorkers.actors, reservationWorkers.recruitment, reservationWorkers.actors], {
+  return createGameLoop([powerExpeditions.feature, createNativeBoostLabRoles(state), createNativeLabs(state,dispatch.structures,createNativeEmpireProduction(state,runtimeConfig)), createNativeRemoteReachabilityFeature(state,dispatch), createNativeRemoteCapacityFeature(state), scouts.feature, scouts.demand, createNativeObservers(state, dispatch.structures, ports), createNativeIntelFeature(state, ports), mining.feature, logistics.feature, workers.loss, workers.feature, support.feature, upgradeMaster.feature, createNativeUpgradeLifecycle(state, dispatch, runtimeConfig), createNativeUpgradeParking(state, dispatch, upgradeMaster.definitions), upgradeFleet, createNativeSupplyRecovery(state, dispatch, runtimeConfig), createNativeUpgradeSupply(state, dispatch, runtimeConfig), createNativeUpgradeRoom(state, dispatch), createNativePlanningFeature(state, runtimeConfig), createNativeConstructionFeature(state,constructionLedger), createNativeRemoteInfrastructureFeature(state,constructionLedger), createNativeRemoteManagementFeature(state,remoteWorkers.publish), remoteWorkers.recruitment, remoteWorkers.actors, constructionWorkers.recruitment, constructionWorkers.actors, reservationWorkers.recruitment, reservationWorkers.actors], {
     ...ports,
     config: configuration,
   }, beforeTick, () => { dispatch.flush();

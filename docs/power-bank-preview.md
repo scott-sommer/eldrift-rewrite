@@ -55,3 +55,9 @@ The expedition store stages a power transfer on the return tick before the calle
 The prepositioned private-engine fixture now executes the saved lifecycle decisions and reloads code after the deposit intent. The fleet and its home destination are still supplied by the fixture.
 
 On 1f75305 the fixture staged and issued the deposit with zero credited delivery, reloaded the bot at tick 23, then credited the confirmed 750 power and finished exactly once. [Native receipt and reload evidence](evidence/power-bank-preview.json).
+
+## Adopting an assembled squad
+
+Call require('main').expeditions.adoptPowerBank(home, bankId, { attacker, healer, hauler }) with creep names. This entry point requires an already assembled squad in the owned bank room and an owned depot. It measures the loaded home leg and checks the observed bank deadline, creep lifetimes, capacity and body-derived combat feasibility. The saved assignment uses exact creep ids, and the regular tick loop claims their shared action slots. The assignment is released when the expedition reaches a terminal state. Query the saved outcome with inspectPowerExpedition(bankId).
+
+The native acceptance scenario supplies a prepositioned squad in one owned room. Automatic squad recruitment, cross-room routes and rendezvous movement remain separate work.

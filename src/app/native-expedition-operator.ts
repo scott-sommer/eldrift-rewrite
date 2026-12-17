@@ -1,3 +1,5 @@
+import { adoptPowerExpedition } from './expeditions/adopt';
+import { createPowerExpeditionStore } from '../features/expeditions/power-expedition-store';
 import { observePowerBankRecovery } from './native-power-bank-recovery';
 import { previewPowerBankLaunch } from './native-power-bank-launch';
 import { previewPowerBankRoute } from './native-power-bank-route';
@@ -12,6 +14,10 @@ export function createNativeExpeditionOperator() {
   const state = createMemoryPort(() => Memory);
   const intel = createIntelStore(state);
   return {
+    adoptPowerBank(home: string,bank: string,actors: Parameters<typeof adoptPowerExpedition>[3]) {
+      return adoptPowerExpedition(state,home,bank,actors);
+    },
+    inspectPowerExpedition(bank: string) { return createPowerExpeditionStore(state,bank).read(); },
     inspectPowerBankRecovery: observePowerBankRecovery,
     previewPowerBankRoute(home: string,bank: string,bodies: Parameters<typeof previewPowerBankRoute>[3]) {
       return previewPowerBankRoute(state,home,bank,bodies);

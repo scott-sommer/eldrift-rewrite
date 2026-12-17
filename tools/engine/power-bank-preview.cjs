@@ -24,12 +24,16 @@ async function powerBankPreviewWorld(server,bot) {
   });
 }
 
-function verifyPowerBankPreview(memory,evidence) {
+function verifyPowerBankPreview(memory,evidence,native) {
   assert.deepEqual(evidence.errors,[]);
   const report = memory.powerBankPreview;
   evidence.powerBankPreview = report;
   evidence.powerBankFight = memory.powerBankFight;
-  verifyFight(memory.powerBankFight,evidence.powerBankDepositReload);
+  if (native) {
+    evidence.powerBankAdoption = memory.powerBankAdoption;
+    assert.equal(memory.powerBankAdoption.status,'adopted',JSON.stringify(memory.powerBankAdoption));
+    verifyNativeFight(memory.powerBankFight,evidence.powerBankDepositReload);
+  } else verifyFight(memory.powerBankFight,evidence.powerBankDepositReload);
   assert.equal(report.unchanged,true);
   assert.equal(report.launch.status,'quoted',JSON.stringify(report.launch));
   assert.equal(report.launch.energy,1030);
@@ -56,6 +60,26 @@ function verifyPowerBankPreview(memory,evidence) {
   });
   assert.deepEqual(report.underfilled.banks[0].quote,{ status: 'refused',reason: 'haul-capacity' });
 }
+function verifyNativeFight(rows,reloadedAt) {
+  const [first] = rows;
+  const destruction = rows.find(row => row.events.some(event => event.event === 2 && event.objectId === first.bank));
+  assert.equal(destruction?.tick,first.tick+20);
+  assert.equal(destruction.phase,'collect');
+  assert.equal(destruction.remains.bank,first.bank);
+  assert.equal(destruction.remains.power,750);
+  assert.ok(rows.every(row => !row.mismatchedRemains && row.attackerHits === 400));
+  const deposit = rows.find(row => row.pending === 1);
+  assert.equal(deposit.phase,'return');
+  assert.equal(deposit.delivered,0);
+  assert.equal(deposit.haul,750);
+  const completed = rows.find(row => row.phase === 'complete');
+  assert.equal(completed.tick,reloadedAt);
+  assert.equal(completed.haul,0);
+  assert.equal(completed.stored,750);
+  assert.equal(completed.delivered,750);
+  assert.ok(completed.events.some(event => event.event === 12 && event.data.amount === 750 && event.data.resourceType === 'power'));
+}
+
 function verifyFight(rows,reloadedAt) {
   const [first] = rows;
   const destruction = rows.find(row => row.events.some(event => event.event === 2 && event.objectId === first.bank));

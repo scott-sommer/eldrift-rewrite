@@ -1,4 +1,5 @@
-const powerBankPreview = process.argv.includes('--power-bank-preview');
+const powerBankNative = process.argv.includes('--power-bank-native');
+const powerBankPreview = powerBankNative || process.argv.includes('--power-bank-preview');
 const { powerBankPreviewWorld, verifyPowerBankPreview, powerBankObserverWorld, verifyPowerBankObserver } = require('./power-bank-preview.cjs');
 const { createDepotPressure } = require('./pipeline-depot.cjs');
 const depotPressure = process.argv.includes('--pipeline-depot-pressure') ? createDepotPressure() : undefined;
@@ -600,6 +601,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (legacyBoostPreview) modules.main += String.fromCharCode(10) + 'globalThis.legacyBoostPreview = true;';
   if (legacyUpgradeFlag) modules.main += String.fromCharCode(10) + 'globalThis.legacyUpgradeFlag = true;';
   if (powerBankPreview) modules.main = await actionBundle(root,'power-bank-preview-bot');
+  if (powerBankNative) modules.main += '\nglobalThis.powerBankNative = true;';
   if (powerBankObserver) modules.main += String.fromCharCode(10) + 'globalThis.powerBankObserver = true;';
   evidence.provenance = provenance(root, modules.main);
   const bot = await server.world.addBot({ username: 'eldrift-smoke', room: 'W0N1', x: 15, y: 15, modules });
@@ -1118,7 +1120,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
     if (planningCpu) await capturePlanningCpu(server, bot, tick, evidence);
   }
   const memory = JSON.parse(await bot.memory);
-  if (powerBankPreview) verifyPowerBankPreview(memory,evidence);
+  if (powerBankPreview) verifyPowerBankPreview(memory,evidence,powerBankNative);
   if (depotPressure) depotPressure.verify(memory,evidence);
   if (passiveDepot) evidence.depotPassive = { tick: memory.pipelineDepotStart,trigger: memory.pipelineDepotTrigger,ownership: memory.pipelineDepotOwnership,frames: memory.pipelineDepotFrames ?? [] };
   if (remoteRefillAdmission) verifyRemoteRefillAdmission(memory,evidence,{ contested: contestedRefill,shared: sharedRefill,unfunded: unfundedSharedRefill,incumbent: incumbentRefill });
