@@ -51,6 +51,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "dd945dd70203fd1482d171063a1970959cea86a70929563008ba8a9b7a8afb54",
       "uncompressedSha256": "957ddb1e2a1d6974178624c5d60b5af71aa84351a7f852244105e7894a1d7d01"
+    },
+    {
+      "scenario": "legacy-placement-commit",
+      "nativeSource": "95e847a5c6924ee4b49aca2dc3e6bda43112c0d5",
+      "expectedStatus": "passed",
+      "bundleSha256": "c11a90470bc9ff1a552f4734193eeeecb923d8360a48fb9da3cd697b5860d5fe",
+      "rawFile": "docs/evidence/legacy-placement-native-commit.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "02bc294ad2f6e29345222f96e259fdb9185be5ad8754ba2efabca985a050b817",
+      "uncompressedSha256": "f6c92c9c72a360159a56ce688706b2314db592128997b4b5f4c2e0a19aad4f60"
     }
   ]
 }
