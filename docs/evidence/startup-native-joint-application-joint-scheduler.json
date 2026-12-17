@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared deadline forecast consumes joint input from the application scheduler",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-application-joint-scheduler",
+      "nativeSource": "2d2607a00290a0b33337eb52d92c3f716f6460d7",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "3afc5ad2c633e4f17672eb9806ba258d2b04a2def2867a404dd9932a80a8e1da",
+      "rawFile": "docs/evidence/startup-native-joint-application-joint-scheduler.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d188c3052952c87aa854467e09c101c24ed1a018775313a3c1b2bb192750ea3c",
+      "uncompressedSha256": "759c569a1f98fe4fe64f2515c1c1605ca74224273fb4c9d56642deb3f8d57558"
+    }
+  ]
+}
