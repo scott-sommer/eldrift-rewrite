@@ -10,13 +10,13 @@ async function boostRoleWorld(server,bot,mode) {
 function verifyBoostRoles(memory,mode,evidence) {
   const rows = memory.boostRoleRows, last = rows.at(-1), records = memory.eldrift.records, state = records['industry-boost-labs/W0N1'] ?? null;
   evidence.boostRoles = { mode,rows,state,allocation: memory.boostRoleAllocation,reloads: memory.stampReloads,
-    closingCourier: records['tasks/boost-courier']?.data, closingClaims: records['quantity-reservations/empire']?.data.claims.filter(claim => claim.expiresAt > 320) };
+    closingCourier: records['tasks/boost-courier']?.data, closingWorker: records['tasks/boost-target']?.data, closingClaims: records['quantity-reservations/empire']?.data.claims.filter(claim => claim.expiresAt > 320) };
   assert.deepEqual(memory.stampReloads,mode === 'specialist' ? [...new Set([8,12,31,181,evidence.specialistRoleReload.tick])].sort((a,b) => a-b) : [8,12,31,181]);
   assert.equal(rows.length,320);
   const roleLab = rows[0].lab;
   assert.ok(rows.filter(row => row.bound || row.desired).every(row => !row.reactionLabs.includes(roleLab)),'Active or retiring role lab cannot react');
   assert.equal(last.bankOH,10); assert.equal(last.bankK,10); assert.equal(last.cargo,0);
-  assert.equal(records['tasks/boost-courier'].data.queue.length,0); assert.equal(records['quantity-reservations/empire'].data.claims.filter(claim => claim.expiresAt > 320).length,0);
+  assert.equal(records['tasks/boost-courier'].data.queue.length,0); assertClosingClaims(evidence.boostRoles,last.tick);
   if (mode === 'specialist') { verifySpecialistRole(memory,evidence); return; }
   if (mode === 'refused') {
     assert.equal(state,null); assert.ok(rows.every(row => row.bound === null && row.desired === null && !row.ready && row.work === 0));
@@ -36,5 +36,14 @@ function verifyBoostRoles(memory,mode,evidence) {
     if (mode === 'switch') { assert.equal(last.bound,'ZO'); assert.equal(last.mineral,'ZO'); assert.equal(last.amount,30); assert.equal(last.bankX,120); }
     else { assert.equal(state.data.roles.length,0); assert.equal(last.bound,null); assert.equal(last.bankX+(last.mineral === 'XGH2O' ? last.amount : 0),120); }
   }
+}
+function assertClosingClaims({ closingClaims, closingWorker },tick) {
+  const task = closingWorker?.queue[0];
+  const owner = task?.kind === 'work' ? 'task:' + JSON.stringify(['boost-target',task.id]) : undefined;
+  const scope = owner && 'logistics:' + JSON.stringify(['collection-intent',owner,'boost-target',String(tick)]);
+  const isCurrentWorkerIntent = claim => claim.holder === 'boost-target' && claim.owner === owner
+    && claim.scope === scope && claim.expiresAt === tick+1;
+  assert.ok(closingClaims.filter(isCurrentWorkerIntent).length <= 1);
+  assert.deepEqual(closingClaims.filter(claim => !isCurrentWorkerIntent(claim)),[]);
 }
 module.exports = { boostRoleWorld,verifyBoostRoles };
