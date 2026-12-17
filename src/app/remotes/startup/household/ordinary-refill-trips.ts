@@ -25,14 +25,21 @@ function pairTransfers(effects: readonly EnergyEffect[],identity: RefillIdentity
     if (!energyForCarrier(effect,identity.unit) || !effect.amount) continue;
     if (effect.issuedAt <= last || effect.settledAt !== effect.issuedAt+1) return undefined;
     last = effect.issuedAt;
-    if (effect.kind === 'withdraw' && effect.source === identity.source && effect.target === identity.unit && !pending) {
+    const phase = refillPhase(effect,identity);
+    if (phase === 'pickup' && !pending) {
       pending = effect;
-    } else if (effect.kind === 'transfer' && effect.source === identity.unit && effect.target === identity.destination && pending?.amount === effect.amount) {
+    } else if (phase === 'deposit' && pending?.amount === effect.amount) {
       transfers.push({ pickup: pending,deposit: effect });
       pending = undefined;
     } else return undefined;
   }
   return pending ? undefined : transfers;
+}
+
+function refillPhase(effect: EnergyTransferEffect,{ source,unit,destination }: RefillIdentity) {
+  if (effect.kind === 'withdraw' && effect.source === source && effect.target === unit) return 'pickup';
+  if (effect.kind === 'transfer' && effect.source === unit && effect.target === destination) return 'deposit';
+  return undefined;
 }
 
 function energyForCarrier(effect: EnergyEffect,unit: string): effect is EnergyTransferEffect {
