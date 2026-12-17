@@ -13,7 +13,9 @@ import type { PaidCourierContinuation,PaidCourierContinuationResult,PaidCourierC
 import type { NativeMotionQuote } from './model';
 import type { Position } from '../../../../../capabilities/movement/step';
 
-type Probe = (group: PaidHomeGroup,opening: PaidCourierContinuation,measure: (options: PaidCourierContinuationOptions) => PaidCourierContinuationResult) => void;
+type PaidBinding = Extract<ReturnType<ReturnType<typeof createNativePaidCourierContinuation>['bindObservation']>,{ status: 'ready' }>;
+export type PreparePaidSearch = () => ReturnType<PaidBinding['prepare']>;
+type Probe = (group: PaidHomeGroup,opening: PaidCourierContinuation,measure: (options: PaidCourierContinuationOptions) => PaidCourierContinuationResult,prepare: PreparePaidSearch) => void;
 export type JointCompilePhase = 'approvals' | 'paid-observation' | 'paid-observation-reused' | 'paid-routes' | 'paid-routes-reused' | 'home-projection' | 'collection-detours';
 type Groups = Parameters<ReturnType<typeof createNativeStartupHomeMotionCapture>>[0][number][];
 
@@ -67,7 +69,7 @@ function compilePaidRoutes(compile: ReturnType<typeof createNativePaidCourierCon
     const { measure } = bound;
     const opening = measure({ blocked: [] },peer);
     if (opening.status !== 'ready') return deferred(worker.request+':'+opening.reason);
-    probe?.(group,opening.compilation,measure);
+    probe?.(group,opening.compilation,measure,() => bound.prepare({ blocked: [] },peer));
     couriers.push(bound.bindExitDetour(opening.compilation,selectedExit));
   }
   return { status: 'ready' as const,couriers };

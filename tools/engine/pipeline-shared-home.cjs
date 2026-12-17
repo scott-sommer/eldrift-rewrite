@@ -6,7 +6,7 @@ function verifySharedDeadlineProbe(memory,evidence) {
     .map(({ tick,probe }) => ({ tick,traffic: probe?.sharedTraffic,service: probe?.sharedService }));
   const jointTraffic = memory.pipelineJointTraffic;
   const occupiedGoalComparison = compareOccupiedGoalPrefix(memory,jointTraffic);
-  evidence.sharedDeadlineProbe = { proof,synchronous,earlyTraffic,earlyNavigation: memory.pipelineEarlyCourierNavigation,jointTraffic,occupiedGoalComparison,plannedMinerMoves: memory.pipelinePlannedMinerMoves,plannedCourierMoves: memory.pipelinePlannedCourierMoves,plannedDepotDecisions: memory.pipelinePlannedDepotDecisions,plannedRouteChoices: memory.pipelinePlannedRouteChoices };
+  evidence.sharedDeadlineProbe = { proof,synchronous,earlyTraffic,earlyNavigation: memory.pipelineEarlyCourierNavigation,jointTraffic,occupiedGoalComparison,plannedMinerMoves: memory.pipelinePlannedMinerMoves,stagedPaidSearch: memory.pipelineStagedPaidSearch,plannedCourierMoves: memory.pipelinePlannedCourierMoves,plannedDepotDecisions: memory.pipelinePlannedDepotDecisions,plannedRouteChoices: memory.pipelinePlannedRouteChoices };
   const couriers = occupiedGoalComparison.flatMap(group => group.couriers);
   assert.ok(couriers.some(row => row.actual.length > 0),'occupied-goal replay must cover actual receipts');
   if (memory.pipelinePlannedMinerProbe) {
@@ -37,7 +37,12 @@ function verifyPlannedMiner(memory,forecast,couriers) {
     const observed = rows.get(tick)?.probe?.sharedService?.units.find(actor => actor.name === forecast.name);
     assert.deepEqual(observed?.position,[position.room,position.x,position.y],'miner position at tick '+tick);
   }
-  if (memory.pipelinePlannedCourierHorizon) assert.ok(Object.values(memory.pipelinePlannedCourierMoves ?? {}).some(row => row.applied > 0));
+  if (memory.pipelinePlannedCourierHorizon) {
+    assert.ok(Object.values(memory.pipelinePlannedCourierMoves ?? {}).some(row => row.applied > 0));
+    const staged = memory.pipelineStagedPaidSearch;
+    assert.equal(staged?.matches,true,'later admitted searches must match the synchronous paid compilation');
+    assert.ok(staged.slices.length >= 4 && staged.slices[0].tick > staged.observedAt,'paid searches must cross native ticks');
+  }
   const frameOrder = (a,b) => a.tick-b.tick || a.request.localeCompare(b.request);
   const predicted = forecast.sources.flatMap(group => group.receipts).sort(frameOrder);
   const actual = couriers.flatMap(row => row.actual.map(({ tick,energy }) => ({ tick,energy,request: row.request }))).sort(frameOrder);

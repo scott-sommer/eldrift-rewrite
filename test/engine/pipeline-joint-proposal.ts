@@ -1,3 +1,4 @@
+import { advanceStagedPaidSearch,seedStagedPaidSearch } from './pipeline-staged-paid-search';
 import { seedPlannedCouriers } from './pipeline-planned-courier-control';
 import { seedPlannedMiner } from './pipeline-planned-miner-control';
 import { projectProspectiveMiner } from './pipeline-prospective-miner';
@@ -42,11 +43,12 @@ function compose(state: StatePort,proposal: RemoteStartupProposalObservation) {
   const { quote } = proposal;
   const config = resolveConfig(configurationFor(peekState(state,'operator/config',operatorSchema) ?? {},quote.plan.home),Game.time).values;
   const timing = createCompileTiming();
-  const compiled = compileNativeJointProposal(state,{ availableEnergy: (_home,energy) => energy },config,proposal,() => true,(group,opening,measure) => {
+  const compiled = compileNativeJointProposal(state,{ availableEnergy: (_home,energy) => energy },config,proposal,() => true,(group,opening,measure,prepare) => {
     const started = Game.cpu.getUsed();
     const withPeerStation = measure({ blocked: [quote.plan.station] });
     recordApprovalRoutes(quote.observedAt,group.plan.station,quote.plan.station,opening,withPeerStation);
     timing.result.peerDiagnostic += Game.cpu.getUsed()-started;
+    seedStagedPaidSearch(opening,prepare);
   },timing.mark);
   return { compiled,policy: startupEconomicPolicy(config),maximumFrames: config.remoteStartupFrames,compileTiming: timing.result };
 }
@@ -62,6 +64,7 @@ function createCompileTiming() {
 }
 
 export function finishJointProposal(state: StatePort): void {
+  advanceStagedPaidSearch();
   advanceJointDeadline(state);
   if (!pending) return;
   const candidate = pending; pending = undefined;
