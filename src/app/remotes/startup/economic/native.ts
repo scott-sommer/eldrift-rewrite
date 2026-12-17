@@ -1,4 +1,5 @@
 import { readStartupServiceGeometry } from '../../../../features/remotes/startup/approvals/service-geometry';
+import type { PublishJointRoutes } from './advance';
 import { createEconomicJointAdmission } from './joint-admission';
 import { createEconomicApprovalViews } from './approval-view';
 import { createEconomicProposalStaging } from './staging';
@@ -14,7 +15,7 @@ import type { RemoteFleetProfile } from '../../../../features/remotes/fleet/mode
 import type { RemoteFleetBirthPolicy, RemoteStartupProbe, StartupStructures } from '../model';
 type StartupGuard = () => boolean;
 /** Configured adapter composition; facts, geometry, forecast, publication and payment keep their existing owners. */
-export function createNativeEconomicStartup(state: StatePort, structures: StartupStructures, trace?: RemoteStartupProbe): RemoteFleetBirthPolicy {
+export function createNativeEconomicStartup(state: StatePort, structures: StartupStructures, trace?: RemoteStartupProbe,publishRoutes?: PublishJointRoutes): RemoteFleetBirthPolicy {
   const staging = createEconomicProposalStaging(state), views = createEconomicApprovalViews(profile => matchingEconomicApproval(state,profile),profile => readStartupServiceGeometry(state,profile.home,profile,Game.time));
   const joint = createEconomicJointAdmission(state,structures);
   function current(profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>) {
@@ -25,7 +26,7 @@ export function createNativeEconomicStartup(state: StatePort, structures: Startu
   }
   function prepare(profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>, guard: StartupGuard) {
     if (config.remoteStartupPolicy !== 'economic') return undefined;
-    return prepareEconomicCohort(state,structures,profile,config,guard,trace ?? (() => {}),staging,views.current,joint) ? current(profile,config) : null;
+    return prepareEconomicCohort(state,structures,profile,config,guard,trace ?? (() => {}),staging,views.current,joint,publishRoutes) ? current(profile,config) : null;
   }
   function cohort(profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>) {
     if (config.remoteStartupPolicy !== 'economic') return undefined;

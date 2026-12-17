@@ -1,4 +1,5 @@
 import type { RemoteServiceMovementFactory } from './remotes/service-movement';
+import { createJointServiceRoutes } from './remotes/startup/route-control/joint-service';
 import { createNativeEconomicStartup } from './remotes/startup/economic/native';
 import { createNativeRemoteServicePorts } from './remotes/service-ports';
 import { createNativeLaborBirthAdmission } from './native-labor/birth-admission';
@@ -58,7 +59,7 @@ import { createPersistentConfiguration } from './persistent-configuration';
 import { createGamePorts } from '../adapters/screeps/runtime';
 import { createMemoryPort } from '../adapters/screeps/memory';
 
-export interface NativeBotOptions { remoteServiceMovement?: RemoteServiceMovementFactory; remoteBirths?: RemoteFleetBirthPolicy; remoteStartupProbe?: RemoteStartupProbe; spawnEnergyPolicy?: typeof explicitSpawnEnergyPolicy }
+export interface NativeBotOptions { remoteServiceMovement?: RemoteServiceMovementFactory; remoteBirths?: RemoteFleetBirthPolicy; remoteStartupProbe?: RemoteStartupProbe; observeJointRoute?: (name: string) => void; spawnEnergyPolicy?: typeof explicitSpawnEnergyPolicy }
 /** One composition root; injected planning policy shares ordinary recruitment and final dispatch. */
 export function createNativeBot(options: NativeBotOptions = {}) {
   const constructionLedger = createConstructionReservationLedger();
@@ -68,7 +69,8 @@ export function createNativeBot(options: NativeBotOptions = {}) {
   const recovery = createNativeRecovery(state);
   const configuration = createPersistentConfiguration(state, () => ports.clock().tick);
   const runtimeConfig = (room?: string) => resolveConfig(configuration(room), Game.time).values;
-  const serviceMovement = options.remoteServiceMovement?.(state,dispatch.movement,runtimeConfig);
+  const jointRoutes = createJointServiceRoutes(state,dispatch.movement,runtimeConfig,options.observeJointRoute);
+  const serviceMovement = options.remoteServiceMovement?.(state,dispatch.movement,runtimeConfig) ?? jointRoutes;
   const boosts = createNativeBoosts(state,dispatch,runtimeConfig,ports);
   const startup = createNativeRemoteStartup(state,dispatch.structures,runtimeConfig);
   const observeSpawnLoad = createNativeSpawnLoadObserver(state,dispatch.structures,runtimeConfig,ports.reportFailure);
@@ -89,7 +91,7 @@ export function createNativeBot(options: NativeBotOptions = {}) {
     const policy = nativeWorkerSettings(owner,home,runtimeConfig(home));
     return !!policy?.workersEnabled && policy.workerSpawningEnabled;
   },taskDefinitions);
-  const remoteWorkers = createNativeRemoteWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit,options.remoteBirths ?? createNativeEconomicStartup(state,dispatch.structures,options.remoteStartupProbe),serviceMovement);
+  const remoteWorkers = createNativeRemoteWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit,options.remoteBirths ?? createNativeEconomicStartup(state,dispatch.structures,options.remoteStartupProbe,jointRoutes.publish),serviceMovement);
   const constructionWorkers = createNativeRemoteConstructionWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit);
   const reservationWorkers = createNativeReservationWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit);
   const maintainCreeps = createCreepMaintenance(state, ownedCreepRoster, taskDefinitions, withScoutRetirement(state, createLogisticsRetirement(state), () => Game.time), withLaborReceiptRetirement(unit => settleHaulingTask(state,taskDefinitions,unit,observeTransfer)));

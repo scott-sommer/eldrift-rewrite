@@ -30,7 +30,7 @@ function verifyConfiguredPipeline(memory,evidence,shortStartupProbe = false) {
 function verifyJointAdmission(memory,evidence) {
   const approvals = memory.pipelineSharedApprovals ?? [],trace = memory.pipelineStartupTrace ?? [];
   const homeJob = memory.eldrift.records['remoteStartupHomePlanning/W0N1']?.data;
-  evidence.nativeJointAdmission = { approvals,trace,homeJob };
+  evidence.nativeJointAdmission = { approvals,trace,homeJob,routeMoves: memory.pipelineJointRouteMoves };
   const approval = approvals.find(row => row.paidSources?.length);
   assert.ok(trace.some(row => row.phase === 'joint:capture:captured'),'must capture a joint proposal through production');
   assert.ok(approval,'must publish an approval with a paid peer through production');

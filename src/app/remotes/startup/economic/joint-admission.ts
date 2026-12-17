@@ -23,6 +23,7 @@ interface Pending {
   opened?: boolean;
   births?: readonly StartupScheduledBirth[];
   receipts?: RemoteStartupJointReport;
+  input?: Parameters<typeof createJointForecast>[1];
 }
 
 /** A shared physical forecast can veto publication. Queue and payment authority still belong to their existing owners. */
@@ -52,6 +53,10 @@ export function createEconomicJointAdmission(state: StatePort,structures: Startu
       const status = advanceCandidate(state,home,job,current,config.remoteStartupFrames,withinBudget(guard,4));
       if (status === 'rejected') { release(job); pending.delete(home); }
       return status;
+    },
+    routeInput(current: EconomicExecutionContext) {
+      const { query } = current,job = pending.get(query.input.project.spawning.room);
+      return job?.key === planningContextKey(query) && job.births ? job.input : undefined;
     },
     cancel(current: EconomicExecutionContext): void {
       const { query } = current,home = query.input.project.spawning.room,job = pending.get(home);
@@ -90,6 +95,7 @@ function advanceCandidate(state: StatePort,home: string,job: Pending,current: Ec
     const planner = createSharedStartupPlanningJob(state,home);
     const forecast = createJointForecast(planner,compiled.input,current.query.source,current.query.observedAt,current.query.binding,job.deadline);
     if (!forecast) return 'rejected';
+    job.input = compiled.input;
     job.planner = planner;
     job.forecast = forecast;
   }

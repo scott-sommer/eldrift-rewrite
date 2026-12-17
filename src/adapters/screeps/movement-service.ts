@@ -84,7 +84,7 @@ export function createMovementService(arbiter: Arbiter = createActionArbiter(() 
         range: command.range, fatigue: creep.fatigue, allowPartial: command.allowPartial ?? false }, creepMobility(creep).mobile);
     },
     hasCommand: (creep: Creep) => tick === Game.time && commands.has(creep.id),
-    observedTraffic: () => settled?.tick === Game.time ? settled.batch : undefined,
+    observedTraffic: (observedAt = Game.time) => settled?.tick === observedAt ? settled.batch : undefined,
     flush() {
       const batch = dispatch.flush();
       settled = { tick: Game.time,batch };

@@ -9,13 +9,14 @@ import { createStartupCohortMaintenance } from '../../../../features/remotes/sta
 import { approvedEconomicContext, pendingEconomicContext } from './context';
 import { missingStartupBirths } from './proposals';
 import { prepareEconomicProposal } from './proposal';
+import type { PublishJointRoutes } from './advance';
 import { advanceEconomicProposal } from './advance';
 import type { StatePort } from '../../../../persistence/versioned-state';
 import type { RuntimeConfig } from '../../../../config/model';
 import type { RemoteFleetProfile } from '../../../../features/remotes/fleet/model';
 import type { StartupStructures, RemoteStartupProbe } from '../model';
 type StartupGuard = () => boolean;
-export function prepareEconomicCohort(state: StatePort, structures: StartupStructures, profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>, guard: StartupGuard, trace: RemoteStartupProbe, staging: EconomicProposalStaging, readApproval: EconomicApprovalReader,joint?: EconomicJointAdmission): boolean {
+export function prepareEconomicCohort(state: StatePort, structures: StartupStructures, profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>, guard: StartupGuard, trace: RemoteStartupProbe, staging: EconomicProposalStaging, readApproval: EconomicApprovalReader,joint?: EconomicJointAdmission,publishRoutes?: PublishJointRoutes): boolean {
   trace(profile,'prepare:enter');
   const approvals = createStartupApprovals(state,profile.home), approved = approvedEconomicContext(state,profile,config,readApproval);
   if (approved) {
@@ -36,7 +37,7 @@ export function prepareEconomicCohort(state: StatePort, structures: StartupStruc
     return false;
   }
   trace(profile,'pending:ready');
-  const accepted = advanceEconomicProposal(state,profile.home,pending,config,guard,joint,(phase,report) => trace(profile,phase,undefined,report));
+  const accepted = advanceEconomicProposal(state,profile.home,pending,config,guard,joint,(phase,report) => trace(profile,phase,undefined,report),publishRoutes);
   trace(profile,accepted ? 'advance:accepted' : 'advance:waiting'); return accepted;
 }
 export function canStartHomeJob(state: StatePort, profile: Readonly<RemoteFleetProfile>): boolean {

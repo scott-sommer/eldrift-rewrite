@@ -6,11 +6,14 @@ import { publishStartupCohort } from '../../../../features/remotes/startup/publi
 import { cleanupStartupCohort } from '../../../../features/remotes/startup/candidates/cohort-cleanup';
 import type { StatePort } from '../../../../persistence/versioned-state';
 import type { RuntimeConfig } from '../../../../config/model';
+import type { StartupHomeProjectInput } from '../../../../capabilities/economy/startup/home/model';
+import type { StartupPlanningQuery } from '../../../../features/remotes/startup/planning/model';
 import type { RemoteStartupJointReport } from '../model';
 import type { EconomicJointAdmission } from './joint-admission';
 import type { EconomicExecutionContext } from './context';
+export type PublishJointRoutes = (query: StartupPlanningQuery,input: StartupHomeProjectInput) => void;
 /** One cooperative home job; queue publication precedes approval, so a partial publication is never payable. */
-export function advanceEconomicProposal(state: StatePort, home: string, current: EconomicExecutionContext, config: Readonly<RuntimeConfig>, guard: () => boolean,joint?: EconomicJointAdmission,trace?: (phase: string,joint?: RemoteStartupJointReport) => void): boolean {
+export function advanceEconomicProposal(state: StatePort, home: string, current: EconomicExecutionContext, config: Readonly<RuntimeConfig>, guard: () => boolean,joint?: EconomicJointAdmission,trace?: (phase: string,joint?: RemoteStartupJointReport) => void,publishRoutes?: PublishJointRoutes): boolean {
   const { query } = current,deadline = firstCohortDeadline(current);
   const discard = (): false => { joint?.cancel(current); discardEconomicProposal(state,home,current); return false; };
   if (current.binding !== query.binding || Game.time >= deadline || Game.time > query.expiresAt || !startupQueueMatches(state,home,query,{ births: current.births })) return discard();
@@ -22,7 +25,7 @@ export function advanceEconomicProposal(state: StatePort, home: string, current:
   if (jointStatus === 'ready' && !joint?.matches(current,completed.spawning.births,report => trace?.('joint:receipts',report))) { trace?.('joint:birth-mismatch'); return discard(); }
   if (!cohortStartsBeforeExpiry(completed.spawning.births,current) || !assessCompletedStartupPlanning(completed,query,current.policy).accepted) return false;
   if (!startupQueueMatches(state,home,query,{ births: current.births })) return discard();
-  return publishEconomicProposal(state,home,current,discard,joint);
+  return publishEconomicProposal(state,home,current,discard,joint,publishRoutes);
 }
 
 function completeEconomicPlanning(state: StatePort,home: string,current: EconomicExecutionContext,frames: number,guard: () => boolean) {
@@ -38,12 +41,15 @@ function noJointStatus(current: EconomicExecutionContext,config: Readonly<Runtim
   return config.remoteStartupJointForecast && current.query.input.shared?.cohorts.length ? 'rejected' : 'unrequired';
 }
 
-function publishEconomicProposal(state: StatePort,home: string,current: EconomicExecutionContext,discard: () => false,joint?: EconomicJointAdmission): boolean {
+function publishEconomicProposal(state: StatePort,home: string,current: EconomicExecutionContext,discard: () => false,joint?: EconomicJointAdmission,publishRoutes?: PublishJointRoutes): boolean {
   const { query } = current,published = publishStartupCohort(state,home,query,new Set(Object.keys(Game.creeps)));
   if (published !== 'published') return discard();
   const approvals = createStartupApprovals(state,home);
+  const saved = approvals.capture({ query,quote: current.quote,rooms: current.rooms,policy: current.policy },approvals.read().revision) === 'saved';
+  const routes = saved ? joint?.routeInput(current) : undefined;
+  if (routes) publishRoutes?.(query,routes);
   joint?.cancel(current);
-  return approvals.capture({ query,quote: current.quote,rooms: current.rooms,policy: current.policy },approvals.read().revision) === 'saved';
+  return saved;
 }
 export function discardEconomicProposal(state: StatePort, home: string, current: EconomicExecutionContext): void {
   cleanupStartupCohort(state,home,current.query,new Set(Object.keys(Game.creeps)));

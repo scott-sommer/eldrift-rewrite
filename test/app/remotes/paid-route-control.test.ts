@@ -1,3 +1,4 @@
+import { selectJointServicePlan } from '../../../src/app/remotes/startup/route-control/joint-service';
 import { discoverHomeRecovery } from '../../../src/app/remotes/startup/home-observation/recovery';
 import { createPaidCourierRouteStore } from '../../../src/features/remotes/startup/routes/store';
 import { afterEach,expect,test,vi } from 'vitest';
@@ -38,4 +39,13 @@ test('released productive route remains discoverable for its original live nativ
   expect(resolved.retainedRecovery).toMatchObject([{ historical: { program: { unit: f.creep.id },observedAt: 100 } }]);
   Game.creeps[f.context.paid.request] = { ...f.creep,id: 'replacement' } as unknown as Creep;
   expect(discoverHomeRecovery(f.state,request).retainedRecovery).toEqual([]);
+});
+
+test('joint service guidance follows only the live goal from an observed route position',() => {
+  const origin = { room: 'W0N1',x: 10,y: 10 },next = { ...origin,x: 11 },destination = { ...origin,x: 12 };
+  const plan = { unit: 'courier',owner: 'remote',priority: 0,origin,path: [next,destination],weight: 1,recovery: 2 };
+  expect(selectJointServicePlan([plan],origin,destination)).toEqual({ plan,index: 0 });
+  expect(selectJointServicePlan([plan],next,destination)).toEqual({ plan,index: 1 });
+  expect(selectJointServicePlan([plan],{ ...origin,y: 11 },destination)).toBeUndefined();
+  expect(selectJointServicePlan([plan],origin,next)).toBeUndefined();
 });

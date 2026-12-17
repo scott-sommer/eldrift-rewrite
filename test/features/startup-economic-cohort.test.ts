@@ -31,7 +31,7 @@ test('joint admission withholds publication until the selected paid births agree
   for (const matches of [true,false]) {
     const f = economicCohortFixture(),config = { ...f.config,remoteStartupJointForecast: true };
     let ready = false;
-    const gate = { stage: vi.fn(() => 'captured'),cancel: vi.fn(),advance: () => ready ? 'ready' as const : 'pending' as const,
+    const gate = { stage: vi.fn(() => 'captured'),cancel: vi.fn(),routeInput: vi.fn(),advance: () => ready ? 'ready' as const : 'pending' as const,
       matches: vi.fn(() => matches) };
     for (const tick of [2,3,4,5]) {
       f.at(tick);
