@@ -54,6 +54,7 @@ function verifyKeeperPatrol(memory,evidence,retreat,extraction) {
   assert.deepEqual(evidence.errors,[]);
   assert.equal(report.adopted,true);
   if (evidence.keeperHomeLoss) return verifyHomeLoss(report,evidence);
+  if (evidence.keeperRelief) return verifyRelief(report,evidence.keeperRelief);
   if (evidence.keeperCrewLoss) return verifyCrew(report,evidence);
   if (evidence.keeperRecruitLoss) return verifyRecruitment(report,evidence);
   if (evidence.keeperDepotLoss) return verifyDepotLoss(report,evidence);
@@ -97,6 +98,20 @@ function verifyHomeLoss(report,evidence) {
   assert.equal(recovered.stored,loaded);
   assert.deepEqual(recovered.cargo,[0,0]);
   assert.ok(report.rows.filter(row => row.tick > loss.tick && row.energy >= 0).every(row => row.energy === loss.energy));
+}
+function verifyRelief(report,{ tick,deathAt,id }) {
+  const lookahead = report.rows.filter(row => row.tick >= tick && row.tick < deathAt);
+  const before = lookahead.find(row => row.haulerId === id && row.relief.successor && row.relief.successor !== id && row.relief.spawning);
+  const handoff = lookahead.find(row => row.haulerId && row.haulerId !== id && row.exitTicks > 0);
+  const safe = report.rows.find(row => row.tick === 114);
+  assert.ok(before && handoff,JSON.stringify(lookahead.map(row => [row.tick,row.haulerId,row.relief,row.stored])));
+  assert.equal(before.minerId,handoff.minerId);
+  assert.equal(handoff.relief.incumbent,id);
+  assert.equal(handoff.relief.home,true);
+  assert.equal(handoff.relief.cargo,0);
+  assert.ok(report.rows.filter(row => row.tick >= before.tick && row.tick <= handoff.tick).every(row => row.exitTicks > 0));
+  assert.ok(safe.stored > handoff.stored);
+  assert.deepEqual(safe.workers,[home,home]);
 }
 function verifyCrew(report,evidence) {
   const loss = report.rows.find(row => row.tick === evidence.keeperCrewLoss);

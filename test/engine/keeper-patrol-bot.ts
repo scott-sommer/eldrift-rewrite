@@ -12,6 +12,7 @@ interface PatrolRow {
   observations: number;
   minerId: string | null; haulerId: string | null;
   attackerId: string | null; healerId: string | null;
+  relief?: { incumbent: string | null; successor: string | null; home: boolean; spawning: boolean; cargo: number };
   homeOwned: boolean;
   energyStored: number; haulerHydrogen: number;
   energy: number; stored: number; exitTicks: number; workers: (string | null)[]; cargo: number[];
@@ -21,6 +22,7 @@ interface PatrolReport { adopted: boolean; extraction?: boolean; rows: PatrolRow
 export function loop(): void {
   const memory = Memory as Memory & { keeperPatrol?: PatrolReport };
   const homeLoss = (globalThis as { keeperHomeLoss?: boolean }).keeperHomeLoss === true;
+  const relief = (globalThis as { keeperRelief?: boolean }).keeperRelief === true;
   const crew = (globalThis as { keeperCrew?: boolean }).keeperCrew === true;
   const observer = (globalThis as { keeperObserver?: boolean }).keeperObserver === true;
   const recruit = (globalThis as { keeperRecruit?: boolean }).keeperRecruit === true;
@@ -48,8 +50,14 @@ export function loop(): void {
   }
   botLoop();
   const status = expeditions.inspectKeeperPatrol(target,2);
-  const workers = crew ? ['miner','hauler'].map(role => Game.creeps['keeper-recruit:W4N4:1:'+role])
+  const workforce = expeditions.inspectKeeperRecruitment(target)?.extraction;
+  const worker = (index: number,id?: string) => id ? Game.getObjectById(id as Id<Creep>)
+    : Game.creeps[workforce?.orders[index]?.name ?? ''];
+  const work = status.plan?.extraction;
+  const workers = crew ? [worker(0,work?.miner),worker(1,work?.hauler)]
     : [Game.creeps['keeper-miner'],Game.creeps['keeper-hauler']];
+  const incumbent = Game.creeps['keeper-recruit:W4N4:1:hauler'];
+  const successor = workforce && Game.creeps[workforce.orders[1].name];
   memory.keeperPatrol.rows.push({ tick: Game.time,phase: status.plan?.phase ?? null,
     ...(recruit ? { spawn: { energy: Game.rooms[home]?.energyAvailable,requests: createSpawnQueue(createMemoryPort(() => Memory),home).list(),
       units: Object.values(Game.creeps).map(creep => [creep.name,creep.pos.roomName,creep.spawning]),busy: Game.spawns.KeeperSpawn?.spawning } } : {}),
@@ -58,6 +66,9 @@ export function loop(): void {
     minerId: workers[0]?.id ?? null,haulerId: workers[1]?.id ?? null,
     attackerId: status.plan?.attacker ?? null,healerId: status.plan?.healer ?? null,
     attackerRoom: crewRoom(status.plan?.attacker),healerRoom: crewRoom(status.plan?.healer),
+    ...(relief ? { relief: { incumbent: incumbent?.id ?? null,successor: successor?.id ?? null,
+      home: incumbent?.pos.roomName === home,spawning: successor?.spawning ?? false,
+      cargo: incumbent?.store.getUsedCapacity() ?? 0 } } : {}),
     homeOwned: Game.rooms[home]?.controller?.my === true,
     energyStored: Game.rooms[home]?.storage?.store.energy ?? 0,
     haulerHydrogen: Game.creeps['keeper-hauler']?.store[RESOURCE_HYDROGEN] ?? 0,

@@ -55,6 +55,17 @@ export function createKeeperRecruitment(state: StatePort) {
         return schema.valid(data) ? { data,result: true } : { result: false };
       });
     },
+    replaceWorkerOrder(room: string,index: 0 | 1,previous: string,order: SpawnRequest) {
+      return updateState(state,key,schema,current => {
+        const plan = current.find(entry => entry.room === room);
+        const work = plan?.extraction;
+        if (!work || work.orders[index].id !== previous) return { result: false };
+        const orders: [SpawnRequest,SpawnRequest] = [...work.orders];
+        orders[index] = order;
+        const data = current.map(entry => entry === plan ? { ...entry,extraction: { ...work,orders } } : entry);
+        return schema.valid(data) ? { data,result: true } : { result: false };
+      });
+    },
     remove(room: string) {
       return updateState(state,key,schema,current => ({ data: current.filter(plan => plan.room !== room),result: undefined }));
     },

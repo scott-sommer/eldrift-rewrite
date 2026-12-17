@@ -81,6 +81,15 @@ export function createKeeperAssignments(state: StatePort) {
         return valid(data) ? { data,result: true } : { result: false };
       });
     },
+    replaceWorker(room: string,role: 'miner' | 'hauler',previous: string,replacement: string) {
+      return updateState(state,key,schema,current => {
+        const plan = current.find(item => item.room === room);
+        const work = plan?.extraction;
+        if (!plan || !work || !keeperActive(plan) || plan.phase === 'recall' || work[role] !== previous) return { result: false };
+        const data = current.map(item => item === plan ? { ...item,extraction: { ...work,[role]: replacement } } : item);
+        return valid(data) ? { data,result: true } : { result: false };
+      });
+    },
     advanceExtraction(room: string,tick: number,finished: boolean) {
       return updateState(state,key,schema,current => {
         const plan = current.find(item => item.room === room);

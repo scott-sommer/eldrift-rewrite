@@ -132,7 +132,7 @@ function moveCargo(state: StatePort,dispatch: Dispatch,site: Site,creep: Creep,p
 function mayWork({ plan,work }: Site,creep: Creep,deadline: number | undefined) {
   if (deadline === undefined || creep.hits !== creep.hitsMax || (creep.ticksToLive ?? 0) <= work.exitTicks) return false;
   const travelReserve = creep.pos.roomName === plan.room ? 0 : work.approachTicks;
-  return Game.time+travelReserve < deadline;
+  return Game.time+travelReserve < deadline && (creep.ticksToLive ?? 0) > travelReserve+work.exitTicks;
 }
 
 function settle(state: StatePort,id: string,owner: string) {
