@@ -10,8 +10,10 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 PUBLISHED = '--published' in sys.argv
 counts = {'raw': 0, 'rows': 0}
 
-def read(name):
-    path = (ROOT / name).resolve()
+def read(name, base=ROOT):
+    reference = pathlib.Path(name)
+    folder = base if reference.parent == pathlib.Path('.') else ROOT
+    path = (folder / reference).resolve()
     if not path.is_relative_to(ROOT):
         raise ValueError('Archive path escapes repository: ' + name)
     if PUBLISHED:
@@ -21,8 +23,8 @@ def read(name):
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
-def verify_raw(node):
-    encoded = read(node['rawFile'])
+def verify_raw(node, base):
+    encoded = read(node['rawFile'], base)
     assert digest(encoded) == node['rawSha256'], node['rawFile']
     raw = gzip.decompress(encoded) if node.get('rawEncoding') == 'gzip' else encoded
     assert digest(raw) == node.get('uncompressedSha256', node['rawSha256']), node['rawFile']
@@ -33,28 +35,29 @@ def verify_raw(node):
         assert evidence['status'] == node['expectedStatus'], node['rawFile']
     counts['raw'] += 1
 
-def verify_rows(node):
-    data = read(node['rowsFile'])
+def verify_rows(node, base):
+    data = read(node['rowsFile'], base)
     assert digest(data) == node['rowsSha256'], node['rowsFile']
     lines = data.splitlines()
-    assert len(lines) == node['rows'], node['rowsFile']
+    expected = node['rowCount'] if 'rowCount' in node else node['rows']
+    assert len(lines) == expected, node['rowsFile']
     for line in lines:
         json.loads(line)
     counts['rows'] += 1
 
-def walk(node):
+def walk(node, base):
     if isinstance(node, dict):
         if 'rawFile' in node:
-            verify_raw(node)
+            verify_raw(node, base)
         if 'rowsFile' in node:
-            verify_rows(node)
+            verify_rows(node, base)
         for value in node.values():
-            walk(value)
+            walk(value, base)
     elif isinstance(node, list):
         for value in node:
-            walk(value)
+            walk(value, base)
 
 if __name__ == '__main__':
     manifest = next(value for value in sys.argv[1:] if value != '--published')
-    walk(json.loads(read(manifest)))
+    walk(json.loads(read(manifest)), (ROOT / manifest).resolve().parent)
     print(json.dumps({'verified': counts, 'published': PUBLISHED}))

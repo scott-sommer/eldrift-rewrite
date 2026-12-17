@@ -34,6 +34,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "46e66619dc573b13681cf9995663afc17e9bc8d441ec4f1b34de36198ab1135b",
       "uncompressedSha256": "58a8bab6cc78c3c0248720e79eae06ef0c2c9de8ffa3277b9cd9426505a0d2c9"
+    },
+    {
+      "scenario": "remote-fleet-home-loss-alternate-home-reassign",
+      "nativeSource": "9c842e5d091da6c1cc5152b8879d53b2b5464d26",
+      "expectedStatus": "passed",
+      "bundleSha256": "d99a0c116dee7c3397a0e4c0f5a8af44aa5e5cdad0a847d4e4d075cc264fa08e",
+      "rawFile": "docs/evidence/remote-fleet-reassignment-current.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "46f8e621476311c7a6a8e3112aeb0981e4c1a7c449bea3b57d9ce230f0e93e69",
+      "uncompressedSha256": "177f581166967750689a80af2eedb7ac21b3fe1c102a55180c702e1e30fa5e7d"
     }
   ]
 }
