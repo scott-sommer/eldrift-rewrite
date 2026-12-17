@@ -31,6 +31,11 @@ interface PipelineLaborMemory extends Memory { pipelineLabor?: { proposal: Labor
 const state = createMemoryPort(() => Memory);
 let runtime: ReturnType<typeof createNativeBot> | undefined;
 export function loop(): void {
+  const memory = Memory as ConfiguredPipelineMemory;
+  if (memory.pipelineJointResetMode && Game.time === 170) {
+    runtime = undefined;
+    memory.pipelineJointResetAt = Game.time;
+  }
   runtime ??= createNativeBot({ ...movementProbe(), ...startupTraceOptions(),observeJointRoute: recordJointRoute,...((Memory as ConfiguredPipelineMemory).pipelineConfiguredMode ? {} : { remoteBirths: pipelineServicePolicy }),spawnEnergyPolicy: 'spawn-first-range-id-v1' });
   runPipeline(() => withPipelinePathProbe(() => withPipelineServiceProbe(() => withSharedMovementTrace(runtime!))),before,probe);
 }
@@ -39,6 +44,10 @@ function recordJointRoute(name: string,variant: string): void {
   if (!memory.pipelineJointAdmissionMode) return;
   const moves = memory.pipelineJointRouteMoves ??= {};
   moves[name] = (moves[name] ?? 0)+1;
+  if (memory.pipelineJointResetAt !== undefined && Game.time >= memory.pipelineJointResetAt) {
+    const resumed = memory.pipelineJointPostResetMoves ??= {};
+    resumed[name] ??= Game.time;
+  }
   const variants = memory.pipelineJointRouteVariants ??= {};
   variants[variant] = (variants[variant] ?? 0)+1;
 }

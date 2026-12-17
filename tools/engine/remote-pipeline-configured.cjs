@@ -44,6 +44,17 @@ function verifyJointAdmission(memory,evidence) {
     assert.equal(actual.activeAt,birth.activeAt);
   }
   assert.equal(homeJob?.job,null,'joint publication must release the forecast scratch');
+  if (memory.pipelineJointResetMode) {
+    const tick = memory.pipelineJointResetAt,moves = memory.pipelineJointPostResetMoves ?? {};
+    const snapshot = memory.eldrift.records['remoteStartupJointGuidance/W0N1']?.data;
+    evidence.nativeJointAdmission.recovery = { tick,moves,snapshotEpoch: snapshot?.query?.observedAt };
+    assert.equal(tick,170);
+    assert.equal(snapshot?.query?.observedAt,approval.observedAt,'recovery must use the previously approved snapshot');
+    assert.ok(approval.approvedAt < tick);
+    assert.ok(approval.births.filter(birth => birth.owner.endsWith(',"courier"]')).every(birth => moves[birth.request] >= tick && moves[birth.request] <= tick+12),
+      'both approved couriers must resume guidance after native runtime recreation');
+    assert.equal(approvals.filter(row => row.source === approval.source).length,1,'guidance recovery must not republish a cohort');
+  }
   if (memory.pipelineJointReceiptMode) verifyJointReceipts(memory,evidence.nativeJointAdmission,approval);
 }
 function verifyJointReceipts(memory,evidence,approval) {

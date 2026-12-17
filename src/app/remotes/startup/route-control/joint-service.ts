@@ -1,7 +1,9 @@
+import { readJointRouteSnapshot,writeJointRouteSnapshot } from './joint-service-snapshot';
+import type { JointRouteSnapshot } from './joint-service-snapshot';
 import { atJointCollection,observeJointRouteTraffic } from './joint-route-traffic';
 import type { ServiceTrafficProgram } from './joint-route-traffic';
-import { selectJointGuidance } from './joint-route-variants';
-import type { Guidance,Variants } from './joint-route-variants';
+import { restoreJointGuidance,selectJointGuidance } from './joint-route-variants';
+import type { Guidance,RouteVariant,Variants } from './joint-route-variants';
 import type { StatePort } from '../../../../persistence/versioned-state';
 import { createRemoteAssignmentStore } from '../../../../features/remotes/assignment-store';
 import { remoteFleetIdentity } from '../../../../features/remotes/fleet/identity';
@@ -18,25 +20,22 @@ interface Program extends ServiceTrafficProgram {
   opening?: { plan: TransitPlan; phase: 'collect' | 'deliver' };
   initialDone?: boolean;
 }
-interface HomeRoutes { expiresAt: number; programs: ReadonlyMap<string,Program> }
+interface GuidanceMarker { epoch: number; initialDone: boolean; variant: RouteVariant }
+declare global { interface CreepMemory { startupJointGuidance?: GuidanceMarker } }
+interface HomeRoutes { epoch: number; expiresAt: number; programs: ReadonlyMap<string,Program> }
 
-/** Volatile guidance for already-approved productive service. The movement dispatcher retains native legality and traffic authority. */
+/** Recoverable guidance for already-approved productive service. The movement dispatcher retains native legality and traffic authority. */
 export function createJointServiceRoutes(state: StatePort,movement: Pick<Movement,'move' | 'follow' | 'observedTraffic'>,
   config: (home: string) => Readonly<RuntimeConfig>,observe?: (name: string,variant: Guidance['variant']) => void) {
-  const assignments = createRemoteAssignmentStore(state),homes = new Map<string,HomeRoutes>();
+  const assignments = createRemoteAssignmentStore(state),homes = new Map<string,HomeRoutes>(),loaded = new Set<string>();
   const dispatched = new Set<string>(),recovering = new Set<string>(),directlyBlocked = new Set<string>();
   let observedAt = -1;
   let collectors = new Set<string>(),queuedCollectors = new Set<string>();
   function publish(query: StartupPlanningQuery,input: StartupHomeProjectInput): void {
-    const home = input.spawning.room,programs = new Map<string,Program>();
-    for (const source of input.sources) {
-      const generation = source.id === query.source ? query.generation : query.input.shared?.cohorts.find(peer => peer.source === source.id)?.generation;
-      if (!generation) continue;
-      for (const route of source.motion.routes) {
-        programs.set(route.approach.order ?? route.request,createProgram(source,route,generation));
-      }
-    }
-    homes.set(home,{ expiresAt: Math.min(query.expiresAt,query.observedAt+input.spawning.cash.horizon+1),programs });
+    const expiresAt = Math.min(query.expiresAt,query.observedAt+input.spawning.cash.horizon+1);
+    const snapshot = writeJointRouteSnapshot(state,query,input,expiresAt);
+    homes.set(input.spawning.room,homeRoutes(snapshot,input));
+    loaded.add(input.spawning.room);
   }
   function before(): void {
     if (observedAt === Game.time) return;
@@ -66,26 +65,63 @@ export function createJointServiceRoutes(state: StatePort,movement: Pick<Movemen
   function admittedProgram(creep: Creep): { program: Program; routes: HomeRoutes } | undefined {
     const owner = creep.memory.population?.owner ?? '',identity = remoteFleetIdentity(owner);
     if (!identity || identity.kind !== 'courier') return undefined;
-    const routes = homes.get(identity.home),program = routes?.programs.get(creep.name);
-    if (!routes || !program || program.owner !== owner || !config(identity.home).remoteStartupJointForecast) return undefined;
+    if (!config(identity.home).remoteStartupJointForecast) return undefined;
+    const routes = currentRoutes(identity.home),program = routes?.programs.get(creep.name);
+    if (!routes || !program || program.owner !== owner) return undefined;
     return matchingAssignment(assignments.owner(identity.room,Game.time),identity,program.generation) ? { program,routes } : undefined;
   }
+  function currentRoutes(home: string): HomeRoutes | undefined {
+    if (!loaded.has(home)) {
+      loaded.add(home);
+      const recovered = readJointRouteSnapshot(state,home,Game.time);
+      if (recovered) homes.set(home,homeRoutes(recovered.snapshot,recovered.input));
+    }
+    return homes.get(home);
+  }
   function move(creep: Creep,command: MovementCommand) {
-    if (!homes.size || command.range !== 0 || recovering.has(creep.id)) return movement.move(creep,command);
+    if (command.range !== 0 || recovering.has(creep.id)) return movement.move(creep,command);
     const admitted = admittedProgram(creep);
     if (!admitted) return movement.move(creep,command);
     const { program,routes } = admitted;
+    restoreMarker(creep,routes.epoch,program);
     const traffic = observeJointRouteTraffic(creep,command.destination,routes.programs,queuedCollectors);
     const next = selectJointGuidance(program.route,initialRoute(program,creep),program.active,
       movementPosition(creep.pos),command.destination,traffic);
     if (!next) return movement.move(creep,command);
     program.active = next;
+    saveMarker(creep,routes.epoch,program,next.variant);
     const result = movement.follow(creep,command,next.plan,next.index);
     if (result.status === 'running') { dispatched.add(creep.id); observe?.(creep.name,next.variant); }
     if (result.status === 'blocked' && result.reason !== 'fatigue') directlyBlocked.add(creep.id);
     return result;
   }
   return { publish,move,before };
+}
+
+function homeRoutes(snapshot: JointRouteSnapshot,input: StartupHomeProjectInput): HomeRoutes {
+  const { query,expiresAt,peers } = snapshot,programs = new Map<string,Program>();
+  for (const source of input.sources) {
+    const generation = source.id === query.source ? query.generation : peers.find(peer => peer.source === source.id)?.generation;
+    if (!generation) continue;
+    for (const route of source.motion.routes) {
+      programs.set(route.approach.order ?? route.request,createProgram(source,route,generation));
+    }
+  }
+  return { epoch: query.observedAt,expiresAt,programs };
+}
+
+function restoreMarker(creep: Creep,epoch: number,program: Program): void {
+  const marker = creep.memory.startupJointGuidance;
+  if (program.active || marker?.epoch !== epoch) return;
+  program.initialDone = marker.initialDone === true;
+  const active = restoreJointGuidance(program.route,program.opening?.plan,marker.variant);
+  if (active) program.active = active;
+}
+
+function saveMarker(creep: Creep,epoch: number,program: Program,variant: RouteVariant): void {
+  const marker = creep.memory.startupJointGuidance,initialDone = program.initialDone === true;
+  if (marker?.epoch === epoch && marker.variant === variant && marker.initialDone === initialDone) return;
+  creep.memory.startupJointGuidance = { epoch,variant,initialDone };
 }
 
 function createProgram(source: StartupHomeSourceInput,route: Variants,generation: number): Program {

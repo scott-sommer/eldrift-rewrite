@@ -38,6 +38,14 @@ function selectBase(candidates: readonly (Candidate | undefined)[],position: Pos
   return undefined;
 }
 
+export function restoreJointGuidance(route: Variants,opening: TransitPlan | undefined,variant: RouteVariant): Guidance | undefined {
+  const plans = { opening,approach: route.approach,empty: route.empty,loaded: route.loaded,depot: route.depotDetour,arrival: route.depotArrival,
+    'exit-empty': route.exitDetour?.empty,'exit-loaded': route.exitDetour?.loaded,
+    'collection-empty': route.collectionDetour?.empty,'collection-loaded': route.collectionDetour?.loaded };
+  const plan = Object.hasOwn(plans,variant) ? plans[variant] : undefined;
+  return plan ? { variant,plan,index: 0 } : undefined;
+}
+
 export function jointRouteCursor(plan: TransitPlan,position: Position): number {
   if (withinRange(plan.origin,position,0)) return 0;
   const offset = plan.path.findIndex(tile => withinRange(tile,position,0));
