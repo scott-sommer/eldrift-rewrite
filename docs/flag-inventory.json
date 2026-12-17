@@ -1130,7 +1130,7 @@
     "source": "`defend.js`, `defenseManager.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "not ported",
+    "implementationStatus": "exact marker with corrected strict-range safe mode activation",
     "sourceCandidates": [
       {
         "file": "defend.js",

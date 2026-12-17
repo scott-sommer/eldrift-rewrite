@@ -71,3 +71,9 @@ Use `NewSpawn:<home>` anywhere in an already-owned, spawnless target room to sta
 Enable `expansionAutomaticEnabled` for eligible sponsors. Automatic expansion considers a sponsor at RCL 5 or above, or after it reaches half of RCL 3, and requires a spawn and at least 800 energy capacity. It also requires spare GCL. Existing CreateRoom markers and active expansion requests take priority.
 
 The selector reads fresh room intel collected by the existing scout, observer and visibility capture paths. It considers reachable neutral rooms and scores local sources, neighboring energy potential, route length and spacing from other colonies. The discovery depth, room count and CPU budget use `expansionSearchDepth`, `expansionSearchRooms` and `expansionSearchCpuBudget`. The chosen room uses the same durable request and bootstrap flow as a manual CreateRoom marker.
+
+## Legacy Safe flags
+
+Place `Safe:<range>` or `Safe<number>:<range>` in an owned room. The range is a whole number from 1 to 50. An eligible hostile creep must be strictly closer than the specified range. Owned creeps and configured allies are excluded. The marker remains after activation and can protect the position again when the controller is ready.
+
+The rewrite corrects the legacy null check that prevented activation on the active defense path. Safe mode uses the shared controller admission guard, which prevents duplicate or competing controller actions in the same tick.

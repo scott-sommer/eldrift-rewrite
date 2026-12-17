@@ -6,6 +6,11 @@ export function createNativeControllerActions(state: StatePort, arbiter: ReturnT
   const admission = createIntentAdmission(state, () => Game.time);
   const key = (controller: StructureController) => 'structure:' + controller.id;
   return {
+    activateSafeMode(controller: StructureController, owner: string): number {
+      if (!controller.my) return ERR_NOT_OWNER;
+      if (!admission.admit(owner,[key(controller)])) return ERR_BUSY;
+      return controller.activateSafeMode();
+    },
     unclaim(controller: StructureController, owner: string): number {
       if (!controller.my) return ERR_NOT_OWNER;
       if (!admission.admit(owner, [key(controller)])) return ERR_BUSY;

@@ -42,3 +42,18 @@ test('reservation respects the existing creep action owner without invoking nati
   expect(createNativeControllerActions(createMemoryPort(() => f.root),arbiter).reserve(f.creep,f.controller,'reserve')).toBe(-4);
   expect(f.creep.reserveController).not.toHaveBeenCalled();
 });
+
+test('safe mode checks ownership and shares controller admission across runtime reload', () => {
+  const f = fixture();
+  const activation = vi.fn(() => 0);
+  const unclaim = vi.fn(() => 0);
+  const controller = { ...f.controller,my: false,activateSafeMode: activation,unclaim } as StructureController;
+  expect(f.actions().activateSafeMode(controller,'safe-flags')).toBe(-1);
+  expect(activation).not.toHaveBeenCalled();
+  const owned = { ...controller,my: true } as StructureController;
+  expect(f.actions().activateSafeMode(owned,'safe-flags')).toBe(0);
+  expect(f.actions().unclaim(owned,'upgrade-cycle')).toBe(-4);
+  expect(f.actions().activateSafeMode(owned,'safe-flags')).toBe(-4);
+  expect(activation).toHaveBeenCalledTimes(1);
+  expect(unclaim).not.toHaveBeenCalled();
+});
