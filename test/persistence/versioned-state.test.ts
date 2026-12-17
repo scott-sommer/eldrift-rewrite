@@ -1,3 +1,4 @@
+import { createMemoryPort } from '../../src/adapters/screeps/memory';
 import { expect, test } from 'vitest';
 import { openState, peekState, updateState } from '../../src/persistence/versioned-state';
 import type { StateSchema } from '../../src/persistence/versioned-state';
@@ -55,4 +56,16 @@ test('synchronous state updates validate and commit from a single read', () => {
   expect(updateState(port,'colony',schema,() => ({ result: 'saved',data: next }))).toBe('saved');
   next.count = 99;
   expect([reads,writes,value]).toEqual([2,1,{ ...stored,data: { count: 5 } }]);
+});
+
+test('native updates validate the detached snapshot before replacing the record', () => {
+  const root = {},port = createMemoryPort(() => root),key = 'test/colony';
+  const next = { count: 5 };
+  updateState(port,key,schema,() => ({ result: undefined,data: next }));
+  next.count = 99;
+  expect(peekState(port,key,schema)).toEqual({ count: 5 });
+
+  const invalidSchema: StateSchema<unknown> = { ...schema,valid: (data): data is { count: number } => schema.valid(data) };
+  expect(() => updateState(port,key,invalidSchema,() => ({ result: undefined,data: { count: 'invalid' } }))).toThrow('invalid state data');
+  expect(peekState(port,key,schema)).toEqual({ count: 5 });
 });

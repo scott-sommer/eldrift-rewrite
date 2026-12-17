@@ -1,4 +1,4 @@
-import type { RemovableStatePort } from '../../persistence/versioned-state';
+import type { Envelope,RemovableStatePort } from '../../persistence/versioned-state';
 import { copyPlain } from '../../persistence/plain-data';
 interface MemoryRoot { eldrift?: unknown }
 interface Store { format: 1; records: Record<string, unknown> }
@@ -16,6 +16,12 @@ function validKey(key: string): void {
   if (!/^[a-z][a-zA-Z0-9-]*\/(?:[a-zA-Z0-9_-]|%[0-9a-f]{4})+$/.test(key)) throw new Error(`Invalid state key: ${key}`);
 }
 export function createMemoryPort(memory: () => MemoryRoot): RemovableStatePort {
+  function writeValidated(key: string,value: Envelope,validate?: (snapshot: Envelope) => void): void {
+    validKey(key);
+    const snapshot = copyPlain(value);
+    validate?.(snapshot);
+    store(memory()).records[key] = snapshot;
+  }
   return {
     detachedReads: true,
     read(key) {
@@ -31,11 +37,8 @@ export function createMemoryPort(memory: () => MemoryRoot): RemovableStatePort {
       if (!record || typeof record !== 'object' || !('owner' in record) || record.owner !== owner) throw new Error('State deletion owner mismatch');
       delete records[key];
     },
-    write(key, value) {
-      validKey(key);
-      const snapshot = copyPlain(value);
-      store(memory()).records[key] = snapshot;
-    },
+    write: writeValidated,
+    writeValidated,
   };
 }
 

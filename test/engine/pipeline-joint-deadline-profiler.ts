@@ -19,11 +19,19 @@ export function createJointDeadlineProfiler(state: StatePort) {
       return value;
     },
     write(key,value) {
-      const start = Game.cpu.getUsed();
-      state.write(key,value);
-      if (timing) timing.stateWrite += Game.cpu.getUsed()-start;
+      measureWrite(() => state.write(key,value));
     },
+    ...(state.writeValidated ? {
+      writeValidated(key,value,validate) {
+        measureWrite(() => state.writeValidated!(key,value,validate));
+      },
+    } satisfies Pick<StatePort,'writeValidated'> : {}),
   };
+  function measureWrite(write: () => void): void {
+    const start = Game.cpu.getUsed();
+    write();
+    if (timing) timing.stateWrite += Game.cpu.getUsed()-start;
+  }
   function sample(start: number,recovered: boolean) {
     const current = { stateRead: 0,stateWrite: 0,firstGuard: null,lastGuard: null,afterLastGuard: null } as DeadlineSliceCpu;
     timing = current;

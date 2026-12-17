@@ -16,6 +16,8 @@ export interface StatePort {
   readonly detachedReads?: true;
   read(key: string): unknown;
   write(key: string, value: Envelope): void;
+  /** Detach and validate the snapshot before publishing it. A validation error must perform no write. */
+  writeValidated?(key: string,value: Envelope,validate: (snapshot: Envelope) => void): void;
 }
 export interface RemovableStatePort extends StatePort {
   remove(key: string, owner: string): void;
@@ -78,7 +80,15 @@ export function updateState<T,R>(port: StatePort,key: string,schema: StateSchema
 }
 
 function writeState<T>(port: StatePort,key: string,schema: StateSchema<T>,data: T): void {
-  const snapshot = copyPlain(data);
-  if (!schema.valid(snapshot)) throw new Error(`${key}: invalid state data`);
-  port.write(key, { owner: schema.owner, version: schema.version, data: snapshot });
+  const value = { owner: schema.owner,version: schema.version,data };
+  const validate = (snapshot: Envelope) => {
+    if (!schema.valid(snapshot.data)) throw new Error(`${key}: invalid state data`);
+  };
+  if (port.writeValidated) {
+    port.writeValidated(key,value,validate);
+    return;
+  }
+  const snapshot = { ...value,data: copyPlain(data) };
+  validate(snapshot);
+  port.write(key,snapshot);
 }
