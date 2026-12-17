@@ -1,0 +1,36 @@
+{
+  "issue": "ED-29",
+  "scope": "Exact ordinary refill pickup/deposit pairs in the shared home ledger, with fixed-route and tight-deadline regressions.",
+  "native": [
+    {
+      "scenario": "household-refill-runtime",
+      "nativeSource": "28decf1144579c8a7a3e03fd0350e37aaf0b8889",
+      "expectedStatus": "passed",
+      "bundleSha256": "2826ed87d6a9dac078d831dfa5632dbe0d577d3bf472fe83a0ec8a4a74793169",
+      "rawFile": "docs/evidence/startup-native-ordinary-refill-shared-calendar-household-refill-runtime.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d8e3f25e00acb708669292330c3edfc5399fec1d5036233fcb94b2290641bba7",
+      "uncompressedSha256": "b0a7dbf466cd00902f5818496aaecb4763aaf26d7535824f38c66c21ae9dc1fd"
+    },
+    {
+      "scenario": "household-refill-calendar",
+      "nativeSource": "28decf1144579c8a7a3e03fd0350e37aaf0b8889",
+      "expectedStatus": "passed",
+      "bundleSha256": "379ab6970773abdb839cfc93ffa3935f1441df9d31efba0cdaa80e163830aeda",
+      "rawFile": "docs/evidence/startup-native-ordinary-refill-shared-calendar-household-refill-calendar.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0879ed3ed0a4a1b47e416041306c82936f8299127cac13ebf18877ef9b0e85dd",
+      "uncompressedSha256": "69129f0a090ce84b1b7c448dbf3e953f8c4d162594714033f0e224d728388f8d"
+    },
+    {
+      "scenario": "household-refill-runtime-tight",
+      "nativeSource": "28decf1144579c8a7a3e03fd0350e37aaf0b8889",
+      "expectedStatus": "passed",
+      "bundleSha256": "e5c7078354bda0c119549f6edd3f10f7e4c0c133ceca11f9e381ffe74b866360",
+      "rawFile": "docs/evidence/startup-native-ordinary-refill-shared-calendar-household-refill-runtime-tight.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "9d5cb547742b870932a527f5d08a029bfc3baef327616695b5495da605e3f1d1",
+      "uncompressedSha256": "4ffddb606943ccd1e7018f003fd1258a3bb6e03298a9e471e5cc9990f5fc7c86"
+    }
+  ]
+}
