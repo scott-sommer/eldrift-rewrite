@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Selective alternate measurement for recurring paid courier legs that cross a reserved spawn exit",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-selective-exit-measurement",
+      "nativeSource": "e6e38bd02c4059ffa284e0b19c4cd8dbecf3c2d8",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "b66dd538d0b0ab698de9c1ba5376aaa1531c52dc3aaf9d95dd9009fb14765d33",
+      "rawFile": "docs/evidence/startup-native-joint-selective-exit-measurement.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "370dd867a4f93ee326ac02b209e7677f9924326f0b3725f183ff081cb2301797",
+      "uncompressedSha256": "819751fc12c7fc6fefab343ecbadfd9a3cf9d81b4b58bc24b87c25596316a9f5"
+    }
+  ]
+}
