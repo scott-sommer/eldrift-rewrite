@@ -1,0 +1,43 @@
+import { observePopulation } from '../../adapters/screeps/population';
+import { repeatedBody } from '../../capabilities/spawning/body';
+import type { BodyPart } from '../../capabilities/spawning/body';
+import { reconcileRenewableFleet } from '../../features/population/renewable-fleet';
+import { createSpawnQueue } from '../../features/population/spawn-queue';
+import type { MissionRole } from '../../features/missions/formations';
+import { missionPrefix,missionUnitOwner } from '../../features/missions/run-model';
+import type { MissionRun } from '../../features/missions/run-model';
+import type { StatePort } from '../../persistence/versioned-state';
+
+const recipe: Record<MissionRole,BodyPart[]> = { S: ['move'],D: ['work','move'],M: ['attack','move'],H: ['heal','move'],R: ['ranged_attack','move'] };
+
+export function missionBody(home: Room,role: MissionRole): BodyPart[] {
+  const cap = role === 'S' ? 50 : 900;
+  return repeatedBody(recipe[role],Math.min(home.energyCapacityAvailable,cap));
+}
+
+export function reconcileMissionRecruitment(state: StatePort,runs: readonly MissionRun[],homes: Iterable<string>) {
+  const wanted = new Map<string,string>();
+  const population = runs.length ? observePopulation() : [];
+  for (const run of runs) {
+    run.roster.forEach(({ home,role },index) => {
+      const room = Game.rooms[home], owner = missionUnitOwner(run.id,index);
+      if (!room?.controller?.my) return;
+      const body = missionBody(room,role);
+      if (!body.length) return;
+      wanted.set(owner,home);
+      reconcileRenewableFleet(state,{ home,target: home,owner,desired: 1,enabled: true,maximum: 1,priority: run.priority,priorityStep: index,body },
+        population,[],Game.time);
+    });
+  }
+  cancelUnused(state,homes,wanted);
+  return wanted;
+}
+
+function cancelUnused(state: StatePort,homes: Iterable<string>,wanted: ReadonlyMap<string,string>) {
+  for (const home of homes) {
+    if (state.read('spawning/' + home) === undefined) continue;
+    const queue = createSpawnQueue(state,home);
+    const obsolete = queue.list().filter(item => item.owner.startsWith(missionPrefix) && !wanted.has(item.owner));
+    if (obsolete.length) queue.cancelOwners(new Set(obsolete.map(item => item.owner)));
+  }
+}

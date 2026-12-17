@@ -158,4 +158,12 @@ The legacy `controller.js` calls `formation.js` directly for this exact marker. 
 
 Create zero-indexed contiguous stages using `Miss:<plan>:<stage>:<type>` markers, then call `Game.createMissionPlan(plan)`. Use one primary marker per stage. Supported primary forms are `Rally`, `Form:<formation>:<direction>[:fpos]`, `Train:<formation>`, `Claim`, `Portal`, `Hunt:<comma-separated-rooms>[:structures]` and `Sign`. Form directions are the four cardinal Screeps constants. Add `Tar` or numbered `Tar` markers with an optional label in the same room to attach positions to Form or Train.
 
-Inspect saved plans with `require('main').missions.inspectPlans()`. Repeating an identical import returns `existing`. A valid changed set replaces the saved plan. Missing stages, conflicting primary markers, and malformed options leave the previous plan intact. Markers stay in place for editing. The rewrite preserves Sign as a typed stage, which the old parser recognized but omitted when compiling. Plan intake and storage are implemented. Mission spawning, stage execution and formation catalogue resolution remain open.
+Inspect saved plans with `require('main').missions.inspectPlans()`. Repeating an identical import returns `existing`. A valid changed set replaces the saved plan. Missing stages, conflicting primary markers, and malformed options leave the previous plan intact. Markers stay in place for editing. The rewrite preserves Sign as a typed stage, which the old parser recognized but omitted when compiling. Saved plans can launch through the mission console as described below.
+
+### Mission runs
+
+Call `Game.spawnMission(planId, runId, { rooms: [home], priority: 20, lifetime: 1500 })`. The run snapshots its plan and recruits one unit per roster slot through the shared spawn queue. Standard legacy formation names resolve to their documented role order. A Rally-only plan uses a scout. The run advances once the roster reaches the rally radius or its assigned formation tiles. A replacement can fill a lost slot while the mission is active.
+
+Inspect checkpoints with `require('main').missions.inspectRuns()`. Use `cancelMission(runId)` to stop recruitment and recall the roster. Completion, expiry and failure also recall members and release their population assignment upon return. Use `forgetMission(runId)` to remove a terminal record after its units and requests have cleared.
+
+Launch currently supports Rally and Form stages without targets. Other stages, targeted Form stages, incompatible roster changes, and nonzero boost levels are refused before recruitment. Combat, boost gating, and the remaining stage handlers still require implementation.

@@ -1,0 +1,68 @@
+import { movementPosition } from '../../adapters/screeps/movement-traffic';
+import { withinRange } from '../../capabilities/movement/path-model';
+import { placeOffset } from '../../core/geometry/transforms';
+import type { TransformIndex } from '../../core/geometry/transforms';
+import { execute } from '../../core/execution/execute';
+import type { Outcome } from '../../core/execution/model';
+import { missionFormation } from '../../features/missions/formations';
+import type { MissionRole } from '../../features/missions/formations';
+import type { MissionRun } from '../../features/missions/run-model';
+import type { Cardinal,MissionStage } from '../../features/missions/plan';
+import type { createNativeDispatch } from '../native-dispatch';
+import { moveBoxMembers } from '../formation/box-movement';
+
+type Dispatch = ReturnType<typeof createNativeDispatch>;
+interface Member { unit: Creep; role: MissionRole }
+type Form = Extract<MissionStage,{ kind: 'Form' }>;
+const rotations: Readonly<Record<Cardinal,TransformIndex>> = { 1: 0,3: 1,5: 2,7: 3 };
+export const missionMovement = { version: 'mission-stage',maximumRooms: 16,blockedRooms: [],costs: {} };
+
+export function runMissionStage(dispatch: Dispatch,run: MissionRun,members: readonly Member[]) {
+  const handlers = Object.fromEntries(run.plan.stages.map((stage,index) => [String(index),() => {
+    const result = stageOutcome(dispatch,stage,members,run);
+    if (result.status !== 'done' || index+1 === run.plan.stages.length) return result;
+    return { status: 'transition' as const,phase: String(index+1) };
+  }]));
+  return execute(run.progress,handlers,undefined,Game.time,1);
+}
+
+function stageOutcome(dispatch: Dispatch,stage: MissionStage,members: readonly Member[],run: MissionRun): Outcome {
+  if (members.length !== run.roster.length) return { status: 'running' };
+  const owner = 'mission-stage:' + run.id;
+  switch (stage.kind) {
+    case 'Rally': return rally(dispatch,stage.position,members,owner);
+    case 'Form': return form(dispatch,stage,members,owner);
+    default: return { status: 'failed',reason: 'unsupported-stage' };
+  }
+}
+
+function rally(dispatch: Dispatch,position: MissionStage['position'],members: readonly Member[],owner: string): Outcome {
+  // Legacy movement targets range two, but progress accepts the outer rally ring.
+  if (members.every(({ unit }) => withinRange(movementPosition(unit.pos),position,4))) return { status: 'done' };
+  dispatch.activate();
+  for (const { unit } of members) dispatch.movement.move(unit,{ owner,destination: position,range: 2,policy: missionMovement });
+  return { status: 'running' };
+}
+
+function form(dispatch: Dispatch,stage: Form,members: readonly Member[],owner: string): Outcome {
+  if (stage.targets.length) return { status: 'failed',reason: 'unsupported-targets' };
+  const formation = missionFormation(stage.formation);
+  if (!formation) return { status: 'failed',reason: 'unknown-formation' };
+  const moves = formationMoves(stage,formation,members);
+  if (!moves) return { status: 'failed',reason: 'invalid-formation-footprint' };
+  if (moves.every(({ unit,destination }) => withinRange(movementPosition(unit.pos),destination,0))) return { status: 'done' };
+  moveBoxMembers(dispatch,moves,owner);
+  return { status: 'running' };
+}
+
+function formationMoves(stage: Form,formation: NonNullable<ReturnType<typeof missionFormation>>,members: readonly Member[]) {
+  const available = [...members],moves = [];
+  for (const [index,role] of formation.units.entries()) {
+    const match = available.findIndex(member => member.role === role);
+    const tile = placeOffset(stage.position,{ x: index % formation.width,y: Math.floor(index/formation.width) },rotations[stage.direction],1);
+    if (match < 0 || !tile) return undefined;
+    const [member] = available.splice(match,1);
+    moves.push({ unit: member!.unit,destination: { room: stage.position.room,...tile } });
+  }
+  return moves;
+}

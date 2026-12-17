@@ -1,0 +1,75 @@
+import type { SpawnRequest } from '../../capabilities/spawning/request';
+import { missionPrefix,missionUnitOwner } from '../../features/missions/run-model';
+import type { MissionRun,RunStatus } from '../../features/missions/run-model';
+import { createMissionRunStore } from '../../features/missions/run-store';
+import type { StatePort } from '../../persistence/versioned-state';
+import type { createNativeDispatch } from '../native-dispatch';
+import { settledAtHome } from '../defense/remote-actor';
+import type { EmpireFeature } from '../runtime-model';
+import { reconcileMissionRecruitment } from './recruitment';
+import { missionMovement,runMissionStage } from './stages';
+
+type Dispatch = ReturnType<typeof createNativeDispatch>;
+
+export function createNativeMissions(state: StatePort,getDispatch: () => Dispatch) {
+  const runs = createMissionRunStore(state);
+  let wanted = new Map<string,string>(),checked = -1;
+  const feature: EmpireFeature = { id: 'mission-runs',scope: 'empire',urgency: 'urgent',interval: 1,run({ rooms }) {
+    const pending = runs.read().filter(run => run.status === 'active');
+    const units = missionCreeps();
+    if (!pending.length && !units.size && !wanted.size && checked >= 0 && Game.time % 25 !== 0) return;
+    const dispatch = getDispatch();
+    const current = pending.filter(run => advance(run,units,dispatch));
+    wanted = reconcileMissionRecruitment(state,current,rooms.keys());
+    checked = Game.time;
+    if (wanted.size) dispatch.activate();
+    releaseRetired(dispatch,units,activeOwners(current));
+  } };
+  function advance(run: MissionRun,units: ReadonlyMap<string,Creep>,dispatch: Dispatch): boolean {
+    const members = run.roster.flatMap(({ role },index) => {
+      const unit = units.get(missionUnitOwner(run.id,index));
+      return unit && !unit.spawning ? [{ unit,role }] : [];
+    });
+    const result = runMissionStage(dispatch,run,members), status = nextStatus(result.outcome);
+    if (status !== 'active' || result.state.phase !== run.progress.phase) {
+      runs.checkpoint(run.id,run.progress.phase,result.state,status);
+    }
+    return status === 'active';
+  }
+  return { feature,admit(request: SpawnRequest) {
+    if (!request.owner.startsWith(missionPrefix)) return true;
+    return checked === Game.time && wanted.get(request.owner) === request.room && request.home === request.room;
+  } };
+}
+
+function missionCreeps(): Map<string,Creep> {
+  const units = new Map<string,Creep>();
+  for (const unit of Object.values(Game.creeps)) {
+    const owner = unit.memory.population?.owner;
+    if (owner?.startsWith(missionPrefix)) units.set(owner,unit);
+  }
+  return units;
+}
+
+function activeOwners(runs: readonly MissionRun[]): Set<string> {
+  return new Set(runs.flatMap(run => run.roster.map((_entry,index) => missionUnitOwner(run.id,index))));
+}
+
+function nextStatus(outcome: ReturnType<typeof runMissionStage>['outcome']): RunStatus {
+  if (outcome.status === 'done') return 'completed';
+  if (outcome.status === 'failed') return outcome.reason === 'expired' ? 'expired' : 'failed';
+  return 'active';
+}
+
+function releaseRetired(dispatch: Dispatch,units: ReadonlyMap<string,Creep>,active: ReadonlySet<string>) {
+  for (const [owner,unit] of units) {
+    if (unit.spawning || active.has(owner)) continue;
+    const home = unit.memory.population!.home;
+    if (!Game.rooms[home]?.controller?.my || settledAtHome(unit,home)) {
+      delete unit.memory.population;
+      continue;
+    }
+    dispatch.activate();
+    dispatch.movement.move(unit,{ owner,destination: { room: home,x: 25,y: 25 },range: 20,policy: missionMovement });
+  }
+}

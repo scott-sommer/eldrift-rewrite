@@ -1,0 +1,59 @@
+import { validMissionId } from '../../features/missions/plan';
+import type { MissionPlan } from '../../features/missions/plan';
+import { missionFormation } from '../../features/missions/formations';
+import type { MissionRole } from '../../features/missions/formations';
+import type { MissionMember, MissionRun } from '../../features/missions/run-model';
+import { missionBody } from './recruitment';
+
+export interface MissionSpawnOptions { rooms: string[]; priority?: number; boostLevel?: number; lifetime?: number }
+type Launch = { status: 'ready'; run: MissionRun } | { status: 'invalid' | 'unsupported-stage' | 'unavailable-roster' };
+
+export function prepareMissionRun(plan: MissionPlan,id: string,options: MissionSpawnOptions): Launch {
+  if (!validMissionId(id) || !validOptions(options)) return { status: 'invalid' };
+  const roles = readRoles(plan);
+  if (!roles) return { status: 'unsupported-stage' };
+  const roster = placeRoster(roles,options.rooms);
+  if (!roster) return { status: 'unavailable-roster' };
+  return { status: 'ready',run: { id,plan,priority: options.priority ?? 20,roster,status: 'active',
+    progress: { phase: '0',retries: 0,wakeAt: Game.time,expiresAt: Game.time + (options.lifetime ?? 1500) } } };
+}
+
+function validOptions(options: MissionSpawnOptions): boolean {
+  if (!options || !Array.isArray(options.rooms) || !options.rooms.length || options.rooms.length > 8) return false;
+  return options.rooms.every(name => Game.rooms[name]?.controller?.my === true) && new Set(options.rooms).size === options.rooms.length
+    && validTiming(options) && (options.boostLevel === undefined || options.boostLevel === 0);
+}
+
+function validTiming(options: MissionSpawnOptions): boolean {
+  const priority = options.priority ?? 20,lifetime = options.lifetime ?? 1500;
+  return Number.isSafeInteger(priority) && priority >= 0 && priority <= 100
+    && Number.isSafeInteger(lifetime) && lifetime >= 20 && lifetime <= 10000;
+}
+
+function readRoles(plan: MissionPlan): readonly MissionRole[] | undefined {
+  let roster: readonly MissionRole[] | undefined;
+  for (const stage of plan.stages) {
+    if (stage.kind === 'Rally') continue;
+    const formation = runnableFormation(stage);
+    if (!formation || roster && roleSignature(roster) !== roleSignature(formation.units)) return undefined;
+    roster ??= formation.units;
+  }
+  return roster ?? ['S'];
+}
+
+function runnableFormation(stage: MissionPlan['stages'][number]) {
+  return stage.kind === 'Form' && !stage.targets.length ? missionFormation(stage.formation) : undefined;
+}
+
+function roleSignature(roles: readonly MissionRole[]) { return [...roles].sort().join(''); }
+
+function placeRoster(roles: readonly MissionRole[],rooms: readonly string[]): MissionMember[] | undefined {
+  const roster: MissionMember[] = [];
+  for (const role of roles) {
+    const order = rooms.slice(roster.length % rooms.length).concat(rooms.slice(0,roster.length % rooms.length));
+    const home = order.find(name => missionBody(Game.rooms[name]!,role).length > 0);
+    if (!home) return undefined;
+    roster.push({ role,home });
+  }
+  return roster;
+}

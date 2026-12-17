@@ -6,11 +6,10 @@ import type { createNativeDispatch } from '../native-dispatch';
 
 type Dispatch = ReturnType<typeof createNativeDispatch>;
 interface BoxMove { unit: Creep; destination: Position }
-const owner = 'legacy-box:formation';
 const policy = { version: 'legacy-box-formation',maximumRooms: 16,blockedRooms: [],costs: {} };
 
-export function moveBoxMembers(dispatch: Dispatch,members: readonly BoxMove[]) {
-  if (members.some(({ unit }) => unit.fatigue > 0 || dispatch.movement.hasCommand(unit))) return;
+export function moveBoxMembers(dispatch: Dispatch,members: readonly BoxMove[],owner = 'legacy-box:formation') {
+  if (!members.length || members.some(({ unit }) => unit.fatigue > 0 || dispatch.movement.hasCommand(unit))) return;
   const ready = members.map(move => ({ ...move,origin: movementPosition(move.unit.pos) }));
   const direction = stepDirection(ready[0]!.origin,ready[0]!.destination);
   const translate = direction > 0 && ready.every(move => canTranslate(move,direction));
