@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native recovery-only slice with validated warm retry on the unchanged revision",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-planning-recovery-retry",
+      "nativeSource": "bdd4af907631e58b865d81a11990ceb3410e2612",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "6197c4c4b09dfe0b6754a608c882146086b0329744c9cbaadb5232a9792a4bac",
+      "rawFile": "docs/evidence/startup-native-shared-recovery-retry.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a51bb04cd5e426157f8fd667c04216bb202a452a5331826e375f913e50efd630",
+      "uncompressedSha256": "8414574460d0c4df74b1daba506abbe0da515dafd26a8b476603e490ad61cc30"
+    }
+  ]
+}

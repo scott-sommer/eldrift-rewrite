@@ -302,3 +302,13 @@ The first loaded native searches at ticks 111 and 119 used the quote's base terr
 In `engine-D9dZ07`, the corrected forecast matched both native routes at every loaded frame through arrival and settled 56 energy at ticks 124 and 132. The next trip of each paid courier diverged again. Across the modeled window the corrected joint forecast matched 2 of 17 receipts for the paid source and 2 of 22 for the proposed source by courier, tick and amount. Dynamic occupancy of the future station still needs to be represented as it occurs.
 
 The diagnostic capture records the first loaded search per courier per room. Two instrumented attempts exceeded the three-minute wall-clock limit, so the shared scenario now allows four minutes. The final campaign completed all 1,000 ticks without bot errors and failed the existing exact production receipt comparison. Quality, 76 smoke tests and 40 targeted tests passed. See the [route exclusion evidence](evidence/startup-native-joint-route-exclusions.json).
+
+## Retrying after recovery consumes the frame budget
+
+A shared job now validates the current state and commits its next revision from a single synchronous state read. If recovery succeeds but the frame guard refuses before any frame advances, the VM keeps the validated continuation at the same revision. A later slice can reuse it. The existing revision and input fences still rule out reuse after another writer advances or replaces the job.
+
+In `engine-IFL5il` on clean source `bdd4af9`, the fixture deliberately withheld frame advancement after forcing recovery at tick 193. The recovery-only slice took 5.06 ms and left the frame cursor at 16. At tick 194 the warm retry advanced eight frames in 1.75 ms. The job completed all 48 frames at tick 197, matched the uninterrupted forecast's home cash and source receipts, and released the checkpoint. This sample still exceeds the strict 5 ms recovery target.
+
+The receipt traces from the preceding route-exclusion run also show where the second trips diverge. Courier 5 stayed at W0N1 (47, 23) at tick 147 with no issued move, while the local distributor occupied the modeled next tile (46, 24). Courier 6 and its model withdrew the same 68 energy at tick 144. The native courier took a different loaded path from tick 150 and reached the deposit one tick earlier than projected. These observations leave later traffic and route selection to explain. They do not justify a uniform receipt-clock change.
+
+Quality, 77 smoke tests and 15 targeted tests passed. The 1,000-tick run reported zero bot errors and failed the existing exact production receipt calendar. See the [recovery retry evidence](evidence/startup-native-shared-recovery-retry.json).
