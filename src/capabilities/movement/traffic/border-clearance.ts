@@ -1,13 +1,13 @@
 import { trafficTargets } from './model';
 import type { TrafficRequest } from './model';
-import type { Position } from '../step';
+import { isRoomBorder } from '../transition';
 
 /** Preserve an edge departure and the equal-priority requests it needs to clear the landing. */
 export function borderClearance(requests: readonly TrafficRequest[],occupied: ReadonlyMap<string,string>): ReadonlySet<string> {
   const result = new Set<string>();
   const byUnit = new Map(requests.filter(request => request.mobile).map(request => [request.unit,request]));
   for (const request of byUnit.values()) {
-    if (request.from.room !== request.to.room || !border(request.from) || border(request.to)) continue;
+    if (request.from.room !== request.to.room || !isRoomBorder(request.from) || isRoomBorder(request.to)) continue;
     const chain = departureChain(request,byUnit,occupied);
     for (const unit of chain) if (byUnit.get(unit)?.priority === request.priority) result.add(unit);
   }
@@ -25,8 +25,4 @@ function departureChain(root: TrafficRequest,byUnit: ReadonlyMap<string,TrafficR
     pending.push(dependency);
   }
   return chain;
-}
-
-function border(position: Position): boolean {
-  return position.x === 0 || position.x === 49 || position.y === 0 || position.y === 49;
 }

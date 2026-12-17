@@ -1,5 +1,5 @@
 import { resolveTraffic } from '../traffic/resolve';
-import { movementTransition, stepDirection } from '../transition';
+import { isRoomBorder, movementTransition, stepDirection } from '../transition';
 import { validateTransitFrame } from './validation';
 import { withinRange } from '../path-model';
 import type { Occupant, TrafficRequest } from '../traffic/model';
@@ -33,12 +33,11 @@ function request(plan: TransitPlan,state: TransitState,tick: number): TrafficReq
 function advance(plan: TransitPlan,state: TransitState,move: TrafficRequest | undefined,tick: number,ports: TransitFramePorts): TransitState {
   if (!move) return { ...state,lastAt: tick,position: { ...state.position },fatigue: Math.max(0,state.fatigue-plan.recovery) };
   const local = move.via ?? move.to;
-  const transported = move.via !== undefined && !edge(state.position);
+  const transported = move.via !== undefined && !isRoomBorder(state.position);
   const fatigue = transported ? 0 : Math.max(0,plan.weight*ports.terrain(local)-plan.recovery);
   const index = state.index+1;
   return { ...state,lastAt: tick,index,position: { ...move.to },fatigue,...(index === plan.path.length ? { arrivedAt: tick+1 } : {}) };
 }
-function edge(point: Position): boolean { return point.x === 0 || point.x === 49 || point.y === 0 || point.y === 49; }
 /** Unrequested bodies retain occupancy and recover fatigue, but cannot consume a route step. */
 function requestedTransitUnits(states: readonly TransitState[], requestedUnits: readonly string[] | undefined): ReadonlySet<string> {
   const available = new Set(states.map(state => state.unit)), requested = requestedUnits ?? [...available];

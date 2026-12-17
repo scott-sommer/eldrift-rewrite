@@ -1,3 +1,4 @@
+import { occupiedGoalRequests } from '../../src/capabilities/economy/startup/courier-trips/traffic-recovery';
 import { assessStartupHomeSource } from '../../src/capabilities/economy/startup/home/assessment';
 import { projectCourierDispatch } from '../../src/capabilities/economy/startup/home/courier-dispatch';
 import { expect,test } from 'vitest';
@@ -300,4 +301,16 @@ test('an occupied exact goal holds a recovering courier until the goal clears, i
   expect(restored.checkpoint().sources[0]!.trips[0]!.transit.index).toBe(1);
   project.advance(2);
   expect(restored.checkpoint()).toEqual(project.checkpoint());
+});
+
+test('occupied service goals do not suppress an exit-tile departure',() => {
+  const source = startupHomeInput().sources[0]!,opening = source.motion.openings![0]!;
+  const project = createStartupHomeProject(startupHomeInput());
+  project.advance(opening.readyAt+1);
+  const trip = project.checkpoint().sources[0]!.trips[0]!;
+  const goal = opening.plan.path.at(-1)!;
+  const transit = { ...trip.transit,position: { ...goal,x: 49 } };
+  const recovering = { ...trip,transit,recoveringTraffic: true as const };
+  const occupants = [{ unit: 'blocker',position: goal }];
+  expect(occupiedGoalRequests([recovering],[opening.plan],[transit],occupants,[transit.unit])).toEqual([transit.unit]);
 });

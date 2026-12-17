@@ -10,6 +10,7 @@ import { remoteFleetIdentity } from '../../../../features/remotes/fleet/identity
 import type { RuntimeConfig } from '../../../../config/model';
 import { movementPosition } from '../../../../adapters/screeps/movement-traffic';
 import type { createMovementService,MovementCommand } from '../../../../adapters/screeps/movement-service';
+import { isRoomBorder } from '../../../../capabilities/movement/transition';
 import { congestionDenial } from '../../../../capabilities/movement/traffic/model';
 import { withinRange } from '../../../../capabilities/movement/path-model';
 import type { TransitPlan } from '../../../../capabilities/movement/transit/model';
@@ -100,7 +101,7 @@ export function createJointServiceRoutes(state: StatePort,movement: Pick<Movemen
     return follow(creep,command,program,next);
   }
   function follow(creep: Creep,command: MovementCommand,program: Program,next: Guidance) {
-    if (program.recoveringTraffic && jointGoalOccupied(creep,command.destination)) {
+    if (program.recoveringTraffic && !isRoomBorder(movementPosition(creep.pos)) && jointGoalOccupied(creep,command.destination)) {
       observe?.(creep.name,'hold');
       return { status: 'blocked' as const,reason: 'incomplete-path',retryAt: Game.time+1 };
     }

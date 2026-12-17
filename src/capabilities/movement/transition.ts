@@ -6,6 +6,9 @@ export interface MovementTransition {
   landing: Position;
 }
 const offsets = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]] as const;
+export function isRoomBorder({ x,y }: Position): boolean {
+  return x === 0 || x === 49 || y === 0 || y === 49;
+}
 /** Engine edge precedence is west, north, east, south, including corners. */
 function landing(local: Position): Position {
   const { room, x, y } = local;

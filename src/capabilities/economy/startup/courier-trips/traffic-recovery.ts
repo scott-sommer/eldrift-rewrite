@@ -1,3 +1,4 @@
+import { isRoomBorder } from '../../../movement/transition';
 import { congestionDenial,tileKey } from '../../../movement/traffic/model';
 import type { Occupant } from '../../../movement/traffic/model';
 import type { TransitPlan,TransitState } from '../../../movement/transit/model';
@@ -6,7 +7,8 @@ import type { StartupCourierTrip } from './model';
 
 export function occupiedGoalRequests(trips: readonly StartupCourierTrip[],plans: readonly TransitPlan[],
   states: readonly TransitState[],occupants: readonly Occupant[],requested?: readonly string[]): readonly string[] | undefined {
-  const recovering = trips.flatMap((trip,index) => trip.recoveringTraffic && trip.transit.arrivedAt === undefined
+  // The engine transfers a creep that ends the tick on an exit tile. Always try to clear the border.
+  const recovering = trips.flatMap((trip,index) => trip.recoveringTraffic && trip.transit.arrivedAt === undefined && !isRoomBorder(trip.transit.position)
     ? [{ unit: trip.transit.unit,goal: plans[index]!.path.at(-1) }] : []);
   if (!recovering.length) return requested;
   const taken = new Map([...occupants,...states].map(actor => [tileKey(actor.position),actor.unit]));
