@@ -1,0 +1,44 @@
+{
+  "issue": "ED-33",
+  "scope": "Native mission Claim and Sign confirmation, distinct signature refusal and preservation, roster release, and existing mission and standalone signer regressions",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 544,
+    "targeted": 16,
+    "targetedMilliseconds": 746,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "mission-controller",
+      "nativeSource": "1802efdc6c998e2038d73a05691fccc8b94e942d",
+      "expectedStatus": "passed",
+      "bundleSha256": "1bf9d1637d3c38a0c8e7b56c8cdbb65c549aa81ccb175863e0b1465109516110",
+      "rawFile": "docs/evidence/mission-controller-mission-controller-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "472f7a77f4a54c0d6fa4de60bff2694114c158236fa35af4703802e1ebd45e58",
+      "uncompressedSha256": "ba1b5f5084329ea7bafd7c8d6b2a0758455da28f513e2525d21a2a818405004b"
+    },
+    {
+      "scenario": "mission-run",
+      "nativeSource": "1802efdc6c998e2038d73a05691fccc8b94e942d",
+      "expectedStatus": "passed",
+      "bundleSha256": "98ab694542d89d33b163c24c56690cb9eb48bdf7cfaf609a9610eabeb9d55690",
+      "rawFile": "docs/evidence/mission-run-mission-controller-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1a8144a00ae8a1f7469b67c7f4dd6ada6e7bc0feb683b6748d85b1f76dff8075",
+      "uncompressedSha256": "b1328cda2e580f07307e617a667f496801f7e7305c577db58c1bedd349b39b88"
+    },
+    {
+      "scenario": "controller-sign",
+      "nativeSource": "1802efdc6c998e2038d73a05691fccc8b94e942d",
+      "expectedStatus": "passed",
+      "bundleSha256": "5be3a70179eab0987d4849eb0477e541dc4be22c500993abb02a54c3b249e019",
+      "rawFile": "docs/evidence/controller-sign-mission-controller-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f57a97fe033be1d2f86f5221d773f4091ef9d30a21631d3ccb6ba0e6d95d9ad4",
+      "uncompressedSha256": "ce8755b3c224d70729a6611195b122b29c3ccc0227a7fad90a29f7252123edff"
+    }
+  ]
+}
