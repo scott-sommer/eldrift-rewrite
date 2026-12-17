@@ -6,7 +6,7 @@ import { operatorSchema } from '../../src/features/operator/state';
 const home = 'W3N4', target = 'W4N4';
 interface PatrolRow {
   tick: number; phase: string | null; attackerRoom: string | null; healerRoom: string | null;
-  energy: number; stored: number; exitTicks: number; workers: (string | null)[];
+  energy: number; stored: number; exitTicks: number; workers: (string | null)[]; cargo: number[];
   lairs: { respawnsAt?: number | null }[]; visible: boolean; remembered: number; keepers: string[]; harvestUntil: number | null; events: unknown[];
 }
 interface PatrolReport { adopted: boolean; extraction?: boolean; rows: PatrolRow[] }
@@ -34,7 +34,8 @@ export function loop(): void {
   memory.keeperPatrol.rows.push({ tick: Game.time,phase: status.plan?.phase ?? null,
     attackerRoom: Game.creeps['keeper-truck']?.pos.roomName ?? null,healerRoom: Game.creeps['keeper-trailer']?.pos.roomName ?? null,
     energy: Game.rooms[target]?.find(FIND_SOURCES)[0]?.energy ?? -1,
-    stored: Game.rooms[home]?.storage?.store.energy ?? 0,exitTicks: status.plan?.extraction?.exitTicks ?? 0,
+    stored: Game.rooms[home]?.storage?.store.energy ?? Game.rooms[home]?.terminal?.store.energy ?? 0,exitTicks: status.plan?.extraction?.exitTicks ?? 0,
+    cargo: ['keeper-miner','keeper-hauler'].map(name => Game.creeps[name]?.store.energy ?? 0),
     workers: ['keeper-miner','keeper-hauler'].map(name => Game.creeps[name]?.pos.roomName ?? null),
     lairs: [...status.facts.lairs],visible: status.facts.visible,remembered: status.rememberedLairs.length,keepers: status.facts.keepers.map(item => item.id),
     harvestUntil: status.harvestUntil ?? null,events: Game.rooms[target]?.getEventLog() ?? [] });

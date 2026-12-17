@@ -2,12 +2,12 @@ const assert = require('node:assert/strict');
 const { TerrainMatrix } = require('screeps-server-mockup');
 const home = 'W3N4', target = 'W4N4';
 
-async function seedKeeperPatrol(server,bot,extraction) {
+async function seedKeeperPatrol(server,bot,extraction,depotLoss) {
   for (const room of [home,target]) {
     await server.world.addRoom(room);
     await server.world.setTerrain(room,new TerrainMatrix());
   }
-  await server.world.addRoomObject(home,'controller',18,20,{ user: bot.id,level: 4,downgradeTime: 20000,progress: 0 });
+  await server.world.addRoomObject(home,'controller',18,20,{ user: bot.id,level: depotLoss ? 6 : 4,downgradeTime: 20000,progress: 0 });
   await server.world.addRoomObject(target,'source',45,25,{ energy: 4000,energyCapacity: 4000 });
   await server.world.addRoomObject(target,'keeperLair',44,25,{ nextSpawnTime: extraction ? 62 : 12 });
   const { db } = await server.world.load();
@@ -35,6 +35,7 @@ function verifyKeeperPatrol(memory,evidence,retreat,extraction) {
   evidence.keeperPatrol = report;
   assert.deepEqual(evidence.errors,[]);
   assert.equal(report.adopted,true);
+  if (evidence.keeperDepotLoss) return verifyDepotLoss(report,evidence);
   if (extraction) return verifyExtraction(report,evidence);
   assert.equal(report.rows[0].phase,'engage');
   assert.equal(report.rows[0].lairs[0].respawnsAt,12);
@@ -76,5 +77,18 @@ function verifyExtraction(report,evidence) {
   assert.ok(beforeRespawn.stored >= 100);
   assert.deepEqual(beforeRespawn.workers,[home,home]);
   assert.ok(report.rows.filter(row => row.tick > closed.tick && row.tick <= 63).every(row => row.energy === closed.energy));
+}
+function verifyDepotLoss(report,evidence) {
+  assert.equal(report.extraction,true);
+  const loss = report.rows.find(row => row.tick === evidence.keeperDepotLoss);
+  const held = report.rows.find(row => row.tick === evidence.keeperDepotRestored-1);
+  assert.ok(loss.cargo[1] > 0,JSON.stringify(loss));
+  assert.deepEqual(held.workers,[home,home]);
+  assert.deepEqual(held.cargo,loss.cargo);
+  assert.equal(held.energy,loss.energy);
+  const recovered = report.rows.find(row => row.tick > evidence.keeperDepotRestored && row.exitTicks === 0);
+  assert.equal(recovered?.stored,loss.cargo.reduce((sum,amount) => sum+amount,0));
+  assert.deepEqual(recovered.cargo,[0,0]);
+  assert.ok(report.rows.filter(row => row.tick > loss.tick && row.tick <= 62).every(row => row.energy === loss.energy));
 }
 module.exports = { seedKeeperPatrol,verifyKeeperPatrol };

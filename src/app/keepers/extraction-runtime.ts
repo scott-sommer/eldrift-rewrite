@@ -2,6 +2,7 @@ import { createNativeMiner } from '../../adapters/screeps/mining';
 import { movementPosition } from '../../adapters/screeps/movement-traffic';
 import { createNativeTransfer } from '../../adapters/screeps/transfer';
 import { observeTransfer } from '../../adapters/screeps/transfer-observation';
+import type { RoutePolicy } from '../../capabilities/movement/room-route';
 import type { RuntimeConfig } from '../../config/model';
 import { createKeeperAssignments,extractionActors,keeperActive } from '../../features/expeditions/keeper-assignments';
 import type { KeeperAssignment,KeeperExtraction } from '../../features/expeditions/keeper-assignments';
@@ -23,7 +24,7 @@ interface Site {
   plan: KeeperAssignment;
   work: KeeperExtraction;
   home: Room;
-  depot: Depot;
+  depot: Depot | undefined;
   config: Readonly<RuntimeConfig>;
 }
 
@@ -34,8 +35,8 @@ export function createNativeKeeperExtraction(state: StatePort,dispatch: Dispatch
       const config = context.rooms.get(plan.home)?.values;
       const home = Game.rooms[plan.home], work = plan.extraction;
       if (config && home?.controller?.my && work) {
-        const depot = Game.getObjectById(work.depot as Id<Depot>);
-        if (depot?.my && depot.isActive()) runSite(state,dispatch,store,{ plan,work,home,depot,config });
+        const depot = usableDepot(Game.getObjectById(work.depot as Id<Depot>));
+        runSite(state,dispatch,store,{ plan,work,home,depot,config });
       }
     }
   } };
@@ -52,7 +53,7 @@ function runSite(state: StatePort,dispatch: Dispatch,store: Store,site: Site) {
   const workers = [unit(work.miner),unit(work.hauler)];
   const owner = ownerOf(plan);
   const settled = extractionActors(plan).map(id => settle(state,id,owner));
-  const retired = !keeperActive(plan) || plan.phase === 'recall' || Game.time >= plan.expiresAt-work.exitTicks;
+  const retired = !site.depot || !keeperActive(plan) || plan.phase === 'recall' || Game.time >= plan.expiresAt-work.exitTicks;
   const finished = (retired || workers.every(creep => !creep))
     && workers.every((creep,index) => settled[index] && (!creep || returned(creep,plan.home)));
   if (!store.advanceExtraction(plan.room,Game.time,finished) || finished) return;
@@ -63,8 +64,21 @@ function runSite(state: StatePort,dispatch: Dispatch,store: Store,site: Site) {
 }
 
 function returned(creep: Creep,home: string) {
+  return insideHome(creep,home) && creep.store.getUsedCapacity() === 0;
+}
+
+function insideHome(creep: Creep,home: string) {
   const { roomName,x,y } = creep.pos;
-  return roomName === home && x > 0 && x < 49 && y > 0 && y < 49 && creep.store.getUsedCapacity() === 0;
+  return roomName === home && x > 0 && x < 49 && y > 0 && y < 49;
+}
+
+function usableDepot(depot: Depot | null | undefined) {
+  return depot?.my && depot.isActive() ? depot : undefined;
+}
+
+function deliveryDepot({ home,depot }: Site,resource: ResourceConstant) {
+  return [depot,usableDepot(home.storage),usableDepot(home.terminal)]
+    .find(candidate => candidate && candidate.store.getFreeCapacity(resource) > 0);
 }
 
 function safeDeadline({ plan,work,config }: Site) {
@@ -80,25 +94,38 @@ function runWorker(state: StatePort,dispatch: Dispatch,site: Site,creep: Creep,d
   const { plan,work,home,config,depot } = site;
   const mineral = work.station.resource as ResourceConstant;
   const miner = creep.id === work.miner, cargo = creep.store.getUsedCapacity(mineral);
-  const working = mayWork(site,creep,deadline) && (miner || cargo === 0);
+  const working = !!depot && mayWork(site,creep,deadline) && (miner || cargo === 0);
   const destination = working ? plan.room : plan.home;
   const policy = keeperCorridor(state,home,creep.pos.roomName,destination,plan.room,config,!working);
   if (!policy) return;
   dispatch.activate();
-  const owner = ownerOf(plan), retreat = movementPosition(depot.pos);
-  if (working && miner) {
+  const owner = ownerOf(plan);
+  if (working && miner && depot) {
     createNativeMiner(dispatch.arbiter,dispatch.movement)(creep,{ owner,station: work.station,
-      tile: work.station.access[0]!,assigned: true,unsafe: false,retreat,policy });
-  } else if (working || cargo > 0) {
-    const journal = createTransferJournal(state,creep.id);
-    createNativeTransfer(dispatch.arbiter,dispatch.movement,journal.begin)(creep,{
-      owner,requestKey: owner,attemptId: owner+':'+creep.id+':'+Game.time,resource: mineral,policy,
-      ...(working ? { kind: 'withdraw',target: work.station.container!,position: work.station.access[0]!,
-        service: work.collection,maximum: creep.store.getFreeCapacity(mineral) } :
-        { kind: 'transfer',target: depot.id,position: retreat,maximum: cargo }),
-    });
-  } else if (!returned(creep,plan.home)) {
-    dispatch.movement.move(creep,{ owner,destination: retreat,range: 1,policy });
+      tile: work.station.access[0]!,assigned: true,unsafe: false,retreat: movementPosition(depot.pos),policy });
+  } else {
+    moveCargo(state,dispatch,site,creep,policy,working);
+  }
+}
+
+function moveCargo(state: StatePort,dispatch: Dispatch,site: Site,creep: Creep,policy: RoutePolicy,working: boolean) {
+  const { plan,work } = site;
+  const resource = work.station.resource as ResourceConstant, owner = ownerOf(plan);
+  const journal = createTransferJournal(state,creep.id);
+  const transfer = createNativeTransfer(dispatch.arbiter,dispatch.movement,journal.begin);
+  const common = { owner,requestKey: owner,attemptId: owner+':'+creep.id+':'+Game.time,resource,policy };
+  if (working) {
+    transfer(creep,{ ...common,kind: 'withdraw',target: work.station.container!,position: work.station.access[0]!,
+      service: work.collection,maximum: creep.store.getFreeCapacity(resource) });
+    return;
+  }
+  const cargo = creep.store.getUsedCapacity(resource);
+  const depot = cargo > 0 ? deliveryDepot(site,resource) : undefined;
+  if (depot) {
+    transfer(creep,{ ...common,kind: 'transfer',target: depot.id,position: movementPosition(depot.pos),maximum: cargo });
+  } else if (!insideHome(creep,plan.home)) {
+    const destination = site.depot ? movementPosition(site.depot.pos) : { room: plan.home,x: 25,y: 25 };
+    dispatch.movement.move(creep,{ owner,destination,range: site.depot ? 1 : 20,policy });
   }
 }
 
