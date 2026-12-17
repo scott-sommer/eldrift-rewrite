@@ -1,0 +1,166 @@
+{
+  "issue": "ED-29",
+  "scope": "Strict-budget native receipt timing with unchanged exact verification, traced and untraced runs for route and pickup optimizations.",
+  "native": [
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing",
+      "nativeSource": "e80c7443b69c10be464150ce9ea0560fccfcf9aa",
+      "expectedStatus": "failed",
+      "bundleSha256": "dc740e352a37f4bb989700da62d6ab50a8b14943f3fd6d21bc0e87861f978b42",
+      "rawFile": "docs/evidence/startup-native-courier-timing-route-traced.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a4791cf496678152097cbbf9b2b792d0315357536dbea6384198cebc1fe1f4b9",
+      "uncompressedSha256": "79e276f48a636dc684080c9ef9578d45aa22c66402be8f8727253e4ce367de83",
+      "comparison": {
+        "delivered": {
+          "predicted": 3080,
+          "actual": 3080
+        },
+        "receiptCount": {
+          "predicted": 53,
+          "actual": 53
+        },
+        "firstDifferentReceipt": [
+          {
+            "tick": 264,
+            "energy": 62
+          },
+          {
+            "tick": 265,
+            "energy": 56
+          }
+        ],
+        "timingFrames": 121,
+        "executeDenials": [
+          {
+            "tick": 255,
+            "phase": "actor:ed-W0N1-6:transport:execute:denied"
+          },
+          {
+            "tick": 261,
+            "phase": "actor:ed-W0N1-5:transport:execute:denied"
+          }
+        ],
+        "trafficDenials": 0
+      }
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry",
+      "nativeSource": "e80c7443b69c10be464150ce9ea0560fccfcf9aa",
+      "expectedStatus": "failed",
+      "bundleSha256": "ead57d70859cdeebea3bcb14d7d36e0ca4bdf5a32c1405f5c82625b8f7de35ae",
+      "rawFile": "docs/evidence/startup-native-courier-timing-route-untraced.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0c8fb53aecc3e1858c11a6b338bf684ead41f84a80e7ddee5b503892111bc8aa",
+      "uncompressedSha256": "a08df21af292648284f5b64263993c17f534b3833ddae8ab7ccff35f694441d4",
+      "comparison": {
+        "delivered": {
+          "predicted": 3080,
+          "actual": 3024
+        },
+        "receiptCount": {
+          "predicted": 53,
+          "actual": 52
+        },
+        "firstDifferentReceipt": [
+          {
+            "tick": 229,
+            "energy": 56
+          },
+          {
+            "tick": 230,
+            "energy": 56
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing",
+      "nativeSource": "ed836eb7e83f77bb9e9bf391bb5ad24c18ca1a4e",
+      "expectedStatus": "failed",
+      "bundleSha256": "cd5912882ad85dbb74adb3b212440cdebff1a4e8171404ad579ecd880e13cb70",
+      "rawFile": "docs/evidence/startup-native-courier-timing-pickup-traced.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "daebf0ae0fe7e96e265ca32ad49c323a84455f084e8cc0c04edd43715118c220",
+      "uncompressedSha256": "ec30ff763dc0ecec5cb25155d54b80e1391e8ee6fe26fc4fcdfed5aa6928c211",
+      "comparison": {
+        "delivered": {
+          "predicted": 3080,
+          "actual": 3080
+        },
+        "receiptCount": {
+          "predicted": 53,
+          "actual": 53
+        },
+        "firstDifferentReceipt": [
+          {
+            "tick": 195,
+            "energy": 56
+          },
+          {
+            "tick": 196,
+            "energy": 56
+          }
+        ],
+        "timingFrames": 121,
+        "executeDenials": [
+          {
+            "tick": 189,
+            "phase": "actor:ed-W0N1-6:transport:execute:denied"
+          },
+          {
+            "tick": 189,
+            "phase": "actor:ed-W0N1-6:transport:execute:denied"
+          },
+          {
+            "tick": 189,
+            "phase": "actor:ed-W0N1-6:transport:execute:denied"
+          },
+          {
+            "tick": 192,
+            "phase": "actor:ed-W0N1-5:transport:execute:denied"
+          },
+          {
+            "tick": 255,
+            "phase": "actor:ed-W0N1-6:transport:execute:denied"
+          },
+          {
+            "tick": 261,
+            "phase": "actor:ed-W0N1-5:transport:execute:denied"
+          }
+        ],
+        "trafficDenials": 0
+      }
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry",
+      "nativeSource": "ed836eb7e83f77bb9e9bf391bb5ad24c18ca1a4e",
+      "expectedStatus": "failed",
+      "bundleSha256": "1fdc5721e103e98890bdcf0ea38d7cd28a3257d1fccb3827757e93c2b349e195",
+      "rawFile": "docs/evidence/startup-native-courier-timing-pickup-untraced.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "27f108bdadbcf2f5e30bc8d4569e898898ba313704dcf683abaf2c370f074ab8",
+      "uncompressedSha256": "33d4b9dd4aefb66acf1e0c20052c91812438cffc1c787da698615abaf4721f2d",
+      "comparison": {
+        "delivered": {
+          "predicted": 3080,
+          "actual": 3080
+        },
+        "receiptCount": {
+          "predicted": 53,
+          "actual": 52
+        },
+        "firstDifferentReceipt": [
+          {
+            "tick": 235,
+            "energy": 56
+          },
+          {
+            "tick": 237,
+            "energy": 56
+          }
+        ]
+      }
+    }
+  ]
+}
