@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native depot departure selection using actual inbound courier position and retained route",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-depot-departure-control",
+      "nativeSource": "d86484e3e2f729c00662a5d3d2542596c841a900",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "4ada9847db16a924af402dab59d78585da566ce8c643a307be54091d5f92be1b",
+      "rawFile": "docs/evidence/startup-native-joint-depot-departure-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0f0c8c369fcb53d5dcd8fdc9fdbd24152395fdb4a496528f7f8b5f6b8b1de23c",
+      "uncompressedSha256": "12d5e9c4c5f21334113019bc39d021f12975ea8feea6097cc2622145c9d54f5d"
+    }
+  ]
+}
