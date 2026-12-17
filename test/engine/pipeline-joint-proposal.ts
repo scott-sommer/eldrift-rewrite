@@ -1,3 +1,4 @@
+import { advanceStagedHomeAssembly,seedStagedHomeAssembly } from './pipeline-staged-home-assembly';
 import { advanceStagedPaidSearch,seedStagedPaidSearch } from './pipeline-staged-paid-search';
 import { seedPlannedCouriers } from './pipeline-planned-courier-control';
 import { seedPlannedMiner } from './pipeline-planned-miner-control';
@@ -49,7 +50,7 @@ function compose(state: StatePort,proposal: RemoteStartupProposalObservation) {
     recordApprovalRoutes(quote.observedAt,group.plan.station,quote.plan.station,opening,withPeerStation);
     timing.result.peerDiagnostic += Game.cpu.getUsed()-started;
     seedStagedPaidSearch(opening,prepare);
-  },timing.mark);
+  },timing.mark,seedStagedHomeAssembly);
   return { compiled,policy: startupEconomicPolicy(config),maximumFrames: config.remoteStartupFrames,compileTiming: timing.result };
 }
 
@@ -64,6 +65,7 @@ function createCompileTiming() {
 }
 
 export function finishJointProposal(state: StatePort): void {
+  advanceStagedHomeAssembly();
   advanceStagedPaidSearch();
   advanceJointDeadline(state);
   if (!pending) return;

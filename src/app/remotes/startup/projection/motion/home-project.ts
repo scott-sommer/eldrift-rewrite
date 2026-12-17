@@ -10,7 +10,9 @@ import type { NativeStartupProjectionOptions } from '../model';
 import type { NativeMotionQuote } from './model';
 import type { PaidCourierContinuation } from './continuation-model';
 import type { PaidMinerApproach } from './miner-arrival';
-import { createNativeStartupMotionProjection } from './project';
+import { createNativeStartupMotionCapture } from './project';
+
+type CapturedSource = { id: string; assemble: Extract<ReturnType<ReturnType<typeof createNativeStartupMotionCapture>>,{ status: 'captured' }>['assemble'] };
 
 interface SourceProjection {
   quote: NativeMotionQuote;
@@ -33,21 +35,50 @@ export function createNativeStartupHomeMotionProjection(state: StatePort,snapsho
 
 /** Bind the current native observations. Shared validation belongs to the forecast opener. */
 export function createNativeStartupHomeMotionCapture(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>) {
-  return (groups: readonly SourceProjection[],guard: () => boolean = () => true) => {
+  const prepare = (groups: readonly SourceProjection[],guard: () => boolean = () => true) => {
     if (!guard()) return deferred('budget');
     const ordered = [...groups].sort((a,b) => a.quote.plan.source.localeCompare(b.quote.plan.source));
     if (!compatibleRoster(ordered)) return deferred('home-motion-roster');
     const roster = observeStartupHomeRoster(state,ordered[0]!.quote.plan.home);
-    const project = createNativeStartupMotionProjection(state,snapshots,roster);
-    const drafts: StartupDeliveryInput[] = [];
+    const project = createNativeStartupMotionCapture(state,snapshots,roster);
+    const sources: CapturedSource[] = [];
     for (const { quote,options,blockers,paid,paidMiners } of ordered) {
       const workers = quote.facts.workers.filter(worker => remoteFleetIdentity(worker.owner)?.source === quote.plan.source);
       const projected = project({ ...quote,facts: { ...quote.facts,workers } },options,blockers,guard,paid,paidMiners);
-      if (projected.status !== 'ready') return projected;
-      drafts.push(projected.input);
+      if (projected.status !== 'captured') return projected;
+      sources.push({ id: quote.plan.source,assemble: projected.assemble });
     }
-    return bindHome(drafts,ordered);
+    const first = ordered[0]!.quote;
+    const observedAt = first.observedAt,freeCapacity = first.facts.endpoint.freeCapacity;
+    return { status: 'prepared' as const,begin: () => assembleCapturedHome(sources,observedAt,freeCapacity) };
   };
+  function capture(groups: readonly SourceProjection[],guard: () => boolean = () => true,observe?: ObserveHomeAssembly) {
+    const prepared = prepare(groups,guard);
+    if (prepared.status !== 'prepared') return prepared;
+    const assembly = prepared.begin();
+    while (guard()) {
+      const stage = assembly.next();
+      if (!stage.done) continue;
+      if (stage.value.status === 'captured') observe?.(prepared.begin,stage.value.input,stage.value.observedAt);
+      return stage.value;
+    }
+    return deferred('budget');
+  }
+  return Object.assign(capture,{ prepare });
+}
+
+export type HomeMotionAssembly = ReturnType<typeof assembleCapturedHome>;
+export type ObserveHomeAssembly = (begin: () => HomeMotionAssembly,input: StartupHomeProjectInput,observedAt: number) => void;
+
+function* assembleCapturedHome(sources: readonly CapturedSource[],observedAt: number,freeCapacity: number) {
+  const drafts: StartupDeliveryInput[] = [];
+  for (const source of sources) {
+    const projected = source.assemble();
+    if (projected.status !== 'ready') return projected;
+    drafts.push(projected.input);
+    yield;
+  }
+  return bindHome(drafts,sources.map(source => source.id),observedAt,freeCapacity);
 }
 
 function compatibleRoster(groups: readonly SourceProjection[]): boolean {
@@ -64,19 +95,19 @@ function compatibleRoster(groups: readonly SourceProjection[]): boolean {
     }));
 }
 
-function bindHome(drafts: readonly StartupDeliveryInput[],groups: readonly SourceProjection[]) {
+function bindHome(drafts: readonly StartupDeliveryInput[],sourceIds: readonly string[],observedAt: number,freeCapacity: number) {
   const first = drafts[0]!,common = homeEconomy(first);
   const commonIdentity = JSON.stringify(common);
   if (drafts.slice(1).some(input => JSON.stringify(homeEconomy(input)) !== commonIdentity)) return deferred('home-motion-economy');
-  const sources = drafts.map((input,index) => sourceInput(groups[index]!.quote.plan.source,input));
+  const sources = drafts.map((input,index) => sourceInput(sourceIds[index]!,input));
   const requests = sources.flatMap((source,index) => drafts[index]!.project.spawning.requests.filter(request => source.requests.includes(request.id)));
   const owned = new Set(requests.map(request => request.id));
   if (owned.size !== requests.length || drafts.some(input => input.project.spawning.requests.some(request => !owned.has(request.id)))) return deferred('home-motion-requests');
   const restored = drafts.reduce((sum,draft) => sum+bookedSinkSpace(draft),0);
   const sink = { ...common.sink,freeCapacity: common.sink.freeCapacity+restored };
-  if (sink.freeCapacity > groups[0]!.quote.facts.endpoint.freeCapacity) return deferred('home-motion-capacity');
+  if (sink.freeCapacity > freeCapacity) return deferred('home-motion-capacity');
   const input: StartupHomeProjectInput = { spawning: { ...common.spawning,requests },sink,sources };
-  return { status: 'captured' as const,observedAt: groups[0]!.quote.observedAt,input };
+  return { status: 'captured' as const,observedAt,input };
 }
 
 function homeEconomy(input: StartupDeliveryInput) {

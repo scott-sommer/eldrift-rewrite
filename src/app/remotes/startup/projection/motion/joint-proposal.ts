@@ -1,3 +1,4 @@
+import type { ObserveHomeAssembly } from './home-project';
 import { createMatrixSnapshots } from '../../../../../adapters/screeps/matrix-snapshots';
 import { bindDepotDetours } from './depot-detour';
 import { bindCollectionDetours } from './collection-detour';
@@ -21,7 +22,7 @@ type Groups = Parameters<ReturnType<typeof createNativeStartupHomeMotionCapture>
 
 /** Compile the proposed and previously paid cohorts against one observation and home economy. */
 export function compileNativeJointProposal(state: StatePort,structures: StartupStructures,config: Readonly<RuntimeConfig>,
-  { quote,options,input }: RemoteStartupProposalObservation,guard: () => boolean = () => true,probe?: Probe,phase?: (completed: JointCompilePhase) => void) {
+  { quote,options,input }: RemoteStartupProposalObservation,guard: () => boolean = () => true,probe?: Probe,phase?: (completed: JointCompilePhase) => void,observeHome?: ObserveHomeAssembly) {
   if (quote.observedAt !== Game.time || !guard()) return deferred('joint-proposal-admission');
   const approvals = createStartupApprovals(state,quote.plan.home).read().approvals;
   const snapshots = createMatrixSnapshots();
@@ -41,7 +42,7 @@ export function compileNativeJointProposal(state: StatePort,structures: StartupS
     groups.push({ quote: peer,options: { ...options,births: [] },paid: paid.couriers,blockers: [],
       paidMiners: { names: cohort.workers.filter(worker => worker.body.includes('work')).map(worker => worker.request),maximumOps: config.remoteMaximumPathOps } });
   }
-  const projected = createNativeStartupHomeMotionCapture(state,snapshots)(groups,guard);
+  const projected = createNativeStartupHomeMotionCapture(state,snapshots)(groups,guard,observeHome);
   phase?.('home-projection');
   if (projected.status !== 'captured') return projected;
   const peers = groups.slice(1).map(group => group.quote.plan);

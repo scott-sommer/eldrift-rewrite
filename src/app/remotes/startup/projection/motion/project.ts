@@ -18,29 +18,37 @@ import type { NativeMotionGeometry,NativeMotionQuote } from './model';
 
 /** A private executable projection for fresh measured routes and an explicit stationary occupancy calendar. */
 export function createNativeStartupMotionProjection(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>,roster?: StartupHomeRoster) {
-  const compile = createNativeStartupMotionGeometry(state,snapshots);
-  return (quote: NativeMotionQuote,options: NativeStartupProjectionOptions,blockers: StartupProjectMotionInput['blockers'],
-    guard: () => boolean = () => true,paid: readonly PaidCourierContinuation[] = [],paidMiners?: PaidMinerApproach): NativeStartupProjection => {
-    if (!guard()) return { status: 'deferred',reason: 'budget' };
-    const workers = paidMotionWorkers(quote,paid);
-    if (!workers) return { status: 'deferred',reason: 'motion-incumbent-binding' };
-    if (paidBirthCollision(options,paid)) return { status: 'deferred',reason: 'motion-incumbent-birth' };
-    const projected = createNativeStartupProjectionInput(state,() => ({ status: 'ready',workers }),observePaidMinerArrival(state,quote,paidMiners,guard,snapshots),roster)(quote,options,guard);
-    if (projected.status !== 'ready') return projected;
-    if (projected.input.initial?.couriers.length) return { status: 'deferred',reason: 'motion-incumbent-opening' };
-    const measured = compile(quote,options.births,guard);
-    if (measured.status !== 'ready') return measured;
-    return bindObservedMotion(state,quote,projected,measured,blockers,paid,guard);
+  const capture = createNativeStartupMotionCapture(state,snapshots,roster);
+  return (...args: Parameters<typeof capture>): NativeStartupProjection => {
+    const source = capture(...args);
+    return source.status === 'captured' ? source.assemble() : source;
   };
 }
 
-function bindObservedMotion(state: StatePort,quote: NativeMotionQuote,projected: Extract<NativeStartupProjection,{ status: 'ready' }>,
-  measured: Extract<NativeMotionGeometry,{ status: 'ready' }>,blockers: StartupProjectMotionInput['blockers'],
-  paid: readonly PaidCourierContinuation[],guard: () => boolean): NativeStartupProjection {
-  if (!guard()) return { status: 'deferred',reason: 'budget' };
-  const booked = observedOpeningBookings(state,quote,paid);
-  if (!booked) return { status: 'deferred',reason: 'motion-incumbent-stock' };
-  return bindMotion(projected,measured.geometry,blockers,booked);
+/** Capture all SDK and ledger operands before handing off the detached source assembly. */
+export function createNativeStartupMotionCapture(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>,roster?: StartupHomeRoster) {
+  const compile = createNativeStartupMotionGeometry(state,snapshots);
+  return (quote: NativeMotionQuote,options: NativeStartupProjectionOptions,blockers: StartupProjectMotionInput['blockers'],
+    guard: () => boolean = () => true,paid: readonly PaidCourierContinuation[] = [],paidMiners?: PaidMinerApproach) => {
+    if (!guard()) return deferred('budget');
+    const workers = paidMotionWorkers(quote,paid);
+    if (!workers) return deferred('motion-incumbent-binding');
+    if (paidBirthCollision(options,paid)) return deferred('motion-incumbent-birth');
+    const projected = createNativeStartupProjectionInput(state,() => ({ status: 'ready',workers }),observePaidMinerArrival(state,quote,paidMiners,guard,snapshots),roster)(quote,options,guard);
+    if (projected.status !== 'ready') return projected;
+    if (projected.input.initial?.couriers.length) return deferred('motion-incumbent-opening');
+    const measured = compile(quote,options.births,guard);
+    if (measured.status !== 'ready') return measured;
+    if (!guard()) return deferred('budget');
+    const booked = observedOpeningBookings(state,quote,paid);
+    if (!booked) return deferred('motion-incumbent-stock');
+    const captured = copyPlain({ blockers,booked });
+    return { status: 'captured' as const,assemble: () => bindMotion(projected,measured.geometry,captured.blockers,captured.booked) };
+  };
+}
+
+function deferred(reason: string) {
+  return { status: 'deferred' as const,reason };
 }
 
 function bindMotion(projected: Extract<NativeStartupProjection,{ status: 'ready' }>,
