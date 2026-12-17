@@ -1,0 +1,34 @@
+{
+  "issue": "ED-39",
+  "scope": "Exact Dismantle1 marker recruitment, engine wall damage and destruction, marker removal and home recall, with unrelated controller and decoy wall preserved",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 573,
+    "targeted": 10,
+    "targetedMilliseconds": 339,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "marked-dismantle",
+      "nativeSource": "83c236151b9dd0a78f7433eacc15c05282c1d9da",
+      "expectedStatus": "passed",
+      "bundleSha256": "7dcc6b68040bd8ade71e79386c2f384e54f74157c5c3d5b0dc9ef9f326092d6e",
+      "rawFile": "docs/evidence/marked-dismantle-dismantle-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "237998f4c05efc8b8002b51eaa4636a887080f9b20bc484215e550e0ad61bcae",
+      "uncompressedSha256": "2aadfc5435ac6fde30d613b171d25370980f5f546b41dae9f2adc5d2bb6fe564"
+    },
+    {
+      "scenario": "vassal",
+      "nativeSource": "83c236151b9dd0a78f7433eacc15c05282c1d9da",
+      "expectedStatus": "passed",
+      "bundleSha256": "6ca258002f804176c681b66a540fbd903a067df9623ed1e751fb7e10380429b1",
+      "rawFile": "docs/evidence/vassal-dismantle-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3e39a9c022f24bc5c40b26d6ba55ae7ed21c9aff70f043b0009a0d0662490029",
+      "uncompressedSha256": "2dcfbaccb4f9c3c7451fa163031da6514ef6671ca6e41b55000c7eff613cdb5c"
+    }
+  ]
+}
