@@ -1,5 +1,6 @@
 import { createMatrixSnapshots } from '../../adapters/screeps/matrix-snapshots';
 import { movementPosition } from '../../adapters/screeps/movement-traffic';
+import type { SpawnBoost } from '../../capabilities/spawning/boost';
 import type { BodyPart } from '../../capabilities/spawning/body';
 import { combatPairsOf, formationHaulers, formationTiles, pairMembers } from '../../features/expeditions/power-assignments';
 import type { CombatPair, PowerFormation } from '../../features/expeditions/power-assignments';
@@ -8,7 +9,7 @@ import { routeIntel } from '../native-power-bank-route';
 import { createRemoteLegPreparation } from '../remotes/assessment/travel';
 import { powerCorridor, powerReturnRoute } from './return-route';
 
-export interface RecruitBody { body: readonly BodyPart[]; outboundTicks?: number }
+export interface RecruitBody { body: readonly BodyPart[]; outboundTicks?: number; boost?: SpawnBoost }
 export type RecruitBodies = Record<'attacker' | 'healer' | 'hauler',RecruitBody> & { extraHaulers?: readonly RecruitBody[]; extraCombat?: readonly CombatPair<RecruitBody>[] };
 export function recruitmentBodies(bodies: RecruitBodies) {
   return [...combatPairsOf(bodies).flatMap(pairMembers),bodies.hauler,...(bodies.extraHaulers ?? [])];

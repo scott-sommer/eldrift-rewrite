@@ -10,10 +10,12 @@ export interface ExpeditionMember {
   role: 'combat' | 'haul';
   outboundTicks: number;
   returnTicks: number;
+  preparationTicks?: number;
 }
 export interface ExpeditionLaunchPolicy {
   rallyTicks: number;
   requireHaulAtRally?: boolean;
+  deployTogether?: boolean;
   pickupTicks: number;
   damagePerTick: number;
   sustainableTicks: number;
@@ -34,7 +36,8 @@ export function quotePowerLaunch(bank: PowerBankObservation,tick: number,spawnin
   const births = scheduledBirths(spawning,roster,guard);
   if (!births) return refused('budget');
   if (births.size !== roster.length) return refused('unfunded-roster');
-  const members = roster.map(item => memberSchedule(item,births.get(item.request)!,spawning.requests,tick));
+  const sharedDeparture = policy.deployTogether ? Math.max(...roster.map(item => readyOffset(item,births.get(item.request)!))) : 0;
+  const members = roster.map(item => memberSchedule(item,births.get(item.request)!,spawning.requests,tick,sharedDeparture));
   const fleet = fleetWindow(members,policy);
   if (fleet.combat.arrival >= fleet.combat.expiresAt) return refused('combat-endurance');
   if (fleet.haul.arrival >= fleet.haul.expiresAt) return refused('haul-lifetime');
@@ -58,11 +61,13 @@ function scheduledBirths(spawning: StartupSpawnInput,roster: readonly Expedition
   return matches;
 }
 
-function memberSchedule(member: ExpeditionMember,birth: StartupScheduledBirth,requests: readonly SpawnRequest[],tick: number): ScheduledMember {
+function memberSchedule(member: ExpeditionMember,birth: StartupScheduledBirth,requests: readonly SpawnRequest[],tick: number,sharedDeparture: number): ScheduledMember {
   const body = requests.find(request => request.id === member.request)!.body;
-  return { ...member,birth,arrival: tick+birth.activeAt+member.outboundTicks,expiresAt: tick+birth.activeAt+spawnedActiveTicks(body),
+  return { ...member,birth,arrival: tick+Math.max(sharedDeparture,readyOffset(member,birth))+member.outboundTicks,expiresAt: tick+birth.activeAt+spawnedActiveTicks(body),
     capacity: body.filter(part => part === 'carry').length*50 };
 }
+
+function readyOffset(member: ExpeditionMember,birth: StartupScheduledBirth) { return birth.activeAt+(member.preparationTicks ?? 0); }
 
 function fleetWindow(members: readonly ScheduledMember[],policy: ExpeditionLaunchPolicy) {
   const combat = members.filter(member => member.role === 'combat'), haul = members.filter(member => member.role === 'haul');
@@ -91,7 +96,7 @@ function validatePolicy(policy: ExpeditionLaunchPolicy): void {
 }
 function validMember(member: ExpeditionMember): boolean {
   return (member.role === 'combat' || member.role === 'haul') && typeof member.request === 'string' && member.request.length > 0
-    && boundedTicks(member.outboundTicks) && boundedTicks(member.returnTicks);
+    && boundedTicks(member.outboundTicks) && boundedTicks(member.returnTicks) && boundedTicks(member.preparationTicks ?? 0);
 }
 function boundedTicks(value: number): boolean { return natural(value) && value <= 10000; }
 function natural(value: number): boolean { return Number.isSafeInteger(value) && value >= 0; }

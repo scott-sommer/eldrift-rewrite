@@ -37,3 +37,14 @@ test('refuses travel that consumes the lifetime of a required expedition member'
   expect(quotePowerLaunch(bank,100,spawning(),[combat,{ ...haul,outboundTicks: 1500 }],policy))
     .toEqual({ status: 'refused',reason: 'haul-lifetime' });
 });
+
+test('reserves the required boost time before shared departure and then measures every leg', () => {
+  const boosted = { ...combat,preparationTicks: 20 };
+  const together = { ...policy,deployTogether: true,requireHaulAtRally: true };
+  expect(quotePowerLaunch(bank,100,spawning(),[boosted,haul],together)).toMatchObject({
+    status: 'quoted',quote: { brokenAt: 153,deliveredAt: 167 },
+    members: [{ arrival: 142 },{ arrival: 137 }],
+  });
+  expect(quotePowerLaunch({ ...bank,expiresAt: 153 },100,spawning(),[boosted,haul],together))
+    .toEqual({ status: 'refused',reason: 'bank-decay' });
+});

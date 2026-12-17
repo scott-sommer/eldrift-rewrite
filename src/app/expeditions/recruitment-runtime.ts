@@ -1,3 +1,4 @@
+import { recruitBoostStatus, releaseOrphanRecruitBoosts, releaseRecruitBoosts } from './recruit-boosts';
 import { combatPairsOf } from '../../features/expeditions/power-assignments';
 import { requestPowerHandoffVision } from './vision';
 import { bodyCost } from '../../capabilities/spawning/body';
@@ -25,15 +26,19 @@ export function admitPowerSpawn(state: StatePort,request: SpawnRequest,dispatch:
 function matchingOrder(expected: SpawnRequest,actual: SpawnRequest): boolean {
   return expected.name === actual.name && expected.room === actual.room && expected.priority === actual.priority
     && expected.expiresAt === actual.expiresAt && actual.readyAt >= expected.readyAt && !actual.placement
-    && !actual.admission && !actual.boost && actual.home === undefined
+    && !actual.admission && actual.home === undefined
+    && JSON.stringify(expected.boost) === JSON.stringify(actual.boost)
     && JSON.stringify(expected.body) === JSON.stringify(actual.body);
 }
 
 export function createNativePowerRecruitment(state: StatePort,dispatch: Dispatch) {
   const store = createPowerRecruitment(state);
   const feature: EmpireFeature = { id: 'power-recruitment',scope: 'empire',urgency: 'urgent',interval: 1,run() {
-    for (const plan of store.read()) {
+    const plans = store.read();
+    releaseOrphanRecruitBoosts(state,plans);
+    for (const plan of plans) {
       if (advanceRecruitment(state,dispatch,plan)) {
+        releaseRecruitBoosts(state,plan);
         createSpawnQueue(state,plan.home).cancelOwners(new Set([powerRecruitOwner(plan.bank)]));
         store.remove(plan.bank);
       }
@@ -42,7 +47,7 @@ export function createNativePowerRecruitment(state: StatePort,dispatch: Dispatch
   return { feature,claim() {
     for (const plan of store.read()) for (const order of plan.orders) {
       const unit = observedRecruit(order);
-      if (unit) dispatch.arbiter.claim(unit.name,'power-expedition:'+plan.bank);
+      if (unit && recruitBoostStatus(state,order,unit) === 'ready') dispatch.arbiter.claim(unit.name,'power-expedition:'+plan.bank);
     }
   } };
 }
@@ -50,14 +55,7 @@ export function createNativePowerRecruitment(state: StatePort,dispatch: Dispatch
 function advanceRecruitment(state: StatePort,dispatch: Dispatch,plan: PowerRecruitment): boolean {
   if (!availableHome(state,plan)) return true;
   const recruits = plan.orders.map(observedRecruit);
-  if (recruits.every(ready)) {
-    if (!Game.rooms[plan.target]) {
-      requestPowerHandoffVision(state,plan);
-      return false;
-    }
-    adoptRecruits(state,plan,recruits);
-    return true;
-  }
+  if (recruits.every(ready)) return handoff(state,plan,recruits);
   const pending = plan.orders.filter(order => !observedRecruit(order));
   if (pending.some(order => order.expiresAt <= Game.time)) return true;
   if (pending.length) {
@@ -65,6 +63,18 @@ function advanceRecruitment(state: StatePort,dispatch: Dispatch,plan: PowerRecru
     dispatch.activate();
   }
   return false;
+}
+
+function handoff(state: StatePort,plan: PowerRecruitment,recruits: readonly Creep[]) {
+  const boosts = plan.orders.map((order,index) => recruitBoostStatus(state,order,recruits[index]!));
+  if (boosts.includes('failed')) return true;
+  if (boosts.includes('waiting')) return false;
+  if (!Game.rooms[plan.target]) {
+    requestPowerHandoffVision(state,plan);
+    return false;
+  }
+  adoptRecruits(state,plan,recruits);
+  return true;
 }
 
 function adoptRecruits(state: StatePort,plan: PowerRecruitment,recruits: readonly Creep[]) {

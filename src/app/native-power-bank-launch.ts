@@ -1,3 +1,5 @@
+import { plannedCombatBoost } from './expeditions/paired-combat';
+import type { SpawnBoost } from '../capabilities/spawning/boost';
 import type { StartupSpawnInput } from '../capabilities/economy/startup/spawn-model';
 import type { BodyPart } from '../capabilities/spawning/body';
 import type { SpawnRequest } from '../capabilities/spawning/request';
@@ -14,7 +16,7 @@ import { peekState } from '../persistence/versioned-state';
 import type { StatePort } from '../persistence/versioned-state';
 import { observePowerBank } from './native-power-bank-observation';
 
-interface LaunchMember extends Omit<ExpeditionMember,'request'> { id: string; body: readonly BodyPart[] }
+interface LaunchMember extends Omit<ExpeditionMember,'request'> { id: string; body: readonly BodyPart[]; boost?: SpawnBoost }
 type TimingPolicy = Omit<ExpeditionLaunchPolicy,'damagePerTick' | 'sustainableTicks'>;
 type LaunchRequest = { roster: readonly LaunchMember[]; protectedEnergy: number }
   & ({ policy: ExpeditionLaunchPolicy; combatPairs?: undefined } | { policy: TimingPolicy; combatPairs: readonly BankCombatPair[] });
@@ -47,8 +49,11 @@ function quoteNativeLaunch(state: StatePort,home: Room,bank: StructurePowerBank,
 }
 
 function launchPolicy(request: LaunchRequest,horizon: number) {
-  if (!request.combatPairs) return request.policy;
-  const combat = forecastBankCombat(request.roster,request.combatPairs,{ attack: ATTACK_POWER,heal: HEAL_POWER,reflected: POWER_BANK_HIT_BACK });
+  if (!request.combatPairs) return request.roster.some(member => member.boost) ? { reason: 'unpriced-combat-boost' } : request.policy;
+  const roles = new Map(request.combatPairs.flatMap(pair => [[pair.attacker,'attack'],[pair.healer,'heal']] as const));
+  const roster = request.roster.map(member => ({ ...member,...plannedCombatBoost(member.body,member.boost,roles.get(member.id)) }));
+  if (roster.some(member => 'reason' in member)) return { reason: 'invalid-combat-boost' };
+  const combat = forecastBankCombat(roster,request.combatPairs,{ attack: ATTACK_POWER,heal: HEAL_POWER,reflected: POWER_BANK_HIT_BACK });
   if ('reason' in combat) return combat;
   return { ...request.policy,...combat,sustainableTicks: horizon };
 }
@@ -65,10 +70,10 @@ function plannedRoster(queue: readonly SpawnRequest[],home: string,bank: string,
   const identity = (id: string) => owner+':'+id;
   const orders = members.map(member => {
     const id = identity(member.id);
-    return { id,owner,room: home,name: id,priority,readyAt: 0,expiresAt: horizon,body: member.body };
+    return { id,owner,room: home,name: id,priority,readyAt: 0,expiresAt: horizon,body: member.body,...(member.boost ? { boost: member.boost } : {}) };
   });
-  const roster = members.map(({ id,role,outboundTicks,returnTicks }) =>
-    ({ request: identity(id),role,outboundTicks,returnTicks }));
+  const roster = members.map(({ id,role,outboundTicks,returnTicks,boost }) =>
+    ({ request: identity(id),role,outboundTicks,returnTicks,preparationTicks: boost?.timeout ?? 0 }));
   return { orders,roster };
 }
 

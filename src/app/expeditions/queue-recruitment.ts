@@ -40,10 +40,10 @@ function stageRecruitment(state: StatePort,home: Room,bank: StructurePowerBank,d
   const roles = expeditionRoles(request.formation), bodies = recruitmentBodies(request.bodies);
   const pairs = combatRolePairs(combatPairsOf(request.formation).length), firstHauler = pairs.length*2;
   const launch = previewPowerBankLaunch(state,home.name,bank.id,{
-    roster: roles.map((id,index) => ({ id,role: index >= firstHauler ? 'haul' : 'combat',body: bodies[index]!.body,
+    roster: roles.map((id,index) => ({ id,role: index >= firstHauler ? 'haul' : 'combat',...bodies[index]!,
       outboundTicks: clocks.outbound[index]!,returnTicks: index >= firstHauler ? Math.max(request.returnTicks ?? 0,clocks.returning[index-firstHauler]!) : 0 })),
     combatPairs: pairs,protectedEnergy: request.protectedEnergy,
-    policy: { requireHaulAtRally: true,rallyTicks: 0,pickupTicks: 1,maximumEnergyPerPower: request.maximumEnergyPerPower },
+    policy: { requireHaulAtRally: true,deployTogether: true,rallyTicks: 0,pickupTicks: 1,maximumEnergyPerPower: request.maximumEnergyPerPower },
   });
   if (launch.status !== 'quoted') return launch;
   const plan = buildRecruitment(home,bank,request,launch);
@@ -60,10 +60,10 @@ function buildRecruitment(home: Room,bank: StructurePowerBank,request: RecruitRe
     const birth = launch.members.find(member => member.request === 'power-preview:'+bank.id+':'+role)!.birth;
     const id = powerRecruitName(bank.id,role);
     return { id,name: id,room: home.name,owner,priority: launch.priority,readyAt: tick+birth.startAt,
-      expiresAt: tick+birth.startAt+slack+1,body: bodies[index]!.body };
+      expiresAt: tick+birth.startAt+slack+1,body: bodies[index]!.body,...(bodies[index]!.boost ? { boost: bodies[index]!.boost! } : {}) };
   };
   return { bank: bank.id,home: home.name,target: bank.pos.roomName,x: bank.pos.x,y: bank.pos.y,formation: request.formation,
-    protectedEnergy: request.protectedEnergy,expiresAt: tick+Math.max(...launch.members.map(member => member.birth.activeAt))+slack+1,
+    protectedEnergy: request.protectedEnergy,expiresAt: tick+Math.max(...launch.members.map(member => member.birth.activeAt+(member.preparationTicks ?? 0)))+slack+1,
     orders: expeditionRoles(request.formation).map(orderFor) };
 }
 

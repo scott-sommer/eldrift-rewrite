@@ -22,3 +22,11 @@ test('requires a dedicated healer for each attacker and accounts for every comba
     .toEqual({ reason: 'combat-pairing' });
   expect(forecastBankCombat([attacker,second,healer],[pair],rules)).toEqual({ reason: 'combat-pairing' });
 });
+
+test('prices boosted damage, reflected damage and dedicated boosted healing together', () => {
+  const striker = { ...combat('attack',['move','move','move','attack','attack']),attackMultiplier: 4 };
+  const medic = { ...healer,healMultiplier: 4 };
+  expect(forecastBankCombat([striker,medic],[pair],rules)).toEqual({ damagePerTick: 240 });
+  expect(forecastBankCombat([striker,healer],[pair],rules)).toEqual({ reason: 'combat-hit-back' });
+  expect(forecastBankCombat([{ ...attacker,attackMultiplier: 4 },medic],[pair],rules)).toEqual({ reason: 'combat-hit-back' });
+});

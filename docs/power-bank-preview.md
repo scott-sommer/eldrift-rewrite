@@ -121,3 +121,9 @@ Each additional attacker has a dedicated healer and two distinct formation tiles
 Returning creeps clear the room border before the lifecycle counts them home. Run node tools/engine/smoke.cjs --power-bank-multi-combat to verify two pairs attacking together and two haulers delivering the recovered power. This mode uses unboosted bodies.
 
 On 181757a two attackers each struck for 60 damage per tick across 10 engagement ticks. Both haulers returned 750 power, and the expedition completed at tick 306 after the returning squad cleared the home border. The one-pair control, smoke 78, focused 12 and quality passed. [Native multi-pair evidence](evidence/power-bank-preview.json).
+
+## Required combat boosts
+
+Operator-authorized recruitment accepts a boost contract on attacker and healer body entries. Specify a single required ATTACK or HEAL compound, the full count of that body part, and a timeout in ticks. The forecast accounts for compound effects, reflected damage and shared departure after lab preparation. Before deployment, recruitment requires confirmation from the existing industry boost job and checks the actual parts and compound. If a required job fails or expires, the squad stays home and the job is released through the industry owner.
+
+Run node tools/engine/smoke.cjs --power-bank-boosted for confirmed attack and heal boosts followed by a native delivery. Run node tools/engine/smoke.cjs --power-bank-missing-boost to verify an unavailable healer compound prevents deployment. The automatic planner still selects unboosted squads. Movement, damage reduction, and capacity boosts are outside this operator contract.
