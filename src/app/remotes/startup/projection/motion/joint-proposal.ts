@@ -18,7 +18,7 @@ type PaidBinding = Extract<ReturnType<ReturnType<typeof createNativePaidCourierC
 export type PreparePaidSearch = () => ReturnType<PaidBinding['prepare']>;
 export type BeginPaidExit = NonNullable<ReturnType<PaidBinding['prepareExitDetour']>>;
 type Probe = (group: PaidHomeGroup,opening: PaidCourierContinuation,expected: PaidCourierContinuation,measure: (options: PaidCourierContinuationOptions) => PaidCourierContinuationResult,prepare: PreparePaidSearch,beginExit: BeginPaidExit | undefined) => void;
-export type JointCompilePhase = 'approvals' | 'paid-observation' | 'paid-observation-reused' | 'paid-routes' | 'paid-routes-reused' | 'home-projection' | 'collection-detours';
+export type JointCompilePhase = 'approvals' | 'paid-observation' | 'paid-observation-reused' | 'paid-routes' | 'paid-routes-reused' | 'detour-capture' | 'home-projection' | 'collection-detours';
 type Groups = Parameters<ReturnType<typeof createNativeStartupHomeMotionCapture>>[0][number][];
 
 /** Compile the proposed and previously paid cohorts against one observation and home economy. */
@@ -43,16 +43,19 @@ export function compileNativeJointProposal(state: StatePort,structures: StartupS
     groups.push({ quote: peer,options: { ...options,births: [] },paid: paid.couriers,blockers: [],
       paidMiners: { names: cohort.workers.filter(worker => worker.body.includes('work')).map(worker => worker.request),maximumOps: config.remoteMaximumPathOps } });
   }
+  if (!guard()) return deferred('budget');
+  const peers = groups.slice(1).map(group => group.quote.plan);
+  const detours = prepareJointDetours(state,quote,peers,config.remoteMaximumPathOps,guard,snapshots);
+  phase?.('detour-capture');
   const projected = createNativeStartupHomeMotionCapture(state,snapshots)(groups,guard,observeHome);
   phase?.('home-projection');
   if (projected.status !== 'captured') return projected;
-  const peers = groups.slice(1).map(group => group.quote.plan);
-  if (!guard()) return deferred('budget');
-  const detours = prepareJointDetours(state,projected.input,quote,peers,config.remoteMaximumPathOps,guard,snapshots);
-  const assembled = finishJointDetours(detours(guard),guard);
+  const bindDetours = finishJointDetours(detours(guard),guard);
+  if (!bindDetours) return deferred('budget');
+  const assembled = finishJointDetours(bindDetours(projected.input,guard),guard);
   if (!assembled) return deferred('budget');
   phase?.('collection-detours');
-  observeDetours?.(captured => detours(() => true,captured),assembled,projected.observedAt);
+  observeDetours?.(detours,assembled,projected.observedAt);
   return { ...projected,input: assembled };
 }
 

@@ -52,7 +52,8 @@ function verifyPlannedMiner(memory,forecast,couriers) {
     assert.ok(home.slices.reduce((sum,slice) => sum+slice.steps,0) >= 13,'home assembly must advance measured travel legs');
     const detours = memory.pipelineStagedJointDetours;
     assert.equal(detours?.matches,true,'later detour measurements must match the synchronous home input');
-    assert.ok(detours.slices.length >= 4 && detours.slices[0].tick > home.completedAt,'detours must start from the staged home input');
+    assert.ok(detours.measurement.length >= 2 && detours.measuredAt < home.completedAt,'collection searches must finish before home assembly');
+    assert.ok(detours.slices.length >= 3 && detours.slices[0].tick > home.completedAt,'detour binding must consume the staged home input');
     assert.equal(memory.pipelineJointDeadline?.openingSlices[0]?.tick,detours.completedAt,'deadline planner must open from the staged detour result');
   }
   const frameOrder = (a,b) => a.tick-b.tick || a.request.localeCompare(b.request);

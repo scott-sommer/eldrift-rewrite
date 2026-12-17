@@ -6,15 +6,19 @@ import type { TransitPlan, TransitState } from './model';
 /** Normalize PathFinder exits to actual landing coordinates once, before simulation. */
 export function createTransitPlan(input: TransitPlan): TransitPlan {
   validatePlan(input);
-  let current = { ...input.origin };
+  return { ...input,origin: { ...input.origin },path: normalizeTransitPath(input.origin,input.path) };
+}
+
+export function normalizeTransitPath(origin: TransitPlan['origin'],points: TransitPlan['path']) {
+  let current = { ...origin };
   const path = [];
-  for (const point of input.path) {
+  for (const point of points) {
     if (withinRange(current,point,0)) continue;
     const step = movementTransition(current,stepDirection(current,point));
     if (!step) throw new Error('Disconnected transit path');
     current = { ...step.landing }; path.push(current);
   }
-  return { ...input,origin: { ...input.origin },path };
+  return path;
 }
 export function initialTransitState(plan: TransitPlan,readyAt: number,fatigue = 0): TransitState {
   if (![readyAt,fatigue].every(Number.isSafeInteger) || readyAt < 0 || fatigue < 0) throw new Error('Invalid transit opening clock');
