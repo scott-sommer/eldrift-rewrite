@@ -1,6 +1,6 @@
 {
   "issue": "ED-35",
-  "scope": "Assigned Source Keeper patrol, native lair timing and safe recall",
+  "scope": "Assigned Source Keeper patrol, timed extraction, native lair timing and safe recall",
   "native": [
     {
       "scenario": "keeper-patrol",
@@ -31,6 +31,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "0bac709419d8404cc9af2a12b3eee74bdc10091d5589723614c6ca8f09ec67cb",
       "uncompressedSha256": "c356ef30f1c42f0ccd44851234bc7d310bb90c2c309874db2dbb47c76eb69428"
+    },
+    {
+      "scenario": "keeper-extraction",
+      "nativeSource": "65aa698a2f08b03dabecf5e0eb8871fba1f6f0fa",
+      "expectedStatus": "passed",
+      "bundleSha256": "386f3a17bbfb8a6ec289260b5eea3b91cf8683f101159ccd5cd4c46b8a3f7561",
+      "rawFile": "docs/evidence/keeper-extraction.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3f5196ea70e772dd416ad82e64c34bc10f4a612b1e78afed6e47293908100948",
+      "uncompressedSha256": "61fdea61ccf1e513117eec8424c266ddc508eb39029f13678c4b3b4ef6fc17c0"
+    },
+    {
+      "scenario": "keeper-patrol-retreat-current",
+      "nativeSource": "65aa698a2f08b03dabecf5e0eb8871fba1f6f0fa",
+      "expectedStatus": "passed",
+      "bundleSha256": "63ee7ff039500fe19f92adf9d89e5893cf8128e3d37c45e3c9e0cb0184acbaf9",
+      "rawFile": "docs/evidence/keeper-patrol-retreat-current.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b223d3746c2c618afcb8156de853bdd7b0e29e994fbb3a7508075cd2eb9bc7e3",
+      "uncompressedSha256": "f9314240296263c75d2ec03cb46cf10c53a72d268c6afd7d6de6d5daf240ed67"
     }
   ]
 }
