@@ -412,3 +412,9 @@ The clean native probe finished at tick 122 of 127 and agreed with the synchrono
 The native state port can validate the detached snapshot before publishing it. The schema layer uses this operation where available. Existing ports retain the defensive-copy path. A rejected native update leaves the previous record intact.
 
 Two isolated 180-tick diagnostics passed on the same bundle. Both reached frame 301, matched the synchronous control and released the checkpoint. The first finished at tick 118 of 127 with 21 commands, all under 5 ms. The repeat finished at tick 122 with four of 25 commands above 5 ms and a 9.80 ms maximum. Median warm post-guard CPU for advancing slices beyond frame 60 was 1.05 and 1.24 ms, compared with 1.45 ms in the prior roster-reuse run. Opening still took 8.08 and 7.52 ms. The slice budget is still not repeatable. See [both native runs](evidence/startup-native-joint-validated-write.json).
+
+## Guarded forecast opening
+
+The shared planning job can yield between encoding, decoding, input preparation, project creation, and checkpoint capture. The durable job first appears on a successful write, and each resumed opening is checked against the saved revision and original proposal expiry. The synchronous start entry point still uses these same stages.
+
+Both isolated 180-tick probes opened on tick 98, completed all 301 frames at tick 113 of 127, matched the synchronous forecast, and released the checkpoint. Opening had two slices per run, with maxima of 3.64 and 3.24 ms. Both runs had 15 forecast commands, including cold recovery, with maxima of 4.16 and 4.19 ms. The compiler diagnostic still took 30.61 and 30.82 ms, and these runs do not establish production admission or receipt parity. See [both staged opening runs](evidence/startup-native-joint-staged-opening.json).

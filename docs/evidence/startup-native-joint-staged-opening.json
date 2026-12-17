@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Two native deadline diagnostics with guarded forecast opening",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-staged-opening-first",
+      "nativeSource": "b50d970027ce3f978971104b7d94d0857041ee6c",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "ab0b633978f86cee7c12e10356026df7b8d2ea350e1ba98fa7a65123052f8307",
+      "rawFile": "docs/evidence/startup-native-joint-staged-opening-first.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3ed0c1bfae8ba5c39f1f1314e60f93bcc9042f0e2213583ab98456c83d34934a",
+      "uncompressedSha256": "c156069a9ec20df1ebf52364dad4e4b40bb0175f4d4c110045433b1f9e92496d"
+    },
+    {
+      "scenario": "configured-shared-joint-staged-opening-repeat",
+      "nativeSource": "b50d970027ce3f978971104b7d94d0857041ee6c",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "ab0b633978f86cee7c12e10356026df7b8d2ea350e1ba98fa7a65123052f8307",
+      "rawFile": "docs/evidence/startup-native-joint-staged-opening-repeat.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1f92bb8bb3cdf534f8a64559ba96af6ae3df375197f83f7bd266d6297ac7f3be",
+      "uncompressedSha256": "1f5dffb4d09ebe51c963ffdcba32a93ba46c52bb25a037290b0413f9edd2bf1c"
+    }
+  ]
+}
