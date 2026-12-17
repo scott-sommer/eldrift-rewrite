@@ -45,13 +45,16 @@ async function addAlternateHome(server,bot) {
 async function verifyAlternateHome(memory,server,fleet,rows,loss) {
   const arrived = rows.find(row => row.units.some(unit => unit.id === loss.unit && unit.room === 'E1N1' && unit.cargo === loss.cargo));
   const delivered = rows.find(row => row.units.some(unit => unit.id === loss.unit && unit.room === 'E1N1' && unit.cargo === 0));
-  const receipts = memory.remoteFleetEvacuation?.[loss.unit] ?? {};
+  const allReceipts = memory.remoteFleetEvacuation ?? {};
+  const receipts = allReceipts[loss.unit] ?? {};
+  const recovered = Object.values(allReceipts).flatMap(Object.values).reduce((sum,amount) => sum+amount,0);
   const { db } = await server.world.load();
   const storage = await db['rooms.objects'].findOne({ room: 'E1N1',type: 'storage' });
-  fleet.evacuation = { arrived: arrived?.tick,delivered: delivered?.tick,receipts,storageEnergy: storage.store.energy };
+  fleet.evacuation = { arrived: arrived?.tick,delivered: delivered?.tick,receipts,allReceipts,storageEnergy: storage.store.energy };
   assert.ok(arrived && delivered && delivered.tick > arrived.tick);
   assert.deepEqual(Object.values(receipts),[loss.cargo]);
-  assert.equal(storage.store.energy,loss.cargo);
+  assert.equal(storage.store.energy,recovered);
+  assert.ok(fleet.reloads.includes(delivered.tick),'recovery transfer confirmation must cross a code reload');
 }
 
 module.exports = { loseFleetHome,verifyFleetHomeLoss,addAlternateHome };
