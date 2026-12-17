@@ -32,7 +32,8 @@ const state = createMemoryPort(() => Memory);
 let runtime: ReturnType<typeof createNativeBot> | undefined;
 export function loop(): void {
   const memory = Memory as ConfiguredPipelineMemory;
-  if (memory.pipelineJointResetMode && Game.time === 170) {
+  const resetAt = memory.pipelineJointResetMode === 'after-quote' ? 300 : 170;
+  if (memory.pipelineJointResetMode && Game.time === resetAt) {
     runtime = undefined;
     memory.pipelineJointResetAt = Game.time;
   }

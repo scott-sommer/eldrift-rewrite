@@ -47,8 +47,11 @@ function verifyJointAdmission(memory,evidence) {
   if (memory.pipelineJointResetMode) {
     const tick = memory.pipelineJointResetAt,moves = memory.pipelineJointPostResetMoves ?? {};
     const snapshot = memory.eldrift.records['remoteStartupJointGuidance/W0N1']?.data;
-    evidence.nativeJointAdmission.recovery = { tick,moves,snapshotEpoch: snapshot?.query?.observedAt };
-    assert.equal(tick,170);
+    const quoteExpiresAt = snapshot?.query?.expiresAt,routeExpiresAt = snapshot?.expiresAt;
+    evidence.nativeJointAdmission.recovery = { tick,moves,snapshotEpoch: snapshot?.query?.observedAt,quoteExpiresAt,routeExpiresAt };
+    const late = memory.pipelineJointResetMode === 'after-quote';
+    assert.equal(tick,late ? 300 : 170);
+    if (late) assert.ok(quoteExpiresAt < tick && tick < routeExpiresAt,'reset must be after quote expiry and within approved guidance');
     assert.equal(snapshot?.query?.observedAt,approval.observedAt,'recovery must use the previously approved snapshot');
     assert.ok(approval.approvedAt < tick);
     assert.ok(approval.births.filter(birth => birth.owner.endsWith(',"courier"]')).every(birth => moves[birth.request] >= tick && moves[birth.request] <= tick+12),
