@@ -1,6 +1,6 @@
 {
   "issue": "ED-35",
-  "scope": "Assigned Source Keeper patrol, timed extraction, native lair timing and safe recall",
+  "scope": "Assigned Source Keeper patrol, timed extraction, native lair timing, safe recall and depot loss recovery",
   "native": [
     {
       "scenario": "keeper-patrol",
@@ -51,6 +51,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "b223d3746c2c618afcb8156de853bdd7b0e29e994fbb3a7508075cd2eb9bc7e3",
       "uncompressedSha256": "f9314240296263c75d2ec03cb46cf10c53a72d268c6afd7d6de6d5daf240ed67"
+    },
+    {
+      "scenario": "keeper-depot-loss",
+      "nativeSource": "b8cb910e4a0d9c75710cfb1a7dade30f963a8007",
+      "expectedStatus": "passed",
+      "bundleSha256": "ab2a4eb5e13e8fa73fedf30487a743a5311b6ade115410fb8bb50e807e80edcc",
+      "rawFile": "docs/evidence/keeper-depot-loss.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "91154c136140bf7a5a37239acb4a70d114e9c808562163f53e88b95ad2fbcc93",
+      "uncompressedSha256": "20c395e4e0e3f3dd4b0ada2ff662e81c1769d6ca23c1164e52164a258a3f2cb2"
+    },
+    {
+      "scenario": "keeper-extraction-depot-control",
+      "nativeSource": "b8cb910e4a0d9c75710cfb1a7dade30f963a8007",
+      "expectedStatus": "passed",
+      "bundleSha256": "ab2a4eb5e13e8fa73fedf30487a743a5311b6ade115410fb8bb50e807e80edcc",
+      "rawFile": "docs/evidence/keeper-extraction-depot-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d4a18d299b535da27b38bd49be34d6fbbe57ec3ed88f4976e0c696c29a810e21",
+      "uncompressedSha256": "f0d2f0c5eb7cc673d70c31ef6bc15bf358b06bb9a5daacdb9db34ffb3802b53e"
     }
   ]
 }
