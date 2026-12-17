@@ -1,0 +1,31 @@
+{
+  "issue": "ED-39",
+  "scope": "Periodic CreateRoom admission, wrong-controller-tile refusal, GCL-gated recruitment and native ownership confirmation with Upgrade Room claim control",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 4,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "expansion-claim",
+      "nativeSource": "d6ac072fe64b2e33bb92f6006f8e95263542c23c",
+      "expectedStatus": "passed",
+      "bundleSha256": "0ce9052d812f443e14b6c5539e34feaf3a4ec425026ef2e9ab7e044d83af2be3",
+      "rawFile": "docs/evidence/expansion-claim-expansion-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "fbb0b2870192e4cb3670ef3a663e8ae6e64c866114cbf5d84541c91e1f4259d1",
+      "uncompressedSha256": "4262ef213b76b33f7d7e868c528172cae5b07483601dcc666226aa3d8aa70318"
+    },
+    {
+      "scenario": "upgrade-claim",
+      "nativeSource": "d6ac072fe64b2e33bb92f6006f8e95263542c23c",
+      "expectedStatus": "passed",
+      "bundleSha256": "c883f92f33dbeea219f4582649f2bdf05a69f3f41b1ede2075a3d61d3e8525e9",
+      "rawFile": "docs/evidence/upgrade-claim-expansion-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "67fcb234d0d292eabfa96a5ba1994e84abd2290862669f7bdc57833fd793d80a",
+      "uncompressedSha256": "ba2c8dd4a04e269517e21df804947c049d1ba881af080483ae0bd952510509c8"
+    }
+  ]
+}
