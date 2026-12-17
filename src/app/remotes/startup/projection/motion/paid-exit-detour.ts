@@ -7,12 +7,12 @@ import type { PaidCourierContinuation } from './continuation-model';
 import type { createMotionTerrain } from './terrain';
 
 /** Only the affected recurring legs need new geometry. The paid opening stays bound to the primary route. */
-export function* stagePaidExitDetour(primary: PaidCourierContinuation,exit: Position,terrain: ReturnType<typeof createMotionTerrain>,
+export function* stagePaidExitDetour(primary: PaidCourierContinuation,exits: readonly Position[],terrain: ReturnType<typeof createMotionTerrain>,
   measure: (leg: 'empty' | 'loaded') => StaticTravelLeg | undefined,guard: () => boolean): Generator<void,PaidCourierContinuation> {
   const exitDetour: NonNullable<PaidCourierContinuation['route']['exitDetour']> = {};
   for (const leg of ['empty','loaded'] as const) {
     const base = primary.route[leg];
-    if (!base.path.some(tile => withinRange(tile,exit,0))) continue;
+    if (!base.path.some(tile => exits.some(exit => withinRange(tile,exit,0)))) continue;
     if (!guard()) break;
     const alternate = measure(leg);
     if (alternate?.path && fitsRetirement(primary,leg,alternate.ticks) && !terrain.path(base.origin,alternate.path,guard)) {

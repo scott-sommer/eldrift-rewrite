@@ -55,9 +55,9 @@ export function createNativePaidCourierContinuation(state: StatePort,snapshots =
       const result = prepared.advance(guard);
       return result.status === 'pending' ? { status: 'deferred',reason: 'budget' } : result;
     }
-    function prepareExitDetour(exit: Position) {
-      const blockedExit = { ...exit };
-      const requests = continuationRequests(context,basis,{ blocked: [blockedExit] });
+    function prepareExitDetour(exits: readonly Position[]) {
+      const blocked = exits.map(exit => ({ ...exit }));
+      const requests = continuationRequests(context,basis,{ blocked });
       if (Game.time !== epoch || !guard() || !requests) return undefined;
       const environment = nativeMotionEnvironment(matrices,rooms);
       const searches = [requests[1]!,requests[2]!].map(request =>
@@ -65,7 +65,7 @@ export function createNativePaidCourierContinuation(state: StatePort,snapshots =
       return function* begin(primary: PaidCourierContinuation,admit: () => boolean): ReturnType<typeof stagePaidExitDetour> {
         if (primary.observedAt !== epoch || primary.unit !== basis.observed.unit ||
           primary.source !== context.cohort.source || primary.topologyVersion !== matrices.version) return primary;
-        return yield* stagePaidExitDetour(primary,blockedExit,createMotionTerrain(environment),leg => {
+        return yield* stagePaidExitDetour(primary,blocked,createMotionTerrain(environment),leg => {
           const search = searches[leg === 'empty' ? 0 : 1]!;
           const measured = search.status === 'ready' ? search.measure(admit) : search;
           return measured.status === 'complete' ? measured : undefined;

@@ -44,6 +44,7 @@ export function captureNativeJointProposal(state: StatePort,structures: StartupS
   phase?.(paidApprovals ? 'approvals-reused' : 'approvals');
   const groups: Groups = [{ quote,options,paidNames: [],blockers: [] }];
   const couriers: CourierCapture[] = [];
+  const exits = [quote.plan.spawn.exit,...scheduledExitTiles(roster,options.horizon)];
   for (const cohort of input.shared?.cohorts ?? []) {
     const approval = approvals.find(row => row.job.source === cohort.source && row.job.room === cohort.room && row.job.generation === cohort.generation && row.job.observedAt === cohort.observedAt && row.approvedAt === cohort.approvedAt);
     if (!approval) return deferred('missing-paid-approval');
@@ -52,7 +53,7 @@ export function captureNativeJointProposal(state: StatePort,structures: StartupS
       (origin,target,policy,admit) => corridors.route(config,origin,target,policy,admit),quote.facts);
     phase?.(paidObservationPhase(peer,approval.quote));
     if (peer.status !== 'complete') return deferred('paid-travel:'+peer.reason);
-    const paid = capturePaidRoutes(compile,group,config,quote.plan.spawn.exit,guard,peer,retainedOpening);
+    const paid = capturePaidRoutes(compile,group,config,exits,guard,peer,retainedOpening);
     if (paid.status !== 'ready') return paid;
     phase?.('paid-capture');
     couriers.push(...paid.couriers);
@@ -95,16 +96,23 @@ function paidObservationPhase(peer: ReturnType<typeof observePaidMotionQuote>,ap
     ? 'paid-observation-reused' : 'paid-observation';
 }
 
+function scheduledExitTiles(roster: RemoteStartupProposalObservation['roster'],horizon: number): Position[] {
+  return (roster?.queued ?? []).flatMap(request => request.placement && !request.admission
+    && request.readyAt <= Game.time+horizon && request.expiresAt > Game.time && request.body.every(part => part === 'move')
+    ? [request.placement.exit] : []);
+}
+
 function capturePaidRoutes(compile: ReturnType<typeof createNativePaidCourierContinuation>,group: PaidHomeGroup,config: Readonly<RuntimeConfig>,
-  selectedExit: Position,guard: () => boolean,peer: NativeMotionQuote,retainedOpening?: RetainedOpening) {
+  exits: readonly Position[],guard: () => boolean,peer: NativeMotionQuote,retainedOpening?: RetainedOpening) {
   const couriers: CourierCapture[] = [];
+
   for (const worker of group.cohort.workers.filter(worker => !worker.body.includes('work'))) {
     const bound = compile.bindObservation({ ...group,paid: worker },config,guard);
     if (bound.status !== 'ready') return deferred(worker.request+':'+bound.reason);
     const prepare = () => bound.prepare({ blocked: [],...(retainedOpening && { retainedOpening }) },peer);
     const primary = prepare();
     if (primary.status !== 'ready') return deferred(worker.request+':'+primary.reason);
-    couriers.push({ name: worker.request,group,primary,prepare,measure: bound.measure,beginExit: bound.prepareExitDetour(selectedExit) });
+    couriers.push({ name: worker.request,group,primary,prepare,measure: bound.measure,beginExit: bound.prepareExitDetour(exits) });
   }
   return { status: 'ready' as const,couriers };
 }
