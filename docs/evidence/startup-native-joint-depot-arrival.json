@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Measured equal-cost depot arrival bridge with live household occupancy selection",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-depot-arrival",
+      "nativeSource": "738469bc50f8daa8c88bc2bcade8da83a49871c1",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "f99248d2bed1d5e954dc59271281f1b103e77c3adf17dcbe60343659f9cb576d",
+      "rawFile": "docs/evidence/startup-native-joint-depot-arrival.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "22a2256e64ab6c23ece2afdafa6acbcf8d2071076224166fd969275eb29da211",
+      "uncompressedSha256": "206b415de5920de86e0787c57b5402e1854a0b20d405175fdb19c9f861cc6e12"
+    }
+  ]
+}
