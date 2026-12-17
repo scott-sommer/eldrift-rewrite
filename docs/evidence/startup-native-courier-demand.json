@@ -380,6 +380,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "67a9ee9e2b37b82a2f31de6146d801feffbc237668fcc8b2497da3dfbc8a522d",
       "uncompressedSha256": "c5358fa1b5117ba925dff909dda740b7964456332f8b40cba7d7047a0034a86e"
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing",
+      "nativeSource": "6e6e3015cbe3b0b3b0f1283221a938c244b88db7",
+      "expectedStatus": "failed",
+      "bundleSha256": "08a49cf3ed9a01fc9aa6c625865af310156533fef1aa707f343219738283b6ea",
+      "rawFile": "docs/evidence/startup-native-hauling-publication.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b8fea546b52157b9a93fa53cc223552504a80018d7c8f88106bc61eb2070973d",
+      "uncompressedSha256": "2132385237c740b8d9018ff3319b0d8b174def8ed3403749e6e3cc74393cf4ee"
     }
   ]
 }
