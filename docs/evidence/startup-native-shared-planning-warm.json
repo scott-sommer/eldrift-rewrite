@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Bounded native shared forecast with warm continuation and forced cold recovery",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-planning-job",
+      "nativeSource": "53db030c3e1fbfeb31d3015fc54b7f23a6b64d77",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "da371eb88eec8acb3537066c2bc087f94f06f5d6eef4edf318eb10d3134741ad",
+      "rawFile": "docs/evidence/startup-native-shared-planning-warm.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "8c4c7af308a44c1d0b63432b82864d81db37d03c355ba7adbe96854d4fe55282",
+      "uncompressedSha256": "0e3edc41a8e33af499733ef09c392f1db4cc974fbb3dd3b668e10a64fe509c36"
+    }
+  ]
+}

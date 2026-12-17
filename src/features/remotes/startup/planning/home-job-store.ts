@@ -36,7 +36,7 @@ export function createHomeJobStore(state: StatePort,home: string) {
       if (revision !== current.revision || clock < current.clock) return 'conflict';
       const next = { revision: revision+1,clock,job };
       if (JSON.stringify(next).length > maximumRecordLength) return 'capacity';
-      openState(state,key,schema);
+      if (current.revision === 0) openState(state,key,schema);
       saveState(state,key,schema,next);
       return 'saved';
     },

@@ -28,3 +28,19 @@ test('shared home planning resumes from detached state and fences stale or expir
   expect(restored.withdraw({ ...command,revision: 3,tick: 21 })).toBe(true);
   expect(restored.read()).toMatchObject({ revision: 4,job: null });
 });
+
+test('a competing revision discards speculative warm progress',() => {
+  const state = createMemoryPort(() => memory),memory = {};
+  const first = createSharedStartupPlanningJob(state,'W0N1'),other = createSharedStartupPlanningJob(state,'W0N1');
+  const input = startupHomeBirthInput(),expected = createStartupHomeProject(input);
+  expected.advance(31);
+  const command = { revision: 1,tick: 11,binding: 'shared' };
+  expect(first.start(0,{ binding: command.binding,observedAt: 10,expiresAt: 20 },input).status).toBe('saved');
+  let checks = 0;
+  expect(first.advance(command,8,() => {
+    if (++checks === 3) expect(other.advance(command,3)).toMatchObject({ status: 'advanced',through: 3 });
+    return true;
+  })).toEqual({ status: 'deferred',reason: 'conflict' });
+  expect(first.advance({ ...command,revision: 2,tick: 12 },28)).toMatchObject({ status: 'complete',through: 31 });
+  expect(first.result({ ...command,revision: 3,tick: 12 })).toEqual(expected.result());
+});

@@ -26,7 +26,7 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
   const saved = checkpoint === undefined ? undefined : readStartupHomeCheckpoint(input,checkpoint);
   const timeline = createStartupProjectTimeline(startupHomeTimelineInput(input),saved);
   const sink = createStartupSink(input.sink,input.spawning.cash,saved?.sink),births: StartupScheduledBirth[] = [...(saved?.timeline.births ?? [])];
-  let tick = saved?.tick ?? 0;
+  let tick = saved?.tick ?? 0,binding = saved?.binding;
   const outside = createHomeOutsideMotion(input.outsideMotion,saved?.outside);
   const sources = startupHomeSources(input,saved,births,tick),due = startupHomeDue(saved);
   const ports = { legal: (request: { to: Parameters<typeof tileKey>[0]; via?: Parameters<typeof tileKey>[0] }) => input.terrain.has(tileKey(request.to)) && input.terrain.has(tileKey(request.via ?? request.to)),
@@ -69,7 +69,7 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
   }
   return {
     checkpoint(): StartupHomeCheckpoint {
-      return boundedProjectCheckpoint({ format: 1,binding: startupHomeIdentity(input),tick,...timeline.checkpoint(),sink: sink.checkpoint(),...outside.checkpoint(),sources: sources.map(source => ({ id: source.id,
+      return boundedProjectCheckpoint({ format: 1,binding: binding ??= startupHomeIdentity(input),tick,...timeline.checkpoint(),sink: sink.checkpoint(),...outside.checkpoint(),sources: sources.map(source => ({ id: source.id,
         container: source.state.container.checkpoint(),construction: source.state.construction,delivery: source.state.delivery,opening: source.state.opening.checkpoint(),
         couriers: [...source.workers].sort((a,b) => a.request.localeCompare(b.request)).map(worker => ({ ...worker,nextAt: worker.nextAt === Infinity ? null : worker.nextAt })),
         trips: source.trips,settled: source.settled,due: [...due.values()].flat().filter(row => row.source === source.id).map(row => row.receipt) })) });

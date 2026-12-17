@@ -240,3 +240,11 @@ The shared projector now has a per-home scratch job that saves a detached input 
 The native fixture captured the tick-190 input and reopened the scratch job after native work on each following tick. In `engine-Xd7Cf7` it advanced through frames 4, 10, 18, 26, 32, 40 and 48 and released the scratch state after completion. Home cash and source receipts matched the uninterrupted forecast. The guard checked CPU before each frame. End-to-end slice measurements, including reopening and intervening state work, ranged from 5.81 to 8.11 ms. Strict 5 ms qualification still requires reducing or budgeting restoration and serialization. The fixture only compares privately computed results. It leaves the production approval owner in place.
 
 Quality, 76 smoke tests and 13 targeted tests passed. The native run completed 1,000 ticks without bot errors and still failed the exact production approval-calendar check. See the [shared planning report](evidence/startup-native-shared-planning-job.json).
+
+## Reusing the committed planning continuation
+
+The planner can reuse its in-VM simulation when the durable revision, binding, input and frame still match. It takes the cached simulation out of circulation while advancing and saves it back only after the versioned write succeeds. Losing a competing write discards the speculative advance. A new planner rebuilds from the durable checkpoint.
+
+In `engine-uYc607`, warm slices took 1.49 to 2.59 ms and advanced eight frames each. Forced recovery took 5.81 ms and advanced four frames. Opening took 4.17 ms and final result retrieval and withdrawal took 0.83 ms. The job completed all 48 frames, matched the uninterrupted forecast for home cash and all nine source receipts, and released the checkpoint. This private fixture made no payments. Cold recovery still exceeds the 5 ms slice target.
+
+Quality, 76 smoke cases and 14 targeted cases passed. The engine completed 1,000 ticks without bot errors and failed the production approval calendar's exact settled-receipt comparison. See the [native planning evidence](evidence/startup-native-shared-planning-warm.json).

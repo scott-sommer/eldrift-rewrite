@@ -1,3 +1,4 @@
+import { createHomeJobProject } from './home-job-project';
 import { PlainDataCapacityError } from '../../../../core/plain-data';
 import { StartupCheckpointCapacityError } from '../../../../capabilities/economy/startup/checkpoints/capacity';
 import { createStartupHomeProject } from '../../../../capabilities/economy/startup/home/project';
@@ -15,7 +16,7 @@ const capacityError = (error: unknown) => error instanceof PlainDataCapacityErro
 
 /** Cooperative scratch forecast. Callers still own all proposal publication and spending. */
 export function createSharedStartupPlanningJob(state: StatePort,home: string) {
-  const store = createHomeJobStore(state,home);
+  const store = createHomeJobStore(state,home),projects = createHomeJobProject();
   function start(revision: number,context: HomeJobContext,raw: StartupHomeProjectInput,guard = () => true) {
     if (!natural(revision) || !validHomeJobContext(context) || raw.spawning.room !== home) throw new Error('Invalid shared home planning start');
     const current = store.read(),tick = context.observedAt;
@@ -24,8 +25,11 @@ export function createSharedStartupPlanningJob(state: StatePort,home: string) {
     try {
       const input = encodeHomeJobInput(raw);
       const project = createStartupHomeProject(decodeHomeJobInput(input));
-      const status = store.save(revision,tick,{ ...context,input,checkpoint: project.checkpoint() });
-      return status === 'saved' ? { status,revision: revision+1 } : deferred(status);
+      const job = { ...context,input,checkpoint: project.checkpoint() };
+      const status = store.save(revision,tick,job);
+      if (status !== 'saved') return deferred(status);
+      projects.commit(revision+1,job,project);
+      return { status,revision: revision+1 };
     } catch (error) { if (capacityError(error)) return deferred('capacity'); throw error; }
   }
 
@@ -36,11 +40,13 @@ export function createSharedStartupPlanningJob(state: StatePort,home: string) {
     if (refusal) return deferred(refusal);
     if (!frames || !guard()) return deferred(frames ? 'admission' : 'budget');
     try {
-      const job = current.job!,project = createStartupHomeProject(decodeHomeJobInput(job.input),job.checkpoint);
+      const project = projects.take(current);
       const progress = project.advance(frames,guard);
       if (progress.frames === 0) return progress.done ? { status: 'complete' as const,...progress } : deferred('admission');
-      const saved = store.save(command.revision,command.tick,{ ...job,checkpoint: project.checkpoint() });
+      const job = { ...current.job!,checkpoint: project.checkpoint() };
+      const saved = store.save(command.revision,command.tick,job);
       if (saved !== 'saved') return deferred(saved);
+      projects.commit(command.revision+1,job,project);
       return { status: progress.done ? 'complete' as const : 'advanced' as const,...progress };
     } catch (error) { if (capacityError(error)) return deferred('capacity'); throw error; }
   }
@@ -49,15 +55,16 @@ export function createSharedStartupPlanningJob(state: StatePort,home: string) {
     validateCommand(command);
     const current = store.read();
     if (refused(current,command)) return undefined;
-    const job = current.job!,input = decodeHomeJobInput(job.input);
-    if (job.checkpoint.tick !== input.spawning.cash.horizon+1) return undefined;
-    return createStartupHomeProject(input,job.checkpoint).result();
+    const project = projects.get(current);
+    return project.advance(0).done ? project.result() : undefined;
   }
   function withdraw(command: Command): boolean {
     validateCommand(command);
     const current = store.read(),reason = refused(current,command);
     if (reason && reason !== 'expired') return false;
-    return store.save(command.revision,command.tick,null) === 'saved';
+    if (store.save(command.revision,command.tick,null) !== 'saved') return false;
+    projects.clear();
+    return true;
   }
   return { read: store.read,start,advance,result,withdraw };
 }
