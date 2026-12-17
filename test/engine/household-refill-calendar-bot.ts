@@ -19,6 +19,7 @@ type Stocks = { spawn: number; storage: number; cargo: number; bank: number };
 interface Proof {
   plan: HouseholdTravelPlan;
   trips: number;
+  expiredBuyer: string;
   calls: { tick: number; kind: string }[];
   expected: Stocks[];
   actual: Stocks[];
@@ -52,9 +53,12 @@ function forecast(spawn: StructureSpawn,storage: StructureStorage): Proof {
   base.project.workers = [];
   base.project.remainingProgress = 0;
   base.couriers = [];
-  const result = createNativeRefillSelection(createMemoryPort(() => Memory),1000)(base,{
+  const select = createNativeRefillSelection(createMemoryPort(() => Memory),1000);
+  const demand = {
     buyer,carrier: { id: distributor,name: distributor,owner: 'local',room: home,body: [...body],priority: -1,readyAt: 0,expiresAt: 31 },
-  });
+  };
+  const expired = select(expiredBuyer(base),demand);
+  const result = select(base,demand);
   if (result.status !== 'ready') throw new Error('Refill calendar refused: '+result.reason);
   const model = createStartupHousehold({ ...result.input.household!,spawning: result.input.project.spawning });
   const expected = [stocks(spawn.store.energy,storage.store.energy,0)];
@@ -64,7 +68,13 @@ function forecast(spawn: StructureSpawn,storage: StructureStorage): Proof {
     const frame = model.checkpoint();
     expected.push(stocks(frame.spawning.energy!.points[0]!.energy,frame.endpointEnergy,frame.redistribution.trips.reduce((sum,trip) => sum+trip.cargo,0)));
   }
-  return { plan: result.plan,trips: result.input.household!.redistribution.trips.length,calls: [],expected,actual: [],result: model.result(),shared: sharedCalendar(result.input) };
+  return { plan: result.plan,expiredBuyer: expired.status === 'ready' ? 'ready' : expired.reason,trips: result.input.household!.redistribution.trips.length,calls: [],expected,actual: [],result: model.result(),shared: sharedCalendar(result.input) };
+}
+
+function expiredBuyer(base: StartupDeliveryInput): StartupDeliveryInput {
+  const { project } = base, { spawning } = project;
+  return { ...base,project: { ...project,spawning: { ...spawning,
+    requests: spawning.requests.map(request => ({ ...request,expiresAt: 10 })) } } };
 }
 
 function refill(proof: Proof,creep: Creep,spawn: StructureSpawn,storage: StructureStorage): void {

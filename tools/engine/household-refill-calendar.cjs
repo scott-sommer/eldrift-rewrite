@@ -19,6 +19,8 @@ function verifyHouseholdRefill(memory,evidence) {
   assert.deepEqual(proof.actual.slice(0,proof.expected.length),proof.expected,'forecast bank, spawn, storage and carrier must match each observed frame');
   const deposits = proof.calls.filter(call => call.kind === 'deposit');
   const buyer = proof.calls.find(call => call.kind === 'buyer');
+  assert.equal(proof.expiredBuyer,'refill-unfulfilled');
+  assert.equal(proof.trips,2);
   assert.equal(deposits.length,2);
   assert.ok(buyer.tick > deposits[1].tick);
   assert.deepEqual(proof.result.redistribution,{ cargo: 0,picked: 100,delivered: 100,lost: 0,endpointEnergy: 400 });
