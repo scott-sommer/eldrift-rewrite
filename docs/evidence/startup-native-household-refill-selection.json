@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Automatic geometry and trip count for an explicit carrier and queued buyer, executed by a controlled native replay. Includes expired-buyer refusal and shared cash checks.",
+  "native": [
+    {
+      "scenario": "household-refill-calendar",
+      "nativeSource": "ae8550401cece565915325096bf0fbc1de3beb0a",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "ed4c93c4f37744efb85f542b49fc69a31505bff8b9778bbdc47db78cc96239e7",
+      "rawFile": "docs/evidence/startup-native-household-refill-selection.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a0f879eaf54b8297d7e764f1fe6d93a911ae4a315a59e55f82150570ba2473e2",
+      "uncompressedSha256": "648143c86eff71a06cbe0efcabd6c1b1bb723da5a25bb66b14c1264e24531755"
+    }
+  ]
+}
