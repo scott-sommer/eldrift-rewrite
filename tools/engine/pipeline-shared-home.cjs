@@ -9,7 +9,7 @@ function verifySharedDeadlineProbe(memory,evidence) {
   evidence.sharedDeadlineProbe = { proof,synchronous,earlyTraffic,earlyNavigation: memory.pipelineEarlyCourierNavigation,jointTraffic,occupiedGoalComparison,plannedMinerMoves: memory.pipelinePlannedMinerMoves };
   const couriers = occupiedGoalComparison.flatMap(group => group.couriers);
   assert.ok(couriers.some(row => row.actual.length > 0),'occupied-goal replay must cover actual receipts');
-  if (memory.pipelinePlannedMinerProbe) assert.ok(memory.pipelinePlannedMinerMoves?.length > 0,'the miner control must drive native approach commands');
+  if (memory.pipelinePlannedMinerProbe) verifyPlannedMiner(memory,synchronous.prospectiveMiner,couriers);
   else assert.ok(couriers.every(row => row.firstDifference === null),'occupied-goal replay must match native receipts in the captured prefix');
   assert.equal(earlyTraffic.length,16);
   assert.ok(earlyTraffic.every(row => row.traffic?.commands && row.service?.units));
@@ -22,6 +22,22 @@ function verifySharedDeadlineProbe(memory,evidence) {
   assert.ok(proof.slices.some(slice => slice.timing.stateWrite > 0));
   for (const key of ['bank','births','assessment','sources']) assert.deepEqual(proof.result[key],synchronous[key]);
 }
+function verifyPlannedMiner(memory,forecast,couriers) {
+  assert.ok(memory.pipelinePlannedMinerMoves?.length > 0,'the miner control must drive native approach commands');
+  assert.equal(forecast?.status,'ready');
+  assert.equal(forecast.birthsStable,true);
+  assert.equal(forecast.through,memory.pipelineJointTraffic.through);
+  const rows = new Map(memory.pipelineRows.map(row => [row.tick,row]));
+  for (const { tick,position } of forecast.positions) {
+    const observed = rows.get(tick)?.probe?.sharedService?.units.find(actor => actor.name === forecast.name);
+    assert.deepEqual(observed?.position,[position.room,position.x,position.y],'miner position at tick '+tick);
+  }
+  const frameOrder = (a,b) => a.tick-b.tick || a.request.localeCompare(b.request);
+  const predicted = forecast.sources.flatMap(group => group.receipts).sort(frameOrder);
+  const actual = couriers.flatMap(row => row.actual.map(({ tick,energy }) => ({ tick,energy,request: row.request }))).sort(frameOrder);
+  assert.deepEqual(predicted,actual,'prospective receipts with native miner approach control');
+}
+
 function verifySharedHome(memory,evidence) {
   const approvals = memory.pipelineSharedApprovals ?? [], rows = memory.pipelineRows, births = memory.pipelineBirths, last = rows.at(-1);
   evidence.sharedHome = { approvals,rows,births,remoteReceipts: memory.pipelineRemote,serviceCalls: memory.pipelineServiceCalls,reloads: memory.stampReloads,physicalOpenings: memory.pipelineSharedMotion,routeExecution: memory.pipelineSharedRoutes,outsideReplay: memory.pipelineOutsideReplay,dispatchReplay: memory.pipelineDispatchReplay,predictedDispatch: memory.pipelinePredictedDispatch,predictedDispatchReplay: memory.pipelinePredictedDispatchReplay,courierVisits: memory.pipelineCourierVisits,prospectiveScout: memory.pipelineProspectiveScout,scoutNavigation: memory.pipelineScoutNavigation,reflectedWithdrawal: memory.pipelineReflectedWithdrawal,planning: memory.pipelineSharedPlanning,approvalMotion: memory.pipelineApprovalMotion,approvalTraffic: memory.pipelineApprovalTraffic,jointProposal: memory.pipelineJointProposal,approvalNavigation: memory.pipelineApprovalNavigation,jointTraffic: memory.pipelineJointTraffic,jointDeadline: memory.pipelineJointDeadline };
