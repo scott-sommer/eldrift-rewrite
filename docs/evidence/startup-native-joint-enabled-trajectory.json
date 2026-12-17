@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Passive native positions and service calls aligned with the production joint forecast checkpoint on the enabled path",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-enabled-trajectory",
+      "nativeSource": "4a29e0cabb8f569cadd1e91a050fc157d08c6276",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "4e83511157c6c689817e28418e4b8e0e0acc2ac501d12092eeaf00cccf26e7a7",
+      "rawFile": "docs/evidence/startup-native-joint-enabled-trajectory.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "26d304d369d48a9cdfbc496c7ed9f14e22e5d58a863d0b6d521b2e147ea0896d",
+      "uncompressedSha256": "381500dde36f87c662a02a2ce2c6ced9b59b35a6b78360af26e8856f2a42407f"
+    }
+  ]
+}
