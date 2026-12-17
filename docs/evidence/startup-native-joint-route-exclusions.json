@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native first loaded route requests, peer-station counterfactual and corrected joint receipt replay",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-joint-route-exclusions",
+      "nativeSource": "6d598f5b9c7effbdd899d3fe39117dc0202fc853",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "5beeb6162c678b0f4adb2540737fd098266b1e008b4e12b619380b145f8400af",
+      "rawFile": "docs/evidence/startup-native-joint-route-exclusions.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b852dd71c1f209cc000063e00e30a3ffd6e7dfb4813773f11933d3e0f2b69857",
+      "uncompressedSha256": "c15f8ed4cd1075f1ad01f4b5d3a87be9f1d415fab66b3fce1843ba7d56177798"
+    }
+  ]
+}

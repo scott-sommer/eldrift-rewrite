@@ -1,5 +1,6 @@
 import type { createMovementService } from '../../src/adapters/screeps/movement-service';
 import type { PathRequest } from '../../src/capabilities/movement/path-model';
+import { observeApprovalNavigation } from './pipeline-approval-navigation';
 import { scoutHome } from '../../src/features/intel/scout-identity';
 
 interface NavigationRow {
@@ -18,6 +19,7 @@ interface NavigationMemory extends Memory { pipelineScoutNavigation?: Navigation
 export function watchScoutNavigation(movement: ReturnType<typeof createMovementService>): void {
   const previous = new Map<string,Readonly<PathRequest>>();
   movement.watchNavigation((unit,request,avoidUnits) => {
+    observeApprovalNavigation(unit,request,avoidUnits);
     if (Game.time < 189 || Game.time > 198) return;
     const creep = Game.getObjectById(unit as Id<Creep>);
     if (!creep || !scoutHome(creep.memory.population?.owner ?? '')) return;

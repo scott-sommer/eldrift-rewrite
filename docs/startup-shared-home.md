@@ -294,3 +294,11 @@ The fixture now records 64 opening frames of the joint forecast and starts nativ
 The compiled route reached the home deposit tile W0N1 (46, 25) at ticks 122 and 130. Native couriers were one tile away at those frames, reached the deposit at ticks 123 and 131, issued transfers immediately, and confirmed at ticks 124 and 132. The one-tick receipt differences in these trips were already present at arrival, with the transfer confirmation taking one frame in both forecasts. The trace establishes the loaded path divergence. It does not establish which native path preparation input selected the alternate route.
 
 Quality, 76 smoke tests and 40 targeted tests passed. The 1,000-tick engine campaign had zero bot errors and failed exact production receipt comparison. See the [native and modeled frame capture](evidence/startup-native-joint-service-frames.json).
+
+## Aligning the first loaded route exclusions
+
+The first loaded native searches at ticks 111 and 119 used the quote's base terrain and excluded only the courier's own mining station at E0N1 (9, 25). Avoidance of live units was off. In a paired search on that topology, adding the future station at E0N1 (5, 25) changed the selected path from 12 to 11 moves. The joint fixture now uses the own-station route and retains the extra exclusion as a comparison.
+
+In `engine-D9dZ07`, the corrected forecast matched both native routes at every loaded frame through arrival and settled 56 energy at ticks 124 and 132. The next trip of each paid courier diverged again. Across the modeled window the corrected joint forecast matched 2 of 17 receipts for the paid source and 2 of 22 for the proposed source by courier, tick and amount. Dynamic occupancy of the future station still needs to be represented as it occurs.
+
+The diagnostic capture records the first loaded search per courier per room. Two instrumented attempts exceeded the three-minute wall-clock limit, so the shared scenario now allows four minutes. The final campaign completed all 1,000 ticks without bot errors and failed the existing exact production receipt comparison. Quality, 76 smoke tests and 40 targeted tests passed. See the [route exclusion evidence](evidence/startup-native-joint-route-exclusions.json).
