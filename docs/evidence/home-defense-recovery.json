@@ -1,0 +1,41 @@
+{
+  "issue": "ED-32",
+  "scope": "Posted defender retreats after controlled injury, remains gated across a reload, receives bounded tower healing during an active threat and resumes combat",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 7,
+    "lizardViolations": 0
+  },
+  "native": [
+    {
+      "scenario": "home-defense-recovery",
+      "nativeSource": "883b0028cc577a9bde7556acc4be2c04c3c8d336",
+      "expectedStatus": "passed",
+      "bundleSha256": "78d2f7c9a3b8951e59eef2dd548d179692affcb9f4ad38eea23a28c232b70a1a",
+      "rawFile": "docs/evidence/home-defense-recovery-defender-recovery-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b0c0c3d95d5e68abb00265bffa52a9cbd2c680c80cad80ffd08955e4d5bb8f6e",
+      "uncompressedSha256": "f0955c84e117457d352e616ed2475df084386dc7e705d9d18887ffb981295390"
+    },
+    {
+      "scenario": "tower-defense",
+      "nativeSource": "883b0028cc577a9bde7556acc4be2c04c3c8d336",
+      "expectedStatus": "passed",
+      "bundleSha256": "f6edeab5fd1fca9cf524c05c936cb6ee0218d82735adaff32bc59b31fcf8a7de",
+      "rawFile": "docs/evidence/tower-defense-defender-recovery-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "795376db10ec3faacdb55c3ce28b559410178e3786d4e394edb760dd6309c82d",
+      "uncompressedSha256": "8d24378292584684c5d1bdb71db2403481d45dffcaff4ff3ba3a721dbe8d7915"
+    },
+    {
+      "scenario": "home-defense-boost-shortage",
+      "nativeSource": "883b0028cc577a9bde7556acc4be2c04c3c8d336",
+      "expectedStatus": "passed",
+      "bundleSha256": "5bb8d676a9b0b0b43f5c9c7dd4f83c992447bcc1ceb6a75cb767782410c7884c",
+      "rawFile": "docs/evidence/home-defense-boost-shortage-defender-recovery-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4c137d64923d24d886c5be891d4ac9a48df69f4e618801e0420b5b0b52f13046",
+      "uncompressedSha256": "d74a1790558da90574bc50261424b9291ff35bd0cc4ffab7d1411f6a12afbe42"
+    }
+  ]
+}
