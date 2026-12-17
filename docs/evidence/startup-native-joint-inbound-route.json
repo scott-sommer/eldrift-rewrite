@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Approve route-based inbound depot detection when a peer has not registered active guidance",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-inbound-route",
+      "nativeSource": "215a8a0a6c390e543e833bf8cfa25c20a042aa1b",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "b43e23378cbf0049f3221f25ed6dd8d5b81343bfe57a13110aa6bd0c888e2a76",
+      "rawFile": "docs/evidence/startup-native-joint-inbound-route.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3f3c8630f1c3e9c063a9573acbe8135dc37a643fc3f3c3b8e2d5bab945f62e36",
+      "uncompressedSha256": "5e2ac64aa4bd30876b06427017713faa11421bee18871e84eeeb778914ee896c"
+    }
+  ]
+}
