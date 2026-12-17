@@ -1,0 +1,39 @@
+{
+  "issue": "ED-29",
+  "scope": "Automatic household labor during productive remote service, with guarded queue preservation and the initial ordering assertion failure retained.",
+  "native": [
+    {
+      "scenario": "remote-pipeline-automatic-labor",
+      "nativeSource": "f174581018f71484711c0043f5801278935963fe",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "a79c592f50366750033303495aab992c400c9f9124cb46f3932fde95c8f4ac94",
+      "rawFile": "docs/evidence/startup-native-automatic-labor-remote.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e2232e179e62b86573e2926fe3f2321e679e6227009b3fee97977df756bd00fc",
+      "uncompressedSha256": "e8d0ef007840bf03a7d35670c855bbe27458b62b51ee159fc833367a53238029"
+    },
+    {
+      "scenario": "automatic-household-labor-queued-remote",
+      "nativeSource": "ff070f1599fb639e874eaa16c3d6edd14591e229",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "baee529cdf36203f44db9a318a1e057c66f40f2f534d76f3e8010beb46804abe",
+      "rawFile": "docs/evidence/startup-native-automatic-labor-remote-queue-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "055f35a633363f5005fd2890e15cf27b46a839a180b81c22e3948e4d6e4e0ba0",
+      "uncompressedSha256": "2badaecdc57b59a35630867169244dc52a5e9c70caaab7ca53fcbd7b926a2cfc"
+    },
+    {
+      "scenario": "remote-pipeline-automatic-labor-ordering",
+      "nativeSource": "ff070f1599fb639e874eaa16c3d6edd14591e229",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "eec619ff1710c7fab3d433cccf646492fdc4505135b36c80f3f2147c5cd5a550",
+      "rawFile": "docs/evidence/startup-native-automatic-labor-remote-ordering-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "8bcc525900263489c8fc11a9db998a15d5302ca836ce79d82f9ae25a802624a9",
+      "uncompressedSha256": "69d2dfc49ccc2ced9dbc51cea98d0a41105f91cc5f4a6f3013b6619d5606b64e"
+    }
+  ]
+}
