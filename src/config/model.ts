@@ -79,6 +79,7 @@ export interface RuntimeConfig extends WorkerBoostConfig, LabConfig, RemoteConfi
   workerSpawningEnabled: boolean;
   workerBodyBudget: number;
   workerBuilderTarget: number;
+  workerStartupLaborEnabled: boolean;
   workerFortifierTarget: number;
   workerUpgraderTarget: number;
   workerMode: 'builder' | 'fortifier' | 'upgrader';
@@ -181,6 +182,7 @@ export const defaults: Readonly<RuntimeConfig> = Object.freeze({
   workerSpawningEnabled: false,
   workerBodyBudget: 1000,
   workerBuilderTarget: 0,
+  workerStartupLaborEnabled: false,
   workerFortifierTarget: 0,
   workerUpgraderTarget: 0,
   workerMode: 'builder',

@@ -1,0 +1,35 @@
+import { loop as runtime } from '../../src/main';
+import { createMemoryPort } from '../../src/adapters/screeps/memory';
+import { openState,saveState } from '../../src/persistence/versioned-state';
+import { operatorSchema } from '../../src/features/operator/state';
+import { createNativeLaborPublication } from '../../src/app/native-labor/publication';
+import { bodyCost } from '../../src/capabilities/spawning/body';
+
+interface Proof {
+  published?: { tick: number; name: string; request: string; cost: number; energy: number };
+  birth?: { tick: number; cost: number };
+  receipt?: NonNullable<CreepMemory['startupLaborReceipt']>;
+  maximumWorkers: number;
+}
+const state = createMemoryPort(() => Memory), home = 'W0N1';
+export function loop(): void {
+  const memory = Memory as Memory & { automaticLabor?: Proof; automaticLaborUnderfunded?: boolean };
+  const proof = memory.automaticLabor ??= { maximumWorkers: 0 };
+  if (Game.time === 1) {
+    const config = openState(state,'operator/config',operatorSchema);
+    config.empire = { workersEnabled: true,workerSpawningEnabled: true,workerBuilderTarget: 1,
+      workerStartupLaborEnabled: true,workerBodyBudget: 200,
+      ...(memory.automaticLaborUnderfunded ? { remoteStartupEnergyReserve: 1300 } : {}) };
+    saveState(state,'operator/config',operatorSchema,config);
+  }
+  runtime();
+  const published = createNativeLaborPublication(state,home).read();
+  if (published?.phase === 'queued') proof.published ??= { tick: Game.time,name: published.request.name,request: published.request.id,
+    cost: bodyCost(published.request.body),energy: published.proposal.job.energy };
+  const workers = Object.values(Game.creeps);
+  proof.maximumWorkers = Math.max(proof.maximumWorkers,workers.length);
+  const creep = proof.published && Game.creeps[proof.published.name];
+  if (!creep) return;
+  proof.birth ??= { tick: Game.time,cost: bodyCost(creep.body.map(part => part.type)) };
+  if (creep.memory.startupLaborReceipt) proof.receipt = creep.memory.startupLaborReceipt;
+}

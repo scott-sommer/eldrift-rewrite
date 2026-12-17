@@ -1,3 +1,4 @@
+import { createNativeStartupLabor } from './native-labor/automatic';
 import { createNativeLaborLossFeature } from './native-labor/loss';
 import { createNativeLaborExecution } from './native-labor/execute';
 import { laborTaskDefinition } from '../features/work/labor-task';
@@ -38,11 +39,13 @@ export function createNativeWorkFeature(state: StatePort, dispatch: ReturnType<t
   const cargo = createNativeWorkerCargo(state, dispatch, { ...shared, ...definitions });
   const schemas = { ...shared, ...definitions, ...cargo.definitions };
   const labor = createNativeLaborExecution(state,dispatch,schemas,laborHooks);
+  const startupLabor = createNativeStartupLabor(state,dispatch,schemas);
   const execute = createTaskRunner(state, definitions, () => Game.time, schemas);
   const feature: RoomFeature = { id: 'work', urgency: 'urgent', interval: 1, run({ room: view, config }) {
     const room = Game.rooms[view.name];
     if (!room?.controller?.my) return;
     const recoveryActive = recovering(room, config.values);
+    startupLabor(room,config.values,recoveryActive);
     maintainNativeWorkers(state, room, config.values, recoveryActive);
     if (config.values.workersEnabled) dispatch.activate();
     const workers = Object.values(Game.creeps).filter(creep => !creep.spawning && creep.memory.population?.home === view.name)

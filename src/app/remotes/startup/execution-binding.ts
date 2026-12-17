@@ -27,9 +27,13 @@ function orderedObject(_key: string, value: unknown): unknown {
 function configurationGroups(config: Readonly<RuntimeConfig>): Record<string,Record<string,unknown>> {
   const groups: Record<string,Record<string,unknown>> = {};
   for (const [key,value] of Object.entries(config)) {
-    if (key === 'remoteStartupJointForecast' && value === false) continue;
+    if (omittedDefault(key,value)) continue;
     const prefix = key.match(/^[a-z]+/)?.[0] ?? key;
     (groups[prefix] ??= {})[key.slice(prefix.length)] = value;
   }
   return groups;
+}
+
+function omittedDefault(key: string,value: unknown): boolean {
+  return value === false && ['remoteStartupJointForecast','workerStartupLaborEnabled'].includes(key);
 }

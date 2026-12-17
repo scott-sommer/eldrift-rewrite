@@ -75,6 +75,7 @@ const validators: { [K in ConfigKey]: (value: unknown) => boolean } = {
   workersEnabled: value => typeof value === 'boolean',
   workerSpawningEnabled: value => typeof value === 'boolean',
   workerBodyBudget: value => bounded(value, 12900) && Number.isInteger(value),
+  workerStartupLaborEnabled: value => typeof value === 'boolean',
   workerBuilderTarget: value => bounded(value, 50) && Number.isInteger(value),
   workerFortifierTarget: value => bounded(value, 50) && Number.isInteger(value),
   workerUpgraderTarget: value => bounded(value, 50) && Number.isInteger(value),

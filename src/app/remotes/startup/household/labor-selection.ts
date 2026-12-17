@@ -1,6 +1,6 @@
 import { createMatrixSnapshots } from '../../../../adapters/screeps/matrix-snapshots';
 import { movementPosition } from '../../../../adapters/screeps/movement-traffic';
-import { observeWorkAssessment } from '../../../../adapters/screeps/work-assessment';
+import { assessNativeWork } from '../../../native-work-assessment';
 import { selectWork } from '../../../../features/work/select';
 import { selectWorkService } from '../../../../features/work/service-tiles';
 import { createNativeLaborCandidate } from './labor-candidate';
@@ -23,7 +23,7 @@ export function createNativeLaborSelection(state: StatePort, maximumOps: number,
     const standable = (point: typeof exit) => matrix.get(point.x,point.y) !== 255 && (ground.get(point.x,point.y)&TERRAIN_MASK_WALL) === 0;
     const pickup = service(movementPosition(source.pos),exit,1,standable);
     if (!pickup) return deferred('pickup-service');
-    const order = selectWork(observeWorkAssessment(home),pickup,seed.mode,seed.workPolicy);
+    const order = selectWork(assessNativeWork(state,home),pickup,seed.mode,seed.workPolicy);
     if (!order) return deferred('work-target');
     const targetService = service(order.position,pickup,3,standable);
     if (!targetService) return deferred('target-service');
