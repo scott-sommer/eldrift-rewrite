@@ -42,6 +42,8 @@ function verifyPowerBankObserver(memory,evidence) {
   assert.equal(bank.power,750);
   assert.equal(bank.expiresAt,9);
   assert.ok(rows.some(row => !row.visible && row.report.current === false && row.report.banks.some(item => item.id === bank.id)));
+  assert.equal(evidence.powerBankFixtureRemoval,9);
+  assert.ok(rows.some(row => row.tick >= 9 && !row.visible && row.report.banks?.some(item => item.id === bank.id && item.expired)));
   assert.ok(rows.some(row => row.tick >= 9 && row.visible && row.report.current && row.report.banks.length === 0));
 }
 module.exports = { powerBankPreviewWorld,verifyPowerBankPreview,powerBankObserverWorld,verifyPowerBankObserver };
