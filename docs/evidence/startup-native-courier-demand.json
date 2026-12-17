@@ -110,6 +110,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "fd67a566f41f3738df288351084d2bf2a5a6e6e20d82d9b77c3aa62266f59e6c",
       "uncompressedSha256": "a8e76ca0f801ec4538a3ec508c10fadc2fc8b57bb809630d9640219fee0038e8"
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing",
+      "nativeSource": "e01396d56faa1c2a0609434e3ea238980b36de2b",
+      "expectedStatus": "failed",
+      "bundleSha256": "1aa890a394de3c8190399df939d82a6efd73ed0636e54fcb4b6d125e9cea14dd",
+      "rawFile": "docs/evidence/startup-native-mining-station-geometry-strict.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7845e144ee7b035a97d3f7ca5a8d88d364e5a9434b0fdf1a5cddaca352920d87",
+      "uncompressedSha256": "0fa86886315cbac2a3f2eea20281f9a7f2d71cc22dec7eac9304fe0e131bf721"
+    },
+    {
+      "scenario": "stations",
+      "nativeSource": "e01396d56faa1c2a0609434e3ea238980b36de2b",
+      "expectedStatus": "passed",
+      "bundleSha256": "4299dfc01179a9c81957292e70254f222fb3f2d98700b845a1104a4eb6408742",
+      "rawFile": "docs/evidence/startup-native-mining-station-geometry-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "5ccc419e1fe20c75826ee3e32f3617cc8878dd4832e8f3a156c122be42ec046f",
+      "uncompressedSha256": "1795e6453c9440b49be705676df86fc799562778be4cc1f1cd678fa09100cfa6"
     }
   ]
 }
