@@ -1,17 +1,17 @@
 import { createMatrixSnapshots } from '../../adapters/screeps/matrix-snapshots';
 import { movementPosition } from '../../adapters/screeps/movement-traffic';
 import type { BodyPart } from '../../capabilities/spawning/body';
-import { formationHaulers, formationTiles } from '../../features/expeditions/power-assignments';
-import type { PowerFormation } from '../../features/expeditions/power-assignments';
+import { combatPairsOf, formationHaulers, formationTiles, pairMembers } from '../../features/expeditions/power-assignments';
+import type { CombatPair, PowerFormation } from '../../features/expeditions/power-assignments';
 import type { StatePort } from '../../persistence/versioned-state';
 import { routeIntel } from '../native-power-bank-route';
 import { createRemoteLegPreparation } from '../remotes/assessment/travel';
 import { powerCorridor, powerReturnRoute } from './return-route';
 
 export interface RecruitBody { body: readonly BodyPart[]; outboundTicks?: number }
-export type RecruitBodies = Record<'attacker' | 'healer' | 'hauler',RecruitBody> & { extraHaulers?: readonly RecruitBody[] };
+export type RecruitBodies = Record<'attacker' | 'healer' | 'hauler',RecruitBody> & { extraHaulers?: readonly RecruitBody[]; extraCombat?: readonly CombatPair<RecruitBody>[] };
 export function recruitmentBodies(bodies: RecruitBodies) {
-  return [bodies.attacker,bodies.healer,bodies.hauler,...(bodies.extraHaulers ?? [])];
+  return [...combatPairsOf(bodies).flatMap(pairMembers),bodies.hauler,...(bodies.extraHaulers ?? [])];
 }
 
 export function measureRecruitment(state: StatePort,bank: StructurePowerBank,depot: StructureStorage | StructureTerminal,
@@ -30,7 +30,7 @@ export function measureRecruitment(state: StatePort,bank: StructurePowerBank,dep
   const returning = createRemoteLegPreparation(intel,inbound.allowedRooms,2000,snapshots);
   const homePosition = movementPosition(depot.pos);
   const haulers = formationHaulers(formation).map((tile,index) => measureLoaded(returning,
-    { room: target,...tile },homePosition,roster[index+2]!.body,bank.power,guard));
+    { room: target,...tile },homePosition,roster[index+2*combatPairsOf(formation).length]!.body,bank.power,guard));
   if (haulers.some(ticks => ticks === undefined)) return { reason: 'return-path' };
   return { outbound: arrival as number[],returning: haulers as number[] };
 }

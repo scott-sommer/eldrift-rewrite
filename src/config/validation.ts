@@ -15,6 +15,7 @@ function bounded(value: unknown, maximum: number): boolean {
 const validators: { [K in ConfigKey]: (value: unknown) => boolean } = {
   ...workerBoostValidators, ...labValidators, ...remoteValidators, ...planningValidators, ...constructionValidators, ...intelValidators, ...scoutValidators, ...observerValidators,
   powerExpeditionsEnabled: value => typeof value === 'boolean',
+  powerExpeditionMinimumPairs: value => Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 4,
   powerExpeditionReserve: value => bounded(value,1300000) && Number.isInteger(value),
   powerExpeditionMaximumEnergyPerPower: value => bounded(value,1000),
   recoverySupportEnabled: value => typeof value === 'boolean',

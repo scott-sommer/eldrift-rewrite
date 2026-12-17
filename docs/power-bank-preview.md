@@ -92,7 +92,7 @@ On 749b484 the fixture started with zero expedition recruits, reloaded at tick 4
 
 ## Automatic selection
 
-Set powerExpeditionsEnabled in the home configuration to opt in. The background job considers currently visible banks and uses the configured powerExpeditionReserve and powerExpeditionMaximumEnergyPerPower. It tries up to three candidates per eligible home, keeps at most one active recruitment or expedition per home for automatic selection, and publishes at most one new plan per scan. The planner derives an intact unboosted melee pair and up to six haulers, builds a distinct formation using visible terrain and obstacles, then uses the shared measured recruitment quote. Banks requiring more than one pair, more than six haulers or boosted bodies remain outside this policy.
+Set powerExpeditionsEnabled in the home configuration to opt in. The background job considers currently visible banks and uses the configured powerExpeditionReserve and powerExpeditionMaximumEnergyPerPower. It tries up to three candidates per eligible home, keeps at most one active recruitment or expedition per home for automatic selection, and publishes at most one new plan per scan. The planner derives up to four intact unboosted melee pairs and up to six haulers, builds a distinct formation using visible terrain and obstacles, then uses the shared measured recruitment quote. Banks requiring more than four pairs, more than six haulers or boosted bodies remain outside this policy.
 
 Run node tools/engine/smoke.cjs --power-bank-auto to verify selection without an operator launch call. The original autonomous fixture keeps a witness in the target room and sets the remote CPU budget to 100. The observer-only fixture below covers intermittent visibility.
 
@@ -110,6 +110,12 @@ On 0ef40bb the observer refreshed the hidden bank at tick 125 and the expedition
 
 An operator can add extraHaulers to the formation and body request, ordered after the primary hauler. Each holds a distinct position adjacent to the bank. Automatic selection divides the expected power across the necessary haulers and rejects groups that cannot fit around the bank or meet the forecast. The expedition waits for all required bodies before engagement. Collection assigns only the remaining unattributed power and return tracks each hauler's cargo and receipt independently.
 
-Run node tools/engine/smoke.cjs --power-bank-multi-haul to verify a 1,500-power return with two haulers. The combat forecast still uses a single unboosted melee pair.
+Run node tools/engine/smoke.cjs --power-bank-multi-haul to verify a 1,500-power return with two haulers. Combat pairs and hauling capacity are independently forecast.
 
 On 89d12ab two different haulers each confirmed 750 power on tick 278. The expedition completed at tick 280 after the remaining squad arrived home. The single-hauler observer control, smoke 78, focused 12 and quality passed. [Native multi-hauler evidence](evidence/power-bank-preview.json).
+
+## Multiple combat pairs
+
+Each additional attacker has a dedicated healer and two distinct formation tiles. The automatic planner sizes the pair count within the body and geometry limits. Set powerExpeditionMinimumPairs to raise the minimum above its default of one. Operator roster and formation requests can supply matching extraCombat arrays of attacker and healer pairs. The forecast checks reflected damage for each pair, and the live executor waits for all required stations before attacking.
+
+Returning creeps clear the room border before the lifecycle counts them home. Run node tools/engine/smoke.cjs --power-bank-multi-combat to verify two pairs attacking together and two haulers delivering the recovered power. This mode uses unboosted bodies.

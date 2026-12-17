@@ -4,15 +4,15 @@ import { routeIntel } from '../native-power-bank-route';
 import { powerCorridor, powerReturnRoute } from './return-route';
 import { measureRemoteLeg } from '../remotes/assessment/travel';
 import type { StatePort } from '../../persistence/versioned-state';
-import type { PowerFormation } from '../../features/expeditions/power-assignments';
-import { createPowerAssignments, formationHaulers, formationTiles, validPowerFormation } from '../../features/expeditions/power-assignments';
+import type { CombatPair, PowerFormation } from '../../features/expeditions/power-assignments';
+import { combatPairsOf, createPowerAssignments, formationHaulers, formationTiles, pairMembers, validPowerFormation } from '../../features/expeditions/power-assignments';
 import { createPowerExpeditionStore } from '../../features/expeditions/power-expedition-store';
 import { startPowerExpedition } from '../../features/expeditions/power-expedition';
 import { observePowerBank } from '../native-power-bank-observation';
 import { intactPairDamage } from './paired-combat';
 
-export interface AssignedActors { attacker: string; healer: string; hauler: string; extraHaulers?: readonly string[]; formation?: PowerFormation }
-type Squad = { attacker: Creep; healer: Creep; haulers: readonly Creep[] };
+export interface AssignedActors { attacker: string; healer: string; hauler: string; extraHaulers?: readonly string[]; extraCombat?: readonly CombatPair<string>[]; formation?: PowerFormation }
+type Squad = { pairs: readonly CombatPair<Creep>[]; haulers: readonly Creep[] };
 
 /** Explicitly adopt an already assembled squad at a bank with a safe route to its owned home. */
 export function adoptPowerExpedition(state: StatePort,home: string,id: string,actors: AssignedActors) {
@@ -26,36 +26,41 @@ export function adoptPowerExpedition(state: StatePort,home: string,id: string,ac
 
 function deploymentSquad(bank: StructurePowerBank,home: string,actors: AssignedActors) {
   const origin = actors.formation ? home : bank.pos.roomName;
-  const attacker = Game.creeps[actors.attacker], healer = Game.creeps[actors.healer];
+  const pairs = combatPairsOf(actors).map(({ attacker,healer }) => ({ attacker: Game.creeps[attacker],healer: Game.creeps[healer] }));
   const haulers = [actors.hauler,...(actors.extraHaulers ?? [])].map(name => Game.creeps[name]);
-  if (!available(attacker,origin) || !available(healer,origin) || !haulers.every(unit => available(unit,origin))) return refused('unavailable-actor');
+  const livePairs = pairs.filter((pair): pair is CombatPair<Creep> => available(pair.attacker,origin) && available(pair.healer,origin));
+  if (livePairs.length !== pairs.length || !haulers.every(unit => available(unit,origin))) return refused('unavailable-actor');
   if (haulers.some(unit => unit.store.getUsedCapacity(RESOURCE_POWER))) return refused('unattributed-cargo');
-  const squad = { attacker,healer,haulers };
-  if (!validDeployment(bank,squad,actors.formation)) return refused('formation');
-  return squad;
+  const squad = { pairs: livePairs,haulers };
+  return validDeployment(bank,squad,actors.formation) ? squad : refused('formation');
 }
 
-function validDeployment(bank: StructurePowerBank,{ attacker,healer,haulers }: Squad,formation?: PowerFormation) {
-  return formation ? validPowerFormation(bank.pos,formation) && formationHaulers(formation).length === haulers.length
-    : haulers.length === 1 && attacker.pos.isNearTo(bank) && healer.pos.isNearTo(attacker) && haulers[0]!.pos.isNearTo(bank);
+function validDeployment(bank: StructurePowerBank,{ pairs,haulers }: Squad,formation?: PowerFormation) {
+  if (formation) return validPowerFormation(bank.pos,formation) && formationHaulers(formation).length === haulers.length
+    && combatPairsOf(formation).length === pairs.length;
+  const { attacker,healer } = pairs[0]!;
+  return pairs.length === 1 && haulers.length === 1 && attacker.pos.isNearTo(bank)
+    && healer.pos.isNearTo(attacker) && haulers[0]!.pos.isNearTo(bank);
 }
 
 function persistAdoption(state: StatePort,bank: StructurePowerBank,depot: StructureStorage | StructureTerminal,
   squad: Squad,formation?: PowerFormation) {
-  const { attacker,healer,haulers } = squad;
-  const damagePerTick = intactPairDamage(attacker,healer), tick = Game.time;
-  if (!damagePerTick) return refused('combat-hit-back');
+  const { pairs,haulers } = squad, tick = Game.time;
+  const damage = pairs.map(({ attacker,healer }) => intactPairDamage(attacker,healer));
+  if (damage.includes(0)) return refused('combat-hit-back');
+  const damagePerTick = damage.reduce((total,value) => total+value,0);
   const clocks = deploymentClocks(state,bank,depot,squad,formation);
   if ('reason' in clocks) return clocks;
   const start = startPowerExpedition({ id: bank.id,observedAt: tick,...observePowerBank(bank,tick) },tick,{
-    combat: { arrival: tick+clocks.combat,expiresAt: tick+Math.min(attacker.ticksToLive!,healer.ticksToLive!),damagePerTick,sustainableTicks: bank.ticksToDecay },
+    combat: { arrival: tick+clocks.combat,expiresAt: tick+Math.min(...pairs.flatMap(pairMembers).map(unit => unit.ticksToLive!)),damagePerTick,sustainableTicks: bank.ticksToDecay },
     haul: { arrival: tick+clocks.haul,expiresAt: tick+Math.min(...haulers.map(unit => unit.ticksToLive!)),capacity: haulCapacity(haulers),
       pickupTicks: 1,returnTicks: clocks.returning },
   });
   if (start.status !== 'started') return start;
   const store = createPowerExpeditionStore(state,bank.id), assignments = createPowerAssignments(state);
+  const [primary,...extraCombat] = pairs.map(({ attacker,healer }) => ({ attacker: attacker.id,healer: healer.id }));
   if (store.read() || !assignments.add({ bank: bank.id,home: depot.pos.roomName,targetRoom: bank.pos.roomName,x: bank.pos.x,y: bank.pos.y,depot: depot.id,
-    attacker: attacker.id,healer: healer.id,hauler: haulers[0]!.id,extraHaulers: haulers.slice(1).map(unit => unit.id),...(formation ? { formation } : {}) })) return refused('assignment-conflict');
+    ...primary!,extraCombat,hauler: haulers[0]!.id,extraHaulers: haulers.slice(1).map(unit => unit.id),...(formation ? { formation } : {}) })) return refused('assignment-conflict');
   if (store.start(start.state)) return { status: 'adopted' as const,quote: start.quote };
   assignments.remove(bank.id);
   return refused('assignment-conflict');
@@ -75,10 +80,10 @@ function deploymentClocks(state: StatePort,bank: StructurePowerBank,depot: Struc
   const outbound = powerCorridor(state,home,home.name,target);
   if (!outbound?.allowedRooms) return refused('outbound-corridor');
   const tiles = formationTiles(formation);
-  const results = [squad.attacker,squad.healer,...squad.haulers].map((unit,index) =>
+  const results = [...squad.pairs.flatMap(pairMembers),...squad.haulers].map((unit,index) =>
     measure(unit,movementPosition(unit.pos),{ room: target,...tiles[index]! },outbound.allowedRooms!,0,0));
   if (!results.every(completeLeg)) return refused('outbound-path');
-  return { combat: Math.max(...results.map(item => item.ticks)),haul: Math.max(...results.slice(2).map(item => item.ticks)),returning };
+  return { combat: Math.max(...results.map(item => item.ticks)),haul: Math.max(...results.slice(2*squad.pairs.length).map(item => item.ticks)),returning };
 }
 
 function makeMeasurement(state: StatePort) {

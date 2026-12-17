@@ -1,27 +1,43 @@
 import { bodyCost } from '../../capabilities/spawning/body';
 import type { BodyPart } from '../../capabilities/spawning/body';
-import { maximumExpeditionHaulers } from './power-assignments';
+import { combatRolePairs, maximumCombatPairs, maximumExpeditionHaulers } from './power-assignments';
 import { forecastBankCombat } from './power-bank-combat';
 
 interface CombatRules { attack: number; heal: number; reflected: number }
-interface SquadDemand { hits: number; power: number; decayTicks: number; energy: number }
+interface SquadDemand { hits: number; power: number; decayTicks: number; energy: number; minimumPairs?: number }
 
-/** A single unboosted melee pair plus haulers with one MOVE per loaded CARRY. */
-export function planPowerSquad({ hits,power,decayTicks,energy }: SquadDemand,rules: CombatRules) {
+/** Size unboosted melee pairs and haulers with one MOVE per loaded CARRY. */
+export function planPowerSquad({ hits,power,decayTicks,energy,minimumPairs = 1 }: SquadDemand,rules: CombatRules) {
   const attackTime = Math.min(1000,decayTicks-250), carry = Math.ceil(power/50);
   if (attackTime <= 0 || carry > 25*maximumExpeditionHaulers || carry < 1) return undefined;
-  const attack = Math.max(2,Math.ceil(hits/(rules.attack*attackTime)));
-  if (attack > 25) return undefined;
-  const heal = Math.ceil(attack*rules.attack*rules.reflected/rules.heal);
-  if (heal > 25) return undefined;
-  const attacker: BodyPart[] = [...repeat('move',attack),...repeat('attack',attack)];
-  const healer: BodyPart[] = [...repeat('move',heal),...repeat('heal',heal)];
+  const maximumAttack = Math.min(25,Math.floor(25*rules.heal/(rules.attack*rules.reflected)));
+  const attack = Math.max(2*minimumPairs,Math.ceil(hits/(rules.attack*attackTime)));
+  const pairs = maximumAttack > 0 ? Math.max(minimumPairs,Math.ceil(attack/maximumAttack)) : Infinity;
+  if (pairs > maximumCombatPairs) return undefined;
+  const combat = planCombat(attack,pairs,rules);
   const [hauler,...extraHaulers] = planHaulers(carry);
-  if ([attacker,healer,hauler!,...extraHaulers].reduce((sum,body) => sum+bodyCost(body),0) > energy) return undefined;
-  const combat = forecastBankCombat([{ id: 'attacker',role: 'combat',body: attacker },{ id: 'healer',role: 'combat',body: healer }],
-    [{ attacker: 'attacker',healer: 'healer' }],rules);
-  return 'damagePerTick' in combat ? { attacker: { body: attacker },healer: { body: healer },hauler: { body: hauler! },
-    extraHaulers: extraHaulers.map(body => ({ body })) } : undefined;
+  const bodies = [...combat.flatMap(pair => [pair.attacker.body,pair.healer.body]),hauler!,...extraHaulers];
+  if (bodies.reduce((sum,body) => sum+bodyCost(body),0) > energy || !sustainable(combat,rules)) return undefined;
+  const [primary,...extraCombat] = combat;
+  return { ...primary!,extraCombat,hauler: { body: hauler! },extraHaulers: extraHaulers.map(body => ({ body })) };
+}
+
+function planCombat(attack: number,pairs: number,rules: CombatRules) {
+  return Array.from({ length: pairs },(_value,index) => {
+    const parts = Math.floor(attack/pairs)+Number(index < attack%pairs);
+    const heal = Math.ceil(parts*rules.attack*rules.reflected/rules.heal);
+    return { attacker: { body: [...repeat('move',parts),...repeat('attack',parts)] },
+      healer: { body: [...repeat('move',heal),...repeat('heal',heal)] } };
+  });
+}
+
+function sustainable(combat: ReturnType<typeof planCombat>,rules: CombatRules) {
+  const pairs = combatRolePairs(combat.length);
+  const roster = combat.flatMap(({ attacker,healer },index) => [
+    { id: pairs[index]!.attacker,role: 'combat' as const,...attacker },
+    { id: pairs[index]!.healer,role: 'combat' as const,...healer },
+  ]);
+  return 'damagePerTick' in forecastBankCombat(roster,pairs,rules);
 }
 
 function repeat(part: BodyPart,length: number): BodyPart[] { return Array<BodyPart>(length).fill(part); }

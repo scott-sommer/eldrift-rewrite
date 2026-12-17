@@ -38,7 +38,7 @@ async function seedCrossRoomBank(server,bot,deploy,recruit,vision,multi) {
   });
 }
 
-function verifyCrossRoomBank(memory,evidence,deploy,recruit,automatic,vision,vanished,multi) {
+function verifyCrossRoomBank(memory,evidence,deploy,recruit,automatic,vision,vanished,multi,multiCombat) {
   const report = memory.crossRoomPower;
   evidence.crossRoomPower = report;
   assert.deepEqual(evidence.errors,[]);
@@ -68,7 +68,16 @@ function verifyCrossRoomBank(memory,evidence,deploy,recruit,automatic,vision,van
     assert.equal(report.preexistingRecruits,0);
     assert.equal(report.formation.extraHaulers.length,1);
     const engagement = report.rows.find(row => row.phase === 'engage');
-    const positions = [report.formation.attacker,report.formation.healer,report.formation.hauler,...report.formation.extraHaulers];
+    const extraCombat = report.formation.extraCombat ?? [];
+    const positions = [report.formation.attacker,report.formation.healer,...extraCombat.flatMap(pair => [pair.attacker,pair.healer]),
+      report.formation.hauler,...report.formation.extraHaulers];
+    if (multiCombat) {
+      assert.equal(extraCombat.length,1);
+      const strikes = report.rows.filter(row => row.strikes.length === 2);
+      assert.equal(strikes.length,10);
+      assert.ok(strikes.every(row => new Set(row.strikes.map(strike => strike.unit)).size === 2
+        && row.strikes.every(strike => strike.damage === 60)));
+    }
     assert.deepEqual(engagement.tiles,positions.map(tile => [tile.x,tile.y]));
     assert.ok(report.rows.some(row => row.cargo === 750 && row.extraCargo === 750));
     const complete = report.rows.find(row => row.phase === 'complete');

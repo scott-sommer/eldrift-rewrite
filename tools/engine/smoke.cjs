@@ -1,4 +1,5 @@
-const powerBankMulti = process.argv.includes('--power-bank-multi-haul');
+const powerBankPairs = process.argv.includes('--power-bank-multi-combat');
+const powerBankMulti = powerBankPairs || process.argv.includes('--power-bank-multi-haul');
 const powerBankVanished = process.argv.includes('--power-bank-vision-vanish');
 const powerBankVision = powerBankVanished || process.argv.includes('--power-bank-vision');
 const powerBankAuto = powerBankMulti || powerBankVision || process.argv.includes('--power-bank-auto');
@@ -611,6 +612,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (powerBankCrossRoom) modules.main = await actionBundle(root,'power-bank-cross-room-bot');
   if (powerBankPreview) modules.main = await actionBundle(root,'power-bank-preview-bot');
   if (powerBankVision) modules.main += '\nglobalThis.powerBankVision = true;';
+  if (powerBankPairs) modules.main += '\nglobalThis.powerBankPairs = true;';
   if (powerBankMulti) modules.main += '\nglobalThis.powerBankMulti = true;';
   if (powerBankAuto) modules.main += '\nglobalThis.powerBankAuto = true;';
   if (powerBankRecruit) modules.main += '\nglobalThis.powerBankRecruit = true;';
@@ -1144,7 +1146,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
     if (planningCpu) await capturePlanningCpu(server, bot, tick, evidence);
   }
   const memory = JSON.parse(await bot.memory);
-  if (powerBankCrossRoom) verifyCrossRoomBank(memory,evidence,powerBankDeploy,powerBankRecruit,powerBankAuto,powerBankVision,powerBankVanished,powerBankMulti);
+  if (powerBankCrossRoom) verifyCrossRoomBank(memory,evidence,powerBankDeploy,powerBankRecruit,powerBankAuto,powerBankVision,powerBankVanished,powerBankMulti,powerBankPairs);
   if (powerBankPreview) verifyPowerBankPreview(memory,evidence,powerBankNative);
   if (depotPressure) depotPressure.verify(memory,evidence);
   if (passiveDepot) evidence.depotPassive = { tick: memory.pipelineDepotStart,trigger: memory.pipelineDepotTrigger,ownership: memory.pipelineDepotOwnership,frames: memory.pipelineDepotFrames ?? [] };

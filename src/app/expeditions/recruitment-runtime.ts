@@ -1,3 +1,4 @@
+import { combatPairsOf } from '../../features/expeditions/power-assignments';
 import { requestPowerHandoffVision } from './vision';
 import { bodyCost } from '../../capabilities/spawning/body';
 import type { SpawnRequest } from '../../capabilities/spawning/request';
@@ -54,8 +55,7 @@ function advanceRecruitment(state: StatePort,dispatch: Dispatch,plan: PowerRecru
       requestPowerHandoffVision(state,plan);
       return false;
     }
-    const [attacker,healer,hauler,...extraHaulers] = recruits.map(unit => unit.name);
-    adoptPowerExpedition(state,plan.home,plan.bank,{ attacker: attacker!,healer: healer!,hauler: hauler!,extraHaulers,formation: plan.formation });
+    adoptRecruits(state,plan,recruits);
     return true;
   }
   const pending = plan.orders.filter(order => !observedRecruit(order));
@@ -65,6 +65,13 @@ function advanceRecruitment(state: StatePort,dispatch: Dispatch,plan: PowerRecru
     dispatch.activate();
   }
   return false;
+}
+
+function adoptRecruits(state: StatePort,plan: PowerRecruitment,recruits: readonly Creep[]) {
+  const pairs = combatPairsOf(plan.formation).map((_pair,index) => ({ attacker: recruits[index*2]!.name,healer: recruits[index*2+1]!.name }));
+  const [primary,...extraCombat] = pairs;
+  const [hauler,...extraHaulers] = recruits.slice(pairs.length*2).map(unit => unit.name);
+  adoptPowerExpedition(state,plan.home,plan.bank,{ ...primary!,extraCombat,hauler: hauler!,extraHaulers,formation: plan.formation });
 }
 
 function availableHome(state: StatePort,plan: PowerRecruitment) {

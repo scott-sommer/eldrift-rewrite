@@ -47,10 +47,10 @@ function rankBanks(state: StatePort,room: Room,candidates: readonly StructurePow
 
 function recruit(state: StatePort,home: Room,bank: StructurePowerBank,config: Readonly<RuntimeConfig>): boolean {
   const reserve = config.powerExpeditionReserve;
-  const bodies = planPowerSquad({ hits: bank.hits,power: bank.power,decayTicks: bank.ticksToDecay,energy: home.energyAvailable-reserve },
+  const bodies = planPowerSquad({ hits: bank.hits,power: bank.power,decayTicks: bank.ticksToDecay,energy: home.energyAvailable-reserve,minimumPairs: config.powerExpeditionMinimumPairs },
     { attack: ATTACK_POWER,heal: HEAL_POWER,reflected: POWER_BANK_HIT_BACK });
   if (!bodies) return false;
-  const formation = selectBankFormation(bank,1+bodies.extraHaulers.length);
+  const formation = selectBankFormation(bank,1+bodies.extraHaulers.length,1+bodies.extraCombat.length);
   return !!formation && queuePowerBankSquad(state,home.name,bank.id,{ formation,bodies,protectedEnergy: reserve,
     maximumEnergyPerPower: config.powerExpeditionMaximumEnergyPerPower }).status === 'queued';
 }

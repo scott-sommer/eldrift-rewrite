@@ -1,5 +1,5 @@
 import type { SpawnRequest } from '../../capabilities/spawning/request';
-import { expeditionRoles, validPowerFormation } from '../../features/expeditions/power-assignments';
+import { combatPairsOf, combatRolePairs, expeditionRoles, formationHaulers, validPowerFormation } from '../../features/expeditions/power-assignments';
 import type { PowerFormation } from '../../features/expeditions/power-assignments';
 import { createPowerExpeditionStore } from '../../features/expeditions/power-expedition-store';
 import { createPowerRecruitment, powerRecruitName, powerRecruitOwner } from '../../features/expeditions/power-recruitment';
@@ -22,21 +22,27 @@ export function queuePowerBankSquad(state: StatePort,home: string,id: string,req
   const room = Game.rooms[home], bank = Game.getObjectById(id as Id<StructurePowerBank>);
   if (!room?.controller?.my || bank?.structureType !== STRUCTURE_POWER_BANK) return refused('missing-home-or-bank');
   if (!validPowerFormation(bank.pos,request.formation)) return refused('formation');
-  if (expeditionRoles(request.formation).length !== recruitmentBodies(request.bodies).length) return refused('roster-size');
+  if (!matchingFormation(request)) return refused('roster-size');
   const depot = room.storage ?? room.terminal;
   if (!depot?.my || depot.store.getFreeCapacity(RESOURCE_POWER) < bank.power) return refused('home-depot');
   if (createPowerExpeditionStore(state,id).read()) return refused('assignment-conflict');
   return stageRecruitment(state,room,bank,depot,request);
 }
 
+function matchingFormation(request: RecruitRequest) {
+  return combatPairsOf(request.formation).length === combatPairsOf(request.bodies).length
+    && formationHaulers(request.formation).length === 1+(request.bodies.extraHaulers?.length ?? 0);
+}
+
 function stageRecruitment(state: StatePort,home: Room,bank: StructurePowerBank,depot: StructureStorage | StructureTerminal,request: RecruitRequest) {
   const clocks = measureRecruitment(state,bank,depot,request.formation,request.bodies);
   if ('reason' in clocks) return refused(clocks.reason ?? 'route');
   const roles = expeditionRoles(request.formation), bodies = recruitmentBodies(request.bodies);
+  const pairs = combatRolePairs(combatPairsOf(request.formation).length), firstHauler = pairs.length*2;
   const launch = previewPowerBankLaunch(state,home.name,bank.id,{
-    roster: roles.map((id,index) => ({ id,role: index >= 2 ? 'haul' : 'combat',body: bodies[index]!.body,
-      outboundTicks: clocks.outbound[index]!,returnTicks: index >= 2 ? Math.max(request.returnTicks ?? 0,clocks.returning[index-2]!) : 0 })),
-    combatPairs: [{ attacker: 'attacker',healer: 'healer' }],protectedEnergy: request.protectedEnergy,
+    roster: roles.map((id,index) => ({ id,role: index >= firstHauler ? 'haul' : 'combat',body: bodies[index]!.body,
+      outboundTicks: clocks.outbound[index]!,returnTicks: index >= firstHauler ? Math.max(request.returnTicks ?? 0,clocks.returning[index-firstHauler]!) : 0 })),
+    combatPairs: pairs,protectedEnergy: request.protectedEnergy,
     policy: { requireHaulAtRally: true,rallyTicks: 0,pickupTicks: 1,maximumEnergyPerPower: request.maximumEnergyPerPower },
   });
   if (launch.status !== 'quoted') return launch;

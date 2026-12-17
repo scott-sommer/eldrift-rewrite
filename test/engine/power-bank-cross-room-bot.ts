@@ -8,7 +8,7 @@ import { expeditions,loop as botLoop } from '../../src/main';
 type Adoption = ReturnType<typeof expeditions.adoptPowerBank> | ReturnType<typeof expeditions.queuePowerBankSquad>;
 interface Row {
   tick: number; attacker: string | null; healer: string | null; hauler: string | null; cargo: number;
-  visible: boolean; witness: boolean; recruitmentActive: boolean; extraCargo: number; extraRoom: string | null; transfers: { unit: string; amount: number }[]; phase: string | null; delivered: number; stored: number; bankHits: number | null; tiles: (number[] | null)[];
+  visible: boolean; witness: boolean; recruitmentActive: boolean; extraCargo: number; extraRoom: string | null; strikes: { unit: string; damage: number }[]; transfers: { unit: string; amount: number }[]; phase: string | null; delivered: number; stored: number; bankHits: number | null; tiles: (number[] | null)[];
 }
 interface Report { bank: string; adoption: Adoption | null; rows: Row[]; preexistingRecruits?: number; formation?: PowerFormation }
 
@@ -39,7 +39,7 @@ function adopt(): Report {
   const formation = { attacker: { x: 3,y: 25 },healer: { x: 3,y: 26 },hauler: { x: 5,y: 25 } };
   if (recruiting()) {
     const state = createMemoryPort(() => Memory);
-    if (!observerOnly()) updateState(state,'operator/config',operatorSchema,current => ({ data: { ...current,empire: { remoteCpuBudget: 100,powerExpeditionsEnabled: automatic(),powerExpeditionReserve: 100 } },result: undefined }));
+    if (!observerOnly()) updateState(state,'operator/config',operatorSchema,current => ({ data: { ...current,empire: { remoteCpuBudget: 100,powerExpeditionsEnabled: automatic(),powerExpeditionReserve: 100,powerExpeditionMinimumPairs: multiCombat() ? 2 : 1 } },result: undefined }));
     const preexistingRecruits = Object.keys(Game.creeps).filter(name => name.startsWith('power-recruit:')).length;
     if (automatic()) return { bank: bank.id,preexistingRecruits,adoption: null,rows: [] };
     return { bank: bank.id,preexistingRecruits,adoption: expeditions.queuePowerBankSquad('W0N1',bank.id,{
@@ -60,7 +60,7 @@ function observe(bank: string): Row {
   const saved = expeditions.inspectPowerExpedition(bank);
   const unit = (role: string) => Game.creeps[recruiting() ? 'power-recruit:'+bank+':'+role : 'bank-'+role];
   const hauler = unit('hauler');
-  const roles = ['attacker','healer','hauler',...(multiHaul() ? ['hauler-2'] : [])];
+  const roles = ['attacker','healer',...(multiCombat() ? ['attacker-2','healer-2'] : []),'hauler',...(multiHaul() ? ['hauler-2'] : [])];
   const tiles = roles.map(role => {
     const point = unit(role)?.pos;
     return point ? [point.x,point.y] : null;
@@ -69,7 +69,9 @@ function observe(bank: string): Row {
   const depot = Game.rooms.W0N1?.storage;
   const transfers = multiHaul() && depot ? depot.room.getEventLog().flatMap(event => event.event === EVENT_TRANSFER
     && event.data.targetId === depot.id && event.data.resourceType === RESOURCE_POWER ? [{ unit: event.objectId,amount: event.data.amount }] : []) : [];
-  return { tick: Game.time,tiles,bankHits,transfers,visible: !!Game.rooms.E0N1,witness: !!Game.creeps['bank-witness'],
+  const strikes = multiCombat() ? (Game.rooms.E0N1?.getEventLog() ?? []).flatMap(event => event.event === EVENT_ATTACK
+    && event.data.targetId === bank ? [{ unit: event.objectId,damage: event.data.damage }] : []) : [];
+  return { tick: Game.time,tiles,bankHits,transfers,strikes,visible: !!Game.rooms.E0N1,witness: !!Game.creeps['bank-witness'],
     recruitmentActive: !!expeditions.inspectPowerRecruitment(bank),extraCargo: unit('hauler-2')?.store.getUsedCapacity(RESOURCE_POWER) ?? 0,
     extraRoom: unit('hauler-2')?.pos.roomName ?? null,attacker: unit('attacker')?.pos.roomName ?? null,
     healer: unit('healer')?.pos.roomName ?? null,hauler: hauler?.pos.roomName ?? null,
@@ -84,3 +86,5 @@ function automatic() { return (globalThis as { powerBankAuto?: boolean }).powerB
 function observerOnly() { return (globalThis as { powerBankVision?: boolean }).powerBankVision === true; }
 
 function multiHaul() { return (globalThis as { powerBankMulti?: boolean }).powerBankMulti === true; }
+
+function multiCombat() { return (globalThis as { powerBankPairs?: boolean }).powerBankPairs === true; }
