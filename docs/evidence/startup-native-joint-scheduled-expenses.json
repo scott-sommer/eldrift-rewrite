@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Two known placed MOVE-only local births in the shared forecast. Native costs and timing matched. Aggregate delivery energy matched, but incumbent receipt parity and CPU gates remain open.",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-scheduled-expenses",
+      "nativeSource": "ee6414380f0453497892525d33d1ce9f10e82ee9",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "888ee9fe4e1f969354499980701e305c10e0f36e29b6944f27bbbd9a16072c2e",
+      "rawFile": "docs/evidence/startup-native-joint-scheduled-expenses.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "67d692c8ef6ff9dd6fc39ff8c9931dd592e3a8c8a474248e8eec7cb0082a9b43",
+      "uncompressedSha256": "23b163dd565035d1a3241bd97a960fb26606b504b465cdd6eb2c55916fbd8f57"
+    }
+  ]
+}
