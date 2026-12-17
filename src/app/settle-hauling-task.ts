@@ -12,7 +12,7 @@ import { taskScope } from './task-runner';
 import { settleHaulingTransfer } from './settle-hauling-transfer';
 /** Settle previous-tick effects before the executor may discard an expired task. */
 export function settleHaulingTask(state: StatePort, definitions: Readonly<Record<string, TaskDefinition>>,
-  unit: { name: string; id: string }, observe: (attempt: TransferAttempt) => TransferObservation): void {
+  unit: { name: string; id: string }, observe: (attempt: TransferAttempt) => TransferObservation,preserveRequest = false): void {
   const key = stateKey('tasks', unit.name);
   const journal = createTransferJournal(state, unit.id).peek();
   if (!journal?.attempt || (journal.acknowledged && journal.result?.status !== 'unknown')) return;
@@ -21,6 +21,6 @@ export function settleHaulingTask(state: StatePort, definitions: Readonly<Record
   const binding = { home: task.payload.home, unit: unit.id, holder: unit.name, request: task.payload.request, scope: taskScope(unit.name, task.id) };
   const observation = observe(journal.attempt);
   settleHaulingTransfer(state, binding, observation, () => { createQuantityReservations(state).releaseScope(binding.scope); });
-  abandonUnknownTransfer(state, binding, observation.tick, observation.cargo ?? null);
+  abandonUnknownTransfer(state, binding, observation.tick, observation.cargo ?? null,preserveRequest);
 }
 

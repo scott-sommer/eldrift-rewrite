@@ -1,3 +1,5 @@
+import { isHaulingOwner } from '../../src/features/logistics/identity';
+import { remoteTransportAuthority } from '../../src/features/remotes/transport-authority';
 import { remoteFleetIdentity } from '../../src/features/remotes/fleet/identity';
 import { createTransferJournal } from '../../src/features/logistics/transfer-journal';
 import { stateKey } from '../../src/persistence/state-key';
@@ -12,6 +14,7 @@ interface DepotMemory extends Memory {
   pipelineDepotPassive?: boolean;
   pipelineDepotStart?: number;
   pipelineDepotTrigger?: string;
+  pipelineDepotOwnership?: { ticks: number; borrowedTicks: number };
   pipelineDepotFrames?: unknown[];
 }
 const stationary = new Map<string,{ key: string; tick: number; since: number }>();
@@ -23,6 +26,7 @@ export const recordDepotMovement: NonNullable<NativeBotOptions['observeMovement'
 
 export function observePipelineDepot(state: StatePort): void {
   const memory = Memory as DepotMemory;
+  if (memory.pipelineDepotPassive) observeOwnership(state,memory);
   if (memory.pipelineDepotPassive && memory.pipelineDepotStart === undefined) observeDepotTrigger(memory);
   if (!inWindow(memory)) return;
   const storage = Game.rooms.W0N1?.storage;
@@ -70,4 +74,15 @@ function stalled(creep: Creep): boolean {
 function trigger(memory: DepotMemory,reason: string): void {
   memory.pipelineDepotStart = Game.time;
   memory.pipelineDepotTrigger = reason;
+}
+
+function observeOwnership(state: StatePort,memory: DepotMemory): void {
+  const counts = memory.pipelineDepotOwnership ??= { ticks: 0,borrowedTicks: 0 };
+  counts.ticks++;
+  for (const creep of Object.values(Game.creeps)) {
+    const owner = creep.memory.population?.owner;
+    if (!owner || !isHaulingOwner(owner,'W0N1')) continue;
+    const head = (state.read(stateKey('tasks',creep.name)) as { data?: { queue?: { payload?: { request?: { owner: string } } }[] } } | undefined)?.data?.queue?.[0];
+    if (remoteTransportAuthority(head?.payload?.request?.owner ?? '')) { counts.borrowedTicks++; break; }
+  }
 }

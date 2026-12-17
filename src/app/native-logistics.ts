@@ -1,6 +1,7 @@
 import type { createRefillCalendarHandoff } from './remotes/startup/household/refill-calendar-handoff';
 import { maintainNativeDistributors } from './native-distributor-population';
 import { recoverNativeDistributors } from './native-distributor-recovery';
+import { releaseBorrowedRemoteTrip } from './release-borrowed-remote-trip';
 import { acceptsLocalLogistics } from './native-logistics-admission';
 import { maintainNativeScavengers } from './native-scavenger-population';
 import { recoveryEconomy } from '../features/recovery/economy-policy';
@@ -46,7 +47,9 @@ export function createNativeLogisticsFeature(state: StatePort, dispatch: ReturnT
 
       settleNativeLinkTransfers(state, room);
       if (!policy.logisticsEnabled) {
-        for (const creep of units) settleHaulingTask(state, definitions, creep, observeTransfer);
+        for (const creep of units) {
+          if (!releaseBorrowedRemoteTrip(state,definitions,creep)) settleHaulingTask(state,definitions,creep,observeTransfer);
+        }
         cancelHaulingDemand(state, view.name);
         return;
       }
@@ -55,6 +58,7 @@ export function createNativeLogisticsFeature(state: StatePort, dispatch: ReturnT
       generateNativeLinkService(state, room, policy);
       generateNativeStoreBalance(state, room, policy);
       for (const creep of units) {
+        if (releaseBorrowedRemoteTrip(state,definitions,creep)) continue;
         settleHaulingTask(state, definitions, creep, observeTransfer);
         recoverNativeCargo(state, definitions, creep, view.name, policy.terminalFreeReserve);
         selectHaulingTask(state, definitions, { home: view.name, name: creep.name, unitId: creep.id,

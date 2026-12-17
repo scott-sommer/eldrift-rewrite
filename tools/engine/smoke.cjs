@@ -1079,7 +1079,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   }
   const memory = JSON.parse(await bot.memory);
   if (depotPressure) depotPressure.verify(memory,evidence);
-  if (passiveDepot) evidence.depotPassive = { tick: memory.pipelineDepotStart,trigger: memory.pipelineDepotTrigger,frames: memory.pipelineDepotFrames ?? [] };
+  if (passiveDepot) evidence.depotPassive = { tick: memory.pipelineDepotStart,trigger: memory.pipelineDepotTrigger,ownership: memory.pipelineDepotOwnership,frames: memory.pipelineDepotFrames ?? [] };
   if (remoteRefillAdmission) verifyRemoteRefillAdmission(memory,evidence,{ contested: contestedRefill,shared: sharedRefill,unfunded: unfundedSharedRefill,incumbent: incumbentRefill });
   if (!planningCpu) assert.deepEqual(errors, [], 'Engine reported bot exceptions');
   if (pipelineTelemetry) pipelineTelemetry.restore(memory);
