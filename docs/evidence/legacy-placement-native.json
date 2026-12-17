@@ -21,6 +21,36 @@
       "rawEncoding": "gzip",
       "rawSha256": "8fee8d568511f5d5983bd61f525c75cc24aff7104d48bb4456dcf29cc4369702",
       "uncompressedSha256": "9726a50e9d438f778c2ebf4e45bd049a6b668c06105e0e0d9a5e264525b9a1da"
+    },
+    {
+      "scenario": "legacy-placement-stage",
+      "nativeSource": "d0ed463980872d5767c2e399d78fece7a044beff",
+      "expectedStatus": "passed",
+      "bundleSha256": "ad14872533414c65f3e6b38d46343f2cb3d8099e6a1a0dc60998f344ee7a25f8",
+      "rawFile": "docs/evidence/legacy-placement-legacy-placement-stage.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "eb5fb493f4c6688c2f93b362c14019410e52e9452b3b588729d21dfe52a85b09",
+      "uncompressedSha256": "bf29b914f7e2d90ae01e0b4ab3a88ef349140e18b416ee6b49bd27c3e97d3cfc"
+    },
+    {
+      "scenario": "planning-runtime",
+      "nativeSource": "d0ed463980872d5767c2e399d78fece7a044beff",
+      "expectedStatus": "passed",
+      "bundleSha256": "2af61b6b5c5c63b3c77e93f03231275e5989d76717e2a8e4bf4becfccbb564be",
+      "rawFile": "docs/evidence/legacy-placement-planning-runtime.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b575598c4a46c737a6d69bf9928f455b8601380d21367b1af055bfd72122f516",
+      "uncompressedSha256": "7ca7bbbb77c9817a3dfd0c5d78396eee03077f8ea4842159a3e1ebf6b0d0cba1"
+    },
+    {
+      "scenario": "auto-stamp-room",
+      "nativeSource": "d0ed463980872d5767c2e399d78fece7a044beff",
+      "expectedStatus": "passed",
+      "bundleSha256": "d6e4e761784e2334af7f5b470d7d5e9e1907476b74711f1a986fdf7ecc329159",
+      "rawFile": "docs/evidence/legacy-placement-auto-stamp-room.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "dd945dd70203fd1482d171063a1970959cea86a70929563008ba8a9b7a8afb54",
+      "uncompressedSha256": "957ddb1e2a1d6974178624c5d60b5af71aa84351a7f852244105e7894a1d7d01"
     }
   ]
 }

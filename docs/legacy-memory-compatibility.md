@@ -59,3 +59,15 @@ Supply the structure types admitted by the target environment. The preview inclu
 For a visible owned room, the packaged console command require("main").construction.previewLegacy("W0N1") reads the current observation and plan revision. It checks the combined draft through the ordinary capacity, lock, placement, lab and access validators. Existing operator placements take precedence and matching imported positions are reported for review. The command leaves Memory and the active plan unchanged. Run a new published plan through the normal planner and commit validation to activate anything. The focused checks verify a legal candidate, rejection over a fixed source and review of a candidate matching an existing operator order.
 
 The private engine verified the packaged preview in an owned room at 3374019. It accepted a road on an open interior tile, rejected the same order over a current source and created no construction sites. Memory was byte-identical immediately before and after each preview call. The first fixture attempted to overwrite the read-only CommonJS loop export. The passing fixture wraps the export and runs the same production loop. Run node tools/engine/legacy-placement-preview.cjs after npm run build. [Native evidence](evidence/legacy-placement-native.json).
+
+For an assessed preview with successful validation, explicitly stage its exact revision and intent via the console:
+
+```javascript
+const construction = require('main').construction;
+const review = construction.previewLegacy('W0N1');
+construction.stageLegacy('W0N1', review.planRevision, review.intent);
+```
+
+Staging rereads the room and the legacy candidates. It refuses a different base revision or changed intent. The state is separate from the active plan and affects only ordinary planning requests for that exact base revision. The commit validator rereads the same staged input and current room conditions. A successful plan replacement advances the revision, so the earlier staging record becomes inactive. No upgrade code calls the staging command automatically.
+
+On d0ed463 the private fixture refused stale and changed previews, staged one road, accepted a repeat as unchanged and left the active plan and site count unchanged. Existing packaged planning-runtime and automatic stamp controls passed. Smoke 78, targeted 9, packaged checks and quality passed. [Evidence](evidence/legacy-placement-native.json). A staged placement carried through to a new native plan revision remains to be rehearsed.
