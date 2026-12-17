@@ -1,6 +1,6 @@
 {
   "issue": "ED-35",
-  "scope": "Source Keeper patrol recruitment, observer handoff, partner replacement, timed extraction, safe recall and depot loss recovery",
+  "scope": "Source Keeper patrol and extraction crew recruitment, replacements, observer handoff, safe recall and depot loss recovery",
   "native": [
     {
       "scenario": "keeper-patrol",
@@ -161,6 +161,36 @@
       "rawEncoding": "gzip",
       "rawSha256": "4d49395a54edd1a83efb5284549d369ca3f9dea489e0d4aa9d167ba05c720fca",
       "uncompressedSha256": "a1c3974c4a9ade26e0b29eb56048835fec7b60f50f688feb6e7b729627f662db"
+    },
+    {
+      "scenario": "keeper-crew",
+      "nativeSource": "9dc3e25e9ef94b75d76bdc96a5f72817b1547691",
+      "expectedStatus": "passed",
+      "bundleSha256": "517c12bb92e84b1a67f77b61fde0d87d2abf6df9f11df97f1c75b9099c22b4b1",
+      "rawFile": "docs/evidence/keeper-crew.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "5a0c6c1f020c390a881b2cc3074f5fc8a5b1a318bdcdcefe380cf1c1c0f91657",
+      "uncompressedSha256": "e8d32177f3c5afadb36b5caa5536512e17a7dc1246b7e9f8164d8b4e0c3b59d8"
+    },
+    {
+      "scenario": "keeper-observer-crew-control",
+      "nativeSource": "9dc3e25e9ef94b75d76bdc96a5f72817b1547691",
+      "expectedStatus": "passed",
+      "bundleSha256": "3061154c213475d1ddf157a910b54140f83b1082258d531a71768bade62a936b",
+      "rawFile": "docs/evidence/keeper-observer-crew-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "09ff2a6add325a547fa25d94620246939ba8999a4b07945e5cd234b9d1d7995f",
+      "uncompressedSha256": "5b397ce0300414fd3b3556826f3f4313645dae08ce2ba580903bc76dea52a236"
+    },
+    {
+      "scenario": "keeper-depot-loss-crew-control",
+      "nativeSource": "9dc3e25e9ef94b75d76bdc96a5f72817b1547691",
+      "expectedStatus": "passed",
+      "bundleSha256": "f1d5842c540a1926004db87d185474da424620a58a3305798de4f4c4d31657e9",
+      "rawFile": "docs/evidence/keeper-depot-loss-crew-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7c8d4b1b51f0b9433912738ebf8b86196aef831d0a145a7a96c3a6845fb14434",
+      "uncompressedSha256": "8ec2e922f6e93f0e0eb57924123d7708f07f50e593027e0d5e1e2d849fcbdc30"
     }
   ]
 }
