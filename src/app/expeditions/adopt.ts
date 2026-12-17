@@ -1,4 +1,4 @@
-import { createKeeperAssignments, keeperActive, keeperActors } from '../../features/expeditions/keeper-assignments';
+import { createKeeperAssignments, keeperOwnedUnits } from '../../features/expeditions/keeper-assignments';
 import { createMatrixSnapshots } from '../../adapters/screeps/matrix-snapshots';
 import { movementPosition } from '../../adapters/screeps/movement-traffic';
 import { routeIntel } from '../native-power-bank-route';
@@ -23,7 +23,7 @@ export function adoptPowerExpedition(state: StatePort,home: string,id: string,ac
   if (!depot?.my || depot.store.getFreeCapacity(RESOURCE_POWER) < bank.power) return refused('home-depot');
   const squad = deploymentSquad(bank,home,actors);
   if ('reason' in squad) return squad;
-  const occupied = new Set(createKeeperAssignments(state).read().filter(keeperActive).flatMap(keeperActors));
+  const occupied = new Set(createKeeperAssignments(state).read().flatMap(keeperOwnedUnits));
   if ([...squad.pairs.flatMap(pairMembers),...squad.haulers].some(unit => occupied.has(unit.id))) return refused('assignment-conflict');
   return persistAdoption(state,bank,depot,squad,actors.formation);
 }

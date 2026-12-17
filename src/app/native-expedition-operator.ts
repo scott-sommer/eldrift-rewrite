@@ -1,3 +1,5 @@
+import { assignKeeperExtraction } from './keepers/extraction-operator';
+import type { KeeperWorkRequest } from './keepers/extraction-operator';
 import { adoptKeeperPatrol } from './keepers/operator';
 import { createKeeperAssignments } from '../features/expeditions/keeper-assignments';
 import { observeKeeperFacts, keeperHarvestUntil } from '../features/expeditions/keeper-patrol';
@@ -28,6 +30,12 @@ export function createNativeExpeditionOperator() {
       const settings = peekState(state,'operator/config',operatorSchema) ?? {};
       const config = resolveConfig(configurationFor(settings,home),Game.time).values;
       return adoptKeeperPatrol(state,home,room,attacker,healer,duration,config);
+    },
+    assignKeeperExtraction(room: string,request: KeeperWorkRequest) {
+      const plan = createKeeperAssignments(state).read().find(item => item.room === room);
+      const settings = peekState(state,'operator/config',operatorSchema) ?? {};
+      const config = resolveConfig(configurationFor(settings,plan?.home),Game.time).values;
+      return assignKeeperExtraction(state,room,request,config);
     },
     inspectKeeperPatrol(room: string,exitTicks = 0) {
       if (!Number.isSafeInteger(exitTicks) || exitTicks < 0) throw new Error('Invalid Keeper exit time');

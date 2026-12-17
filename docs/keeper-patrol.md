@@ -4,6 +4,14 @@ The legacy truck and trailer stay paired, pursue Source Keepers, watch lair time
 
 A live lair observation records an absolute respawn deadline, or no countdown while the Keeper is active. Older and hidden intel is available for inspection. Only a current observation with no Keeper or foreign threat and a countdown for every lair yields a harvest window, reduced by the supplied exit time. Call inspectKeeperPatrol(room, exitTicks) for the live window, remembered lairs and saved patrol state.
 
-Run node tools/engine/smoke.cjs --keeper-patrol for native respawn and survivor recovery. Use --keeper-patrol-retreat for a planned withdrawal before respawn. These cases use an already formed pair. Automatic recruitment, healer replacement and gating actual extraction and hauling on the harvest window remain open.
+Run node tools/engine/smoke.cjs --keeper-patrol for native respawn and survivor recovery. Use --keeper-patrol-retreat for a planned withdrawal before respawn. These cases use an already formed pair. Automatic recruitment and healer replacement remain open.
 
 On e032c46 the seeded lair respawned a new Keeper at tick 12 after the first combat. Both scenarios reloaded at tick 7. The early recall ended at tick 19 with both creeps home and the lair remembered after vision was lost. The late recall ended at tick 27 with the attacker lost and the healer home. Smoke 78, focused 29, Lizard and the power-bank observer control passed. [Native Keeper patrol evidence](evidence/keeper-patrol.json).
+
+## Assigned extraction
+
+After adopting a patrol, call `require('main').expeditions.assignKeeperExtraction(room, { miner, hauler, source, container })`. Use creep names for the workers and object IDs for the source or mineral and the adjacent container. The admission check requires a visible station, a usable owned home depot, and a measurable corridor for the empty outbound and loaded return legs. A mineral station also needs an active extractor.
+
+The miner uses the shared station logic. The hauler has its own pickup tile and confirms transfers through the shared journal. Both workers leave when the current lair countdown runs out of return time, when the patrol recalls or loses combat support, or when current intel no longer shows a clear window. A loaded hauler banks immediately. The assignment releases the surviving crew after they have returned and emptied their cargo.
+
+Run `node tools/engine/smoke.cjs --keeper-extraction` after building to check an assigned energy crew against a live lair. This scenario starts with a seeded patrol, workers, container and storage. Mineral extraction, depot-loss recovery, infrastructure construction and replacement crews still need native verification or integration.
