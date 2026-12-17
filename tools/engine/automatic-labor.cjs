@@ -1,13 +1,20 @@
 const assert = require('node:assert/strict');
 
-async function verifyAutomaticLabor(memory,evidence,server,underfunded) {
+async function verifyAutomaticLabor(memory,evidence,server,underfunded,queuedRemote) {
   const proof = memory.automaticLabor; evidence.automaticLabor = proof;
   assert.deepEqual(evidence.errors,[]);
   assert.deepEqual(evidence.messages,[]);
-  if (underfunded) {
+  if (underfunded || queuedRemote) {
     assert.equal(proof.maximumWorkers,0);
     assert.equal(proof.published,undefined);
     assert.equal(memory.eldrift.records['labor-publications/W0N1'],undefined);
+    if (queuedRemote) {
+      const [request] = memory.eldrift.records['spawning/W0N1'].data.requests;
+      assert.equal(request.id,'guarded-remote');
+      assert.equal(request.readyAt,100);
+      assert.equal(request.expiresAt,200);
+      evidence.automaticLabor.preserved = request;
+    }
     return;
   }
   assert.equal(proof.maximumWorkers,1);

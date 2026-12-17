@@ -1,3 +1,5 @@
+import { startupQueueHasUnpaidCohort } from '../../features/remotes/startup/queue-fence';
+import { observeStartupBirths } from '../../adapters/screeps/startup-birth-observation';
 import type { RuntimeConfig } from '../../config/model';
 import type { StatePort } from '../../persistence/versioned-state';
 import type { TaskDefinition } from '../../persistence/tasks/schema';
@@ -25,6 +27,7 @@ export function createNativeStartupLabor(state: StatePort,dispatch: ReturnType<t
     if (!config.workerStartupLaborEnabled) return;
     const publisher = createNativeLaborPublication(state,room.name,definitions);
     if (publisher.maintain() !== 'idle' || !mayPlan(room.name,config,recovering)) return;
+    if (startupQueueHasUnpaidCohort(state,room.name,Game.time,observeStartupBirths)) return;
     const started = Game.cpu.getUsed(), limit = Math.min(started+Math.min(5,config.remoteWorkerCpuBudget),Game.cpu.tickLimit*0.9);
     const guard = () => Game.cpu.getUsed() < limit;
     const seed = observeCandidateHome(state,dispatch,room,config);
@@ -62,7 +65,7 @@ function mayPlan(home: string,config: Readonly<RuntimeConfig>,recovering: boolea
 }
 
 function observeCandidateHome(state: StatePort,dispatch: ReturnType<typeof createNativeDispatch>,room: Room,config: Readonly<RuntimeConfig>) {
-  const spawn = room.find(FIND_MY_SPAWNS).find(spawn => spawn.isActive() && dispatch.structures.availableSpawn(spawn.id));
+  const spawn = room.find(FIND_MY_SPAWNS).find(spawn => !spawn.spawning && spawn.isActive() && dispatch.structures.availableSpawn(spawn.id));
   const storage = room.storage;
   if (!spawn || !storage) return;
   const exit = freeExit(spawn);

@@ -27,7 +27,7 @@ import { openState, saveState } from '../../src/persistence/versioned-state';
 import { operatorSchema } from '../../src/features/operator/state';
 import { bodyCost } from '../../src/capabilities/spawning/body';
 import type { LaborProposalSnapshot } from '../../src/capabilities/economy/startup/household/labor/proposal';
-interface PipelineLaborMemory extends Memory { pipelineLabor?: { proposal: LaborProposalSnapshot; publishedAt: number; acknowledgedAt?: number; birthCost?: number; activeAt?: number; receipt?: NonNullable<CreepMemory['startupLaborReceipt']>; idleAt?: number; moveCodes: number[] } }
+interface PipelineLaborMemory extends Memory { pipelineAutomaticLaborMode?: boolean; pipelineLabor?: { proposal: LaborProposalSnapshot; publishedAt: number; acknowledgedAt?: number; birthCost?: number; activeAt?: number; receipt?: NonNullable<CreepMemory['startupLaborReceipt']>; idleAt?: number; moveCodes: number[] } }
 const state = createMemoryPort(() => Memory);
 let runtime: ReturnType<typeof createNativeBot> | undefined;
 function jointResetTick(memory: ConfiguredPipelineMemory): number | undefined {
@@ -91,11 +91,13 @@ function before(): void {
   const memory = Memory as PipelineLaborMemory, publisher = createNativeLaborPublication(state,'W0N1');
   if (Game.time === 1) {
     const config = openState(state,'operator/config',operatorSchema);
-    config.empire = { ...config.empire as object,remoteReservationEnabled: !(Memory as CalibrationMemory).pipelineCalibrationMode,distributorSpawningEnabled: false,workersEnabled: true,workerSpawningEnabled: true,workerBuilderTarget: 1,workerBodyBudget: 200,workerMode: 'builder' };
+    config.empire = { ...config.empire as object,remoteReservationEnabled: !(Memory as CalibrationMemory).pipelineCalibrationMode,distributorSpawningEnabled: false,workersEnabled: true,workerSpawningEnabled: true,workerBuilderTarget: 1,workerBodyBudget: 200,workerStartupLaborEnabled: memory.pipelineAutomaticLaborMode === true,workerMode: 'builder' };
     saveState(state,'operator/config',operatorSchema,config);
-    const plan = pipelineLaborPlan(state), proposal = plan.read().proposal;
-    if (publisher.publish(proposal,plan.current,() => true) !== 'published') throw new Error('Pipeline labor publication failed');
-    memory.pipelineLabor = { proposal,publishedAt: Game.time,moveCodes: [] };
+    if (!memory.pipelineAutomaticLaborMode) {
+      const plan = pipelineLaborPlan(state), proposal = plan.read().proposal;
+      if (publisher.publish(proposal,plan.current,() => true) !== 'published') throw new Error('Pipeline labor publication failed');
+      memory.pipelineLabor = { proposal,publishedAt: Game.time,moveCodes: [] };
+    }
   }
   if (Game.time === 10) {
     const config = openState(state,'operator/config',operatorSchema);
@@ -104,8 +106,9 @@ function before(): void {
   }
   observeConfiguredPipeline(state);
   capturePipelinePaidOpening(state);
-  const proof = memory.pipelineLabor!;
-  if (publisher.maintain() === 'born') proof.acknowledgedAt = Game.time;
+  const proof = memory.pipelineLabor;
+  if (!proof) return;
+  if (!memory.pipelineAutomaticLaborMode && publisher.maintain() === 'born') proof.acknowledgedAt = Game.time;
   if (proof.receipt) {
     const config = openState(state,'operator/config',operatorSchema);
     config.empire = { ...config.empire as object,workersEnabled: false,workerSpawningEnabled: false };
@@ -117,8 +120,8 @@ function probe(): Record<string,unknown> {
   finishOpeningMotion();
   finishJointProposal(state);
   recordCalibrationFrame();
-  const proof = (Memory as PipelineLaborMemory).pipelineLabor!, worker = Game.creeps[proof.proposal.input.request.name];
-  if (worker) {
+  const proof = observePipelineLabor(), worker = proof && Game.creeps[proof.proposal.input.request.name];
+  if (worker && proof) {
     proof.birthCost ??= bodyCost(worker.body.map(part => part.type));
     if (!worker.spawning) proof.activeAt ??= Game.time;
     if (worker.memory.startupLaborReceipt) proof.receipt ??= { ...worker.memory.startupLaborReceipt };
@@ -128,5 +131,15 @@ function probe(): Record<string,unknown> {
     }
   }
   const scouts = observePipelineScouts(state),paid = observePipelinePaidOpening(state);
-  return { ...(paid ? { paidCouriers: paid.couriers,paidMiners: paid.miners,paidSources: paid.sources } : {}),sharedService: observeSharedService(),sharedTraffic: observeSharedTraffic(),...(scouts ? { scouts } : {}),labor: { birthCost: proof.birthCost ?? 0,spent: proof.receipt?.spent ?? 0,cargo: worker?.store.energy ?? 0,position: worker ? [worker.pos.x,worker.pos.y] : null,receipt: proof.receipt ?? null,idleAt: proof.idleAt ?? null } };
+  return { ...(paid ? { paidCouriers: paid.couriers,paidMiners: paid.miners,paidSources: paid.sources } : {}),sharedService: observeSharedService(),sharedTraffic: observeSharedTraffic(),...(scouts ? { scouts } : {}),labor: { birthCost: proof?.birthCost ?? 0,spent: proof?.receipt?.spent ?? 0,cargo: worker?.store.energy ?? 0,position: worker ? [worker.pos.x,worker.pos.y] : null,receipt: proof?.receipt ?? null,idleAt: proof?.idleAt ?? null } };
+}
+
+function observePipelineLabor() {
+  const memory = Memory as PipelineLaborMemory;
+  if (!memory.pipelineAutomaticLaborMode) return memory.pipelineLabor;
+  const entry = createNativeLaborPublication(state,'W0N1').read();
+  if (entry?.phase === 'queued') memory.pipelineLabor ??= { proposal: entry.proposal,publishedAt: Game.time,moveCodes: [] };
+  const proof = memory.pipelineLabor;
+  if (proof && !entry && Game.creeps[proof.proposal.input.request.name]) proof.acknowledgedAt ??= Game.time;
+  return proof;
 }

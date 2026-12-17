@@ -1,3 +1,4 @@
+import { createSpawnQueue } from '../../src/features/population/spawn-queue';
 import { loop as runtime } from '../../src/main';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
 import { openState,saveState } from '../../src/persistence/versioned-state';
@@ -13,7 +14,7 @@ interface Proof {
 }
 const state = createMemoryPort(() => Memory), home = 'W0N1';
 export function loop(): void {
-  const memory = Memory as Memory & { automaticLabor?: Proof; automaticLaborUnderfunded?: boolean };
+  const memory = Memory as Memory & { automaticLabor?: Proof; automaticLaborUnderfunded?: boolean; automaticLaborQueueMode?: boolean };
   const proof = memory.automaticLabor ??= { maximumWorkers: 0 };
   if (Game.time === 1) {
     const config = openState(state,'operator/config',operatorSchema);
@@ -21,6 +22,7 @@ export function loop(): void {
       workerStartupLaborEnabled: true,workerBodyBudget: 200,
       ...(memory.automaticLaborUnderfunded ? { remoteStartupEnergyReserve: 1300 } : {}) };
     saveState(state,'operator/config',operatorSchema,config);
+    if (memory.automaticLaborQueueMode) queueRemoteCommitment();
   }
   runtime();
   const published = createNativeLaborPublication(state,home).read();
@@ -32,4 +34,12 @@ export function loop(): void {
   if (!creep) return;
   proof.birth ??= { tick: Game.time,cost: bodyCost(creep.body.map(part => part.type)) };
   if (creep.memory.startupLaborReceipt) proof.receipt = creep.memory.startupLaborReceipt;
+}
+
+function queueRemoteCommitment(): void {
+  const spawn = Game.spawns.Spawn1!;
+  createSpawnQueue(state,home).submit({ id: 'guarded-remote',name: 'guarded-remote',owner: 'remote-fleet:["W0N1","E0N1","fixture-source","courier"]',
+    room: home,body: ['carry','move'],priority: 30,readyAt: 100,expiresAt: 200,
+    placement: { spawn: spawn.id,exit: { room: home,x: spawn.pos.x+1,y: spawn.pos.y } },
+    admission: { kind: 'remote-startup',generation: 1,observedAt: 1 } });
 }
