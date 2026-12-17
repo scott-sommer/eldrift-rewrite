@@ -1,9 +1,10 @@
+const keeperHomeLoss = process.argv.includes('--keeper-home-loss');
 const keeperCrew = process.argv.includes('--keeper-crew');
 const keeperObserver = process.argv.includes('--keeper-observer');
 const keeperRecruit = keeperCrew || keeperObserver || process.argv.includes('--keeper-recruit');
 const keeperMineral = process.argv.includes('--keeper-mineral');
 const keeperDepotLoss = process.argv.includes('--keeper-depot-loss');
-const keeperExtraction = keeperCrew || keeperMineral || keeperDepotLoss || process.argv.includes('--keeper-extraction');
+const keeperExtraction = keeperHomeLoss || keeperCrew || keeperMineral || keeperDepotLoss || process.argv.includes('--keeper-extraction');
 const keeperRetreat = process.argv.includes('--keeper-patrol-retreat');
 const keeperPatrol = keeperRecruit || keeperExtraction || keeperRetreat || process.argv.includes('--keeper-patrol');
 const { seedKeeperPatrol,verifyKeeperPatrol } = require('./keeper-patrol.cjs');
@@ -626,6 +627,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (legacyBoostPreview) modules.main += String.fromCharCode(10) + 'globalThis.legacyBoostPreview = true;';
   if (legacyUpgradeFlag) modules.main += String.fromCharCode(10) + 'globalThis.legacyUpgradeFlag = true;';
   if (keeperPatrol) modules.main = await actionBundle(root,'keeper-patrol-bot');
+  if (keeperHomeLoss) modules.main += '\nglobalThis.keeperHomeLoss = true;';
   if (keeperCrew) modules.main += '\nglobalThis.keeperCrew = true;';
   if (keeperObserver) modules.main += '\nglobalThis.keeperObserver = true;';
   if (keeperRecruit) modules.main += '\nglobalThis.keeperRecruit = true;';
@@ -648,7 +650,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (powerBankObserver) modules.main += String.fromCharCode(10) + 'globalThis.powerBankObserver = true;';
   evidence.provenance = provenance(root, modules.main);
   const bot = await server.world.addBot({ username: 'eldrift-smoke', room: 'W0N1', x: 15, y: 15, modules });
-  if (keeperPatrol) await seedKeeperPatrol(server,bot,keeperExtraction,keeperDepotLoss,keeperMineral,keeperRecruit,keeperObserver,keeperCrew);
+  if (keeperPatrol) await seedKeeperPatrol(server,bot,keeperExtraction,keeperDepotLoss,keeperMineral,keeperRecruit,keeperObserver,keeperCrew,keeperHomeLoss);
   if (powerProcessing) await seedPowerProcessing(server,bot);
   if (powerBankCrossRoom) await seedCrossRoomBank(server,bot,powerBankDeploy,powerBankRecruit,powerBankVision,powerBankMulti,powerBankBoosted,powerBankMissingBoost,powerBankBoostFallback,powerBankFullHealth);
   if (powerBankPreview) await powerBankPreviewWorld(server,bot);
@@ -862,6 +864,11 @@ server.on('error', error => { console.error(error); finish(1, error); });
       const healer = await db['rooms.objects'].findOne({ name: 'keeper-recruit:W4N4:1:healer',type: 'creep' });
       if (healer) await db['rooms.objects'].removeWhere({ _id: healer._id });
       evidence.keeperRecruitLoss = initial+tick;
+    }
+    if (keeperHomeLoss && tick === 9) {
+      const { db } = await server.world.load();
+      await db['rooms.objects'].removeWhere({ room: 'W3N4',type: 'controller' });
+      evidence.keeperHomeLoss = initial+tick;
     }
     if (keeperDepotLoss && tick === 9) {
       const { db } = await server.world.load();

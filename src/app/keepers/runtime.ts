@@ -9,6 +9,8 @@ import type { StatePort } from '../../persistence/versioned-state';
 import type { createNativeDispatch } from '../native-dispatch';
 import { observeNativeIntel } from '../native-intel-observation';
 import type { EmpireFeature } from '../runtime-model';
+import { keeperInside,keeperShelter } from './shelter';
+import type { KeeperShelter } from './shelter';
 import { keeperCorridor } from './route';
 
 type Dispatch = ReturnType<typeof createNativeDispatch>;
@@ -20,8 +22,10 @@ export function createNativeKeeperPatrols(state: StatePort,dispatch: Dispatch) {
   const store = createKeeperAssignments(state);
   const feature: EmpireFeature = { id: 'keeper-patrols',scope: 'empire',urgency: 'urgent',interval: 1,run(context) {
     for (const plan of store.read()) {
-      const config = context.rooms.get(plan.home)?.values;
-      if (config && keeperActive(plan)) runPatrol(state,dispatch,store,plan,config);
+      if (!keeperActive(plan)) continue;
+      const units = [unit(plan.attacker),unit(plan.healer)] as const;
+      const shelter = keeperShelter(state,context,plan.home,plan.room,units);
+      runPatrol(state,dispatch,store,plan,units,shelter);
     }
   } };
   return { feature,claim() {
@@ -32,48 +36,49 @@ export function createNativeKeeperPatrols(state: StatePort,dispatch: Dispatch) {
   } };
 }
 
-function runPatrol(state: StatePort,dispatch: Dispatch,store: Store,plan: KeeperAssignment,config: Readonly<RuntimeConfig>) {
-  const attacker = unit(plan.attacker), healer = unit(plan.healer), home = Game.rooms[plan.home];
-  const owner = ownerOf(plan), decision = patrolDecision(plan,attacker,healer,config);
-  const phase = completionPhase(plan.home,decision,[attacker,healer]);
+function runPatrol(state: StatePort,dispatch: Dispatch,store: Store,plan: KeeperAssignment,
+  [attacker,healer]: readonly [Creep | null,Creep | null],shelter: KeeperShelter | undefined) {
+  const decision: KeeperPatrolDecision = shelter?.home.name === plan.home
+    ? patrolDecision(plan,attacker,healer,shelter.config) : { phase: 'recall' };
+  const phase = completionPhase(shelter?.home.name,decision,[attacker,healer]);
   if (!store.advance(plan,Game.time,phase) || phase === 'complete' || phase === 'casualty') return;
-  if (healer) heal(dispatch,owner,healer,attacker);
+  if (healer) heal(dispatch,ownerOf(plan),healer,attacker);
+  if (shelter) executePatrol(state,dispatch,plan,[attacker,healer],shelter,decision);
+}
+
+function executePatrol(state: StatePort,dispatch: Dispatch,plan: KeeperAssignment,
+  [attacker,healer]: readonly [Creep | null,Creep | null],shelter: KeeperShelter,decision: KeeperPatrolDecision) {
   if (decision.phase === 'recall') {
-    transit(state,dispatch,home,plan,config,[attacker,healer],true);
+    transit(state,dispatch,shelter,plan,[attacker,healer],true);
   } else if (decision.phase === 'travel') {
-    transit(state,dispatch,home,plan,config,[attacker,healer],false);
+    transit(state,dispatch,shelter,plan,[attacker,healer],false);
   } else if (attacker && healer) {
-    if (decision.phase === 'rally') transit(state,dispatch,home,plan,config,[attacker,healer],false);
-    actInRoom(dispatch,owner,plan.room,attacker,healer,decision);
+    if (decision.phase === 'rally') transit(state,dispatch,shelter,plan,[attacker,healer],false);
+    actInRoom(dispatch,ownerOf(plan),plan.room,attacker,healer,decision);
   }
 }
 
 function patrolDecision(plan: KeeperAssignment,attacker: Creep | null,healer: Creep | null,config: Readonly<RuntimeConfig>): KeeperPatrolDecision {
   if (plan.phase === 'recall' || !attacker?.my || !healer?.my) return { phase: 'recall' };
   const facts = observeKeeperFacts(observeNativeIntel(plan.room),Game.time,new Set(config.allies));
-  return decideKeeperPatrol(facts,{ position: attacker.pos,present: insideRoom(attacker,plan.room),
-    paired: insideRoom(healer,plan.room) && healer.pos.isNearTo(attacker),combatReady: combatReady(attacker,healer),
+  return decideKeeperPatrol(facts,{ position: attacker.pos,present: keeperInside(attacker,plan.room),
+    paired: keeperInside(healer,plan.room) && healer.pos.isNearTo(attacker),combatReady: combatReady(attacker,healer),
     expiresAt: plan.expiresAt,respawnMargin: 150 });
 }
 function combatReady(attacker: Creep,healer: Creep) {
   return attacker.getActiveBodyparts(MOVE) > 0 && healer.getActiveBodyparts(MOVE) > 0 && healer.getActiveBodyparts(HEAL) > 0
     && attacker.getActiveBodyparts(ATTACK)+attacker.getActiveBodyparts(RANGED_ATTACK) > 0;
 }
-function completionPhase(home: string,decision: KeeperPatrolDecision,units: readonly (Creep | null)[]): KeeperAssignment['phase'] {
-  if (decision.phase !== 'recall' || units.some(creep => creep && !insideRoom(creep,home))) return decision.phase;
+function completionPhase(home: string | undefined,decision: KeeperPatrolDecision,units: readonly (Creep | null)[]): KeeperAssignment['phase'] {
+  if (decision.phase !== 'recall' || units.some(creep => creep && (!home || !keeperInside(creep,home)))) return decision.phase;
   return units.some(creep => !creep) ? 'casualty' : 'complete';
 }
 
-function insideRoom(creep: Creep,room: string): boolean {
-  return creep.pos.roomName === room && creep.pos.x > 0 && creep.pos.x < 49 && creep.pos.y > 0 && creep.pos.y < 49;
-}
-
-function transit(state: StatePort,dispatch: Dispatch,home: Room | undefined,plan: KeeperAssignment,config: Readonly<RuntimeConfig>,
+function transit(state: StatePort,dispatch: Dispatch,{ home,config }: KeeperShelter,plan: KeeperAssignment,
   units: readonly (Creep | null)[],retreat: boolean) {
-  if (!home?.controller?.my) return;
-  const room = retreat ? plan.home : plan.room, owner = ownerOf(plan);
+  const room = retreat ? home.name : plan.room, owner = ownerOf(plan);
   for (const creep of units) {
-    if (!creep?.my || insideRoom(creep,room)) continue;
+    if (!creep?.my || keeperInside(creep,room)) continue;
     const route = keeperCorridor(state,home,creep.pos.roomName,room,plan.room,config,retreat);
     if (route) move(dispatch,owner,creep,{ room,x: 25,y: 25 },20,route);
   }
@@ -82,7 +87,7 @@ function transit(state: StatePort,dispatch: Dispatch,home: Room | undefined,plan
 function actInRoom(dispatch: Dispatch,owner: string,room: string,attacker: Creep,healer: Creep,decision: KeeperPatrolDecision) {
   const policy = { version: 'keeper-patrol:'+room,maximumRooms: 1,allowedRooms: [room],blockedRooms: [],costs: {} };
   if (decision.phase === 'rally') {
-    if (insideRoom(healer,room)) move(dispatch,owner,healer,movementPosition(attacker.pos),1,policy);
+    if (keeperInside(healer,room)) move(dispatch,owner,healer,movementPosition(attacker.pos),1,policy);
     return;
   }
   if (!('target' in decision)) return;

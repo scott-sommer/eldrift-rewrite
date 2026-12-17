@@ -12,6 +12,7 @@ interface PatrolRow {
   observations: number;
   minerId: string | null; haulerId: string | null;
   attackerId: string | null; healerId: string | null;
+  homeOwned: boolean;
   energyStored: number; haulerHydrogen: number;
   energy: number; stored: number; exitTicks: number; workers: (string | null)[]; cargo: number[];
   lairs: { respawnsAt?: number | null }[]; visible: boolean; remembered: number; keepers: string[]; harvestUntil: number | null; events: unknown[];
@@ -19,6 +20,7 @@ interface PatrolRow {
 interface PatrolReport { adopted: boolean; extraction?: boolean; rows: PatrolRow[] }
 export function loop(): void {
   const memory = Memory as Memory & { keeperPatrol?: PatrolReport };
+  const homeLoss = (globalThis as { keeperHomeLoss?: boolean }).keeperHomeLoss === true;
   const crew = (globalThis as { keeperCrew?: boolean }).keeperCrew === true;
   const observer = (globalThis as { keeperObserver?: boolean }).keeperObserver === true;
   const recruit = (globalThis as { keeperRecruit?: boolean }).keeperRecruit === true;
@@ -56,10 +58,11 @@ export function loop(): void {
     minerId: workers[0]?.id ?? null,haulerId: workers[1]?.id ?? null,
     attackerId: status.plan?.attacker ?? null,healerId: status.plan?.healer ?? null,
     attackerRoom: crewRoom(status.plan?.attacker),healerRoom: crewRoom(status.plan?.healer),
+    homeOwned: Game.rooms[home]?.controller?.my === true,
     energyStored: Game.rooms[home]?.storage?.store.energy ?? 0,
     haulerHydrogen: Game.creeps['keeper-hauler']?.store[RESOURCE_HYDROGEN] ?? 0,
     energy: (mineral ? Game.rooms[target]?.find(FIND_MINERALS)[0]?.mineralAmount : Game.rooms[target]?.find(FIND_SOURCES)[0]?.energy) ?? -1,
-    stored: Game.rooms[home]?.storage?.store[resource] ?? Game.rooms[home]?.terminal?.store[resource] ?? 0,exitTicks: status.plan?.extraction?.exitTicks ?? 0,
+    stored: (homeLoss ? Game.rooms.W4N3?.storage?.store[resource] : Game.rooms[home]?.storage?.store[resource]) ?? Game.rooms[home]?.terminal?.store[resource] ?? 0,exitTicks: status.plan?.extraction?.exitTicks ?? 0,
     cargo: workers.map(worker => worker?.store[resource] ?? 0),
     workers: workers.map(worker => worker?.pos.roomName ?? null),
     lairs: [...status.facts.lairs],visible: status.facts.visible,remembered: status.rememberedLairs.length,keepers: status.facts.keepers.map(item => item.id),

@@ -12,6 +12,7 @@ import type { StatePort } from '../../persistence/versioned-state';
 import type { createNativeDispatch } from '../native-dispatch';
 import { observeNativeIntel } from '../native-intel-observation';
 import type { EmpireFeature } from '../runtime-model';
+import { keeperInside,keeperShelter } from './shelter';
 import { keeperCorridor } from './route';
 
 type Dispatch = ReturnType<typeof createNativeDispatch>;
@@ -32,11 +33,16 @@ export function createNativeKeeperExtraction(state: StatePort,dispatch: Dispatch
   const store = createKeeperAssignments(state);
   const feature: EmpireFeature = { id: 'keeper-extraction',scope: 'empire',urgency: 'urgent',interval: 1,run(context) {
     for (const plan of store.read()) {
-      const config = context.rooms.get(plan.home)?.values;
-      const home = Game.rooms[plan.home], work = plan.extraction;
-      if (config && home?.controller?.my && work) {
-        const depot = usableDepot(Game.getObjectById(work.depot as Id<Depot>));
-        runSite(state,dispatch,store,{ plan,work,home,depot,config });
+      const work = plan.extraction;
+      if (!work) continue;
+      const workers = extractionActors(plan).map(unit);
+      const shelter = keeperShelter(state,context,plan.home,plan.room,workers,work.station.resource as ResourceConstant);
+      if (shelter) {
+        const depot = shelter.home.name === plan.home ? usableDepot(Game.getObjectById(work.depot as Id<Depot>)) : undefined;
+        runSite(state,dispatch,store,{ plan,work,...shelter,depot },workers);
+      } else if (workers.every(creep => !creep)) {
+        const settled = extractionActors(plan).every(id => settle(state,id,ownerOf(plan)));
+        store.advanceExtraction(plan.room,Game.time,settled);
       }
     }
   } };
@@ -48,14 +54,13 @@ export function createNativeKeeperExtraction(state: StatePort,dispatch: Dispatch
   } };
 }
 
-function runSite(state: StatePort,dispatch: Dispatch,store: Store,site: Site) {
+function runSite(state: StatePort,dispatch: Dispatch,store: Store,site: Site,workers: readonly (Creep | null)[]) {
   const { plan,work } = site;
-  const workers = [unit(work.miner),unit(work.hauler)];
   const owner = ownerOf(plan);
   const settled = extractionActors(plan).map(id => settle(state,id,owner));
   const retired = workers.some(creep => !creep) || !site.depot || !keeperActive(plan) || plan.phase === 'recall' || Game.time >= plan.expiresAt-work.exitTicks;
   const finished = retired
-    && workers.every((creep,index) => settled[index] && (!creep || returned(creep,plan.home)));
+    && workers.every((creep,index) => settled[index] && (!creep || returned(creep,site.home.name)));
   if (!store.advanceExtraction(plan.room,Game.time,finished) || finished) return;
   const deadline = retired ? undefined : safeDeadline(site);
   workers.forEach((creep,index) => {
@@ -64,12 +69,7 @@ function runSite(state: StatePort,dispatch: Dispatch,store: Store,site: Site) {
 }
 
 function returned(creep: Creep,home: string) {
-  return insideRoom(creep,home) && creep.store.getUsedCapacity() === 0;
-}
-
-function insideRoom(creep: Creep,home: string) {
-  const { roomName,x,y } = creep.pos;
-  return roomName === home && x > 0 && x < 49 && y > 0 && y < 49;
+  return keeperInside(creep,home) && creep.store.getUsedCapacity() === 0;
 }
 
 function usableDepot(depot: Depot | null | undefined) {
@@ -83,7 +83,7 @@ function deliveryDepot({ home,depot }: Site,resource: ResourceConstant) {
 
 function safeDeadline({ plan,work,config }: Site) {
   const attacker = unit(plan.attacker), healer = unit(plan.healer);
-  if (!attacker?.my || !healer?.my || !insideRoom(attacker,plan.room) || !insideRoom(healer,plan.room) || !healer.pos.isNearTo(attacker)) return;
+  if (!attacker?.my || !healer?.my || !keeperInside(attacker,plan.room) || !keeperInside(healer,plan.room) || !healer.pos.isNearTo(attacker)) return;
   if (!healer.getActiveBodyparts(HEAL) || !(attacker.getActiveBodyparts(ATTACK)+attacker.getActiveBodyparts(RANGED_ATTACK))) return;
   const facts = observeKeeperFacts(observeNativeIntel(plan.room),Game.time,new Set(config.allies));
   const deadline = keeperHarvestUntil(facts,work.exitTicks);
@@ -95,7 +95,7 @@ function runWorker(state: StatePort,dispatch: Dispatch,site: Site,creep: Creep,d
   const mineral = work.station.resource as ResourceConstant;
   const miner = creep.id === work.miner, cargo = creep.store.getUsedCapacity(mineral);
   const working = !!depot && mayWork(site,creep,deadline) && (miner || cargo === 0);
-  const destination = working ? plan.room : plan.home;
+  const destination = working ? plan.room : home.name;
   const policy = keeperCorridor(state,home,creep.pos.roomName,destination,plan.room,config,!working);
   if (!policy) return;
   dispatch.activate();
@@ -123,8 +123,8 @@ function moveCargo(state: StatePort,dispatch: Dispatch,site: Site,creep: Creep,p
   const depot = cargo > 0 ? deliveryDepot(site,resource) : undefined;
   if (depot) {
     transfer(creep,{ ...common,kind: 'transfer',target: depot.id,position: movementPosition(depot.pos),maximum: cargo });
-  } else if (!insideRoom(creep,plan.home)) {
-    const destination = site.depot ? movementPosition(site.depot.pos) : { room: plan.home,x: 25,y: 25 };
+  } else if (!keeperInside(creep,site.home.name)) {
+    const destination = site.depot ? movementPosition(site.depot.pos) : { room: site.home.name,x: 25,y: 25 };
     dispatch.movement.move(creep,{ owner,destination,range: site.depot ? 1 : 20,policy });
   }
 }

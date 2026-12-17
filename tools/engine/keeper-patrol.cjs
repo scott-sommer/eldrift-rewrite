@@ -1,9 +1,9 @@
 const assert = require('node:assert/strict');
 const { TerrainMatrix } = require('screeps-server-mockup');
-const home = 'W3N4', target = 'W4N4';
+const home = 'W3N4', target = 'W4N4', refuge = 'W4N3';
 
-async function seedKeeperPatrol(server,bot,extraction,depotLoss,mineral,recruit,observer,crew) {
-  for (const room of [home,target]) {
+async function seedKeeperPatrol(server,bot,extraction,depotLoss,mineral,recruit,observer,crew,homeLoss) {
+  for (const room of homeLoss ? [home,target,refuge] : [home,target]) {
     await server.world.addRoom(room);
     await server.world.setTerrain(room,new TerrainMatrix());
   }
@@ -35,7 +35,11 @@ async function seedKeeperPatrol(server,bot,extraction,depotLoss,mineral,recruit,
     if (!crew) await spawn(target,46,25,'keeper-miner',bot.id,[...Array(work).fill('work'),...Array(work+1).fill('move'),'carry']);
     if (!crew) await spawn(target,47,25,'keeper-hauler',bot.id,['move','carry']);
   }
-  await server.driver.activateRoom([home,target]);
+  if (homeLoss) {
+    await server.world.addRoomObject(refuge,'controller',25,10,{ user: bot.id,level: 4,downgradeTime: 20000,progress: 0 });
+    await server.world.addRoomObject(refuge,'storage',44,4,{ user: bot.id,store: {},storeCapacity: 1000000 });
+  }
+  await server.driver.activateRoom(homeLoss ? [home,target,refuge] : [home,target]);
 
   async function spawn(room,x,y,name,user,parts) {
     const hits = parts.length*100;
@@ -49,6 +53,7 @@ function verifyKeeperPatrol(memory,evidence,retreat,extraction) {
   evidence.keeperPatrol = report;
   assert.deepEqual(evidence.errors,[]);
   assert.equal(report.adopted,true);
+  if (evidence.keeperHomeLoss) return verifyHomeLoss(report,evidence);
   if (evidence.keeperCrewLoss) return verifyCrew(report,evidence);
   if (evidence.keeperRecruitLoss) return verifyRecruitment(report,evidence);
   if (evidence.keeperDepotLoss) return verifyDepotLoss(report,evidence);
@@ -76,6 +81,22 @@ function verifyKeeperPatrol(memory,evidence,retreat,extraction) {
   assert.equal(respawn.harvestUntil,null);
   assert.deepEqual([completed?.attackerRoom,completed?.healerRoom],[null,home]);
   assert.equal(completed.phase,'casualty');
+}
+function verifyHomeLoss(report,evidence) {
+  const loss = report.rows.find(row => row.tick === evidence.keeperHomeLoss);
+  const loaded = loss.cargo.reduce((sum,amount) => sum+amount,0);
+  assert.equal(report.extraction,true);
+  assert.ok(loaded >= 50);
+  assert.equal(report.rows[0].homeOwned,true);
+  assert.equal(loss.homeOwned,false);
+  assert.ok(report.rows.slice(0,63).every(row => row.energyStored === 0));
+  const recovered = report.rows.find(row => row.tick > loss.tick && row.exitTicks === 0 && row.phase === 'complete');
+  assert.ok(recovered && recovered.tick < 62,JSON.stringify(report.rows.map(row =>
+    [row.tick,row.phase,row.attackerRoom,row.healerRoom,row.workers,row.exitTicks,row.stored])));
+  assert.deepEqual([recovered.attackerRoom,recovered.healerRoom,...recovered.workers],Array(4).fill(refuge));
+  assert.equal(recovered.stored,loaded);
+  assert.deepEqual(recovered.cargo,[0,0]);
+  assert.ok(report.rows.filter(row => row.tick > loss.tick && row.energy >= 0).every(row => row.energy === loss.energy));
 }
 function verifyCrew(report,evidence) {
   const loss = report.rows.find(row => row.tick === evidence.keeperCrewLoss);
