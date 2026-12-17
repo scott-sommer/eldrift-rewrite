@@ -1,3 +1,5 @@
+import type { StatePort } from '../../src/persistence/versioned-state';
+import type { HomeWorldShared } from '../../src/app/remotes/startup/hauling-state/world/model';
 import { createHomeFinancialForecast,resumeHomeFinancialForecast } from '../../src/app/remotes/startup/hauling-state/world/financial-driver';
 import type { QualifiedBirthPlacement } from '../../src/app/remotes/startup/hauling-state/world/birth-placement';
 import type { HomeHaulingFrame,HomeHaulingInput,HomeWorldEnvironment } from '../../src/app/remotes/startup/hauling-state/world/model';
@@ -8,18 +10,30 @@ import type { StartupSpawnInput } from '../../src/capabilities/economy/startup/s
 import { logisticsPool } from '../../src/capabilities/logistics/request';
 
 type World = ReturnType<typeof createHomeFinancialForecast>;
-type Snapshot = ReturnType<World['checkpoint']>;
+export type RefillSnapshot = ReturnType<World['checkpoint']>;
+
+export type RefillGeometry = Pick<HouseholdTravelPlan,'home' | 'spawn' | 'source' | 'destination'>;
+type RefillFrame = (tick: number,before: RefillSnapshot,active: readonly QualifiedBirthPlacement[],delivered: number) => HomeHaulingFrame;
 
 export function forecastBornRefiller(spawning: StartupSpawnInput,plan: HouseholdTravelPlan,storage: StructureStorage,request: string,trips: number) {
-  const home = plan.home, observedAt = Game.time;
+  return forecastRefiller(spawning,plan,storage,request,Game.time,storage.store.energy,
+    (tick,before,active,delivered) => frame(tick,before,active,plan,request,delivered,trips));
+}
+
+export function forecastRefiller(spawning: StartupSpawnInput,plan: RefillGeometry,storage: StructureStorage,request: string,
+  observedAt: number,openingStock: number,step: RefillFrame,seed?: (state: StatePort) => void) {
+  const home = plan.home;
   const inventory = (id: string,energy: number,capacity: number) => ({ id,energy,capacity,usedCapacity: energy,freeEnergyCapacity: capacity-energy,
     room: home,active: true,capacityPool: logisticsPool('capacity',id) });
-  const bank = inventory(storage.id,storage.store.energy,storage.store.getCapacity());
+  const bank = inventory(storage.id,openingStock,storage.store.getCapacity());
   const input: HomeHaulingInput = { home,observedAt,sources: [],bodies: [],workers: [],claims: { owned: [],external: [] },
     endpoint: { id: bank.id,energy: bank.energy,capacity: bank.capacity,freeCapacity: bank.freeEnergyCapacity },
     inventories: [bank,...spawning.funding.energyLayout!.structures.map(point => inventory(point.id,point.energy,point.capacity))] };
-  const configure = (): HomeWorldEnvironment => ({ authority: () => undefined,visible: () => true,legal: () => true,terrain: () => 2,
-    endpoint: () => undefined,roomPolicy: () => { throw new Error('Unexpected paid courier'); } });
+  const configure = ({ state }: HomeWorldShared): HomeWorldEnvironment => {
+    if (seed) { seed(state); seed = undefined; }
+    return { authority: () => undefined,visible: () => true,legal: () => true,terrain: () => 2,
+      endpoint: () => undefined,roomPolicy: () => { throw new Error('Unexpected paid courier'); } };
+  };
   let world = createHomeFinancialForecast(input,configure,{ minimumBatch: 1,requestLifetime: 100 },{
     spawning,sources: [],cashStores: input.inventories.map(store => store.id),refillBirths: [request],
   });
@@ -29,7 +43,7 @@ export function forecastBornRefiller(spawning: StartupSpawnInput,plan: Household
     if (offset === 10) world = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(before)),configure);
     const result = world.step((tick,_births,activating) => {
       active.push(...activating);
-      return frame(tick,before,active,plan,request,deposits.length,trips);
+      return step(tick,before,active,deposits.length);
     });
     for (const effect of result.physical.effects) {
       if (effect.kind === 'transfer' && effect.target === plan.destination.id && effect.amount) deposits.push({ tick: effect.issuedAt,energy: effect.amount });
@@ -39,7 +53,7 @@ export function forecastBornRefiller(spawning: StartupSpawnInput,plan: Household
   return { rows,deposits,births: world.result().births };
 }
 
-function frame(tick: number,before: Snapshot,active: readonly QualifiedBirthPlacement[],plan: HouseholdTravelPlan,request: string,delivered: number,trips: number): HomeHaulingFrame {
+function frame(tick: number,before: RefillSnapshot,active: readonly QualifiedBirthPlacement[],plan: HouseholdTravelPlan,request: string,delivered: number,trips: number): HomeHaulingFrame {
   const carrier = active.find(body => body.request === request);
   const body = before.physical.bodies.find(body => body.unit === carrier?.unit);
   const cargo = before.physical.inventory.stores.find(store => store.id === carrier?.unit)?.energy ?? 0;
@@ -62,7 +76,7 @@ function frame(tick: number,before: Snapshot,active: readonly QualifiedBirthPlac
 function nextPoint(origin: Position,target: Position): Position {
   return { room: origin.room,x: origin.x+Math.sign(target.x-origin.x),y: origin.y+Math.sign(target.y-origin.y) };
 }
-function stocks(saved: Snapshot,plan: HouseholdTravelPlan,unit?: string) {
+function stocks(saved: RefillSnapshot,plan: RefillGeometry,unit?: string) {
   const energy = (id?: string) => saved.physical.inventory.stores.find(store => store.id === id)?.energy ?? 0;
   return { spawn: energy(plan.spawn.id),storage: energy(plan.source.id),cargo: energy(unit),bank: saved.financial.funding.bank };
 }

@@ -40,6 +40,7 @@ function verifyHouseholdRefill(memory,evidence) {
 function verifyHouseholdRefillRuntime(memory,evidence) {
   const rows = memory.refillRuntime;
   evidence.householdRefillRuntime = rows;
+  evidence.householdRefillRuntimeForecast = memory.refillRuntimeForecast;
   assert.deepEqual(evidence.errors,[]);
   assert.deepEqual(evidence.messages,[]);
   assert.deepEqual(memory.stampReloads,[11]);
@@ -51,16 +52,28 @@ function verifyHouseholdRefillRuntime(memory,evidence) {
   const settled = rows.find(row => row.tick === birth.tick+1);
   assert.ok(birth.spawnEnergy >= 200 && birth.storage < rows[0].storage);
   const receipts = new Map();
+  const deposits = new Map();
   for (const row of rows) {
     if (row.tick > birth.tick) break;
     const journal = row.carrier?.journal;
     if (journal?.attempt?.kind === 'transfer' && journal.result?.status === 'observed' && journal.acknowledged) {
       assert.equal(journal.attempt.target,placement.spawn);
       receipts.set(journal.attempt.id,journal.result.amount);
+      deposits.set(journal.attempt.tick,journal.result.amount);
     }
   }
   assert.equal([...receipts.values()].reduce((sum,amount) => sum+amount,0),rows[0].storage-birth.storage);
   assert.ok(receipts.size >= 2);
+  const forecast = memory.refillRuntimeForecast;
+  const payment = rows.find(row => row.placement);
+  const observed = rows.filter(row => row.tick >= payment.tick).map(row => {
+    const spawn = row.spawnEnergy, storage = row.storage, cargo = row.carrier?.cargo ?? 0;
+    return { spawn,storage,cargo,bank: spawn+storage+cargo };
+  });
+  assert.deepEqual(forecast.rows.slice(0,observed.length),observed,'ordinary refill stock and cargo must match throughout the native replay');
+  assert.deepEqual(forecast.deposits.filter(item => item.tick < birth.tick),[...deposits].map(([tick,energy]) => ({ tick,energy })));
+  assert.deepEqual(forecast.births.map(item => [item.request,payment.tick+item.startAt,item.cost]),
+    [[payment.carrier.name,payment.tick,150],['refill-buyer',birth.tick,200]]);
   assert.equal(birth.spawnEnergy-settled.spawnEnergy,199); // The room regenerates one energy after payment.
   assert.equal(new Set(rows.flatMap(row => row.carrier ? [row.carrier.name] : [])).size,1);
 }
