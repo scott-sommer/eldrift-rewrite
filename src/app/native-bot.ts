@@ -62,6 +62,7 @@ import { createMemoryPort } from '../adapters/screeps/memory';
 
 type NativeMovement = ReturnType<typeof createNativeDispatch>['movement'];
 export interface NativeBotOptions {
+  observeMovementPath?: Parameters<NativeMovement['watchPath']>[0];
   observeRemoteActorSlice?: Parameters<typeof createNativeRemoteWorkers>[7];
   observeMovement?: (batch: NonNullable<ReturnType<NativeMovement['observedTraffic']>>, submitted: NativeMovement['submittedTraffic']) => void; remoteServiceMovement?: RemoteServiceMovementFactory; remoteBirths?: RemoteFleetBirthPolicy; remoteStartupProbe?: RemoteStartupProbe; observeJointRoute?: Parameters<typeof createJointServiceRoutes>[3]; spawnEnergyPolicy?: typeof explicitSpawnEnergyPolicy }
 /** One composition root; injected planning policy shares ordinary recruitment and final dispatch. */
@@ -72,6 +73,7 @@ export function createNativeBot(options: NativeBotOptions = {}) {
   const physicalEnergy = createNativeStartupEnergyAdmission(state);
   const dispatch = createNativeDispatch(state,request => admitLaborBirth(request) && startup.admit(request) && admitReachableRemoteSpawn(state,request) && remoteWorkers.admit(request) && admitRemoteConstructionSpawn(state,request,runtimeConfig) && admitReservationSpawn(state,request,runtimeConfig) && admitRemoteWorkforceSpawn(state,request,runtimeConfig),(spawn,request,pending) => options.spawnEnergyPolicy || request.admission?.kind === 'household-labor'
     ? physicalEnergy(spawn,request,pending) : undefined,() => observeServicePorts(),!!options.spawnEnergyPolicy);
+  if (options.observeMovementPath) dispatch.movement.watchPath(options.observeMovementPath);
   const recovery = createNativeRecovery(state);
   const configuration = createPersistentConfiguration(state, () => ports.clock().tick);
   const runtimeConfig = (room?: string) => resolveConfig(configuration(room), Game.time).values;

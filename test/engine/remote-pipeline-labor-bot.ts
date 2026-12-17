@@ -1,4 +1,4 @@
-import { courierTimingFrame,observeCourierBudget,observeCourierTraffic,observeRemoteActorSlice } from './pipeline-courier-timing';
+import { courierTimingFrame,observeCourierBudget,observeCourierTraffic,observeRemoteActorSlice,observeCourierPath } from './pipeline-courier-timing';
 import { observePipelineDepot,recordDepotMovement } from './pipeline-depot-probe';
 import { pipelineIncome } from './remote-pipeline-probe';
 import type { PipelineMemory } from './remote-pipeline-probe';
@@ -76,7 +76,7 @@ function startupTraceOptions() {
     };
     return { remoteStartupProbe };
   }
-  if ((memory as ConfiguredPipelineMemory & { pipelineCourierTiming?: boolean }).pipelineCourierTiming) return { remoteStartupProbe: observeCourierBudget,observeRemoteActorSlice };
+  if ((memory as ConfiguredPipelineMemory & { pipelineCourierTiming?: boolean }).pipelineCourierTiming) return { remoteStartupProbe: observeCourierBudget,observeRemoteActorSlice,observeMovementPath: observeCourierPath };
   return memory.pipelineConfiguredTraceMode ? { remoteStartupProbe: captureStartupTrace } : {};
 }
 function recordJointReceipts(joint: NonNullable<Parameters<RemoteStartupProbe>[3]>): void {

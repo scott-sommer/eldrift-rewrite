@@ -9,12 +9,25 @@ import { createMatrixSnapshots } from './matrix-snapshots';
 import { createNativePathSearch } from './path-search';
 import { findRoomRoute } from './room-route';
 import { creepMobility } from './mobility';
+export interface MovementPathTiming {
+  unit: string;
+  phase: 'prepare' | 'search';
+  origin: string;
+  destination: string;
+  cpu: number;
+  operations?: number;
+}
+type PathObserver = (timing: MovementPathTiming) => void;
+
 export function createMovementPaths(additionalAvoidance: (name: string) => readonly Position[] = () => []) {
   const snapshots = createMatrixSnapshots();
   const route = createRoomRouter(findRoomRoute);
   const searches = new WeakMap<PathRequest, PathSearch>();
-  return {
+  let observe: PathObserver | undefined;
+  return { watchPath(observer: PathObserver) { observe = observer; },
     prepare(creep: Creep, view: MovementView, avoidUnits: boolean, policy: RoutePolicy, avoid: readonly Position[] = []): PathRequest {
+      const observer = view.position.room !== view.destination.room ? observe : undefined;
+      const start = observer ? Game.cpu.getUsed() : 0;
       const mobility = creepMobility(creep);
       if (!mobility.mobile) throw new Error('Cannot prepare an immobile creep');
       const result = route(view.position.room, view.destination.room, policy);
@@ -25,7 +38,12 @@ export function createMovementPaths(additionalAvoidance: (name: string) => reado
         profile: { id: 'body', plainCost: mobility.plainCost, swampCost: mobility.swampCost, maxOps: 4000, maxRooms: policy.maximumRooms },
         topologyVersion: prepared.version, policyVersion: policy.version, allowedRooms: rooms,
       };
-      searches.set(request, createNativePathSearch(prepared.matrix));
+      const search = createNativePathSearch(prepared.matrix);
+      if (observer) {
+        const identity = { unit: creep.name,origin: view.position.room,destination: view.destination.room };
+        observer({ ...identity,phase: 'prepare',cpu: Game.cpu.getUsed()-start });
+        searches.set(request,timedSearch(search,observer,identity));
+      } else searches.set(request,search);
       return request;
     },
     search: ((request) => {
@@ -34,5 +52,14 @@ export function createMovementPaths(additionalAvoidance: (name: string) => reado
       return search(request);
     }) satisfies PathSearch,
     snapshots,
+  };
+}
+
+function timedSearch(search: PathSearch,observe: PathObserver,identity: Pick<MovementPathTiming,'unit' | 'origin' | 'destination'>): PathSearch {
+  return request => {
+    const start = Game.cpu.getUsed(), result = search(request);
+    const cpu = Game.cpu.getUsed()-start;
+    observe({ ...identity,phase: 'search',cpu,...('operations' in result ? { operations: result.operations } : {}) });
+    return result;
   };
 }

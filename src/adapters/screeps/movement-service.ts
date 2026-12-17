@@ -79,6 +79,7 @@ export function createMovementService(arbiter: Arbiter = createActionArbiter(() 
     };
   }
   return {
+    watchPath: preparation.watchPath,
     watchNavigation(observer: NonNullable<typeof observeNavigation>) { observeNavigation = observer; },
     retainedRouteDetails,prepareRoute,submittedTraffic: dispatch.submitted,
     retainedRoute: (creep: Creep,destination: Position,range: number) => retainedRouteDetails(creep,destination,range)?.path,

@@ -11,6 +11,7 @@ interface TimingFrame {
   budget: { phase: string; cpu: number }[];
   slices?: { start: number; deadline: number; home?: string }[];
   actors?: { phase: string; cpu: number }[];
+  paths?: Parameters<NonNullable<NativeBotOptions['observeMovementPath']>>[0][];
   traffic?: Movement;
   deniedUnits?: { unit: string; name: string; room: string; x: number; y: number; request?: ReturnType<SubmittedLookup> }[];
 }
@@ -51,5 +52,12 @@ export function observeCourierTraffic(batch: Movement,submitted: SubmittedLookup
     return creep ? [{ unit,name: creep.name,room: creep.pos.roomName,x: creep.pos.x,y: creep.pos.y,request: submitted(unit) }] : [];
   });
 }
+
+export const observeCourierPath: NonNullable<NativeBotOptions['observeMovementPath']> = sample => {
+  const evidence = current();
+  if (!evidence) return;
+  const paths = evidence.paths ??= [];
+  if (paths.length < 24) paths.push(sample);
+};
 
 export function courierTimingFrame(): TimingFrame | undefined { return current(); }
