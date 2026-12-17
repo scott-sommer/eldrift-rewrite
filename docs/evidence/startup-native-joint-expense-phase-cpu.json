@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native expense replay with separated simulation and checkpoint CPU measurements",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-expense-phase-cpu",
+      "nativeSource": "d7635554dbd26d093844ca40ccdbdcfbda110491",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "4dcf2116dc989c37848982ded7cd1a6bce93e43658be84d7ec6adcff00a94c7c",
+      "rawFile": "docs/evidence/startup-native-joint-expense-phase-cpu.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0473c03469c99fccca9ee28c5cbfec2102cec25948681797b8bab8fc785f4856",
+      "uncompressedSha256": "0ceca7ae727c45e0047223dc90f23916d51c4abc105b590e351952dafb5ae7ec"
+    }
+  ]
+}
