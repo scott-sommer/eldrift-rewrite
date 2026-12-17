@@ -1,0 +1,39 @@
+{
+  "issue": "ED-29",
+  "scope": "Optional distributor birth placement from a bounded refill quote. Native ordinary hauling funds a queued buyer; controlled calendar replay and earlier cold placement refusal retained.",
+  "native": [
+    {
+      "scenario": "household-refill-runtime",
+      "nativeSource": "25699c7af47372fe3410a238ba2917e21a627dfb",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "ca5194ec82ff60e3f16173441df8cb359797a0a26346c1ba586b4c5e06ed2073",
+      "rawFile": "docs/evidence/startup-native-household-refill-runtime-runtime.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "32e2c85ed4cb3968e1e3aeaeddb206dddd8f9f019d3f4990db1fb68ed314b216",
+      "uncompressedSha256": "5160ec0348bb259e599757bec98a862778573bc26f11a95e1b52ba95ad9ce5e7"
+    },
+    {
+      "scenario": "household-refill-calendar",
+      "nativeSource": "25699c7af47372fe3410a238ba2917e21a627dfb",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "e86188593cd6e55ed3d82344b80124354053d44eba2fa049781ea05155a70916",
+      "rawFile": "docs/evidence/startup-native-household-refill-runtime-fixed-calendar.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "76aae793a39204b67bba9cbae5b1c4e12da08950633ac498780eca31a05e768e",
+      "uncompressedSha256": "2600698d7d99bfbaf2a09865499dab274b6d2307e366f800192835c81523e5d7"
+    },
+    {
+      "scenario": "household-refill-runtime-cold-placement",
+      "nativeSource": "9f3ad285d12dc4aaaae71f9e9f9cd58ddcab3847",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "6047639c63ae583bc64e49bd7bfb9b9a624b48c35ca8c98e662a44e4228a5831",
+      "rawFile": "docs/evidence/startup-native-household-refill-runtime-cold-placement.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1c32c09986c5602a537aaf8267430bd9c5e8fd8dd283d37c56e0ad38edb7a5c7",
+      "uncompressedSha256": "0b2051c23a8c6b9486b588db31ca517289f65cc397e2bc254105b2de341f1300"
+    }
+  ]
+}
