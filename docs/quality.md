@@ -13,3 +13,9 @@ The CI workflow runs the same commands on Windows and Linux. Run 43588369374 pas
 Dependency audit (2026-11-14): scoped override for @typescript-eslint/typescript-estree pins minimatch 11.0.8, correcting GHSA-g3hv-75wg-m249 (https://github.com/advisories/GHSA-g3hv-75wg-m249). Its sole runtime call uses the retained minimatch(filePath, pattern, { dot: true }) API. Clean npm ci and npm ls verify the override; npm audit reports zero vulnerabilities. Quality checks, all 15 tests (1.66s), and packaged bundle checks pass. Remove the override when the parser adopts a patched dependency upstream. This is a development dependency, absent from the game bundle.
 
 
+
+## Repeatable release builds
+
+Run `npm run check:reproducible-build` from a clean checkout after installing the locked dependencies. The command builds the standard production bundle twice and checks that both the JavaScript and its source map have identical bytes. It emits the exact source commit, Node and esbuild versions, platform, lockfile hash and output hashes. Run `npm run check:bundle` for the separate CommonJS load and startup contract. The manual Quality milestone workflow exercises both checks on Windows and Linux. Compare archived hashes before making a cross-platform reproducibility claim.
+
+The Windows check at 7f01212179c89f368b7297ad42e7e54bb2db65c5 used Node 24.22.1 and esbuild 0.28.2 on x64. Both builds produced bundle SHA-256 `090e585a1d52bbb44a02e01f04b89bc668bdb57111a12be152503e46b7a75d70` and source map SHA-256 `fdb0760f58345fc240b82ca21355b87b19c2fbd790fd8ce33b0f835560601e0a`. The packaged CommonJS check passed. Linux execution and a candidate release rehearsal remain outstanding.

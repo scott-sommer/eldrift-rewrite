@@ -51,3 +51,6 @@ jobs:
       - run: node --test tools/engine/suite-report-check.cjs tools/engine/pipeline-telemetry-check.cjs
       - run: npm run check:bundle
 
+      - name: Verify repeatable milestone builds
+        if: github.event_name == 'workflow_dispatch' && inputs.full_unit_suite
+        run: npm run check:reproducible-build
