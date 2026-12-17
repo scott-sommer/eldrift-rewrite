@@ -1,3 +1,5 @@
+import type { HomeJobAdvanceProbe } from '../../../../features/remotes/startup/planning/home-job';
+import type { RemoteFleetProfile } from '../../../../features/remotes/fleet/model';
 import { prepareJointServiceInput } from '../projection/motion/joint-service-input';
 import { assessStartupHomeSource } from '../../../../capabilities/economy/startup/home/assessment';
 import type { StartupScheduledBirth } from '../../../../capabilities/economy/startup/spawn-model';
@@ -33,7 +35,7 @@ interface Pending {
 }
 
 /** A shared physical forecast can veto publication. Queue and payment authority still belong to their existing owners. */
-export function createEconomicJointAdmission(state: StatePort,structures: StartupStructures) {
+export function createEconomicJointAdmission(state: StatePort,structures: StartupStructures,observe?: (profile: Readonly<RemoteFleetProfile>,stage: Parameters<HomeJobAdvanceProbe>[0]) => void) {
   const pending = new Map<string,Pending>();
   return {
     stage(query: StartupPlanningQuery,observation: RemoteStartupProposalObservation,config: Readonly<RuntimeConfig>,guard: Guard) {
@@ -51,13 +53,13 @@ export function createEconomicJointAdmission(state: StatePort,structures: Startu
       pending.set(home,{ key: planningContextKey(query),deadline,compile: createJointCompilation(capture,5) });
       return 'captured';
     },
-    advance(current: EconomicExecutionContext,config: Readonly<RuntimeConfig>,guard: Guard,explain?: Explain): Status {
+    advance(current: EconomicExecutionContext,config: Readonly<RuntimeConfig>,guard: Guard,explain?: Explain,profile?: Readonly<RemoteFleetProfile>): Status {
       const { query } = current,home = query.input.project.spawning.room;
       if (!required(query,config)) return 'unrequired';
       const job = pending.get(home);
       if (!job || job.key !== planningContextKey(query)) return reject(explain,'missing-capture');
       if (Game.time >= job.deadline) return reject(explain,'deadline');
-      const status = advanceCandidate(state,home,job,current,config.remoteStartupFrames,withinBudget(guard,advanceWorkBudget),explain);
+      const status = advanceCandidate(state,home,job,current,config.remoteStartupFrames,withinBudget(guard,advanceWorkBudget),explain,profile && observe ? stage => observe(profile,stage) : undefined);
       if (status === 'rejected') { release(job); pending.delete(home); }
       return status;
     },
@@ -92,14 +94,14 @@ function release(job: Pending | undefined): void {
   if (job?.forecast && job.planner) job.forecast.withdraw(job.planner,Game.time);
 }
 
-function advanceCandidate(state: StatePort,home: string,job: Pending,current: EconomicExecutionContext,frames: number,guard: Guard,explain?: Explain): Status {
+function advanceCandidate(state: StatePort,home: string,job: Pending,current: EconomicExecutionContext,frames: number,guard: Guard,explain?: Explain,observe?: HomeJobAdvanceProbe): Status {
   if (job.births) return 'ready';
   if (!guard()) return 'pending';
   if (!job.forecast) {
     const compiled = job.compile.advance(Game.time,job.deadline,guard);
     if (compiled.status === 'pending') return 'pending';
     if (compiled.status === 'deferred') return reject(explain,'compile:'+compiled.reason);
-    const planner = createSharedStartupPlanningJob(state,home);
+    const planner = createSharedStartupPlanningJob(state,home,observe);
     const input = prepareJointServiceInput(compiled.input);
     const forecast = createJointForecast(planner,input,current.query.source,current.query.observedAt,current.query.binding,job.deadline);
     if (!forecast) return reject(explain,'forecast-deadline');

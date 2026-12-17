@@ -66,7 +66,7 @@ export const captureStartupTrace: RemoteStartupProbe = (profile,phase) => {
   if (memory.pipelineConfiguredYieldTraceMode && !refusalOrColdActorPhase(phase,Game.time)) return;
   if (!memory.pipelineConfiguredYieldTraceMode && memory.pipelineConfiguredCourierTraceMode && (Game.time < 200 || Game.time > 240)) return;
   const rows = memory.pipelineStartupTrace ??= [];
-  if (rows.length < (memory.pipelineConfiguredActorTraceMode ? 600 : memory.pipelineJointMultiRoom ? 700 : memory.pipelineJointAdmissionMode ? 400 : 200)) rows.push({ tick: Game.time,phase,owner: profile.owner,cpu: Game.cpu.getUsed() });
+  if (rows.length < (memory.pipelineConfiguredActorTraceMode ? 600 : memory.pipelineJointMultiRoom ? 1000 : memory.pipelineJointAdmissionMode ? 400 : 200)) rows.push({ tick: Game.time,phase,owner: profile.owner,cpu: Game.cpu.getUsed() });
 };
 
 /** A calibration campaign cannot withdraw productive service before its own frozen forecast ends. */

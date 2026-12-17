@@ -12,10 +12,14 @@ function summarizeJointCpu(trace) {
     }
     const begin = starts.get(key);
     if (!begin) continue;
+    if (phase.startsWith('joint:detail:')) {
+      (begin.details ??= []).push({ stage: phase.split(':').at(-1),through: cpu-begin.cpu });
+      continue;
+    }
     starts.delete(key);
     const used = cpu-begin.cpu;
     assert.ok(Number.isFinite(used) && used >= 0,'invalid joint CPU delta');
-    samples.push({ tick,owner,stage: begin.stage,status: phase.split(':').at(-1),used });
+    samples.push({ tick,owner,stage: begin.stage,status: phase.split(':').at(-1),used,...(begin.details && { details: begin.details }) });
   }
   assert.equal(starts.size,0,'all joint CPU samples must be paired');
   assert.ok(samples.some(row => row.stage === 'capture' && row.status === 'captured'));

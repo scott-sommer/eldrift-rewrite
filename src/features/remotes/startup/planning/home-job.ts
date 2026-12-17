@@ -10,13 +10,15 @@ import { encodeHomeJobInput,decodeHomeJobInput } from './home-job-input';
 import { createHomeJobStore,validHomeJobContext } from './home-job-store';
 import type { HomeJobContext } from './home-job-store';
 
+export type HomeJobAdvanceProbe = (stage: 'read' | 'restore' | 'simulate' | 'checkpoint' | 'persist') => void;
+
 interface Command { revision: number; tick: number; binding: string }
 type Reason = 'admission' | 'budget' | 'expired' | 'conflict' | 'capacity' | 'binding';
 const deferred = (reason: Reason) => ({ status: 'deferred' as const,reason });
 const capacityError = (error: unknown) => error instanceof PlainDataCapacityError || error instanceof StartupCheckpointCapacityError;
 
 /** Cooperative scratch forecast. Callers still own all proposal publication and spending. */
-export function createSharedStartupPlanningJob(state: StatePort,home: string) {
+export function createSharedStartupPlanningJob(state: StatePort,home: string,observe?: HomeJobAdvanceProbe) {
   const store = createHomeJobStore(state,home),projects = createHomeJobProject();
   function beginStart(revision: number,context: HomeJobContext,raw: StartupHomeProjectInput) {
     if (!natural(revision) || !validHomeJobContext(context) || raw.spawning.room !== home) throw new Error('Invalid shared home planning start');
@@ -51,12 +53,16 @@ export function createSharedStartupPlanningJob(state: StatePort,home: string) {
     validateCommand(command);
     if (!natural(frames) || frames > 10001) throw new Error('Invalid shared home frame budget');
     const current = store.read(),refusal = refused(current,command);
+    observe?.('read');
     if (refusal) return deferred(refusal);
     if (!frames || !guard()) return deferred(frames ? 'admission' : 'budget');
     try {
       const project = projects.take(current,guard);
+      observe?.('restore');
       if (!project) return deferred('admission');
-      return saveProgress(current,command,project,project.advance(frames,guard));
+      const progress = project.advance(frames,guard);
+      observe?.('simulate');
+      return saveProgress(current,command,project,progress);
     } catch (error) { if (capacityError(error)) return deferred('capacity'); throw error; }
   }
 
@@ -68,7 +74,9 @@ export function createSharedStartupPlanningJob(state: StatePort,home: string) {
       return progress.done ? { status: 'complete' as const,...progress } : deferred('admission');
     }
     const job = { ...current.job!,checkpoint: project.checkpoint() };
+    observe?.('checkpoint');
     const saved = store.save(command.revision,command.tick,job);
+    observe?.('persist');
     if (saved !== 'saved') return deferred(saved);
     projects.commit(command.revision+1,job,project);
     return { status: progress.done ? 'complete' as const : 'advanced' as const,...progress };

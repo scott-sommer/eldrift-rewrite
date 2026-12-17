@@ -1,3 +1,4 @@
+import type { RemoteFleetProfile } from '../../../../features/remotes/fleet/model';
 import { startupQueueMatches } from '../../../../features/remotes/startup/queue-fence';
 import { createStartupPlanningJob, assessCompletedStartupPlanning } from '../../../../features/remotes/startup/planning/runner';
 import { createStartupApprovals } from '../../../../features/remotes/startup/approvals/catalog';
@@ -13,13 +14,13 @@ import type { EconomicJointAdmission } from './joint-admission';
 import type { EconomicExecutionContext } from './context';
 export type PublishJointRoutes = (query: StartupPlanningQuery,input: StartupHomeProjectInput) => void;
 /** One cooperative home job; queue publication precedes approval, so a partial publication is never payable. */
-export function advanceEconomicProposal(state: StatePort, home: string, current: EconomicExecutionContext, config: Readonly<RuntimeConfig>, guard: () => boolean,joint?: EconomicJointAdmission,trace?: (phase: string,joint?: RemoteStartupJointReport) => void,publishRoutes?: PublishJointRoutes): boolean {
+export function advanceEconomicProposal(state: StatePort, home: string, current: EconomicExecutionContext, config: Readonly<RuntimeConfig>, guard: () => boolean,joint?: EconomicJointAdmission,trace?: (phase: string,joint?: RemoteStartupJointReport) => void,publishRoutes?: PublishJointRoutes,profile?: Readonly<RemoteFleetProfile>): boolean {
   const { query } = current,deadline = firstCohortDeadline(current);
   const discard = (): false => { joint?.cancel(current); discardEconomicProposal(state,home,current); return false; };
   if (current.binding !== query.binding || Game.time >= deadline || Game.time > query.expiresAt || !startupQueueMatches(state,home,query,{ births: current.births })) return discard();
   if (joint && config.remoteStartupJointForecast && query.input.shared?.cohorts.length) trace?.('joint:advance:begin');
   let jointRejection: string | undefined;
-  const jointStatus = joint?.advance(current,config,guard,reason => { jointRejection = reason; }) ?? noJointStatus(current,config);
+  const jointStatus = joint?.advance(current,config,guard,reason => { jointRejection = reason; },profile) ?? noJointStatus(current,config);
   if (jointStatus !== 'unrequired') trace?.('joint:'+jointStatus);
   if (jointStatus === 'rejected') { if (jointRejection) trace?.('joint:refusal:'+jointRejection); return discard(); }
   const completed = completeEconomicPlanning(state,home,current,config.remoteStartupFrames,guard);

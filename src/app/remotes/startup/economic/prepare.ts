@@ -34,7 +34,7 @@ export function prepareEconomicCohort(state: StatePort, structures: StartupStruc
     return false;
   }
   trace(profile,'pending:ready');
-  const accepted = advanceEconomicProposal(state,profile.home,pending,config,guard,joint,(phase,report) => trace(profile,phase,undefined,report),publishRoutes);
+  const accepted = advanceEconomicProposal(state,profile.home,pending,config,guard,joint,(phase,report) => trace(profile,phase,undefined,report),publishRoutes,profile);
   trace(profile,accepted ? 'advance:accepted' : 'advance:waiting'); return accepted;
 }
 function keepApprovedCohort(state: StatePort,profile: Readonly<RemoteFleetProfile>,config: Readonly<RuntimeConfig>,
