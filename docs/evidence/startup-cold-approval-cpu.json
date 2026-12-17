@@ -1,0 +1,154 @@
+{
+  "issue": "ED-29",
+  "scope": "Strict-budget calibrated service comparisons and separate normal-CPU overlap control, with exact verifiers unchanged.",
+  "native": [
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry",
+      "nativeSource": "ead252f9cb03d1629ca84a8b6ac5dcf1ee732fbb",
+      "expectedStatus": "failed",
+      "bundleSha256": "730dc59a2f66cf18a724186e5b445d1f679d64998c595b36f1ea4fd227f077b7",
+      "rawFile": "docs/evidence/startup-cold-approval-baseline.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "97917e089ca68b7f5243bdbfaaf88226763bdf90db1f69b4b830c19c7d33336c",
+      "uncompressedSha256": "a729bb59595484a04d92141a5c9099ba6c5ce3c9fb8ccbc5c8e77365cd3baaf8",
+      "comparison": {
+        "epoch": 36,
+        "cutoff": 803,
+        "firstIncome": {
+          "predicted": 184,
+          "actual": 184
+        },
+        "delivered": {
+          "predicted": 3080,
+          "actual": 3080
+        },
+        "harvested": {
+          "predicted": 3264,
+          "actual": 3256
+        },
+        "repairs": {
+          "predicted": 88,
+          "actual": 88
+        },
+        "receiptCount": {
+          "predicted": 53,
+          "actual": 52
+        },
+        "firstDifferentReceipt": [
+          {
+            "tick": 195,
+            "energy": 56
+          },
+          {
+            "tick": 197,
+            "energy": 56
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry",
+      "nativeSource": "ada7a9e6193c56855167f57a8502a24005bbc888",
+      "expectedStatus": "failed",
+      "bundleSha256": "ae789939368d97dd51ab79b14e53703515c8cf7b9b80713cf9f850d8158af272",
+      "rawFile": "docs/evidence/startup-cold-approval-single-restore.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "bbb3ceb99dc678a662c60323447bc98331e4a0445616f9a7591158dd4ac7a3eb",
+      "uncompressedSha256": "10f51940b915412d6d85b1b329fe4493e06042c9655e092ebd7ca9efc59d6a21",
+      "comparison": {
+        "epoch": 36,
+        "cutoff": 803,
+        "firstIncome": {
+          "predicted": 184,
+          "actual": 184
+        },
+        "delivered": {
+          "predicted": 3080,
+          "actual": 2296
+        },
+        "harvested": {
+          "predicted": 3264,
+          "actual": 3264
+        },
+        "repairs": {
+          "predicted": 88,
+          "actual": 88
+        },
+        "receiptCount": {
+          "predicted": 53,
+          "actual": 41
+        },
+        "firstDifferentReceipt": [
+          {
+            "tick": 246,
+            "energy": 56
+          },
+          {
+            "tick": 247,
+            "energy": 56
+          }
+        ]
+      }
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --yield-probe",
+      "nativeSource": "ada7a9e6193c56855167f57a8502a24005bbc888",
+      "expectedStatus": "failed",
+      "bundleSha256": "b7166d0a6b6507725320677de2e3bba7bc44daa587c18ab08797b5f079519d58",
+      "rawFile": "docs/evidence/startup-cold-approval-refusal-trace.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "dd0499e296b684166f3503135f0c6f86f099b177e2ff86e56c8317316fff7f3d",
+      "uncompressedSha256": "4aa604fad960093509d18a1c85811492eb682135b9d795419a4fe901a6f0ccf3",
+      "comparison": {
+        "epoch": 35,
+        "cutoff": 802,
+        "firstIncome": {
+          "predicted": 183,
+          "actual": 184
+        },
+        "delivered": {
+          "predicted": 3080,
+          "actual": 3080
+        },
+        "harvested": {
+          "predicted": 3264,
+          "actual": 3256
+        },
+        "repairs": {
+          "predicted": 88,
+          "actual": 88
+        },
+        "receiptCount": {
+          "predicted": 53,
+          "actual": 53
+        },
+        "firstDifferentReceipt": [
+          {
+            "tick": 183,
+            "energy": 56
+          },
+          {
+            "tick": 184,
+            "energy": 56
+          }
+        ],
+        "traceCount": 111,
+        "transportExecuteDenials": 15
+      }
+    },
+    {
+      "scenario": "remote-refill-admission-incumbent --incumbent-standard-cpu",
+      "nativeSource": "ada7a9e6193c56855167f57a8502a24005bbc888",
+      "expectedStatus": "passed",
+      "bundleSha256": "ffb6ce42f78aebb5f67b52fb53b8050c6721ed9f6425d4e3d66925bafd22302c",
+      "rawFile": "docs/evidence/startup-cold-approval-overlap-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3db6f8c245143385ad803dcec9f31af553f4a423b3f7ffe105fa4fc4416a6729",
+      "uncompressedSha256": "7c2b4a12e3da0245b8e8095c4c34abc4a46c2a0aa8aa27476901a43c59d08de3",
+      "comparison": {
+        "allowance": 100,
+        "income": 1800
+      }
+    }
+  ]
+}
