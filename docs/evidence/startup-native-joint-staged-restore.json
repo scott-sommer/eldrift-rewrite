@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "180-tick staged cold restore and increased checkpoint reserve",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-staged-restore",
+      "nativeSource": "2c8a2ad7db50efe69ab30bce20e5523db96403aa",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "e360d60bb0976e0cbfbab8c47c1db0382d75e76c72403a98eaf6b67986182f65",
+      "rawFile": "docs/evidence/startup-native-joint-staged-restore.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4f5d1bd1df8b73bea39633c2d0372eea34ac117222f0a29d6428ae1fdce4819b",
+      "uncompressedSha256": "d5e76c7bc480a00959efe44b8dfffdadcc759a3e8c54436ab0764bb9dd7d0a4c"
+    }
+  ]
+}

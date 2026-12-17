@@ -388,3 +388,9 @@ The follow-up 1,000-tick campaign finished without bot errors and again failed t
 Warm advancing commands spent a median 1.09 ms after the last guard, with a maximum of 1.70 ms. The median total time inside the state port was 0.32 ms for reads and 0.12 ms for writes. Post-guard time also includes checkpoint materialization and persistence-layer validation. Cold recovery used 5.82 ms without advancing a frame or writing state. Warm commands need more headroom after the guard, and cold recovery needs independent attention.
 
 The short probe now checks the deadline, cold recovery, checkpoint release and synchronous equality directly. It passed on a repeat run with the same finish tick. Thirteen of 17 commands exceeded 5 ms, warm post-guard time reached 1.95 ms, and cold recovery took 6.16 ms. The 1,000-tick production receipt gate remains in the full campaign. See the [native phase profile](evidence/startup-native-joint-deadline-profile.json).
+
+## Staged cold restore and checkpoint reserve
+
+The planning job can yield after decoding and preparing the saved input. It retains that prepared input in the disposable continuation and restores the checkpoint on the next admitted command. The cold deferral tests exercise both phases and check that the persisted revision and frame count stay unchanged until a frame advances.
+
+The short probe used a 2.9 ms warm frame guard. The isolated run on clean source `2c8a2ad` passed the deadline and synchronous equality assertions. It finished at tick 123 of 127, released the checkpoint, and exceeded 5 ms on 4 of 26 commands. The cold preparation command took 1.69 ms and the subsequent checkpoint restoration took 6.75 ms. Three warm commands exceeded 5 ms, with a maximum of 7.45 ms. Opening took 7.59 ms. The diagnostic compiler took 35.03 ms. These exceedances still prevent budget qualification. See the [staged restore evidence](evidence/startup-native-joint-staged-restore.json).
