@@ -76,6 +76,7 @@ async function verifyRemoteFleet(memory,evidence,metadata,server) {
   assert.ok(rows.some(row => row.units.some(unit => unit.kind === 'courier' && unit.tasks.includes('haul'))));
   assert.ok(last.units.every(unit => unit.room === 'W0N1' && unit.cargo === 0 && unit.tasks.length === 0 && !unit.spawning));
   assert.equal(last.quantities,0); assert.equal(last.miningClaims,0);
+  if (metadata.contended) evidence.remoteFleet.contention = memory.remoteFleetExpense ?? null;
   const contention = metadata.contended ? verifyContendedBirth(memory,rows) : undefined;
   if (contention) evidence.remoteFleet.contention = contention;
   let passiveEnergy = 0;

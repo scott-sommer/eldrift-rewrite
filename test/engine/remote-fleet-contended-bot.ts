@@ -6,7 +6,7 @@ import { runFleetProbe } from './remote-fleet-bot';
 
 interface Expense {
   requestedAt: number;
-  replacement: string;
+  replacement?: string;
   initialMiner: string;
   paidAt?: number;
   cost?: number;
@@ -27,20 +27,23 @@ export function loop(): void {
     observeExpense(spawn,expense);
   }
   runFleetProbe('lifetime');
+  if (expense && expense.replacement === undefined) {
+    const pending = createSpawnQueue(state,home).list().find(request => remoteFleetIdentity(request.owner)?.kind === 'miner');
+    if (pending) expense.replacement = pending.id;
+  }
 }
 
 function queueContender(spawn: StructureSpawn): Expense | undefined {
-  if (Game.time < 1300 || spawn.spawning) return;
+  // The clean long-route control starts the replacement here.
+  if (Game.time !== 1325 || spawn.spawning) return;
   const queue = createSpawnQueue(state,home);
-  const replacement = queue.list().find(request => request.readyAt <= Game.time && remoteFleetIdentity(request.owner)?.kind === 'miner');
-  if (!replacement) return;
   const initialMiner = Object.values(Game.creeps).find(creep => !creep.spawning
     && remoteFleetIdentity(creep.memory.population?.owner ?? '')?.kind === 'miner');
   if (!initialMiner) return;
   queue.submit({ id: name,name,owner: 'fixture-local',room: home,body: ['move','move','move'],
     priority: -100,readyAt: Game.time,expiresAt: Game.time+20,
     placement: { spawn: spawn.id,exit: { room: home,x: spawn.pos.x,y: spawn.pos.y+1 } } });
-  return { requestedAt: Game.time,replacement: replacement.id,initialMiner: initialMiner.id };
+  return { requestedAt: Game.time,initialMiner: initialMiner.id };
 }
 
 function observeExpense(spawn: StructureSpawn,expense: Expense): void {
