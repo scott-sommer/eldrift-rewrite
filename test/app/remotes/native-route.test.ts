@@ -1,4 +1,6 @@
 import { createRoomRouter } from '../../../src/capabilities/movement/room-route';
+import { createNativeRemoteMovement } from '../../../src/app/remotes/native-movement';
+import { createRemoteObservationRefresh } from '../../../src/app/remotes/native-observations';
 import { afterEach, expect, test, vi } from 'vitest';
 import { nativeScoutIntelPorts } from '../../../src/app/native-scout-policy';
 import { nativeRemoteRoute } from '../../../src/app/remotes/native-route';
@@ -91,4 +93,21 @@ test('a confirmed adjacent exit uses the admitted rooms without a second graph s
   expect(f.findRoute).not.toHaveBeenCalled();
   f.policy.blockedRooms = ['E0N1'];
   expect(nativeRemoteRoute(f.port,'W0N1','E0N1',f.policy,2,false,() => true)).toBeUndefined();
+});
+
+test('shared movement refresh avoids repeating the publication check and still reads updated threat intel', () => {
+  const f = fixture(),read = vi.spyOn(f.port,'read'), refresh = createRemoteObservationRefresh(f.port);
+  vi.stubGlobal('Game',{ ...Game,rooms: { E0N1: {},W0N1: {} } });
+  const creep = { pos: { roomName: 'E0N1' },owner: { username: 'bot' } } as Creep;
+  const options = { refresh,policy: () => f.policy,guard: () => true,maximumRooms: 1 };
+  const dispatch = {} as Parameters<typeof createNativeRemoteMovement>[1];
+  const first = createNativeRemoteMovement(f.port,dispatch,options), second = createNativeRemoteMovement(f.port,dispatch,options);
+  read.mockClear();
+  expect(first.route(creep,'W0N1','E0N1')).toBeDefined();
+  expect(read.mock.calls.filter(([key]) => key === 'intel/E0N1')).toHaveLength(2);
+  read.mockClear();
+  expect(second.route(creep,'W0N1','E0N1')).toBeDefined();
+  expect(read.mock.calls.filter(([key]) => key === 'intel/E0N1')).toHaveLength(1);
+  f.intel.observeSummary({ ...f.target,controller: { id: 'enemy',x: 25,y: 25,level: 1,owned: false,owner: 'enemy',reservation: null } });
+  expect(second.route(creep,'W0N1','E0N1')).toBeUndefined();
 });

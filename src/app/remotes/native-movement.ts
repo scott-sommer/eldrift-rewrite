@@ -8,11 +8,13 @@ import { nativeRemoteRoute } from './native-route';
 import { createRemoteObservationRefresh } from './native-observations';
 export interface NativeRemoteOptions {
   policy(home: string, username: string): IntelTraversalPolicy;
-  maximumRooms: number; guard(): boolean; refuge?(home: string): Position | undefined;
+  maximumRooms: number; guard(): boolean;
+  refresh?: ReturnType<typeof createRemoteObservationRefresh>;
+  refuge?(home: string): Position | undefined;
 }
 /** Shared remote approach/retirement; actual movement remains owned by application dispatch. */
 export function createNativeRemoteMovement(state: StatePort, dispatch: ReturnType<typeof createNativeDispatch>, options: NativeRemoteOptions) {
-  const refresh = createRemoteObservationRefresh(state);
+  const refresh = options.refresh ?? createRemoteObservationRefresh(state);
   function route(creep: Creep, home: string, target: string, retreat = false) {
     if (!options.guard()) return undefined;
     refresh([home,creep.pos.roomName,target]);

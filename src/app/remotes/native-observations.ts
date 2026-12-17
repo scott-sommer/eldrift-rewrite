@@ -9,10 +9,14 @@ export function createRemoteObservationRefresh(state: StatePort) {
     if (tick !== Game.time) { tick = Game.time; refreshed.clear(); }
     for (const room of rooms) {
       if (refreshed.has(room) || !Game.rooms[room]) continue;
+
+      if (intel.peek(room,tick).record.summary?.observedAt !== tick) {
+        const summary = observeNativeIntel(room);
+        if (!summary) continue;
+        intel.observeSummary(summary);
+      }
       refreshed.add(room);
-      if (intel.peek(room,tick).record.summary?.observedAt === tick) continue;
-      const summary = observeNativeIntel(room);
-      if (summary) intel.observeSummary(summary);
+
     }
   };
 }
