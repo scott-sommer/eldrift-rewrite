@@ -11,13 +11,22 @@ async function remotePipelineWorld(server,bot,labor = false,calibration = false,
     // Keep the previously observed low-return source order reproducible across database resets.
     await db['rooms.objects'].removeWhere({ room: 'E0N1',type: 'source',x: 6,y: 25 });
     const source = { energy: 1500,energyCapacity: 1500,ticksToRegeneration: 300 };
-    await server.world.addRoomObject('E0N1','source',6,25,{ ...source,_id: '23f81cd76381466' });
-    const room = multiRoom ? 'W0N2' : 'E0N1',x = multiRoom ? 43 : 10,y = multiRoom ? 44 : 25;
+    const eastY = multiRoom ? 8 : 25;
+    if (multiRoom) await moveSharedDepotNorth(db,eastY);
+    await server.world.addRoomObject('E0N1','source',6,eastY,{ ...source,_id: '23f81cd76381466' });
+    const room = multiRoom ? 'W0N2' : 'E0N1',x = multiRoom ? 43 : 10,y = multiRoom ? 44 : eastY;
     if (multiRoom) await server.world.addRoomObject(room,'controller',40,43,{ user: null,level: 0 });
     await server.world.addRoomObject(room,'source',x,y,{ ...source,_id: 'f7591cd7652f4cd' });
     await server.world.addRoomObject(room,'container',x-1,y,{ store: { energy: 0 },storeCapacity: 2000,hits: 250000,hitsMax: 250000,nextDecayTime: 100 });
   }
   if (labor) await server.world.addRoomObject('W0N1','constructionSite',46,26,{ user: bot.id,structureType: 'road',progress: 297,progressTotal: 300 });
+}
+// Keep both adjacent rooms within a short haul of the same home storage.
+async function moveSharedDepotNorth(db,y) {
+  const objects = db['rooms.objects'];
+  await objects.update({ room: 'W0N1',type: 'spawn' },{ $set: { y } });
+  await objects.update({ room: 'W0N1',type: 'storage' },{ $set: { y } });
+  await objects.update({ room: 'E0N1',type: 'container',x: 5,y: 25 },{ $set: { y } });
 }
 async function changeRemotePipeline(server,bot,modules,index,configured = false) {
   await server.driver.activateRoom(['W0N1','E0N1']);
