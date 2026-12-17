@@ -222,3 +222,12 @@ Native dispatch and the private forecast use the same ordered rotation over acto
 The fixture assumed that the six opening actors could finish every visit. In `engine-pEWovk` the four predicted courier visits matched the recorded order on all 48 frames. Two replays used the same observed outside traffic, once with forecast courier order and once with recorded order. Both matched all eight native receipts. The first run qualified its dispatch comparison before the harness timed out. The retry used one shared copy of the outside history, completed 1,000 ticks, and reported zero bot errors. Both the retrospective outside inputs and the full-dispatch assumption limit what this proves about prospective approval.
 
 Quality, 76 smoke cases and 16 targeted cases passed. The full production approval calendar still failed exact comparison. See the [opening dispatch report](evidence/startup-native-prospective-dispatch.json).
+
+
+## Composed opening-only operational prefix
+
+The native adapter binds the opening-derived courier rotation and scout program to a single home projector. The compared window ends at the shorter input horizon. The paired fixture retains the same initial stock, routes and budget for the baseline. The focused checkpoint test combines a scout traffic conflict with a subsequent omitted courier visit, and verifies that the scout route still advances.
+
+In `engine-6PjKfR` the 17-frame prefix matched all recorded courier visit orders, the scout's positions and fatigue, all four couriers' positions, and the three receipts at ticks 191, 199 and 202. The baseline gave identical receipts. This sample shows the two prospective inputs can compose, with no marginal receipt change from the added inputs in this window. Separately, the retained-route baseline matched all nine receipts across the 48-frame fixed-route window in this run.
+
+The 1,000-tick engine run completed with zero bot errors. The longer production approval calendar still failed exact comparison. Quality, 76 smoke cases, 22 targeted home and transit cases, and four telemetry checks passed. See the [composed native evidence](evidence/startup-native-operational-prefix.json).

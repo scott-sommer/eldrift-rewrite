@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Opening-only courier dispatch and retained scout movement composed in a shared native prefix",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-operational-prefix",
+      "nativeSource": "7ca80e86d1bba64cd332a2f76c98db7420e22c68",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "f2268508cff2d852154a0c04250ef38bedcfda0ee8e047fd63a8ffe548729467",
+      "rawFile": "docs/evidence/startup-native-operational-prefix.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "43a072ceb65730714379592a186739bb4bbf2872fc5a48f4cf54ffd0e4d7e47c",
+      "uncompressedSha256": "4b785b8f7471f81cccf2fff533f18bb1b0a4bdbb95640e30da459f5837353f89"
+    }
+  ]
+}

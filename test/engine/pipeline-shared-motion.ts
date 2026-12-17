@@ -43,8 +43,8 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
         return creep ? movement.retainedRoute(creep,destination,0) : undefined;
       },(input,compilations) => {
         fixed.seed(compilations);
-        outside.seed(input,compilations.map(compilation => compilation.unit));
-        (Memory as SharedMotionMemory).pipelineProspectiveScout = projectScoutPrefix(state,movement,input);
+        const dispatch = outside.seed(input,compilations.map(compilation => compilation.unit));
+        (Memory as SharedMotionMemory).pipelineProspectiveScout = projectScoutPrefix(state,movement,input,dispatch);
       });
       if (traceTick()) observeReflectedWithdrawal(state,configuration('W0N1'));
       outside.finish();

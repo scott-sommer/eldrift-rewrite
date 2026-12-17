@@ -120,13 +120,17 @@ test('a prospective outside route advances with courier traffic and resumes from
       origin,path: [crossing,exit] } }],
     terrain: [origin,exit].map(position => ({ position,rate: 2 })),
   };
+  input.courierDispatch = [{ tick: 3,requests: ['b'] }];
   const project = createStartupHomeProject(input);
   project.advance(3);
   const saved = JSON.parse(JSON.stringify(project.checkpoint()));
   expect(saved.outside).toMatchObject([{ unit: 'scout',position: crossing,index: 1,lastAt: 2 }]);
   const restored = createStartupHomeProject(input,saved);
-  project.advance(28); restored.advance(28);
-  expect(restored.result().sources.map(source => source.delivery.receipts.map(receipt => receipt.tick))).toEqual([[8],[7]]);
+  restored.advance(1);
+  expect(restored.checkpoint().outside).toMatchObject([{ unit: 'scout',position: exit,index: 2,arrivedAt: 4 }]);
+  expect(restored.checkpoint().sources[0]?.trips[0]?.transit.index).toBe(0);
+  project.advance(28); restored.advance(27);
+  expect(restored.result().sources.map(source => source.delivery.receipts.map(receipt => receipt.tick))).toEqual([[9],[7]]);
   expect(restored.checkpoint()).toEqual(project.checkpoint());
   expect(restored.checkpoint().outside).toMatchObject([{ unit: 'scout',position: exit,index: 2,arrivedAt: 4 }]);
   saved.outside[0].readyAt++;

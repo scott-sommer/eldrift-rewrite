@@ -20,8 +20,10 @@ export function createOutsideTrafficReplay(state: Parameters<typeof observeHomeC
   return {
     seed(input: StartupHomeProjectInput,units: readonly string[]) {
       opening = input;
-      (Memory as OutsideTrafficMemory).pipelinePredictedDispatch = observeHomeCourierDispatch(state,input,Array(sharedRouteFrames).fill(100));
+      const dispatch = observeHomeCourierDispatch(state,input,Array(sharedRouteFrames).fill(100));
+      (Memory as OutsideTrafficMemory).pipelinePredictedDispatch = dispatch;
       for (const unit of units) paid.add(unit);
+      return dispatch;
     },
     observe(batch: TrafficBatch) {
       const tick = Game.time-sharedRouteStart;

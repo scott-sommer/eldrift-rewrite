@@ -60,12 +60,23 @@ function compareProspectiveScout(memory,evidence,observed) {
   const scout = memory.pipelineProspectiveScout;
   if (scout?.status !== 'ready' || !scout.receipts) return;
   const cutoff = scout.epoch+scout.frames.length;
+  assert.ok(cutoff <= scout.expiresAt);
   const absolute = receipts => frames(receipts.map(receipt => ({ tick: scout.epoch+receipt.tick,energy: receipt.energy })));
+  if (scout.dispatch) evidence.sharedHome.scoutDispatchComparisons = compareScoutDispatch(memory,scout);
   evidence.sharedHome.scoutReceiptComparisons = scout.receipts.modeled.map(row => ({
     source: row.source,epoch: scout.epoch,cutoff,
     modeled: absolute(row.receipts),
     baseline: absolute(scout.receipts.baseline.find(source => source.source === row.source).receipts),
     actual: frames(observed.filter(receipt => receipt.source === row.source && receipt.issuedAt >= scout.epoch && receipt.tick >= scout.epoch && receipt.tick < cutoff)),
   }));
+}
+function compareScoutDispatch(memory,scout) {
+  assert.equal(scout.dispatch.length,scout.frames.length);
+  return scout.dispatch.map(frame => {
+    const visits = memory.pipelineCourierVisits?.[frame.tick] ?? [];
+    const yielded = new Set(visits.filter(row => row.phase === 'yield').map(row => row.name));
+    const actual = visits.filter(row => row.phase === 'done' && !yielded.has(row.name)).map(row => row.name);
+    return { tick: scout.epoch+frame.tick,forecast: frame.requests,actual };
+  });
 }
 module.exports = { verifySharedReceipts,compareSharedMotion };
