@@ -161,3 +161,45 @@ test('dispatch projection rotates after completed visits and accounts for miners
     .toEqual([[],['c-carrier'],[],['a-carrier']]);
   expect(projectCourierDispatch(actors,'gone',[1]).map(frame => frame.requests)).toEqual([['a-carrier']]);
 });
+
+
+test('a scheduled outside actor appears at its birth tile and restores across that boundary',() => {
+  const input = startupHomeInput(),origin = { room: 'W0N1',x: 13,y: 24 },destination = { ...origin,x: 14 };
+  input.outsideMotion = { actors: [{ appearsAt: 3,readyAt: 4,fatigue: 0,
+    plan: { unit: 'future-miner',owner: 'home',priority: 1,weight: 0,recovery: 2,origin,path: [destination] } }],
+    terrain: [origin,destination].map(position => ({ position,rate: 2 })) };
+  const project = createStartupHomeProject(input);
+  project.advance(3);
+  const beforeBirth = project.checkpoint();
+  expect(beforeBirth.outside).toEqual([]);
+  const resumed = createStartupHomeProject(input,beforeBirth);
+  resumed.advance(1);
+  const spawning = resumed.checkpoint();
+  expect(spawning.outside).toMatchObject([{ unit: 'future-miner',position: origin,index: 0,lastAt: 3 }]);
+  expect(() => createStartupHomeProject(input,{ ...spawning,outside: [] })).toThrow('Invalid transit frame');
+  const born = createStartupHomeProject(input,spawning);
+  project.advance(2);
+  born.advance(1);
+  expect(born.checkpoint().outside).toMatchObject([{ position: destination,index: 1,lastAt: 4,arrivedAt: 5 }]);
+  expect(born.checkpoint()).toEqual(project.checkpoint());
+});
+
+
+test('a pending selected spawn protects its exit from modeled couriers until activation',() => {
+  const input = startupHomeInput(),request = 'new-miner',exit = { room: 'W0N1',x: 13,y: 25 };
+  const spawn = input.spawning.spawns[0]!;
+  input.spawning.requests = [{ id: request,name: request,owner: 'paid-owner',room: 'W0N1',body: ['carry','move','work'],
+    priority: 1,readyAt: 0,expiresAt: 30,placement: { spawn: spawn.id,exit } }];
+  input.spawning.cash.homeEnergy = 200;
+  input.spawning.funding = { capacity: 200,initialEnergy: 200,refills: [] };
+  input.sources[0]!.requests = [request];
+  input.sources[0]!.project.workers = [{ request,travelTicks: 2,retireTicks: 3 }];
+  const project = createStartupHomeProject(input);
+  project.advance(8);
+  const before = project.checkpoint();
+  expect(before.timeline.births[0]).toMatchObject({ request,startAt: 0,activeAt: 9 });
+  expect(before.sources[0]!.trips[0]!.transit.position).not.toEqual(exit);
+  const resumed = createStartupHomeProject(input,before);
+  resumed.advance(2);
+  expect(resumed.checkpoint().sources[0]!.trips[0]!.transit.position).toEqual(exit);
+});

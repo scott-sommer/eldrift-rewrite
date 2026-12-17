@@ -1,3 +1,4 @@
+import { seedJointTraffic } from './pipeline-approval-traffic';
 import { recordApprovalRoutes } from './pipeline-approval-navigation';
 import { projectFrames } from './pipeline-home-frames';
 import { createNativeStartupHomeMotionProjection } from '../../src/app/remotes/startup/projection/motion/home-project';
@@ -59,7 +60,10 @@ function compose(state: StatePort,{ quote,options,input }: RemoteStartupProposal
 export function finishJointProposal(): void {
   if (!pending) return;
   const candidate = pending; pending = undefined;
-  try { (Memory as JointMemory).pipelineJointProposal = project(candidate); }
+  try {
+    (Memory as JointMemory).pipelineJointProposal = project(candidate);
+    seedJointTraffic(candidate.source,candidate.epoch,candidate.input);
+  }
   catch (error) { (Memory as JointMemory).pipelineJointProposal = { status: 'deferred',epoch: candidate.epoch,reason: String(error) }; }
 }
 

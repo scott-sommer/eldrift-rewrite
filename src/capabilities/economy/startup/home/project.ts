@@ -1,3 +1,5 @@
+import { createPlannedExitGuard } from './spawn-exits';
+import type { TrafficRequest } from '../../../movement/traffic/model';
 import { openStartupHomeState } from './state';
 import { openingSinkAvailability } from '../courier-trips/opening-sink';
 import { openingPickupAvailability } from '../courier-trips/opening-pickups';
@@ -19,7 +21,9 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
   const input = prepareStartupHomeProject(raw),horizon = input.spawning.cash.horizon;
   const { saved,timeline,sink,births,outside,sources,due } = openStartupHomeState(input,checkpoint);
   let tick = saved?.tick ?? 0,binding = saved?.binding;
-  const ports = { legal: (request: { to: Parameters<typeof tileKey>[0]; via?: Parameters<typeof tileKey>[0] }) => input.terrain.has(tileKey(request.to)) && input.terrain.has(tileKey(request.via ?? request.to)),
+  const permitsExit = createPlannedExitGuard(input.spawning.requests);
+  const ports = { legal: (request: TrafficRequest) => input.terrain.has(tileKey(request.to)) &&
+    input.terrain.has(tileKey(request.via ?? request.to)) && permitsExit(request,births,tick),
     terrain(position: Parameters<typeof tileKey>[0]) { const fact = input.terrain.get(tileKey(position)); if (!fact) throw new Error('Missing home terrain'); return fact.rate; } };
   function step(): void {
     const added = timeline.begin(tick); births.push(...added); sink.prepare(tick);
@@ -35,7 +39,7 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
       service: (worker: typeof source.workers[number],ready: (worker: typeof source.workers[number],tick: number) => boolean) => advanceStartupCouriers([worker],source.state.delivery,tick,horizon,sink,ready,openingPickupAvailability(source.motion.openings ?? [],source.trips,source.workers,tick),sinkBookings) }));
     const occupants = startupHomeOccupants(input.blockers,tick);
     const traffic = homeTrafficFrame(occupants,ports,input.outsideTraffic.get(tick));
-    const next = advanceStartupCourierGroupFrame(groups,tick,traffic.occupants,traffic.ports,outside.frame(),input.courierDispatch.get(tick));
+    const next = advanceStartupCourierGroupFrame(groups,tick,traffic.occupants,traffic.ports,outside.frame(tick),input.courierDispatch.get(tick));
     outside.settle(next.outside);
     for (const [index,source] of sources.entries()) { source.trips = next.groups[index]!.trips; }
     sink.finish(); for (const frame of frames) frame.finish();

@@ -8,7 +8,10 @@ import type { StartupScheduledBirth } from '../../src/capabilities/economy/start
 import type { TrafficBatch } from '../../src/capabilities/movement/traffic/authority';
 
 type Opening = { source: string; epoch: number; start: number; end: number; names: string[]; encoded: string; frames: StartupHomeTrafficFrame[] };
-interface TrafficMemory extends Memory { pipelineApprovalTrafficOpening?: Opening; pipelineApprovalTraffic?: ReturnType<typeof finish> }
+interface TrafficMemory extends Memory {
+  pipelineApprovalTrafficOpening?: Opening; pipelineApprovalTraffic?: ReturnType<typeof finish>;
+  pipelineJointTrafficOpening?: Opening; pipelineJointTraffic?: ReturnType<typeof finishJoint>;
+}
 
 export function seedApprovalTraffic(source: string,epoch: number,input: StartupDeliveryInput,births: readonly StartupScheduledBirth[]): void {
   const memory = Memory as TrafficMemory;
@@ -28,18 +31,39 @@ export function seedApprovalTraffic(source: string,epoch: number,input: StartupD
   memory.pipelineApprovalTrafficOpening = { source,epoch,start,end,names,encoded: encodeHomeJobInput(home),frames: [] };
 }
 
+export function seedJointTraffic(source: string,epoch: number,input: StartupHomeProjectInput): void {
+  const memory = Memory as TrafficMemory;
+  if (memory.pipelineJointTrafficOpening || memory.pipelineJointTraffic) return;
+  const end = Math.min(sharedRouteStart,epoch+input.spawning.cash.horizon+1,epoch+128);
+  if (end <= epoch) return;
+  const names = input.sources.flatMap(group => {
+    const requests = new Set(group.couriers.map(courier => courier.request));
+    return [...(group.initial?.couriers.map(courier => courier.id) ?? []),
+      ...input.spawning.requests.filter(request => requests.has(request.id)).map(request => request.name)];
+  });
+  memory.pipelineJointTrafficOpening = { source,epoch,start: epoch,end,names,encoded: encodeHomeJobInput(input),frames: [] };
+}
+
 /** Retrospective comparison. The native bot still owns every action and settlement. */
 export function observeApprovalTraffic(batch: TrafficBatch | undefined): void {
-  const memory = Memory as TrafficMemory,pending = memory.pipelineApprovalTrafficOpening;
-  if (!pending || Game.time < pending.start) return;
-  if (Game.time >= pending.end) {
-    memory.pipelineApprovalTraffic = finish(pending);
+  const memory = Memory as TrafficMemory;
+  const first = memory.pipelineApprovalTrafficOpening,joint = memory.pipelineJointTrafficOpening;
+  if (first && capture(first,batch)) {
+    memory.pipelineApprovalTraffic = finish(first);
     delete memory.pipelineApprovalTrafficOpening;
-    return;
   }
-  if (!batch) return;
-  const units = new Set(pending.names.flatMap(name => Game.creeps[name]?.id ? [Game.creeps[name]!.id] : []));
-  pending.frames.push(observedOutsideFrame(batch,Game.time-pending.epoch,units));
+  if (joint && capture(joint,batch)) {
+    memory.pipelineJointTraffic = finishJoint(joint);
+    delete memory.pipelineJointTrafficOpening;
+  }
+}
+
+function capture(opening: Opening,batch: TrafficBatch | undefined): boolean {
+  if (Game.time >= opening.end) return true;
+  if (!batch || Game.time < opening.start) return false;
+  const units = new Set(opening.names.flatMap(name => Game.creeps[name]?.id ? [Game.creeps[name]!.id] : []));
+  opening.frames.push(observedOutsideFrame(batch,Game.time-opening.epoch,units));
+  return false;
 }
 
 function finish({ source,epoch,start,end,encoded,frames }: Opening) {
@@ -62,6 +86,31 @@ function replay(input: StartupHomeProjectInput,limit: number,epoch: number) {
     const receipts = project.result().sources[0]!.delivery.receipts.filter(receipt => receipt.tick < limit)
       .map(({ request,tick,energy }) => ({ request,tick: tick+epoch,energy }));
     return { status: 'ready' as const,receipts };
+  } catch (error) {
+    return { status: 'deferred' as const,tick,reason: String(error) };
+  }
+}
+
+function finishJoint({ source,epoch,start,end,encoded,frames }: Opening) {
+  const window = { source,epoch,start,end,captured: frames.length };
+  if (frames.length !== end-start) return { ...window,status: 'deferred' as const,reason: 'missing-native-frames' };
+  const input = decodeHomeJobInput(encoded);
+  const traffic = { ...input,outsideTraffic: frames };
+  const withTraffic = replayPrefix(traffic,epoch,end);
+  const through = withTraffic.status === 'ready' ? end : withTraffic.tick;
+  const prefix = withTraffic.status === 'ready' ? withTraffic : replayPrefix(traffic,epoch,through);
+  const baseline = replayPrefix(input,epoch,through);
+  return { ...window,status: 'captured' as const,through,baseline,withTraffic,prefix,frames };
+}
+
+function replayPrefix(input: StartupHomeProjectInput,epoch: number,end: number) {
+  let tick = epoch;
+  try {
+    const project = createStartupHomeProject(input);
+    for (; tick < end; tick++) project.advance(1);
+    const sources = project.checkpoint().sources.map(source => ({ source: source.id,
+      receipts: source.settled.map(({ request,tick,energy }) => ({ request,tick: epoch+tick,energy })) }));
+    return { status: 'ready' as const,sources };
   } catch (error) {
     return { status: 'deferred' as const,tick,reason: String(error) };
   }

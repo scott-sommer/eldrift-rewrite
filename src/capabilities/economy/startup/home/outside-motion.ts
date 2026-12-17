@@ -7,17 +7,31 @@ import { movementTransition,stepDirection } from '../../../movement/transition';
 import type { TransitPlan,TransitState } from '../../../movement/transit/model';
 import type { StartupHomeOutsideMotion } from './model';
 
+type OutsideActor = StartupHomeOutsideMotion['actors'][number];
+
 export function prepareOutsideMotion(raw: StartupHomeOutsideMotion | undefined,terrain: ReadonlyMap<string,unknown>,courierIds: readonly string[]) {
   if (!raw) return undefined;
   if (!raw.actors.length || raw.actors.length > 48) throw new Error('Home outside motion bound');
   const actors = raw.actors.map(actor => ({ ...actor,plan: createTransitPlan(actor.plan) }));
   const owned = new Set(courierIds);
-  for (const { plan } of actors) {
-    if (owned.has(plan.unit) || !hasRouteTerrain(plan,terrain)) throw new Error('Invalid outside actor plan');
+  for (const actor of actors) {
+    if (owned.has(actor.plan.unit) || !hasRouteTerrain(actor.plan,terrain)) throw new Error('Invalid outside actor plan');
+    validateOpening(actor);
+    owned.add(actor.plan.unit);
   }
   const result = { actors,terrain: copyPlain(raw.terrain) };
   restoreOutsideMotion(result,undefined,0);
   return result;
+}
+
+function validateOpening(actor: OutsideActor): void {
+  const appearsAt = actor.appearsAt ?? 0;
+  if (!Number.isSafeInteger(appearsAt) || appearsAt < 0 || appearsAt > actor.readyAt) throw new Error('Invalid outside actor appearance clock');
+  initialTransitState(actor.plan,actor.readyAt,actor.fatigue);
+}
+
+function openingState(actor: OutsideActor): TransitState {
+  return initialTransitState(actor.plan,actor.readyAt,actor.fatigue);
 }
 
 function hasRouteTerrain(plan: TransitPlan,terrain: ReadonlyMap<string,unknown>): boolean {
@@ -33,11 +47,12 @@ function hasRouteTerrain(plan: TransitPlan,terrain: ReadonlyMap<string,unknown>)
 
 export function restoreOutsideMotion(input: StartupHomeOutsideMotion | undefined,saved: TransitState[] | undefined,tick: number): TransitState[] {
   if (!input) return [];
-  const plans = input.actors.map(actor => actor.plan);
-  const states = saved ?? input.actors.map(actor => initialTransitState(actor.plan,actor.readyAt,actor.fatigue));
+  const actors = input.actors.filter(actor => (actor.appearsAt ?? 0) <= Math.max(0,tick-1));
+  const plans = actors.map(actor => actor.plan);
+  const states = saved ?? actors.map(openingState);
   validateTransitFrame(plans,states,tick);
   for (const [index,state] of states.entries()) {
-    const actor = input.actors[index]!;
+    const actor = actors[index]!;
     if (state.readyAt !== actor.readyAt || !validOutsideClock(state,actor.plan,tick)) throw new Error('Invalid outside motion clock');
   }
   trafficOccupancy(states);
@@ -50,11 +65,15 @@ function validOutsideClock(state: TransitState,plan: TransitPlan,tick: number): 
 }
 
 export function createHomeOutsideMotion(input: StartupHomeOutsideMotion | undefined,saved: TransitState[] | undefined) {
-  const plans = input?.actors.map(actor => actor.plan) ?? [];
   let states = saved ?? restoreOutsideMotion(input,undefined,0);
   return {
-    frame: () => plans.length ? { plans,states } : undefined,
+    frame(tick: number) {
+      if (!input) return undefined;
+      const actors = input.actors.filter(actor => (actor.appearsAt ?? 0) <= tick);
+      const previous = new Map(states.map(state => [state.unit,state]));
+      return { plans: actors.map(actor => actor.plan),states: actors.map(actor => previous.get(actor.plan.unit) ?? openingState(actor)) };
+    },
     settle(next: TransitState[]) { states = next; },
-    checkpoint: () => plans.length ? { outside: states } : {},
+    checkpoint: () => input ? { outside: states } : {},
   };
 }

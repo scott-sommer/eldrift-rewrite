@@ -19,7 +19,7 @@ export interface StartupHomeTrafficFrame {
 
 /** Fixed outside routes from the opening boundary, including idle occupancy after arrival. */
 export interface StartupHomeOutsideMotion {
-  actors: readonly { plan: TransitPlan; readyAt: number; fatigue: number }[];
+  actors: readonly { plan: TransitPlan; readyAt: number; fatigue: number; appearsAt?: number }[];
   terrain: StartupProjectMotionInput['terrain'];
 }
 
