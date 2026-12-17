@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Production cross-room publication and native payment divergence after the first paid birth",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-multi-room-fixture-start",
+      "nativeSource": "4473be2d0d05cf2bbb6b5e1222e23084b4f7ef8f",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "bfcd25fd5b8340212af43374ebede58fcbccc274d8fd7fff6d7ebbb7dd14b1bf",
+      "rawFile": "docs/evidence/startup-native-joint-multi-room-publication-fixture-start.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "db73bcff8eb44720dd771466a5573cdeb4f38a06a114e928212f3324d997652c",
+      "uncompressedSha256": "136ffe8b90b941387d43165bd0c7598edf04a5f55c06091aee717f1533084ef0"
+    },
+    {
+      "scenario": "configured-shared-joint-multi-room-publication",
+      "nativeSource": "a9640423db8027083f39897d76beaadff971e64e",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "e304789a2cb0c72a5e133acee4db6ca221712913829d6f440e4a2f45ce685b2e",
+      "rawFile": "docs/evidence/startup-native-joint-multi-room-publication-publication.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "5782755e2a3ae21aa20abcf40e84254d9dfd965a7ae08e0f520120055006aaeb",
+      "uncompressedSha256": "3804af4744e569bb5af62c077734dc24f39b76c708da3e4fc6b5ccd2b0b7f524"
+    }
+  ]
+}
