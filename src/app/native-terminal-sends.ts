@@ -25,7 +25,7 @@ export function createNativeTerminalSends(state: StatePort,actions: Actions): Em
 }
 function balance(state: StatePort,store: Store,actions: Actions,context: EmpireFeatureContext,orders: readonly TerminalSendOrder[]) {
   if (orders.some(order => order.policy === 'balance')) store.pruneBalance(Game.time);
-  if (![...context.rooms.values()].some(config => config.values.terminalBalanceEnabled)) return;
+  if (![...context.rooms.values()].some(config => config.values.terminalBalanceEnabled || config.values.terminalDrainEnabled)) return;
   const request = planNativeTerminalBalance(state,context,orders);
   if (request && store.submit(request)) dispatch(state,store,actions,{ ...request,sent: 0,lastTick: -1 });
 }

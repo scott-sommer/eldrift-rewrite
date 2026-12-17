@@ -1,4 +1,5 @@
 import { describe,expect,it } from 'vitest';
+import { chooseSpecialTerminalMove } from '../../src/features/trade/terminal-special';
 import { chooseTerminalBalance } from '../../src/features/trade/terminal-balance';
 import type { TerminalBalanceRoom } from '../../src/features/trade/terminal-balance';
 
@@ -32,5 +33,19 @@ describe('terminal balancing',() => {
     expect(chooseTerminalBalance([donor,first,second],[],distance,() => 10)).toMatchObject({
       from: { name: 'donor' },to: { name: 'second' },resource: 'O',quantity: 5000,
     });
+  });
+});
+
+describe('special terminal policies',() => {
+  it('retains energy for a drain when blocked minerals need it for the fee',() => {
+    const drain = room('drain',{ mode: 'drain',terminalEnergy: 110,stock: { G: 200,energy: 110 } });
+    const normal = room('normal');
+    expect(chooseSpecialTerminalMove([drain,normal],distance,quantity => quantity+11)).toBeUndefined();
+  });
+
+  it('keeps dedicated rooms out of evacuation destinations and does not draw from them to supply peers',() => {
+    const drain = room('drain',{ mode: 'drain',stock: { G: 200 } });
+    const upgrade = room('upgrade',{ mode: 'upgrade',stock: { XGH2O: 1700 } });
+    expect(chooseSpecialTerminalMove([drain,upgrade],distance,() => 1)).toBeUndefined();
   });
 });

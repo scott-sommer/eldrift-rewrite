@@ -2,6 +2,7 @@ import { logisticsPool } from '../capabilities/logistics/request';
 import { createQuantityReservations } from '../persistence/quantities/store';
 import type { StatePort } from '../persistence/versioned-state';
 import type { RuntimeConfig } from '../config/model';
+import { chooseSpecialTerminalMove } from '../features/trade/terminal-special';
 import { chooseTerminalBalance } from '../features/trade/terminal-balance';
 import type { TerminalBalanceRoom } from '../features/trade/terminal-balance';
 import type { TerminalSendOrder,TerminalSendRequest } from '../features/trade/terminal-orders';
@@ -17,7 +18,9 @@ export function planNativeTerminalBalance(state: StatePort,context: EmpireFeatur
     return view ? [view] : [];
   }).sort((a,b) => a.name.localeCompare(b.name));
   if (rooms.length < 2) return;
-  const move = chooseTerminalBalance(rooms,balancedResources(),(from,to) => Game.map.getRoomLinearDistance(from,to),terminalFee);
+  const distance = (from: string,to: string) => Game.map.getRoomLinearDistance(from,to);
+  const move = chooseSpecialTerminalMove(rooms,distance,terminalFee)
+    ?? chooseTerminalBalance(rooms.filter(room => room.mode === undefined),balancedResources(),distance,terminalFee);
   if (move) return { id: 'balance-'+Game.time,policy: 'balance',from: move.from.name,to: move.to.name,resource: move.resource,
     quantity: move.quantity,reserveEnergy: move.from.energyReserve,reserveResource: move.sourceFloor,
     reserveCapacity: context.rooms.get(move.to.name)?.values.terminalFreeReserve ?? 0,expiresAt: Game.time+1 };
@@ -37,22 +40,26 @@ function reservedQuantities(state: StatePort) {
 }
 
 function balanceRoom(room: Room | undefined,config: Readonly<RuntimeConfig>,booked: (pool: string) => number): TerminalBalanceRoom | undefined {
-  if (!config.terminalBalanceEnabled || config.upgradeRoomEnabled || !room?.controller?.my) return;
-  const terminal = room.terminal, storage = room.storage;
-  if (!terminal?.my || !terminal.isActive() || !storage?.my || !storage.isActive()) return;
-  return inventory(room.name,terminal,storage,config,booked);
+  if ((!config.terminalBalanceEnabled && !config.terminalDrainEnabled) || !room?.controller?.my) return;
+  const terminal = room.terminal;
+  if (!terminal?.my || !terminal.isActive()) return;
+  const storage = room.storage?.my && room.storage.isActive() ? room.storage : undefined;
+  const mode = config.terminalDrainEnabled ? 'drain' : config.upgradeRoomEnabled ? 'upgrade' : undefined;
+  if (!mode && !storage) return;
+  return { ...inventory(room.name,terminal,storage,config,booked),...(mode ? { mode } : {}) };
 }
 
-function inventory(name: string,terminal: StructureTerminal,storage: StructureStorage,config: Readonly<RuntimeConfig>,
+function inventory(name: string,terminal: StructureTerminal,storage: StructureStorage | undefined,config: Readonly<RuntimeConfig>,
   booked: (pool: string) => number): TerminalBalanceRoom {
   const stock = Object.fromEntries(Object.keys(terminal.store).map(resource =>
     [resource,terminal.store.getUsedCapacity(resource as ResourceConstant)-booked(logisticsPool('stock',terminal.id,resource))]));
   const terminalEnergy = stock.energy ?? 0;
-  const storageEnergy = storage.store.energy-booked(logisticsPool('stock',storage.id,RESOURCE_ENERGY));
+  const bankedEnergy = storage?.store.energy ?? 0;
+  const storageEnergy = storage ? bankedEnergy-booked(logisticsPool('stock',storage.id,RESOURCE_ENERGY)) : 0;
   const energy = terminalEnergy+storageEnergy;
   return { name,energy,terminalEnergy,ready: terminal.cooldown === 0,energyReserve: config.terminalBalanceEnergyReserve,
     free: Math.max(0,terminal.store.getFreeCapacity()-config.terminalFreeReserve-booked(logisticsPool('capacity',terminal.id))),
-    used: terminal.store.getUsedCapacity(),minerals: terminal.store.getUsedCapacity()+storage.store.getUsedCapacity()-terminal.store.energy-storage.store.energy,stock };
+    used: terminal.store.getUsedCapacity(),minerals: terminal.store.getUsedCapacity()+(storage?.store.getUsedCapacity() ?? 0)-terminal.store.energy-bankedEnergy,stock };
 }
 
 function balancedResources() {

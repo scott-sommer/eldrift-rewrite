@@ -1,5 +1,6 @@
 export interface TerminalBalanceRoom {
   name: string;
+  mode?: 'upgrade' | 'drain';
   energy: number;
   terminalEnergy: number;
   ready: boolean;
