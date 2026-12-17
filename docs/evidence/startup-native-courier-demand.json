@@ -370,6 +370,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "1363383f95c4675d1c92e385be9cd1da2605ef3008220fc2d89afa4d5c2d4968",
       "uncompressedSha256": "f8cff2c261bf490a0252b9df9b93779b965fe151ddb4f1d8cd362d9682e466b8"
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry",
+      "nativeSource": "9fb04e0f2a66f59c87cb4c9b836ee57144389522",
+      "expectedStatus": "failed",
+      "bundleSha256": "656c398fb7fefa8dc356cc3b6988747f011fe392248057b69f2918b06076a818",
+      "rawFile": "docs/evidence/startup-native-mining-queue-untraced.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "67a9ee9e2b37b82a2f31de6146d801feffbc237668fcc8b2497da3dfbc8a522d",
+      "uncompressedSha256": "c5358fa1b5117ba925dff909dda740b7964456332f8b40cba7d7047a0034a86e"
     }
   ]
 }
