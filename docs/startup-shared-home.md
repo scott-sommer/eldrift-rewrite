@@ -312,3 +312,11 @@ In `engine-IFL5il` on clean source `bdd4af9`, the fixture deliberately withheld 
 The receipt traces from the preceding route-exclusion run also show where the second trips diverge. Courier 5 stayed at W0N1 (47, 23) at tick 147 with no issued move, while the local distributor occupied the modeled next tile (46, 24). Courier 6 and its model withdrew the same 68 energy at tick 144. The native courier took a different loaded path from tick 150 and reached the deposit one tick earlier than projected. These observations leave later traffic and route selection to explain. They do not justify a uniform receipt-clock change.
 
 Quality, 77 smoke tests and 15 targeted tests passed. The 1,000-tick run reported zero bot errors and failed the existing exact production receipt calendar. See the [recovery retry evidence](evidence/startup-native-shared-recovery-retry.json).
+
+## Reusing prepared geometry and identity on cold recovery
+
+The home binding serializes its already-detached source input. The motion reader verifies checkpoint trips against already-prepared route geometry. Both forecasts still validate the checkpoint shape, active workers, trip lifecycle and transit state. The canonical identity wire is unchanged. A before/after comparison produced identical identity bytes for two home inputs and their four source identities.
+
+In `engine-SoePLX` on clean source `29c8249`, the deliberately recovery-only slice took 3.78 ms. The next warm slice advanced eight frames in 4.87 ms. All seven slices stayed below 5 ms in this sample. The job completed all 48 frames, matched the uninterrupted forecast's home cash and source receipts, and released the checkpoint. These timings qualify the bounded fixture in this run.
+
+Quality, 77 smoke tests and 41 targeted tests passed. The campaign ran 1,000 ticks without bot errors and failed the exact production receipt calendar. See the [native prepared-recovery evidence](evidence/startup-native-shared-prepared-recovery.json).

@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Cold recovery reusing prepared source identity and motion geometry",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-planning-prepared-recovery",
+      "nativeSource": "29c8249a55cecfb0a4285ac128aaec15b027f84e",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "7d623f1017d3474cf089ede1354d20dced4bbc0ae1620f7af8b83e15f5fd543a",
+      "rawFile": "docs/evidence/startup-native-shared-prepared-recovery.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "bc88c669debf3e337cacb199b180eb936490ac9e5cf1c88d3cf9494c56c27a5e",
+      "uncompressedSha256": "d97697604e9a1d8e3c211458f15d89e2320f67071e22f707dab385f06797ff5e"
+    }
+  ]
+}
