@@ -435,3 +435,12 @@ test('a competing native intent protects its exit from the first observed spawni
   const protects = createPlannedExitGuard([request],new Set([request.id]));
   expect([5,6,7,8].map(tick => protects('courier',exit,births,tick))).toEqual([false,true,true,false]);
 });
+
+test('bounded dispatch gives miners and couriers alternating first visits', () => {
+  const roster = [
+    { name: 'a-miner',role: 'miner' as const,activeAt: 0,expiresAt: 20 },
+    { name: 'b-courier',role: 'courier' as const,request: 'b',activeAt: 0,expiresAt: 20 },
+    { name: 'c-courier',role: 'courier' as const,request: 'c',activeAt: 0,expiresAt: 20 },
+  ];
+  expect(projectCourierDispatch(roster,null,[1,1,1,1],20).map(frame => frame.requests)).toEqual([[],['b'],[],['c']]);
+});
