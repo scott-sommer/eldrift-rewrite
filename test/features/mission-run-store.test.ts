@@ -37,3 +37,14 @@ test('cancellation prevents later ticks reopening the run and permits archive re
   expect(store.forget(run.id)).toBe(true);
   expect(store.read()).toEqual([]);
 });
+
+test('the Hunt cursor survives a fresh store and cancellation keeps its last observed position', () => {
+  const { run,port,store } = fixture();
+  run.plan.stages[1] = { kind: 'Hunt',position: run.plan.stages[1]!.position,rooms: ['W0N1','E0N1'] };
+  expect(store.start(run)).toBe('started');
+  expect(store.checkpoint(run.id,'0',{ ...run.progress,phase: '1' },'active')).toBe(true);
+  expect(store.checkpoint(run.id,'1',{ ...run.progress,phase: '1' },'active',undefined,{ index: 1,direction: 1 })).toBe(true);
+  const reloaded = createMissionRunStore(port);
+  expect(reloaded.cancel(run.id)).toBe(true);
+  expect(reloaded.read()[0]).toMatchObject({ status: 'cancelled',hunt: { index: 1,direction: 1 } });
+});

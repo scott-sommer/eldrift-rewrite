@@ -10,7 +10,7 @@ export function loop() {
     new RoomPosition(10,24,'E0N1').createFlag('Miss:arrival:1:Form:dh:1');
     new RoomPosition(6,24,'E0N1').createFlag('Miss:long:0:Rally');
     new RoomPosition(40,24,'E0N1').createFlag('Miss:long:1:Form:dh:1');
-    new RoomPosition(6,24,'E0N1').createFlag('Miss:unimplemented:0:Hunt:E0N1');
+    new RoomPosition(6,24,'E0N1').createFlag('Miss:unimplemented:0:Train:unknown');
   }
   botLoop();
   const console = Game as Game & { spawnMission: typeof missions.spawnMission };

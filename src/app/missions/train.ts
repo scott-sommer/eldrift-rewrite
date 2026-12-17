@@ -39,7 +39,7 @@ function orderedTrain(id: string,members: readonly Member[]): TrainUnit[] | unde
     remaining.splice(index,1);
     train.push({ unit,position: movementPosition(unit.pos) });
   }
-  if (remaining.some(member => member.role !== 'C')) return undefined;
+  if (remaining.some(member => member.role !== 'C' && member.role !== 'K')) return undefined;
   return [...train,...remaining.map(({ unit }) => ({ unit,position: movementPosition(unit.pos) }))];
 }
 

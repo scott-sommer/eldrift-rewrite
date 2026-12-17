@@ -20,20 +20,21 @@ export function createNativeMissions(state: StatePort,getDispatch: () => Dispatc
     const units = missionCreeps();
     if (!pending.length && !units.size && !wanted.size && checked >= 0 && Game.time % 25 !== 0) return;
     const dispatch = getDispatch();
-    const current = pending.filter(run => advance(run,units,dispatch));
+    const current = pending.filter(run => advance(run,units,dispatch,rooms));
     wanted = reconcileMissionRecruitment(state,current,rooms.keys());
     checked = Game.time;
     if (wanted.size) dispatch.activate();
     releaseRetired(dispatch,units,activeOwners(current));
   } };
-  function advance(run: MissionRun,units: ReadonlyMap<string,Creep>,dispatch: Dispatch): boolean {
+  function advance(run: MissionRun,units: ReadonlyMap<string,Creep>,dispatch: Dispatch,rooms: Parameters<EmpireFeature['run']>[0]['rooms']): boolean {
     const members = run.roster.flatMap(({ role },index) => {
       const unit = units.get(missionUnitOwner(run.id,index));
       return unit && !unit.spawning ? [{ unit,role }] : [];
     });
-    const result = runMissionStage(dispatch,run,members), status = nextStatus(result.outcome);
-    if (status !== 'active' || result.state.phase !== run.progress.phase) {
-      runs.checkpoint(run.id,run.progress.phase,result.state,status,result.outcome.status === 'failed' ? result.outcome.reason : undefined);
+    const allies = [...new Set(run.roster.flatMap(member => rooms.get(member.home)?.values.allies ?? []))];
+    const result = runMissionStage(dispatch,run,members,allies), status = nextStatus(result.outcome);
+    if (status !== 'active' || result.state.phase !== run.progress.phase || result.hunt) {
+      runs.checkpoint(run.id,run.progress.phase,result.state,status,result.outcome.status === 'failed' ? result.outcome.reason : undefined,result.hunt);
     }
     return status === 'active';
   }

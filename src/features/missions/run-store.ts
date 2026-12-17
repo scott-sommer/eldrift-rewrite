@@ -1,6 +1,7 @@
 import { peekState,updateState } from '../../persistence/versioned-state';
 import type { StatePort,StateSchema } from '../../persistence/versioned-state';
 import type { ExecutionState } from '../../core/execution/model';
+import type { HuntCursor } from './hunt-route';
 import type { MissionRun,RunStatus } from './run-model';
 import { validMissionRun } from './run-model';
 
@@ -23,8 +24,8 @@ export function createMissionRunStore(state: StatePort) {
         return { result: 'started',data: [...current,run] };
       });
     },
-    checkpoint(id: string,expected: string,progress: ExecutionState,status: RunStatus,failure?: string) {
-      return change(id,item => item.progress.phase === expected ? { ...item,progress,status,...(failure ? { failure } : {}) } : item);
+    checkpoint(id: string,expected: string,progress: ExecutionState,status: RunStatus,failure?: string,hunt?: HuntCursor) {
+      return change(id,item => item.progress.phase === expected ? { ...item,progress,status,...(failure ? { failure } : {}),...(hunt ? { hunt } : {}) } : item);
     },
     cancel(id: string) { return change(id,item => ({ ...item,status: 'cancelled' })); },
     forget(id: string) {

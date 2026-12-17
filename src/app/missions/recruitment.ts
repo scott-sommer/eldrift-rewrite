@@ -8,11 +8,12 @@ import { missionPrefix,missionUnitOwner } from '../../features/missions/run-mode
 import type { MissionRun } from '../../features/missions/run-model';
 import type { StatePort } from '../../persistence/versioned-state';
 
-const recipe: Record<MissionRole,BodyPart[]> = { S: ['move'],C: ['claim','move'],D: ['work','move'],M: ['attack','move'],H: ['heal','move'],R: ['ranged_attack','move'] };
+const recipe: Record<MissionRole,BodyPart[]> = { S: ['move'],K: ['ranged_attack','heal','move','move'],C: ['claim','move'],D: ['work','move'],M: ['attack','move'],H: ['heal','move'],R: ['ranged_attack','move'] };
 
 export function missionBody(home: Room,role: MissionRole): BodyPart[] {
   const cap = role === 'S' ? 50 : 900;
-  return repeatedBody(recipe[role],Math.min(home.energyCapacityAvailable,cap));
+  const budget = Math.min(home.energyCapacityAvailable,cap);
+  return repeatedBody(role === 'K' && budget < 500 ? recipe.R : recipe[role],budget);
 }
 
 export function reconcileMissionRecruitment(state: StatePort,runs: readonly MissionRun[],homes: Iterable<string>) {

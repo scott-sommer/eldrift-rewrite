@@ -1,3 +1,4 @@
+import type { HuntCursor } from './hunt-route';
 import { validSignText } from '../operator/controller-signs';
 import { validExecution } from '../../core/execution/validation';
 import type { ExecutionState } from '../../core/execution/model';
@@ -13,13 +14,13 @@ export interface MissionMember { home: string; role: MissionRole }
 export type RunStatus = 'active' | 'completed' | 'cancelled' | 'expired' | 'failed';
 export interface MissionRun {
   id: string; plan: MissionPlan; priority: number; roster: MissionMember[];
-  status: RunStatus; progress: ExecutionState; signText?: string; failure?: string;
+  status: RunStatus; progress: ExecutionState; signText?: string; failure?: string; hunt?: HuntCursor;
 }
 
 export function validMissionRun(run: MissionRun): boolean {
   if (!run || !validMissionId(run.id) || !validMissionPlan(run.plan)) return false;
   return Number.isSafeInteger(run.priority) && validRoster(run.roster) && validProgress(run.progress,run.plan.stages.length)
-    && validRunMetadata(run) && ['active','completed','cancelled','expired','failed'].includes(run.status);
+    && validRunMetadata(run) && validHuntCursor(run) && ['active','completed','cancelled','expired','failed'].includes(run.status);
 }
 
 function validRunMetadata(run: MissionRun): boolean {
@@ -27,9 +28,16 @@ function validRunMetadata(run: MissionRun): boolean {
     && (run.failure === undefined || typeof run.failure === 'string' && run.failure.length <= 128);
 }
 
+function validHuntCursor(run: MissionRun): boolean {
+  if (run.hunt === undefined) return true;
+  const stage = run.plan.stages[Number(run.progress.phase)];
+  return stage?.kind === 'Hunt' && Number.isSafeInteger(run.hunt.index) && run.hunt.index >= 0
+    && run.hunt.index < stage.rooms.length && (run.hunt.direction === 1 || run.hunt.direction === -1);
+}
+
 function validRoster(roster: MissionMember[]): boolean {
   return Array.isArray(roster) && roster.length > 0 && roster.length <= 16
-    && roster.every(member => member && room(member.home) && ['D','H','M','R','S','C'].includes(member.role));
+    && roster.every(member => member && room(member.home) && ['D','H','M','R','S','C','K'].includes(member.role));
 }
 
 function validProgress(progress: ExecutionState,length: number): boolean {

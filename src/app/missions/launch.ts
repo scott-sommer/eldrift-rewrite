@@ -37,15 +37,18 @@ function validTiming(options: MissionSpawnOptions): boolean {
 }
 
 function readRoles(plan: MissionPlan): readonly MissionRole[] | undefined {
+  if (plan.stages.slice(0,-1).some(stage => stage.kind === 'Hunt')) return undefined;
   const stages = plan.stages.filter(stage => !independentStage(stage.kind));
   const roster = formationRoster(stages);
   if (!roster) return undefined;
-  if (plan.stages.some(stage => stage.kind === 'Claim')) return [...roster,'C'];
-  return roster.length ? roster : ['S'];
+  const roles = [...roster];
+  if (plan.stages.some(stage => stage.kind === 'Claim')) roles.push('C');
+  if (plan.stages.at(-1)?.kind === 'Hunt' && !roles.includes('R')) roles.push('K');
+  return roles.length ? roles : ['S'];
 }
 
 function independentStage(kind: MissionPlan['stages'][number]['kind']): boolean {
-  return kind === 'Rally' || kind === 'Claim' || kind === 'Sign' || kind === 'Portal';
+  return kind === 'Rally' || kind === 'Claim' || kind === 'Sign' || kind === 'Portal' || kind === 'Hunt';
 }
 
 function formationRoster(stages: readonly MissionPlan['stages'][number][]): readonly MissionRole[] | undefined {

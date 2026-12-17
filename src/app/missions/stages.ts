@@ -10,6 +10,8 @@ import type { MissionRun } from '../../features/missions/run-model';
 import type { Cardinal,MissionStage } from '../../features/missions/plan';
 import type { createNativeDispatch } from '../native-dispatch';
 import { claimMissionController,defaultMissionSign,signMissionController } from './controller-stages';
+import type { HuntCursor } from '../../features/missions/hunt-route';
+import { runHuntStage } from './hunt-stage';
 import { runPortalStage } from './portal-stage';
 import { runTrainStage } from './train';
 import { missionMovement } from './movement';
@@ -20,13 +22,20 @@ interface Member { unit: Creep; role: MissionRole }
 type Form = Extract<MissionStage,{ kind: 'Form' }>;
 const rotations: Readonly<Record<Cardinal,TransformIndex>> = { 1: 0,3: 1,5: 2,7: 3 };
 
-export function runMissionStage(dispatch: Dispatch,run: MissionRun,members: readonly Member[]) {
+export function runMissionStage(dispatch: Dispatch,run: MissionRun,members: readonly Member[],allies: readonly string[]) {
+  let hunt: HuntCursor | undefined;
   const handlers = Object.fromEntries(run.plan.stages.map((stage,index) => [String(index),() => {
+    if (stage.kind === 'Hunt' && members.length === run.roster.length) {
+      const step = runHuntStage(dispatch,run,stage,members.map(member => member.unit),allies);
+      hunt = step.hunt;
+      return step.outcome;
+    }
     const result = stageOutcome(dispatch,stage,members,run);
     if (result.status !== 'done' || index+1 === run.plan.stages.length) return result;
     return { status: 'transition' as const,phase: String(index+1) };
   }]));
-  return execute(run.progress,handlers,undefined,Game.time,1);
+  const result = execute(run.progress,handlers,undefined,Game.time,1);
+  return { ...result,hunt };
 }
 
 function stageOutcome(dispatch: Dispatch,stage: MissionStage,members: readonly Member[],run: MissionRun): Outcome {
@@ -34,12 +43,16 @@ function stageOutcome(dispatch: Dispatch,stage: MissionStage,members: readonly M
   const owner = 'mission-stage:' + run.id;
   switch (stage.kind) {
     case 'Rally': return rally(dispatch,stage.position,members,owner);
-    case 'Form': return form(dispatch,stage,members.filter(member => member.role !== 'C'),owner);
+    case 'Form': return form(dispatch,stage,members.filter(isFormationMember),owner);
     case 'Portal': return runPortalStage(dispatch,stage.position,members.map(member => member.unit),owner);
     case 'Train': return runTrainStage(dispatch,stage,members,owner);
     case 'Claim': case 'Sign': return controllerStage(dispatch,stage,members,run,owner);
     default: return { status: 'failed',reason: 'unsupported-stage' };
   }
+}
+
+function isFormationMember(member: Member): boolean {
+  return member.role !== 'C' && member.role !== 'K';
 }
 
 function controllerStage(dispatch: Dispatch,stage: MissionStage,members: readonly Member[],run: MissionRun,owner: string): Outcome {
