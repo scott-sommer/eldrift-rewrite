@@ -49,18 +49,28 @@ function assembleStartupHomeProject(input: ReturnType<typeof prepareStartupHomeP
     input.terrain.has(tileKey(request.via ?? request.to)) && !reservedExit(request.unit,request.to,births,tick),
     routeTileReserved: (unit: string,position: TrafficRequest['to']) => reservedExit(unit,position,births,tick),
     terrain(position: Parameters<typeof tileKey>[0]) { const fact = input.terrain.get(tileKey(position)); if (!fact) throw new Error('Missing home terrain'); return fact.rate; } };
+  const deriveRoster = () => sources.map(source => ({
+    waves: startupProjectWaves(source.input,births),
+    routes: projectCourierRoutes(source.input,source.motion,births),
+  }));
+  let roster: ReturnType<typeof deriveRoster> | undefined;
   function step(): void {
     const added = timeline.begin(tick); births.push(...added); sink.prepare(tick);
-    const frames = sources.map(source => {
-      source.workers.push(...startupDeliveryCouriers(source.input,added));
-      const wave = startupProjectWaves(source.input,births).find(wave => wave.startAt <= tick && tick < wave.endAt);
+    if (added.length || !roster) roster = deriveRoster();
+    const current = roster;
+    const frames = sources.map((source,index) => {
+      if (added.length) source.workers.push(...startupDeliveryCouriers(source.input,added));
+      const wave = current[index]!.waves.find(wave => wave.startAt <= tick && tick < wave.endAt);
       return source.state.prepare(tick,wave);
     });
     const sinkBookings = openingSinkAvailability(sources.map(source => ({ openings: source.motion.openings ?? [],initial: source.input.initial?.couriers ?? [],
       trips: source.trips,workers: source.workers })),tick);
-    const groups = sources.map(source => ({ source: source.id,workers: source.workers,previous: source.trips,
-      routes: projectCourierRoutes(source.input,source.motion,births),
-      service: (worker: typeof source.workers[number],ready: (worker: typeof source.workers[number],tick: number) => boolean) => advanceStartupCouriers([worker],source.state.delivery,tick,horizon,sink,ready,openingPickupAvailability(source.motion.openings ?? [],source.trips,source.workers,tick),sinkBookings) }));
+    const groups = sources.map((source,index) => {
+      const pickup = openingPickupAvailability(source.motion.openings ?? [],source.trips,source.workers,tick);
+      return { source: source.id,workers: source.workers,previous: source.trips,routes: current[index]!.routes,
+        service: (worker: typeof source.workers[number],ready: (worker: typeof source.workers[number],tick: number) => boolean) =>
+          advanceStartupCouriers([worker],source.state.delivery,tick,horizon,sink,ready,pickup,sinkBookings) };
+    });
     const occupants = startupHomeOccupants(input.blockers,tick);
     const framePorts = collectionDetours ? { ...ports,collectionTileOccupied: occupiedHomeCollections(sources,tick) } : ports;
     const traffic = homeTrafficFrame(occupants,framePorts,input.outsideTraffic.get(tick));
