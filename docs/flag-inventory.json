@@ -1227,7 +1227,7 @@
     "source": "`controller.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "not ported",
+    "implementationStatus": "durable sponsored signer request through shared controller admission",
     "sourceCandidates": [
       {
         "file": "assaultCreeps.js",

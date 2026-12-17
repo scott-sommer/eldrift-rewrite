@@ -109,3 +109,9 @@ Place `Patrol:<index>:<home>` or `PatrolName:<index>:<home>` flags at the route 
 One patroller cycles the ordered waypoints through the shared movement service. Nearby hostile contact pauses the route until it is clear. Configured allies are excluded from targeting. The patroller resumes its waypoint cursor after a runtime reload and recalls to the sponsor when both the saved route and markers are removed. Set `patrolBodyBudget` to bound recruitment. Use `require('main').defense.inspectPatrols()` and `defense.cancelPatrol(home, name)` for saved routes.
 
 The named patroller uses a single-creep roster. The legacy truck and trailer formation remains a separate squad capability.
+
+## Legacy Sign marker
+
+Place the exact `Sign` marker in a room and run `Game.processSignFlag(home)` to recruit a signer from an owned sponsor. The default text is the legacy `I will claim this soon`. Pass a second string argument for custom text up to 100 characters. The command saves the target immediately, so moving or removing the marker later does not change that request.
+
+Visible rooms with no controller, an existing sign, or an active reservation are refused at intake. The signer approaches the controller and uses shared controller action admission. The request completes only when the expected signature is observed, then the signer returns home. Use `require('main').signing.inspectSigns()` to inspect requests and `signing.cancelSign(home, target)` to cancel pending work.

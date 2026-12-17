@@ -1,3 +1,4 @@
+import { createSignOperator } from './app/signing/operator';
 import { createPatrolOperator } from './app/defense/patrol-operator';
 import { createExpansionOperator } from './app/expansion/operator';
 import { createMemoryPort } from './adapters/screeps/memory';
@@ -22,6 +23,7 @@ export const expeditions = createNativeExpeditionOperator();
 export const terminals = createNativeTerminalOperator();
 export const expansion = createExpansionOperator(createMemoryPort(() => Memory));
 export const defense = createPatrolOperator(createMemoryPort(() => Memory));
+export const signing = createSignOperator(createMemoryPort(() => Memory));
 export const remotes = createNativeRemoteFlags(createMemoryPort(() => Memory));
 
 function installConsoleCommands() {
@@ -34,7 +36,8 @@ function installConsoleCommands() {
 
 export function loop() {
   installConsoleCommands();
-  const console = Game as Game & { processPatrol?: typeof defense.processPatrol; processClaimFlags?: typeof expansion.processClaimFlags; processBuildFlags?: typeof construction.processBuildFlags };
+  const console = Game as Game & { processPatrol?: typeof defense.processPatrol; processSignFlag?: typeof signing.processSignFlag; processClaimFlags?: typeof expansion.processClaimFlags; processBuildFlags?: typeof construction.processBuildFlags };
+  console.processSignFlag ??= signing.processSignFlag;
   console.processPatrol ??= defense.processPatrol;
   console.processClaimFlags ??= expansion.processClaimFlags;
   console.processBuildFlags ??= construction.processBuildFlags;

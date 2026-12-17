@@ -57,3 +57,17 @@ test('safe mode checks ownership and shares controller admission across runtime 
   expect(activation).toHaveBeenCalledTimes(1);
   expect(unclaim).not.toHaveBeenCalled();
 });
+
+test('signing preserves existing signs and shares controller and unit admission', () => {
+  const f = fixture();
+  const native = vi.fn(() => 0);
+  const creep = { ...f.creep,signController: native } as unknown as Creep;
+  const controller = { ...f.controller,sign: { username: 'another',text: 'Existing',time: 1 } } as StructureController;
+  expect(f.actions().sign(creep,controller,'New','sign')).toBe(-7);
+  expect(native).not.toHaveBeenCalled();
+  const unsigned = { ...f.controller,id: 'unsigned' } as StructureController;
+  expect(f.actions().sign(creep,unsigned,'New','sign')).toBe(0);
+  expect(f.actions().reserve(creep,unsigned,'reserve')).toBe(-4);
+  expect(f.actions().reserve(creep,f.controller,'reserve')).toBe(-4);
+  expect(native).toHaveBeenCalledExactlyOnceWith(unsigned,'New');
+});
