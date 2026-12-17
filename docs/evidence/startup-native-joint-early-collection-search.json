@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared forecast overlaps collection search with paid route stages before binding to staged home input",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-early-collection-search",
+      "nativeSource": "bc28b7bece678b3b77fee1703e7f4803a847583d",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "a78e2f49fb3d55c6e5b3ddb6a66629bbfd69168c90f8efe75b44a3b9ae6602df",
+      "rawFile": "docs/evidence/startup-native-joint-early-collection-search.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "babb26520c793c9c273ba26884c492e35256bd43c34ef9e1ad0afece49abe3d8",
+      "uncompressedSha256": "16f3845e3683669788e669cb41fd0677e0a3cdfc9150b24035d95a38d3884830"
+    }
+  ]
+}
