@@ -1,6 +1,6 @@
 {
   "issue": "ED-35",
-  "scope": "Assigned Source Keeper patrol, timed extraction, native lair timing, safe recall and depot loss recovery",
+  "scope": "Assigned Source Keeper patrol, timed energy and mineral extraction, safe recall and depot loss recovery",
   "native": [
     {
       "scenario": "keeper-patrol",
@@ -71,6 +71,36 @@
       "rawEncoding": "gzip",
       "rawSha256": "d4a18d299b535da27b38bd49be34d6fbbe57ec3ed88f4976e0c696c29a810e21",
       "uncompressedSha256": "f0d2f0c5eb7cc673d70c31ef6bc15bf358b06bb9a5daacdb9db34ffb3802b53e"
+    },
+    {
+      "scenario": "keeper-mineral",
+      "nativeSource": "33c27e332802e65e535990699ef9bee13c9d8070",
+      "expectedStatus": "passed",
+      "bundleSha256": "439dba6ce9a16878e9404def9ca4681ce2f742c9201a9af706e97d22de885fcc",
+      "rawFile": "docs/evidence/keeper-mineral.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "09e01311b235a1630bbc620797811ef22e6aad7b7a3cc5fbe7590294db8646f7",
+      "uncompressedSha256": "9eed97ddc729d5ac9eeab90975c028da8d15be80c3a8e33724d8ac4abcd8ef5f"
+    },
+    {
+      "scenario": "keeper-extraction-mineral-control",
+      "nativeSource": "33c27e332802e65e535990699ef9bee13c9d8070",
+      "expectedStatus": "passed",
+      "bundleSha256": "a1415add92a4f2d1a3078218cbc9847a7540d9bc0ab845dae47d083f23840dca",
+      "rawFile": "docs/evidence/keeper-extraction-mineral-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1b09ba0b4b1a46cabb97e7c736a9c6ab8bc62afa5e73bbdc3270c4c3949c32a9",
+      "uncompressedSha256": "087ab6e15e255726fdac2a122f74ee6e9b9cc6be3dec03fc54ec71a48ef91c91"
+    },
+    {
+      "scenario": "keeper-depot-loss-mineral-control",
+      "nativeSource": "33c27e332802e65e535990699ef9bee13c9d8070",
+      "expectedStatus": "passed",
+      "bundleSha256": "a1415add92a4f2d1a3078218cbc9847a7540d9bc0ab845dae47d083f23840dca",
+      "rawFile": "docs/evidence/keeper-depot-loss-mineral-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "098f360b527561943ce2b35917a846015857ce3d1869b5a4a8f1a8efe76aad96",
+      "uncompressedSha256": "0a26350124231821f027ef3faac340f8ebbba1de6f16f40cad4e8008026c45ae"
     }
   ]
 }
