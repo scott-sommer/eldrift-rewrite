@@ -1,4 +1,5 @@
-import { expect,test } from 'vitest';
+import { expect,test,vi } from 'vitest';
+import * as wire from '../../src/features/remotes/startup/planning/home-job-input';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
 import { createSharedStartupPlanningJob } from '../../src/features/remotes/startup/planning/home-job';
 import { createStartupHomeProject } from '../../src/capabilities/economy/startup/home/project';
@@ -43,4 +44,21 @@ test('a competing revision discards speculative warm progress',() => {
   })).toEqual({ status: 'deferred',reason: 'conflict' });
   expect(first.advance({ ...command,revision: 2,tick: 12 },28)).toMatchObject({ status: 'complete',through: 31 });
   expect(first.result({ ...command,revision: 3,tick: 12 })).toEqual(expected.result());
+});
+
+
+test('a cold recovery that exhausts admission retains the unadvanced continuation',() => {
+  const memory = {},state = createMemoryPort(() => memory);
+  const context = { binding: 'opening',observedAt: 10,expiresAt: 20 };
+  expect(createSharedStartupPlanningJob(state,'W0N1').start(0,context,startupHomeBirthInput()).status).toBe('saved');
+  const restored = createSharedStartupPlanningJob(state,'W0N1');
+  const decode = vi.spyOn(wire,'decodeHomeJobInput');
+  try {
+    let checks = 0;
+    const command = { revision: 1,tick: 11,binding: context.binding };
+    expect(restored.advance(command,8,() => ++checks === 1)).toEqual({ status: 'deferred',reason: 'admission' });
+    expect(restored.read()).toMatchObject({ revision: 1,job: { checkpoint: { tick: 0 } } });
+    expect(restored.advance({ ...command,tick: 12 },8)).toMatchObject({ status: 'advanced',through: 8 });
+    expect(decode).toHaveBeenCalledTimes(1);
+  } finally { decode.mockRestore(); }
 });

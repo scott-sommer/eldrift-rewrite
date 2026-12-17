@@ -30,7 +30,8 @@ export function createSharedPlanningProbe(state: StatePort) {
       const proof = memory.pipelineSharedPlanning;
       if (!proof || proof.result || !current.job) return;
       const started = Game.cpu.getUsed(),command = { revision: current.revision,tick: Game.time,binding };
-      const progress = planner.advance(command,8,() => Game.cpu.getUsed()-started < 5);
+      let checks = 0;
+      const progress = planner.advance(command,8,() => Game.cpu.getUsed()-started < 5 && (!recovered || checks++ === 0));
       const next = planner.read();
       proof.slices.push({ tick: Game.time,status: progress.status,through: next.job!.checkpoint.tick,cpu: Game.cpu.getUsed()-started,recovered });
       if (progress.status !== 'complete') return;

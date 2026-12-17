@@ -63,6 +63,21 @@ export function saveState<T>(port: StatePort, key: string, schema: StateSchema<T
   if (!envelope(raw)) throw new Error(`${key}: open state before saving`);
   if (raw.owner !== schema.owner) throw new Error(`${key}: state owner mismatch`);
   if (raw.version !== schema.version) throw new Error(`${key}: migrate state before saving`);
+  writeState(port,key,schema,data);
+}
+
+/** Read, decide and commit within one synchronous owner operation. A refusal performs no write. */
+export function updateState<T,R>(port: StatePort,key: string,schema: StateSchema<T>,
+  decide: (current: T) => { result: R; data?: T }): R {
+  const raw = port.read(key);
+  const current = raw === undefined ? schema.initial() : decodeState(raw,key,schema,port.detachedReads === true);
+  if (raw === undefined && !schema.valid(current)) throw new Error(`${key}: invalid initial state`);
+  const next = decide(current);
+  if (next.data !== undefined) writeState(port,key,schema,next.data);
+  return next.result;
+}
+
+function writeState<T>(port: StatePort,key: string,schema: StateSchema<T>,data: T): void {
   const snapshot = copyPlain(data);
   if (!schema.valid(snapshot)) throw new Error(`${key}: invalid state data`);
   port.write(key, { owner: schema.owner, version: schema.version, data: snapshot });

@@ -42,7 +42,11 @@ export function createSharedStartupPlanningJob(state: StatePort,home: string) {
     try {
       const project = projects.take(current);
       const progress = project.advance(frames,guard);
-      if (progress.frames === 0) return progress.done ? { status: 'complete' as const,...progress } : deferred('admission');
+      if (progress.frames === 0) {
+        // No mutation occurred. The next slice can reuse the validated restore at this revision.
+        projects.commit(current.revision,current.job!,project);
+        return progress.done ? { status: 'complete' as const,...progress } : deferred('admission');
+      }
       const job = { ...current.job!,checkpoint: project.checkpoint() };
       const saved = store.save(command.revision,command.tick,job);
       if (saved !== 'saved') return deferred(saved);

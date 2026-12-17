@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { openState, peekState } from '../../src/persistence/versioned-state';
+import { openState, peekState, updateState } from '../../src/persistence/versioned-state';
 import type { StateSchema } from '../../src/persistence/versioned-state';
 const schema: StateSchema<{ count: number }> = { owner: 'test', version: 1, initial: () => ({ count: 0 }), valid: (data): data is { count: number } => !!data && typeof data === 'object' && 'count' in data && typeof data.count === 'number', migrations: { 0: data => ({ count: data }) } };
 
@@ -43,4 +43,16 @@ test.each([null, { owner: 'other', version: 1, data: {} }, { owner: 'test', vers
   expect(() => peekState({ read: () => stored, write: () => { writes++; } }, 'colony', schema)).toThrow();
   expect(JSON.stringify(stored)).toBe(before);
   expect(writes).toBe(0);
+});
+
+test('synchronous state updates validate and commit from a single read', () => {
+  const stored = { owner: 'test',version: 1,data: { count: 4 } };
+  let reads = 0, writes = 0, value: unknown = stored;
+  const port = { read() { reads++; return value; },write(_key: string,envelope: unknown) { writes++; value = envelope; } };
+  const stale = updateState(port,'colony',schema,current => current.count === 3 ? { result: 'saved',data: { count: 8 } } : { result: 'conflict' });
+  expect([stale,reads,writes,value]).toEqual(['conflict',1,0,stored]);
+  const next = { count: 5 };
+  expect(updateState(port,'colony',schema,() => ({ result: 'saved',data: next }))).toBe('saved');
+  next.count = 99;
+  expect([reads,writes,value]).toEqual([2,1,{ ...stored,data: { count: 5 } }]);
 });

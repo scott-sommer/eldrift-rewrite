@@ -1,4 +1,4 @@
-import { openState,peekState,saveState } from '../../../../persistence/versioned-state';
+import { peekState,updateState } from '../../../../persistence/versioned-state';
 import type { StatePort,StateSchema } from '../../../../persistence/versioned-state';
 import { stateKey } from '../../../../persistence/state-key';
 import { natural,object,room } from '../../assignment-validation';
@@ -32,13 +32,12 @@ export function createHomeJobStore(state: StatePort,home: string) {
   return {
     read,
     save(revision: number,clock: number,job: HomeJob | null): 'saved' | 'conflict' | 'capacity' {
-      const current = read();
-      if (revision !== current.revision || clock < current.clock) return 'conflict';
-      const next = { revision: revision+1,clock,job };
-      if (JSON.stringify(next).length > maximumRecordLength) return 'capacity';
-      if (current.revision === 0) openState(state,key,schema);
-      saveState(state,key,schema,next);
-      return 'saved';
+      return updateState(state,key,schema,current => {
+        if (revision !== current.revision || clock < current.clock) return { result: 'conflict' } as const;
+        const next = { revision: revision+1,clock,job };
+        if (JSON.stringify(next).length > maximumRecordLength) return { result: 'capacity' } as const;
+        return { result: 'saved',data: next } as const;
+      });
     },
   };
 }
