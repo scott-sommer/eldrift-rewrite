@@ -41,7 +41,7 @@ export function createEconomicJointAdmission(state: StatePort,structures: Startu
   return {
     stage(query: StartupPlanningQuery,observation: RemoteStartupProposalObservation,config: Readonly<RuntimeConfig>,guard: Guard) {
       const home = query.input.project.spawning.room;
-      if (!required(query,config)) return 'unrequired';
+      if (!requiresEconomicJointForecast(query,config)) return 'unrequired';
       pruneExpired(pending);
       if (pending.size >= 128 && !pending.has(home)) return 'capacity';
       const budget = withinBudget(guard,captureWorkBudget),capture = captureNativeJointProposal(state,structures,config,observation,budget,undefined,openingRoutes);
@@ -56,7 +56,7 @@ export function createEconomicJointAdmission(state: StatePort,structures: Startu
     },
     advance(current: EconomicExecutionContext,config: Readonly<RuntimeConfig>,guard: Guard,explain?: Explain,profile?: Readonly<RemoteFleetProfile>): Status {
       const { query } = current,home = query.input.project.spawning.room;
-      if (!required(query,config)) return 'unrequired';
+      if (!requiresEconomicJointForecast(query,config)) return 'unrequired';
       const job = pending.get(home);
       if (!job || job.key !== planningContextKey(query)) return reject(explain,'missing-capture');
       if (Game.time >= job.deadline) return reject(explain,'deadline');
@@ -147,8 +147,9 @@ function reject(explain: Explain | undefined,reason: string): Status {
 }
 
 function sameCohortBirths(query: StartupPlanningQuery,joint: readonly StartupScheduledBirth[],single: readonly StartupScheduledBirth[]): boolean {
-  const participants = [...query.input.project.workers,...query.input.couriers].map(worker => worker.request);
-  return participants.every(request => {
+  const participants = new Set([...query.input.project.workers,...query.input.couriers].map(worker => worker.request));
+  for (const request of householdPayments(query,single,joint)) participants.add(request);
+  return [...participants].every(request => {
     const expected = single.find(birth => birth.request === request);
     const actual = joint.find(birth => birth.request === request);
     return !!expected && !!actual && actual.startAt === expected.startAt && actual.activeAt === expected.activeAt &&
@@ -156,8 +157,15 @@ function sameCohortBirths(query: StartupPlanningQuery,joint: readonly StartupSch
   });
 }
 
-function required(query: StartupPlanningQuery,config: Readonly<RuntimeConfig>): boolean {
-  return config.remoteStartupJointForecast && !!query.input.shared?.cohorts.length;
+function householdPayments(query: StartupPlanningQuery,...schedules: readonly (readonly StartupScheduledBirth[])[]): string[] {
+  const trips = query.input.household?.redistribution.trips ?? [];
+  if (!trips.some(trip => trip.birth)) return [];
+  const through = Math.max(...trips.map(trip => trip.pickupAt+trip.loadedTicks+2));
+  return schedules.flatMap(schedule => schedule.filter(birth => birth.startAt <= through).map(birth => birth.request));
+}
+
+export function requiresEconomicJointForecast(query: StartupPlanningQuery,config: Readonly<RuntimeConfig>): boolean {
+  return config.remoteStartupJointForecast && !!(query.input.shared?.cohorts.length || query.input.household?.redistribution.trips.length);
 }
 
 function withinBudget(guard: Guard,maximum: number): Guard {

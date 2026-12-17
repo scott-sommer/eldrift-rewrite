@@ -1,3 +1,4 @@
+import type { QueuedRefillCalendar } from './remotes/startup/household/refill-calendar-handoff';
 import { observeStartupBirths } from '../adapters/screeps/startup-birth-observation';
 import { nativeSpawnEnergyStructures } from '../adapters/screeps/spawn-energy';
 import { bodyCost } from '../capabilities/spawning/body';
@@ -39,7 +40,11 @@ function qualifyPlacement(state: StatePort,room: Room,storage: StructureStorage,
   if (!geometry || !guard()) return;
   const id = peekSpawnIdentity(state,room.name),placement = { spawn: geometry.spawn.id,exit: geometry.spawn.exit };
   const carrier = { id,name: id,owner: plan.owner,room: room.name,body: plan.body,priority: plan.priority,readyAt: 0,expiresAt: plan.requestLifetime,placement };
-  if (forecastNativeRefillPlacement(state,base,geometry,storage,carrier,demand.buyer,Math.min(1000,maximumOps),guard)) return placement;
+  const result = forecastNativeRefillPlacement(state,base,geometry,storage,carrier,demand.buyer,Math.min(1000,maximumOps),guard);
+  if (!result) return;
+  const calendar: QueuedRefillCalendar | undefined = result.trips ? { observedAt: Game.time,endpoint: storage.id,endpointEnergy: storage.store.energy,
+    opening: base,carrier,purchase: result.purchase,trips: result.trips } : undefined;
+  return { placement,calendar };
 }
 
 function refillStorage(room: Room,config: Readonly<RuntimeConfig>,plan: DemandPlan) {

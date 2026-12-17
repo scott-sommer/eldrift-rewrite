@@ -1,3 +1,5 @@
+import { witnessedRefillCalendar } from './refill-witness';
+import { requiresEconomicJointForecast } from './joint-admission';
 import type { RemoteFleetProfile } from '../../../../features/remotes/fleet/model';
 import { startupQueueMatches } from '../../../../features/remotes/startup/queue-fence';
 import { createStartupPlanningJob, assessCompletedStartupPlanning } from '../../../../features/remotes/startup/planning/runner';
@@ -25,6 +27,7 @@ export function advanceEconomicProposal(state: StatePort, home: string, current:
   if (jointStatus === 'rejected') { if (jointRejection) trace?.('joint:refusal:'+jointRejection); return discard(); }
   const completed = completeEconomicPlanning(state,home,current,config.remoteStartupFrames,guard);
   if (!completed || !guard() || jointStatus === 'pending') return false;
+  if (!witnessedRefillCalendar(state,current,completed.spawning.births)) return false;
   if (jointStatus === 'ready' && !joint?.matches(current,completed.spawning.births,report => trace?.('joint:receipts',report))) { trace?.('joint:birth-mismatch'); return discard(); }
   if (!cohortStartsBeforeExpiry(completed.spawning.births,current) || !assessCompletedStartupPlanning(completed,query,current.policy).accepted) return false;
   if (!startupQueueMatches(state,home,query,{ births: current.births })) return discard();
@@ -41,7 +44,7 @@ function completeEconomicPlanning(state: StatePort,home: string,current: Economi
 }
 
 function noJointStatus(current: EconomicExecutionContext,config: Readonly<RuntimeConfig>) {
-  return config.remoteStartupJointForecast && current.query.input.shared?.cohorts.length ? 'rejected' : 'unrequired';
+  return requiresEconomicJointForecast(current.query,config) ? 'rejected' : 'unrequired';
 }
 
 function publishEconomicProposal(state: StatePort,home: string,current: EconomicExecutionContext,discard: () => false,joint?: EconomicJointAdmission,publishRoutes?: PublishJointRoutes): boolean {

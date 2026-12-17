@@ -1,3 +1,4 @@
+import type { ReadRefillCalendar } from '../household/refill-calendar-handoff';
 import { startupQueueHasUnpaidCohort } from '../../../../features/remotes/startup/queue-fence';
 import { observeStartupBirths } from '../../../../adapters/screeps/startup-birth-observation';
 import type { EconomicJointAdmission } from './joint-admission';
@@ -16,7 +17,7 @@ import type { RuntimeConfig } from '../../../../config/model';
 import type { RemoteFleetProfile } from '../../../../features/remotes/fleet/model';
 import type { StartupStructures, RemoteStartupProbe } from '../model';
 type StartupGuard = () => boolean;
-export function prepareEconomicCohort(state: StatePort, structures: StartupStructures, profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>, guard: StartupGuard, trace: RemoteStartupProbe, staging: EconomicProposalStaging, readApproval: EconomicApprovalReader,joint?: EconomicJointAdmission,publishRoutes?: PublishJointRoutes): boolean {
+export function prepareEconomicCohort(state: StatePort, structures: StartupStructures, profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>, guard: StartupGuard, trace: RemoteStartupProbe, staging: EconomicProposalStaging, readApproval: EconomicApprovalReader,joint?: EconomicJointAdmission,publishRoutes?: PublishJointRoutes,readRefill?: ReadRefillCalendar): boolean {
   trace(profile,'prepare:enter');
   if (keepApprovedCohort(state,profile,config,readApproval,trace)) return true;
   const resumed = staging.resume(profile,Game.time,config.remoteStartupFrames,guard);
@@ -29,7 +30,7 @@ export function prepareEconomicCohort(state: StatePort, structures: StartupStruc
         if (joint && config.remoteStartupJointForecast && query.input.shared?.cohorts.length) trace(profile,'joint:capture:begin');
         const status = joint?.stage(query,observation,config,guard);
         if (status && status !== 'unrequired') trace(profile,'joint:capture:'+status);
-      });
+      },config.remoteStartupJointForecast ? readRefill : undefined);
     if (proposal) staging.stage(profile.home,proposal);
     return false;
   }

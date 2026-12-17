@@ -1,3 +1,4 @@
+import type { ReadRefillCalendar } from '../household/refill-calendar-handoff';
 import type { Position } from '../../../../capabilities/movement/step';
 import type { createMovementService } from '../../../../adapters/screeps/movement-service';
 import { readStartupServiceGeometry } from '../../../../features/remotes/startup/approvals/service-geometry';
@@ -17,7 +18,7 @@ import type { RemoteFleetProfile } from '../../../../features/remotes/fleet/mode
 import type { RemoteFleetBirthPolicy, RemoteStartupProbe, StartupStructures } from '../model';
 type StartupGuard = () => boolean;
 /** Configured adapter composition; facts, geometry, forecast, publication and payment keep their existing owners. */
-export function createNativeEconomicStartup(state: StatePort, structures: StartupStructures, trace?: RemoteStartupProbe,publishRoutes?: PublishJointRoutes,movement?: Pick<ReturnType<typeof createMovementService>,'retainedRoute' | 'prepareRoute'>,approvedOpening?: (creep: Creep,destination: Position) => readonly Position[] | undefined): RemoteFleetBirthPolicy {
+export function createNativeEconomicStartup(state: StatePort, structures: StartupStructures, trace?: RemoteStartupProbe,publishRoutes?: PublishJointRoutes,movement?: Pick<ReturnType<typeof createMovementService>,'retainedRoute' | 'prepareRoute'>,approvedOpening?: (creep: Creep,destination: Position) => readonly Position[] | undefined,readRefill?: ReadRefillCalendar): RemoteFleetBirthPolicy {
   const staging = createEconomicProposalStaging(state), views = createEconomicApprovalViews(profile => matchingEconomicApproval(state,profile),profile => readStartupServiceGeometry(state,profile.home,profile,Game.time));
   const joint = createEconomicJointAdmission(state,structures,trace && ((profile,stage) => trace(profile,'joint:detail:'+stage)),
     movement && {
@@ -38,7 +39,7 @@ export function createNativeEconomicStartup(state: StatePort, structures: Startu
   }
   function prepare(profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>, guard: StartupGuard) {
     if (config.remoteStartupPolicy !== 'economic') return undefined;
-    return prepareEconomicCohort(state,structures,profile,config,guard,trace ?? (() => {}),staging,views.current,joint,publishRoutes) ? current(profile,config) : null;
+    return prepareEconomicCohort(state,structures,profile,config,guard,trace ?? (() => {}),staging,views.current,joint,publishRoutes,readRefill) ? current(profile,config) : null;
   }
   function cohort(profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>) {
     if (config.remoteStartupPolicy !== 'economic') return undefined;

@@ -1,3 +1,7 @@
+import { witnessedRefillCalendar } from '../../src/app/remotes/startup/economic/refill-witness';
+import type { EconomicExecutionContext } from '../../src/app/remotes/startup/economic/context';
+import { observeStartupBirths } from '../../src/adapters/screeps/startup-birth-observation';
+import type { SpawnRequest } from '../../src/capabilities/spawning/request';
 import { createLogisticsRequests } from '../../src/features/logistics/request-store';
 import { forecastOrdinaryRefill } from './household-ordinary-refill';
 import { loop as runtime } from '../../src/main';
@@ -12,7 +16,7 @@ const home = 'W0N1', buyer = 'refill-buyer';
 const state = createMemoryPort(() => Memory);
 
 export function loop(): void {
-  const memory = Memory as Memory & { refillRuntime?: ReturnType<typeof observe>[]; refillRuntimeForecast?: ReturnType<typeof forecastOrdinaryRefill> };
+  const memory = Memory as Memory & { refillRuntime?: ReturnType<typeof observe>[]; refillRuntimeForecast?: ReturnType<typeof forecastOrdinaryRefill>; refillWitness?: Witness; refillWitnessedAt?: number };
   const spawn = Game.spawns.Spawn1!;
   if (Game.time === 1) initialize(spawn,(Memory as Memory & { tightRefillDeadline?: boolean }).tightRefillDeadline ? 27 : 35);
   const pending = Game.time === 3 ? createLogisticsRequests(state,home).pending(Game.time) : undefined;
@@ -23,8 +27,13 @@ export function loop(): void {
   if (pending) {
     const requests = createSpawnQueue(state,home).list();
     const carrier = requests.find(order => order.owner === distributorOwner(home)), next = requests.find(order => order.id === buyer);
-    if (carrier?.placement && next) memory.refillRuntimeForecast = forecastOrdinaryRefill(spawn,carrier,next,rows.at(-1)!,pending);
+    if (carrier?.placement && next) {
+      const forecast = forecastOrdinaryRefill(spawn,carrier,next,rows.at(-1)!,pending);
+      memory.refillRuntimeForecast = forecast;
+      memory.refillWitness = { epoch: Game.time,endpoint: spawn.room.storage!.id,requests: [carrier,next],forecast };
+    }
   }
+  if (memory.refillWitness && !memory.refillWitnessedAt && witnessed(memory.refillWitness)) memory.refillWitnessedAt = Game.time;
 }
 
 function initialize(spawn: StructureSpawn,expiresAt: number): void {
@@ -51,4 +60,15 @@ function observe(spawn: StructureSpawn) {
     carrier: carrier ? { name: carrier.name,spawning: carrier.spawning,cargo: carrier.store.energy,
       journal: carrier.id ? createTransferJournal(state,carrier.id).read() : undefined } : null,
     placement: request?.placement, buyer: !!Game.creeps[buyer] };
+}
+
+interface Witness { epoch: number; endpoint: string; requests: SpawnRequest[]; forecast: ReturnType<typeof forecastOrdinaryRefill> }
+
+function witnessed({ epoch,endpoint,requests,forecast }: Witness): boolean {
+  const current = { quote: { plan: { endpoint: { id: endpoint } } },
+    query: { observedAt: epoch,input: { household: { redistribution: { trips: forecast.trips } },
+      project: { spawning: { room: home,requests },workers: [] },couriers: [] } },
+    births: observeStartupBirths(requests),
+  } as unknown as EconomicExecutionContext;
+  return witnessedRefillCalendar(state,current,forecast.births);
 }

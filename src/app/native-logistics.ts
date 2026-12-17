@@ -1,3 +1,4 @@
+import type { createRefillCalendarHandoff } from './remotes/startup/household/refill-calendar-handoff';
 import { maintainNativeDistributors } from './native-distributor-population';
 import { recoverNativeDistributors } from './native-distributor-recovery';
 import { acceptsLocalLogistics } from './native-logistics-admission';
@@ -26,7 +27,7 @@ import { observeHauling } from '../adapters/screeps/hauling-observation';
 export { haulingOwner } from '../features/logistics/identity';
 /** Executes explicit queued work for couriers owned by this room's logistics policy. */
 export function createNativeLogisticsFeature(state: StatePort, dispatch: ReturnType<typeof createNativeDispatch>,
-  recovering: (room: Room, config: Readonly<RuntimeConfig>) => boolean = () => false) {
+  recovering: (room: Room, config: Readonly<RuntimeConfig>) => boolean = () => false,publishRefill?: ReturnType<typeof createRefillCalendarHandoff>['publish']) {
   const definitions = { haul: createNativeHaulingTask(state, dispatch,
     { version: 'owned-logistics', blockedRooms: [], costs: {}, maximumRooms: 4 }) };
   const observeRoutes = createNativeCourierRoutes(state);
@@ -63,7 +64,7 @@ export function createNativeLogisticsFeature(state: StatePort, dispatch: ReturnT
       }
       generateNativeLogisticsRequests(state, Game.rooms[view.name]!, units, policy, recoveryActive);
       maintainNativeScavengers(state, room, policy, recoveryActive);
-      maintainNativeDistributors(state, room, policy, recoveryActive);
+      maintainNativeDistributors(state, room, policy, recoveryActive,publishRefill);
       maintainNativeCouriers(state, Game.rooms[view.name]!, policy, observeRoutes, recoveryActive);
     },
   };

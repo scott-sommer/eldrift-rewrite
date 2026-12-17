@@ -54,6 +54,8 @@ function verifyHouseholdRefillRuntime(memory,evidence,tightDeadline = false,exha
   assert.ok(placement,'the live distributor spawn request uses selected refill geometry');
   assert.ok(rows.some(row => row.carrier?.cargo > 0),'ordinary logistics must pick up refill stock');
   const birth = rows.find(row => row.buyer);
+  evidence.refillWitnessedAt = memory.refillWitnessedAt;
+  assert.equal(memory.refillWitnessedAt,birth?.tick+1);
   assert.ok(birth && birth.tick < 35,'the buyer must pay before expiry');
   const settled = rows.find(row => row.tick === birth.tick+1);
   assert.ok(birth.spawnEnergy >= 200 && birth.storage < rows[0].storage);

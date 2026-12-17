@@ -1,3 +1,4 @@
+import type { ReadRefillCalendar } from '../household/refill-calendar-handoff';
 import type { StartupWorkforceObservation } from '../worker-facts';
 import { observeStartupHomeRoster } from '../projection/home-roster';
 import { createPaidHomeProjection } from './paid-projection';
@@ -17,7 +18,7 @@ import type { RuntimeConfig } from '../../../../config/model';
 import type { StartupPlanningQuery } from '../../../../features/remotes/startup/planning/model';
 import type { PaidMotionApproval,RemoteStartupProposalObservation,StartupStructures,RemoteStartupProbe } from '../model';
 /** Observe and freeze a future cohort; no queue publication or spending authority. */
-export function prepareEconomicProposal(state: StatePort, structures: StartupStructures, profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>, guard: () => boolean, trace: RemoteStartupProbe,stageJoint?: (query: StartupPlanningQuery,observation: RemoteStartupProposalObservation) => void) {
+export function prepareEconomicProposal(state: StatePort, structures: StartupStructures, profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>, guard: () => boolean, trace: RemoteStartupProbe,stageJoint?: (query: StartupPlanningQuery,observation: RemoteStartupProposalObservation) => void,readRefill?: ReadRefillCalendar) {
   trace(profile,'geometry:enter');
   const plan = createNativeStartupGeometry(state)(profile); trace(profile,plan ? 'geometry:ready' : 'geometry:missing');
   if (!plan || !guard()) return undefined;
@@ -29,6 +30,8 @@ export function prepareEconomicProposal(state: StatePort, structures: StartupStr
   const options: NativeStartupProjectionOptions = { horizon: config.remoteStartupHorizon,protectedEnergy: config.remoteStartupEnergyReserve,births,incumbentMinimumBatch: config.remoteMinimumBatch,unaffordable: 'skip',repairPolicy: defaultMiningRepairPolicy,refills: [],householdFlows: [],sinkChanges: [] };
   if (!guard()) return undefined;
   const roster = observeStartupHomeRoster(state,quote.plan.home);
+  const household = readRefill?.(quote,options,roster.queued);
+  if (household) options.household = household;
   const paidApprovals: PaidMotionApproval[] = [];
   let workforce: StartupWorkforceObservation | undefined;
   const paid = createPaidHomeProjection(state,config,{ profiles: roster.profiles,

@@ -1,3 +1,4 @@
+import { createRefillCalendarHandoff } from './remotes/startup/household/refill-calendar-handoff';
 import type { RemoteServiceMovementFactory } from './remotes/service-movement';
 import { createJointServiceRoutes } from './remotes/startup/route-control/joint-service';
 import { createNativeEconomicStartup } from './remotes/startup/economic/native';
@@ -85,7 +86,8 @@ export function createNativeBot(options: NativeBotOptions = {}) {
   const mining = createNativeMiningFeature(state, {
     mine: createNativeMiner(dispatch.arbiter, dispatch.movement), activate: dispatch.activate, recovering,
   });
-  const logistics = createNativeLogisticsFeature(state, dispatch, recovering);
+  const refillCalendar = createRefillCalendarHandoff();
+  const logistics = createNativeLogisticsFeature(state, dispatch, recovering,refillCalendar.publish);
   const upgradeMaster = createNativeUpgradeMaster(state, dispatch, recovering);
   const workers = createNativeWorkFeature(state, dispatch, { ...mining.definitions, ...logistics.definitions },
     recovering);
@@ -95,7 +97,7 @@ export function createNativeBot(options: NativeBotOptions = {}) {
     const policy = nativeWorkerSettings(owner,home,runtimeConfig(home));
     return !!policy?.workersEnabled && policy.workerSpawningEnabled;
   },taskDefinitions);
-  const remoteWorkers = createNativeRemoteWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit,options.remoteBirths ?? createNativeEconomicStartup(state,dispatch.structures,options.remoteStartupProbe,jointRoutes.publish,dispatch.movement,options.remoteServiceMovement ? undefined : jointRoutes.approvedOpening),serviceMovement);
+  const remoteWorkers = createNativeRemoteWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit,options.remoteBirths ?? createNativeEconomicStartup(state,dispatch.structures,options.remoteStartupProbe,jointRoutes.publish,dispatch.movement,options.remoteServiceMovement ? undefined : jointRoutes.approvedOpening,refillCalendar.read),serviceMovement);
   const constructionWorkers = createNativeRemoteConstructionWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit);
   const reservationWorkers = createNativeReservationWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit);
   const maintainCreeps = createCreepMaintenance(state, ownedCreepRoster, taskDefinitions, withScoutRetirement(state, createLogisticsRetirement(state), () => Game.time), withLaborReceiptRetirement(unit => settleHaulingTask(state,taskDefinitions,unit,observeTransfer)));
