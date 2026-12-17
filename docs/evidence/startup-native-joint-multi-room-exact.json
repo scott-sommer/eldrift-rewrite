@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Exact cross-room admission, paid births and native receipts with valid world geometry",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-multi-room-exact",
+      "nativeSource": "310ee4d1ab897acb450c89a3b80792dc1137ff7b",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "8a3dff9130cec53074936642f5120d920584ceaafbebda8f9fd8661f290e6b3c",
+      "rawFile": "docs/evidence/startup-native-joint-multi-room-exact.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "91f14a346609eb62f99ff2bdb617a2c9df96e09246bd7aefc9d336fe19fec6e7",
+      "uncompressedSha256": "e4c38f82e48ff7697d151b1fc19481573e4a8cee87099a6ea9763ffc9dc1ea00"
+    }
+  ]
+}
