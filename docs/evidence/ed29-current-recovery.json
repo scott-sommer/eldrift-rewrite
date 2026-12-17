@@ -1,0 +1,90 @@
+{
+  "issue": "ED-29",
+  "scope": "Current-source packaged mining, threat/cargo recovery, infrastructure, reservation replacement and vision, assessment and management.",
+  "native": [
+    {
+      "scenario": "remote-mining",
+      "nativeSource": "4ce17ce98846925c1d58be0a4f4a2cf2468693ae",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "2712ac2fb2e0fb49ac5432c9f3435e7cbfc43331241d7ee5f1084b5b0d3d7c53",
+      "observedTicks": 130,
+      "rawFile": "docs/evidence/ed29-current-remote-mining.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "186a7b70ec88625e465d5d27925d7257c42ded105d461f5bc35ba4937364a9a0",
+      "uncompressedSha256": "abb302efb162666b86ab178e31131c4e1ce38c87675ac05fa9a28700ed4a24a5"
+    },
+    {
+      "scenario": "remote-transport-threat",
+      "nativeSource": "4ce17ce98846925c1d58be0a4f4a2cf2468693ae",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "36d4817d2fec4eb5f14715427f659a74b9387913b16263abf41c6b98138c6fd9",
+      "observedTicks": 240,
+      "rawFile": "docs/evidence/ed29-current-remote-transport-threat.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c410b79b14d0dbd5100532f57e13ba968be627a28555c066bd930bedcacd0439",
+      "uncompressedSha256": "6ab01a3994a71ca79a833a3467f39cd18abb460dc7e36bd26a2bbdf661ec5b17"
+    },
+    {
+      "scenario": "remote-infrastructure",
+      "nativeSource": "4ce17ce98846925c1d58be0a4f4a2cf2468693ae",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "3b539b657032bb304b7c0be3e2e0d6282dc6335efc883b24102e00baeb1725a5",
+      "observedTicks": 50,
+      "rawFile": "docs/evidence/ed29-current-remote-infrastructure.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "04cccae7290df1449e53cd35a3435d0be3576b0ef44c4a137fdf357897bb70cc",
+      "uncompressedSha256": "90d2261677591c958b9d0668638fcc819b8a79d32146b1797ff496b6ea8ba51b"
+    },
+    {
+      "scenario": "reservation-population",
+      "nativeSource": "4ce17ce98846925c1d58be0a4f4a2cf2468693ae",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "7b7ae1247a5842ac28115cd93dd879427c75b1617676421b9666aa75970dba08",
+      "observedTicks": 900,
+      "rawFile": "docs/evidence/ed29-current-reservation-population.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "791923df833bf65be9b74f13c160376a732574622474fabb7ac8b13806a2ad1d",
+      "uncompressedSha256": "516e1a3a070a8f32318d7a16404631e86d91c1895b1b5e59c8eb921db629b372"
+    },
+    {
+      "scenario": "reservation-vision",
+      "nativeSource": "4ce17ce98846925c1d58be0a4f4a2cf2468693ae",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "21dc470ec2113bb57f2df8008a5e371196d118e65612da299aa951658b457d19",
+      "observedTicks": 550,
+      "rawFile": "docs/evidence/ed29-current-reservation-vision.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4cfb2afd4dc8d865dbdf5a20804af847d361ec46db428473c89f804a01ca1340",
+      "uncompressedSha256": "ca0ed4a367b18f6248502e52b0af7efff2a60cb9151f2066f5c4e159eeb8e02b"
+    },
+    {
+      "scenario": "remote-assessment",
+      "nativeSource": "4ce17ce98846925c1d58be0a4f4a2cf2468693ae",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "902704a48f334d7f717eb6b17fe5ac26fc8ed54ae5bac5c1e35a13563b79dfb5",
+      "observedTicks": 8,
+      "rawFile": "docs/evidence/ed29-current-remote-assessment.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "635a3d4af54c78157d53189dc17aa35cb2aeac821661ea0cef4aa8ca82d006b7",
+      "uncompressedSha256": "b49f1d5f2040238725a68f541dee5a470de7e8bb1dbedb744d0d984273fb6b16"
+    },
+    {
+      "scenario": "remote-management",
+      "nativeSource": "4ce17ce98846925c1d58be0a4f4a2cf2468693ae",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "d2d802da28f3f2ad83236c87e611d2441b4b6dfa9b1b96c0c126fd1501ea67f2",
+      "observedTicks": 56,
+      "rawFile": "docs/evidence/ed29-current-remote-management.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "268251e62e0fb51b65ca9acbb5dfb2707a2663623fac81f48ae3b4a3c28d847c",
+      "uncompressedSha256": "3cea99582d8fa4a01f428b43ed0302eb7ac7ce911bb30ea65e6a0556c35bb49c"
+    }
+  ]
+}
