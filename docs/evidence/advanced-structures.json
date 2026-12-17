@@ -1,6 +1,6 @@
 {
   "issue": "ED-38",
-  "scope": "Local nuker supply and power-processing regression through shared stock reservations",
+  "scope": "Local nuker supply, power-processing regression and continuous bank-to-account delivery",
   "native": [
     {
       "scenario": "nuker-supply",
@@ -21,6 +21,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "8becaebd6b33e43cb1905ca2c823289abe6f439828f083264cd3542c554121d4",
       "uncompressedSha256": "dddb473fb7e1b5178411f8190133ca977d452b273586b52ecb7ffd104568498b"
+    },
+    {
+      "scenario": "power-bank-processing",
+      "nativeSource": "d3c5cce6ff44cac3b874eb00a721b2fd1cb105c0",
+      "expectedStatus": "passed",
+      "bundleSha256": "0f250fbfbcfbb46aa6120da6eca9d39ef7f36c3c2358785f63d2cfb8389941ff",
+      "rawFile": "docs/evidence/power-bank-processing-full-cycle.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b0d5ab89127da889220c5eabb8f96373b8bd4104f521f700c55a1f8c29dec89a",
+      "uncompressedSha256": "f53b8adb3914f415f7ae125fcac85d03344c1f835c881a20b6f987d6a5cc86ef"
     }
   ]
 }
