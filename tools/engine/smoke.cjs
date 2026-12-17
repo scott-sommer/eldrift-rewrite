@@ -652,7 +652,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (remoteAssessment) await remoteAssessmentWorld(server,bot);
   if (scoutFallback) await scoutFallbackWorld(server);
   if (observerRuntime) await observerRuntimeWorld(server, bot);
-  if (powerBankObserver) await powerBankObserverWorld(server);
+  if (powerBankObserver) await powerBankObserverWorld(server,bot);
   if (scoutLifecycle) await scoutLifecycleWorld(server, bot);
   if (intelCapture) await intelCaptureWorld(server, bot);
   if (intelObservation) await intelObservationWorld(server, bot);

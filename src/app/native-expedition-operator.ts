@@ -1,3 +1,4 @@
+import { previewPowerBankRoute } from './native-power-bank-route';
 import { createMemoryPort } from '../adapters/screeps/memory';
 import { createIntelStore } from '../features/intel/store';
 import { observePowerBank } from './native-power-bank-observation';
@@ -6,8 +7,12 @@ import type { PowerBankFleet } from '../features/expeditions/power-bank-quote';
 import { roomCoordinates } from '../core/geometry/room-grid';
 
 export function createNativeExpeditionOperator() {
-  const intel = createIntelStore(createMemoryPort(() => Memory));
+  const state = createMemoryPort(() => Memory);
+  const intel = createIntelStore(state);
   return {
+    previewPowerBankRoute(home: string,bank: string,bodies: Parameters<typeof previewPowerBankRoute>[3]) {
+      return previewPowerBankRoute(state,home,bank,bodies);
+    },
     inspectPowerBankIntel(room: string) {
       const tick = Game.time;
       const summary = intel.peek(room,tick).record.summary;

@@ -6,10 +6,11 @@ import { createObservationStore } from '../../src/features/intel/observation/sto
 import { createIntelStore } from '../../src/features/intel/store';
 const state = createMemoryPort(() => Memory);
 export function loop() {
+  const powerBankProbe = (globalThis as typeof globalThis & { powerBankObserver?: boolean }).powerBankObserver === true;
   const settings = openState(state, 'operator/config', operatorSchema);
   settings.empire = { observersEnabled: Game.time > 1, observerVisionBudget: Game.time === 4 ? 0 : 1,
     observerCaptureBudget: Game.time === 10 ? 0 : 1, observerCpuBudget: Game.time === 6 ? 0 : 3,
-    backgroundEnabled: Game.time !== 8, observerRefreshInterval: 2, observerFailureDelay: 2 };
+    backgroundEnabled: Game.time !== 8, observerRefreshInterval: 2, observerFailureDelay: 2,...(powerBankProbe ? { remoteCpuBudget: 100 } : {}) };
   settings.rooms = { W0N1: { override: { observerAssignedRooms: ['E0N1','W1N0'] } }, W1N1: { override: { observerAssignedRooms: ['W2N1'] } } };
   saveState(state, 'operator/config', operatorSchema, settings);
   const store = createObservationStore(state), tick = Game.time;
@@ -21,9 +22,15 @@ export function loop() {
   if (tick === 16) store.submit({ id: 'manual-unowned', owner: 'operator', home: 'W9N9', room: 'W10N9', priority: 100, requestedAt: tick, expiresAt: 18 }, tick);
   const before = facts();
   botLoop();
-  const memory = Memory as Memory & { observerRows?: unknown[]; powerBankIntel?: { tick: number; visible: boolean; report: ReturnType<typeof expeditions.inspectPowerBankIntel> }[] };
-  if ((globalThis as typeof globalThis & { powerBankObserver?: boolean }).powerBankObserver) {
-    (memory.powerBankIntel ??= []).push({ tick,visible: !!Game.rooms.E0N1,report: expeditions.inspectPowerBankIntel('E0N1') });
+  const memory = Memory as Memory & { observerRows?: unknown[]; powerBankIntel?: { tick: number; visible: boolean; report: ReturnType<typeof expeditions.inspectPowerBankIntel> }[]; powerBankRoute?: unknown };
+  if (powerBankProbe) {
+    const report = expeditions.inspectPowerBankIntel('E0N1');
+    (memory.powerBankIntel ??= []).push({ tick,visible: !!Game.rooms.E0N1,report });
+    if (report.status === 'recorded' && report.current && report.banks[0] && !memory.powerBankRoute) {
+      const before = JSON.stringify(Memory);
+      const route = expeditions.previewPowerBankRoute('W0N1',report.banks[0].id,{ combat: ['move','attack'],hauler: ['move','carry'] });
+      memory.powerBankRoute = { route,unchanged: before === JSON.stringify(Memory) };
+    }
   }
   const saved = store.read();
   (memory.observerRows ??= []).push({ tick, before, after: facts(),

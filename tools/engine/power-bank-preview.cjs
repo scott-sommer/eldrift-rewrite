@@ -1,3 +1,4 @@
+const { TerrainMatrix } = require('screeps-server-mockup');
 const assert = require('node:assert/strict');
 
 async function powerBankPreviewWorld(server) {
@@ -25,7 +26,11 @@ function verifyPowerBankPreview(memory,evidence) {
   });
   assert.deepEqual(report.underfilled.banks[0].quote,{ status: 'refused',reason: 'haul-capacity' });
 }
-async function powerBankObserverWorld(server) {
+async function powerBankObserverWorld(server,bot) {
+  await server.world.setTerrain('W0N1',new TerrainMatrix());
+  await server.world.addRoomObject('W0N1','storage',23,24,{
+    user: bot.id,store: {},storeCapacity: 1000000,hits: 10000,hitsMax: 10000,
+  });
   await server.world.addRoomObject('E0N1','powerBank',24,25,{
     hits: 1200,hitsMax: 2000000,store: { power: 750 },decayTime: 9,
   });
@@ -34,6 +39,7 @@ async function powerBankObserverWorld(server) {
 function verifyPowerBankObserver(memory,evidence) {
   const rows = memory.powerBankIntel;
   evidence.powerBankIntel = rows;
+  evidence.powerBankRoute = memory.powerBankRoute;
   assert.equal(rows.length,24);
   const captured = rows.find(row => row.visible && row.report.current && row.report.banks.length);
   assert.ok(captured,'Observer must capture the power bank from current vision');
@@ -41,6 +47,13 @@ function verifyPowerBankObserver(memory,evidence) {
   assert.equal(bank.hits,1200);
   assert.equal(bank.power,750);
   assert.equal(bank.expiresAt,9);
+  const { route,unchanged } = memory.powerBankRoute;
+  assert.equal(unchanged,true);
+  assert.equal(route.status,'measured');
+  assert.deepEqual(route.outbound,['W0N1','E0N1']);
+  assert.deepEqual(route.inbound,['E0N1','W0N1']);
+  assert.equal(route.capacity,50);
+  assert.ok([route.combatTicks,route.haulTicks,route.returnTicks].every(value => Number.isInteger(value) && value > 0));
   assert.ok(rows.some(row => !row.visible && row.report.current === false && row.report.banks.some(item => item.id === bank.id)));
   assert.equal(evidence.powerBankFixtureRemoval,9);
   assert.ok(rows.some(row => row.tick >= 9 && !row.visible && row.report.banks?.some(item => item.id === bank.id && item.expired)));
