@@ -24,6 +24,7 @@ interface Pending {
   forecast?: NonNullable<ReturnType<typeof createJointForecast>>;
   planner?: Planner;
   opened?: boolean;
+  completedAt?: number;
   births?: readonly StartupScheduledBirth[];
   receipts?: RemoteStartupJointReport;
   input?: Parameters<typeof createJointForecast>[1];
@@ -112,9 +113,14 @@ function advanceForecast(job: Pending,forecast: NonNullable<Pending['forecast']>
     if (opened.status === 'saved') { job.opened = true; return 'pending'; }
     return opened.reason === 'admission' ? 'pending' : 'rejected';
   }
+  if (job.completedAt !== undefined) return Game.time > job.completedAt ? finalizeForecast(job,forecast,planner,current) : 'pending';
   const progress = forecast.advance(planner,Game.time,frames,guard);
   if (progress.status === 'deferred') return progress.reason === 'admission' ? 'pending' : 'rejected';
-  if (progress.status !== 'complete') return 'pending';
+  if (progress.status === 'complete') job.completedAt = Game.time;
+  return 'pending';
+}
+
+function finalizeForecast(job: Pending,forecast: NonNullable<Pending['forecast']>,planner: Planner,current: EconomicExecutionContext): Status {
   const result = forecast.result(planner,Game.time);
   forecast.withdraw(planner,Game.time);
   if (!result) return 'rejected';
