@@ -1,23 +1,29 @@
 import { withinRange } from '../../../movement/path-model';
 import { chooseDetour,detourPlan,prepareDetour } from './exit-detour';
+import type { Position } from '../../../movement/step';
 import type { TransitPlan } from '../../../movement/transit/model';
 import type { StartupCourierRoutes,StartupCourierTrip } from './model';
 
 export function chooseDepotDeparture(route: StartupCourierRoutes,trip: StartupCourierTrip,routes: readonly StartupCourierRoutes[],
   previous: readonly StartupCourierTrip[],tick: number): StartupCourierTrip {
   if (!route.depotDetour || trip.leg !== 'empty' || trip.detouring || trip.transit.index !== 0) return trip;
-  const first = route.empty.path[0]!,alternate = route.depotDetour.path[0]!;
+  const first = route.empty.path[0]!;
   const inbound = previous.find(actor => actor.phase === 'deliver' && withinRange(actor.transit.position,first,0));
-  if (!inbound || previous.some(actor => withinRange(actor.transit.position,alternate,0))) return trip;
+  if (!inbound) return trip;
   const incomingRoute = routes.find(item => item.request === inbound.request);
-  if (!incomingRoute || !returnsToDepot(incomingRoute,inbound,trip)) return trip;
+  const next = incomingRoute && inboundNext(incomingRoute,inbound);
+  if (!depotDepartureAvailable(route.empty,route.depotDetour,next,position => previous.some(actor => withinRange(actor.transit.position,position,0)))) return trip;
   return chooseDetour(route,trip,(_unit,position) => withinRange(position,first,0),tick,'depot');
 }
 
-function returnsToDepot(route: StartupCourierRoutes,inbound: StartupCourierTrip,departing: StartupCourierTrip): boolean {
+function inboundNext(route: StartupCourierRoutes,inbound: StartupCourierTrip): Position | undefined {
   const plan = inbound.detouring ? detourPlan(route,inbound.leg,inbound.detouring) : inbound.leg === 'opening' ? route.opening?.plan : route.loaded;
-  const next = plan?.path[inbound.transit.index];
-  return !!next && withinRange(next,departing.transit.position,0);
+  return plan?.path[inbound.transit.index];
+}
+
+export function depotDepartureAvailable(base: TransitPlan,alternate: TransitPlan,inboundNext: Position | undefined,
+  occupied: (position: Position) => boolean): boolean {
+  return !!inboundNext && withinRange(inboundNext,base.origin,0) && !occupied(alternate.path[0]!);
 }
 
 /** Depot alternates replace the first step only, so the normal cursor is valid at the second step. */

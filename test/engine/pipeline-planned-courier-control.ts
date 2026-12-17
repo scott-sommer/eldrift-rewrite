@@ -1,3 +1,4 @@
+import { depotDepartureAvailable } from '../../src/capabilities/economy/startup/courier-trips/depot-departure';
 import { depotArrivalBlocked } from '../../src/capabilities/economy/startup/courier-trips/depot-arrival';
 import { spawnExitAvoidance } from '../../src/adapters/screeps/spawn-exits';
 import { detourCursor } from '../../src/capabilities/economy/startup/courier-trips/exit-detour';
@@ -64,7 +65,7 @@ export function followPlannedCourier(movement: Movement,creep: Creep,command: Pa
     return undefined;
   }
   const exit = withSpawnExitDetour(route,base,position,spawnExitAvoidance(creep.name,command.destination));
-  const selected = withDepotArrival(route,exit);
+  const selected = withDepotArrival(route,withDepotDeparture(route,exit));
   active.set(creep.name,selected);
   row.applied++;
   row.variants[selected.variant] = (row.variants[selected.variant] ?? 0)+1;
@@ -77,6 +78,27 @@ export function followPlannedCourier(movement: Movement,creep: Creep,command: Pa
   return result;
 }
 
+function withDepotDeparture(route: Route,base: Active): Active {
+  const alternate = route.depotDetour;
+  if (!alternate || base.index !== 0 || base.variant !== 'empty') return base;
+  const first = base.plan.path[0]!;
+  const inbound = creepsAt(first).find(creep => creep.store.getUsedCapacity(RESOURCE_ENERGY) > 0 && programs.has(creep.name));
+  const inboundPlan = inbound && active.get(inbound.name)?.plan;
+  const next = inboundPlan && inboundPlan.path[cursorAt(inboundPlan,first)];
+  if (!depotDepartureAvailable(base.plan,alternate,next,position => occupiedTile(position))) return base;
+  return { variant: 'depot',plan: alternate,index: 0 };
+}
+
+function creepsAt(position: TransitPlan['origin']): Creep[] {
+  return Game.rooms[position.room]?.lookForAt(LOOK_CREEPS,position.x,position.y) ?? [];
+}
+
+function occupiedTile(position: TransitPlan['origin']): boolean {
+  const room = Game.rooms[position.room];
+  return !!room && (room.lookForAt(LOOK_CREEPS,position.x,position.y).length > 0 ||
+    room.lookForAt(LOOK_POWER_CREEPS,position.x,position.y).length > 0);
+}
+
 function withDepotArrival(route: Route,base: Active): Active {
   const alternate = route.depotArrival;
   if (base.variant !== 'loaded' || !alternate || !depotArrivalBlocked(base.plan,alternate,base.index,householdOccupies)) return base;
@@ -84,7 +106,7 @@ function withDepotArrival(route: Route,base: Active): Active {
 }
 
 function householdOccupies(position: TransitPlan['origin']): boolean {
-  return Game.rooms[position.room]?.lookForAt(LOOK_CREEPS,position.x,position.y).some(creep => !programs.has(creep.name)) ?? false;
+  return creepsAt(position).some(creep => !programs.has(creep.name));
 }
 
 function occupiedGoal(creep: Creep,goal: TransitPlan['origin']): boolean {
@@ -110,10 +132,15 @@ function selectRoute(route: Route,command: Parameters<Movement['move']>[1],posit
   const preferred = prior ? [prior,...candidates.filter(item => item.plan !== prior.plan)] : candidates;
   for (const candidate of preferred) {
     if (!targets(candidate,command.destination)) continue;
-    const index = [candidate.plan.origin,...candidate.plan.path].findIndex(point => withinRange(point,position,0));
+    const index = cursorAt(candidate.plan,position);
+    if (candidate.variant === 'depot' && index >= 2) continue;
     if (index >= 0) return { ...candidate,index };
   }
   return undefined;
+}
+
+function cursorAt(plan: TransitPlan,position: TransitPlan['origin']): number {
+  return [plan.origin,...plan.path].findIndex(point => withinRange(point,position,0));
 }
 
 function plannedRoutes(route: Route): Candidate[] {
