@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Approved native movement guidance survives the original economic quote expiry",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-guidance-horizon",
+      "nativeSource": "1848a06a6b99d72f17a86858172d30a8c9f745b1",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "8fb9ce5789f0fe0a46a30037e88373e54c34597ea207ab519be714b9a4da17e6",
+      "rawFile": "docs/evidence/startup-native-joint-guidance-horizon.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7dd04eda1b35f254628c18854db9c96f98107e37e4fc77bde798a44845fd8515",
+      "uncompressedSha256": "1dcc91c12bb6031eda5496754a33d7d674170aefbf51acddd4c5128ea97f148d"
+    }
+  ]
+}
