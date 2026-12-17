@@ -1,5 +1,5 @@
 import { createFleetEvacuation } from './evacuation';
-import { clearLostRemoteFleetQueues } from './lost-home-queues';
+import { retireLostRemoteHomes } from './lost-homes';
 import { nativeRemoteActorGroups } from './actor-roster';
 import type { RemoteServiceMovement } from '../service-movement';
 import { createActorCycles } from './actor-cycles';
@@ -26,7 +26,7 @@ export function createNativeRemoteActors(state: StatePort, dispatch: ReturnType<
   definitions: Readonly<Record<string,TaskDefinition>>, services?: RemoteActorServices,serviceMovement?: RemoteServiceMovement): EmpireFeature {
   const cursor = createRemoteActorCursor(state);
   return { id: 'remote-actors',scope: 'empire',urgency: 'urgent',interval: 1,run(context) {
-    clearLostRemoteFleetQueues(state,Object.values(Game.rooms));
+    retireLostRemoteHomes(state,Object.values(Game.rooms),Game.time);
     const groups = nativeRemoteActorGroups();
     if (!groups.length) return;
     settleRemoteFleetTransfers(state,groups.flatMap(group => group.creeps),definitions);

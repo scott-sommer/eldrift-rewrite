@@ -32,14 +32,23 @@ async function verifyFleetHomeLoss(memory,evidence,server) {
     else assert.ok(cargo === loss.cargo || cargo === 0);
   }
   if (metadata.alternateHome) await verifyAlternateHome(memory,server,evidence.remoteFleet,after,loss);
-  assert.equal(after.at(-1).quantities,0);
-  assert.equal(after.at(-1).miningClaims,0);
+  if (metadata.reassign) verifyReassignment(memory,evidence.remoteFleet,loss);
+  else {
+    assert.equal(after.at(-1).quantities,0);
+    assert.equal(after.at(-1).miningClaims,0);
+  }
   assert.deepEqual(after.at(-1).units.find(unit => unit.id === loss.unit).tasks,[]);
 }
 
-async function addAlternateHome(server,bot) {
+async function addAlternateHome(server,bot,reassign) {
   await server.world.addRoomObject('E1N1','controller',8,25,{ user: bot.id,level: 4,downgradeTime: 20000 });
   await server.world.addRoomObject('E1N1','storage',4,25,{ user: bot.id,store: { energy: 0 },storeCapacity: 1000000,hits: 10000,hitsMax: 10000 });
+  if (!reassign) return;
+  await server.world.addRoomObject('E1N1','spawn',3,28,{ user: bot.id,name: 'Alternate',store: { energy: 300 },
+    storeCapacityResource: { energy: 300 },hits: 5000,hitsMax: 5000 });
+  for (let index=0; index<20; index++) await server.world.addRoomObject('E1N1','extension',12+index%5,18+Math.floor(index/5),
+    { user: bot.id,store: { energy: 50 },storeCapacityResource: { energy: 50 },hits: 1000,hitsMax: 1000 });
+
 }
 
 async function verifyAlternateHome(memory,server,fleet,rows,loss) {
@@ -53,8 +62,21 @@ async function verifyAlternateHome(memory,server,fleet,rows,loss) {
   fleet.evacuation = { arrived: arrived?.tick,delivered: delivered?.tick,receipts,allReceipts,storageEnergy: storage.store.energy };
   assert.ok(arrived && delivered && delivered.tick > arrived.tick);
   assert.deepEqual(Object.values(receipts),[loss.cargo]);
-  assert.equal(storage.store.energy,recovered);
+  const productive = Object.values(memory.remoteFleetAlternateProduction?.amounts ?? {}).reduce((sum,amount) => sum+amount,0);
+  assert.ok(storage.store.energy >= recovered+productive);
+  if (!fleet.metadata.reassign) assert.equal(storage.store.energy,recovered);
   assert.ok(fleet.reloads.includes(delivered.tick),'recovery transfer confirmation must cross a code reload');
+}
+
+function verifyReassignment(memory,fleet,loss) {
+  const changes = memory.remoteFleetLeaseChanges, production = memory.remoteFleetAlternateProduction;
+  const original = changes.findLast(row => row.tick < loss.tick && row.home === 'W0N1');
+  const successor = changes.find(row => row.tick >= loss.tick && row.home === 'E1N1');
+  fleet.reassignment = { changes,production };
+  assert.ok(original && successor && successor.generation > original.generation,'alternate must acquire a fresh lease');
+  assert.ok(changes.filter(row => row.tick >= loss.tick).every(row => row.home !== 'W0N1'));
+  assert.ok(Object.keys(production.amounts).length > 0,'alternate lease must produce confirmed remote deliveries');
+  assert.ok(Object.values(production.observedAt).every(tick => tick > successor.tick));
 }
 
 module.exports = { loseFleetHome,verifyFleetHomeLoss,addAlternateHome };

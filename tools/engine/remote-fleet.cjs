@@ -29,15 +29,15 @@ async function remoteFleetWorld(server,bot,mode,longHaul) {
     await db['rooms.objects'].removeWhere({ room: 'E0N1',type: 'container' });
   }
 }
-function createRemoteFleetChanges(mode,contended,alternateHome) {
-  const seen = new Set(), metadata = { mode,contended,alternateHome,streamedRows: [],confirmationResets: [],replacement: null,damage: null };
+function createRemoteFleetChanges(mode,contended,alternateHome,reassign) {
+  const seen = new Set(), metadata = { mode,contended,alternateHome,reassign,streamedRows: [],confirmationResets: [],replacement: null,damage: null };
   async function change(server,bot,modules,index) {
     const { db } = await server.world.load();
     if (index === 1) await db['rooms.objects'].removeWhere({ room: 'E0N1',type: 'creep',name: 'reservation-witness' });
     const memory = JSON.parse((await bot.memory) || '{}'), row = memory.remoteFleetRows?.at(-1), now = Number(await server.world.gameTime);
     if (mode === 'home-loss' && !metadata.homeLoss && memory.remoteFleetLossUnit) {
       metadata.homeLoss = await loseFleetHome(db,memory,row,now);
-      if (alternateHome) await addAlternateHome(server,bot);
+      if (alternateHome) await addAlternateHome(server,bot,reassign);
       return reloadStampDraft(server,bot,modules,index,[index]);
     }
     if (mode === 'lifetime' && row && metadata.streamedRows.at(-1)?.tick !== row.tick) metadata.streamedRows.push(row);

@@ -23,7 +23,7 @@ interface ProbeMemory extends Memory {
   remoteFleetReceipts?: Record<string,number>; remoteFleetBindings?: Record<string,string>; remoteFleetBirthCosts?: Record<string,number>;
 }
 export function loop(): void { runFleetProbe('normal'); }
-export function runFleetProbe(mode: 'normal' | 'cancel' | 'replacement' | 'damage' | 'budget' | 'bootstrap' | 'lifetime' | 'migration'): void {
+export function runFleetProbe(mode: 'normal' | 'cancel' | 'replacement' | 'damage' | 'budget' | 'bootstrap' | 'lifetime' | 'migration' | 'home-loss'): void {
   const memory = Memory as ProbeMemory;
   if (Game.time === 1) {
     const config = openState(state,'operator/config',operatorSchema);
@@ -34,7 +34,7 @@ export function runFleetProbe(mode: 'normal' | 'cancel' | 'replacement' | 'damag
     state.write('sentinel/remote-fleet',{ owner: 'fixture',version: 1,data: { kept: ['fleet',29] } });
   }
   if (mode === 'migration' && Game.time === 100) { installLegacyRemoteTiming(state,home); memory.remoteFleetMigratedAt = Game.time; }
-  updatePolicy(memory,mode);
+  if (mode !== 'home-loss') updatePolicy(memory,mode);
   runtimeLoop(); snapshot(memory,mode);
 }
 function updatePolicy(memory: ProbeMemory, mode: string): void {
@@ -59,7 +59,8 @@ function snapshot(memory: ProbeMemory, mode: string): void {
   const records = peekState(state,stateKey('logistics-requests',home),logisticsQueueSchema)?.records ?? [];
   const amounts = memory.remoteFleetReceipts ??= {}, bindings = memory.remoteFleetBindings ??= {}, costs = memory.remoteFleetBirthCosts ??= {};
   traceReceipts(records,{ amounts,bindings });
-  const units = Object.values(Game.creeps).filter(creep => typeof creep.id === 'string' && remoteFleetIdentity(creep.memory.population?.owner ?? ''));
+  const units = Object.values(Game.creeps).filter(creep => typeof creep.id === 'string' && remoteFleetIdentity(creep.memory.population?.owner ?? '')
+    && (mode !== 'home-loss' || creep.memory.population?.home === home));
   for (const creep of units) costs[creep.id] ??= bodyCost(creep.body.map(part => part.type));
   const stores = Game.rooms[home]!.find(FIND_STRUCTURES).filter(item => 'store' in item) as AnyStoreStructure[];
   const room = Game.rooms.E0N1, source = room?.find(FIND_SOURCES)[0];
