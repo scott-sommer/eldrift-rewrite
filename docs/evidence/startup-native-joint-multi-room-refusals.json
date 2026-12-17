@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Phase-specific native rejection evidence for second-room joint admission",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-multi-room-refusals",
+      "nativeSource": "3a7608e7ab5d2072e735e4cc2e41c23513adf2fd",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "bfcd25fd5b8340212af43374ebede58fcbccc274d8fd7fff6d7ebbb7dd14b1bf",
+      "rawFile": "docs/evidence/startup-native-joint-multi-room-refusals.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6fe16eac6811464830c8bd199abbafd6287bd28a6c2fd725953bc62896ac3e5b",
+      "uncompressedSha256": "9830d13013040be7ed2b22d983b505e8ce0eacb425a3c9443a844e49f61361e2"
+    }
+  ]
+}
