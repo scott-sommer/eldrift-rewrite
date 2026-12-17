@@ -1,6 +1,6 @@
 import { retainedRecurringLegs } from './retained-recurring';
 import type { NativeMotionQuote } from './model';
-import { paidExitDetour } from './paid-exit-detour';
+import { stagePaidExitDetour } from './paid-exit-detour';
 import type { Position } from '../../../../../capabilities/movement/step';
 import type { PaidCourierContinuation } from './continuation-model';
 import { retainedOpeningLeg } from './retained-opening';
@@ -8,7 +8,7 @@ import { paidContinuationContext } from './continuation-context';
 import { continuationRequests,continuationSpawnMatches } from './continuation-requests';
 import { copyPlain } from '../../../../../core/plain-data';
 import { createMatrixSnapshots } from '../../../../../adapters/screeps/matrix-snapshots';
-import { measureRemoteLeg,prepareRemoteLeg } from '../../../assessment/travel';
+import { prepareRemoteLeg } from '../../../assessment/travel';
 import { createNativePaidCourierOpening } from '../../motion-observation/native-opening';
 import { createMotionTerrain } from './terrain';
 import { nativeMotionEnvironment } from './native-terrain';
@@ -56,19 +56,24 @@ export function createNativePaidCourierContinuation(state: StatePort,snapshots =
       const result = prepared.advance(guard);
       return result.status === 'pending' ? { status: 'deferred',reason: 'budget' } : result;
     }
-    function bindExitDetour(primary: PaidCourierContinuation,exit: Position): PaidCourierContinuation {
-      if (Game.time !== epoch || !guard() || primary.observedAt !== epoch || primary.unit !== basis.observed.unit ||
-        primary.source !== context.cohort.source || primary.topologyVersion !== matrices.version) return primary;
-      const requests = continuationRequests(context,basis,{ blocked: [exit] });
-      if (!requests) return primary;
-      const terrain = createMotionTerrain(nativeMotionEnvironment(matrices,rooms));
-      return paidExitDetour(primary,exit,terrain,leg => {
-        const request = requests[leg === 'empty' ? 1 : 2]!;
-        const measured = measureRemoteLeg(facts,{ ...request,clock: 'action' },rooms,config.remoteMaximumPathOps,snapshots,guard);
-        return measured.status === 'complete' ? measured : undefined;
-      },guard);
+    function prepareExitDetour(exit: Position) {
+      const blockedExit = { ...exit };
+      const requests = continuationRequests(context,basis,{ blocked: [blockedExit] });
+      if (Game.time !== epoch || !guard() || !requests) return undefined;
+      const environment = nativeMotionEnvironment(matrices,rooms);
+      const searches = [requests[1]!,requests[2]!].map(request =>
+        prepareRemoteLeg(facts,{ ...request,clock: 'action' },rooms,config.remoteMaximumPathOps,snapshots,guard));
+      return function* begin(primary: PaidCourierContinuation,admit: () => boolean): ReturnType<typeof stagePaidExitDetour> {
+        if (primary.observedAt !== epoch || primary.unit !== basis.observed.unit ||
+          primary.source !== context.cohort.source || primary.topologyVersion !== matrices.version) return primary;
+        return yield* stagePaidExitDetour(primary,blockedExit,createMotionTerrain(environment),leg => {
+          const search = searches[leg === 'empty' ? 0 : 1]!;
+          const measured = search.status === 'ready' ? search.measure(admit) : search;
+          return measured.status === 'complete' ? measured : undefined;
+        },admit);
+      };
     }
-    return { status: 'ready' as const,measure,prepare,bindExitDetour };
+    return { status: 'ready' as const,measure,prepare,prepareExitDetour };
   }
 
   function compile(input: PaidUnitContext,config: Readonly<RuntimeConfig>,options: PaidCourierContinuationOptions,guard?: () => boolean): PaidCourierContinuationResult {

@@ -7,16 +7,18 @@ import type { PaidCourierContinuation } from './continuation-model';
 import type { createMotionTerrain } from './terrain';
 
 /** Only the affected recurring legs need new geometry. The paid opening stays bound to the primary route. */
-export function paidExitDetour(primary: PaidCourierContinuation,exit: Position,terrain: ReturnType<typeof createMotionTerrain>,
-  measure: (leg: 'empty' | 'loaded') => StaticTravelLeg | undefined,guard: () => boolean): PaidCourierContinuation {
+export function* stagePaidExitDetour(primary: PaidCourierContinuation,exit: Position,terrain: ReturnType<typeof createMotionTerrain>,
+  measure: (leg: 'empty' | 'loaded') => StaticTravelLeg | undefined,guard: () => boolean): Generator<void,PaidCourierContinuation> {
   const exitDetour: NonNullable<PaidCourierContinuation['route']['exitDetour']> = {};
   for (const leg of ['empty','loaded'] as const) {
     const base = primary.route[leg];
     if (!base.path.some(tile => withinRange(tile,exit,0))) continue;
+    if (!guard()) break;
     const alternate = measure(leg);
-    if (!alternate?.path || !fitsRetirement(primary,leg,alternate.ticks)) continue;
-    if (terrain.path(base.origin,alternate.path,guard)) continue;
-    exitDetour[leg] = createTransitPlan({ ...base,path: alternate.path });
+    if (alternate?.path && fitsRetirement(primary,leg,alternate.ticks) && !terrain.path(base.origin,alternate.path,guard)) {
+      exitDetour[leg] = createTransitPlan({ ...base,path: alternate.path });
+    }
+    yield;
   }
   if (!exitDetour.empty && !exitDetour.loaded) return primary;
   const merged = mergedTerrain(primary.terrain,terrain.result());

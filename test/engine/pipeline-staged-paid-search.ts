@@ -1,28 +1,31 @@
 import type { PaidCourierContinuation } from '../../src/app/remotes/startup/projection/motion/continuation-model';
-import type { PreparePaidSearch } from '../../src/app/remotes/startup/projection/motion/joint-proposal';
+import type { BeginPaidExit,PreparePaidSearch } from '../../src/app/remotes/startup/projection/motion/joint-proposal';
 
 type Prepared = Extract<ReturnType<PreparePaidSearch>,{ status: 'ready' }>;
 interface StagedSearchMemory extends Memory {
   pipelinePlannedCourierHorizon?: boolean;
-  pipelineStagedPaidSearch?: { observedAt: number; workers: number; completedAt?: number; matches?: boolean; slices: { tick: number; cpu: number }[] };
+  pipelineStagedPaidSearch?: { observedAt: number; workers: number; exitVariants?: number; completedAt?: number; matches?: boolean; slices: { tick: number; cpu: number }[] };
 }
 interface Search {
   prepared: Prepared;
   expected: string;
-  decorate: (staged: PaidCourierContinuation) => PaidCourierContinuation;
+  expectedDecorated: string;
+  beginExit: BeginPaidExit | undefined;
+  exitStages?: ReturnType<BeginPaidExit>;
+  exitGuard?: () => boolean;
   result?: PaidCourierContinuation;
 }
 const searches: Search[] = [];
 let completed: ReadonlyMap<string,readonly PaidCourierContinuation[]> | undefined;
 
-export function seedStagedPaidSearch(opening: PaidCourierContinuation,prepare: PreparePaidSearch,decorate: Search['decorate']): void {
+export function seedStagedPaidSearch(opening: PaidCourierContinuation,decorated: PaidCourierContinuation,prepare: PreparePaidSearch,beginExit: BeginPaidExit | undefined): void {
   const memory = Memory as StagedSearchMemory;
   if (!memory.pipelinePlannedCourierHorizon) return;
   const proof = memory.pipelineStagedPaidSearch ??= { observedAt: opening.observedAt,workers: 0,slices: [] };
   if (proof.observedAt !== opening.observedAt || proof.completedAt !== undefined) return;
   const prepared = prepare();
   if (prepared.status !== 'ready') throw new Error('Unable to prepare staged paid search: '+prepared.reason);
-  searches.push({ prepared,expected: JSON.stringify(opening),decorate });
+  searches.push({ prepared,expected: JSON.stringify(opening),expectedDecorated: JSON.stringify(decorated),beginExit });
   proof.workers++;
 }
 
@@ -38,7 +41,10 @@ export function advanceStagedPaidSearch(): typeof completed {
   if (proof.matches === false || searches.every(search => search.result)) {
     proof.completedAt = Game.time;
     proof.matches ??= true;
-    if (proof.matches) completed = groupPaidRoutes();
+    if (proof.matches) {
+      proof.exitVariants = searches.filter(search => search.result?.route.exitDetour).length;
+      completed = groupPaidRoutes();
+    }
     searches.length = 0;
   }
   return completed;
@@ -46,10 +52,24 @@ export function advanceStagedPaidSearch(): typeof completed {
 
 function advanceSearch(search: Search,guard: () => boolean): boolean {
   if (search.result) return true;
+  search.exitGuard = guard;
+  if (search.exitStages) return advanceExit(search,search.exitStages);
   const result = search.prepared.advance(guard,1);
   if (result.status === 'pending') return true;
   if (result.status !== 'ready' || JSON.stringify(result.compilation) !== search.expected) return false;
-  search.result = search.decorate(result.compilation);
+  if (!search.beginExit) return finishSearch(search,result.compilation);
+  search.exitStages = search.beginExit(result.compilation,() => search.exitGuard?.() ?? false);
+  return guard() ? advanceExit(search,search.exitStages) : true;
+}
+
+function advanceExit(search: Search,stages: ReturnType<BeginPaidExit>): boolean {
+  const stage = stages.next();
+  return !stage.done || finishSearch(search,stage.value);
+}
+
+function finishSearch(search: Search,result: PaidCourierContinuation): boolean {
+  if (JSON.stringify(result) !== search.expectedDecorated) return false;
+  search.result = result;
   return true;
 }
 

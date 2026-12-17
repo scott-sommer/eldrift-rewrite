@@ -45,12 +45,12 @@ function compose(state: StatePort,proposal: RemoteStartupProposalObservation) {
   const { quote } = proposal;
   const config = resolveConfig(configurationFor(peekState(state,'operator/config',operatorSchema) ?? {},quote.plan.home),Game.time).values;
   const timing = createCompileTiming();
-  const compiled = compileNativeJointProposal(state,{ availableEnergy: (_home,energy) => energy },config,proposal,() => true,(group,opening,measure,prepare,decorate) => {
+  const compiled = compileNativeJointProposal(state,{ availableEnergy: (_home,energy) => energy },config,proposal,() => true,(group,opening,expected,measure,prepare,beginExit) => {
     const started = Game.cpu.getUsed();
     const withPeerStation = measure({ blocked: [quote.plan.station] });
     recordApprovalRoutes(quote.observedAt,group.plan.station,quote.plan.station,opening,withPeerStation);
     timing.result.peerDiagnostic += Game.cpu.getUsed()-started;
-    seedStagedPaidSearch(opening,prepare,decorate);
+    seedStagedPaidSearch(opening,expected,prepare,beginExit);
   },timing.mark,seedStagedHomeAssembly,seedStagedJointDetours);
   return { compiled,policy: startupEconomicPolicy(config),maximumFrames: config.remoteStartupFrames,compileTiming: timing.result };
 }

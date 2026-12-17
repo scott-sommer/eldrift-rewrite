@@ -16,7 +16,8 @@ import type { Position } from '../../../../../capabilities/movement/step';
 
 type PaidBinding = Extract<ReturnType<ReturnType<typeof createNativePaidCourierContinuation>['bindObservation']>,{ status: 'ready' }>;
 export type PreparePaidSearch = () => ReturnType<PaidBinding['prepare']>;
-type Probe = (group: PaidHomeGroup,opening: PaidCourierContinuation,measure: (options: PaidCourierContinuationOptions) => PaidCourierContinuationResult,prepare: PreparePaidSearch,decorate: (staged: PaidCourierContinuation) => PaidCourierContinuation) => void;
+export type BeginPaidExit = NonNullable<ReturnType<PaidBinding['prepareExitDetour']>>;
+type Probe = (group: PaidHomeGroup,opening: PaidCourierContinuation,expected: PaidCourierContinuation,measure: (options: PaidCourierContinuationOptions) => PaidCourierContinuationResult,prepare: PreparePaidSearch,beginExit: BeginPaidExit | undefined) => void;
 export type JointCompilePhase = 'approvals' | 'paid-observation' | 'paid-observation-reused' | 'paid-routes' | 'paid-routes-reused' | 'home-projection' | 'collection-detours';
 type Groups = Parameters<ReturnType<typeof createNativeStartupHomeMotionCapture>>[0][number][];
 
@@ -70,17 +71,21 @@ function compilePaidRoutes(compile: ReturnType<typeof createNativePaidCourierCon
     const { measure } = bound;
     const opening = measure({ blocked: [] },peer);
     if (opening.status !== 'ready') return deferred(worker.request+':'+opening.reason);
-    const decorated = bound.bindExitDetour(opening.compilation,selectedExit);
-    probe?.(group,opening.compilation,measure,() => bound.prepare({ blocked: [] },peer),staged => attachMeasuredExit(staged,decorated));
+    const beginExit = bound.prepareExitDetour(selectedExit);
+    const decorated = finishPaidExit(opening.compilation,beginExit,guard);
+    probe?.(group,opening.compilation,decorated,measure,() => bound.prepare({ blocked: [] },peer),beginExit);
     couriers.push(decorated);
   }
   return { status: 'ready' as const,couriers };
 }
 
-function attachMeasuredExit(staged: PaidCourierContinuation,measured: PaidCourierContinuation): PaidCourierContinuation {
-  const { exitDetour } = measured.route;
-  if (!exitDetour) return staged;
-  return { ...staged,route: { ...staged.route,exitDetour },terrain: measured.terrain };
+function finishPaidExit(primary: PaidCourierContinuation,begin: BeginPaidExit | undefined,guard: () => boolean): PaidCourierContinuation {
+  if (!begin) return primary;
+  const stages = begin(primary,guard);
+  for (;;) {
+    const stage = stages.next();
+    if (stage.done) return stage.value;
+  }
 }
 
 function deferred(reason: string) { return { status: 'deferred' as const,reason }; }

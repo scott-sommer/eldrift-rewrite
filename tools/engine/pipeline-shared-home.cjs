@@ -44,6 +44,7 @@ function verifyPlannedMiner(memory,forecast,couriers) {
     const paidCount = memory.pipelineJointProposal.openings.reduce((sum,group) => sum+group.paid.length,0);
     assert.ok(paidCount > 1);
     assert.equal(staged.workers,paidCount,'all paid openings must come from staged searches');
+    assert.ok(staged.exitVariants > 0,'paid exit variants must also come from staged searches');
     assert.ok(staged.slices.length >= 4 && staged.slices[0].tick > staged.observedAt,'paid searches must cross native ticks');
     const home = memory.pipelineStagedHomeAssembly;
     assert.equal(home?.matches,true,'later source assembly must match the synchronous home input');
