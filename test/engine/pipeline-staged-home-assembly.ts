@@ -14,18 +14,24 @@ interface StagedMemory extends Memory {
 }
 let pending: ((tick: number) => StartupHomeProjectInput | undefined) | undefined;
 
+function currentProofs() {
+  const memory = Memory as StagedMemory;
+  return { paid: memory.pipelineStagedPaidSearch!,home: memory.pipelineStagedHomeAssembly!,detours: memory.pipelineStagedJointDetours! };
+}
+
 export function seedStagedCompilation(captured: JointCapture,expectedHome: string,expectedFinal: StartupHomeProjectInput,
   expectedPaid: ReadonlyMap<string,PaidCourierContinuation>,deadline: number): void {
   const memory = Memory as StagedMemory;
   if (!memory.pipelinePlannedCourierHorizon || memory.pipelineStagedHomeAssembly) return;
   const observedAt = captured.observedAt;
-  const paid = memory.pipelineStagedPaidSearch = { observedAt,slices: [],workers: captured.couriers.length } as NonNullable<StagedMemory['pipelineStagedPaidSearch']>;
-  const home = memory.pipelineStagedHomeAssembly = { observedAt,slices: [] } as Proof;
-  const detours = memory.pipelineStagedJointDetours = { observedAt,slices: [],measurement: [] } as NonNullable<StagedMemory['pipelineStagedJointDetours']>;
+  memory.pipelineStagedPaidSearch = { observedAt,slices: [],workers: captured.couriers.length };
+  memory.pipelineStagedHomeAssembly = { observedAt,slices: [] };
+  memory.pipelineStagedJointDetours = { observedAt,slices: [],measurement: [] };
   const expected = encodeHomeJobInput(expectedFinal);
   const job = createJointCompilation(captured,5,{
     cpu: () => Game.cpu.getUsed(),
     slice({ phase,steps,cpu,done }) {
+      const { paid,home,detours } = currentProofs();
       const sample = { tick: Game.time,cpu,steps };
       if (phase === 'collection') {
         detours.measurement.push(sample);
@@ -35,12 +41,14 @@ export function seedStagedCompilation(captured: JointCapture,expectedHome: strin
       ({ paid,home,binding: detours })[phase].slices.push(sample);
     },
     paid(routes) {
+      const { paid } = currentProofs();
       const all = [...routes.values()].flat();
       paid.completedAt = Game.time;
       paid.exitVariants = all.filter(route => route.route.exitDetour).length;
       paid.matches = all.length === expectedPaid.size && all.every(route => JSON.stringify(route) === JSON.stringify(expectedPaid.get(route.unit)));
     },
     home(input) {
+      const { home } = currentProofs();
       home.completedAt = Game.time;
       home.matches = encodeHomeJobInput(input) === expectedHome;
     },
@@ -51,6 +59,7 @@ export function seedStagedCompilation(captured: JointCapture,expectedHome: strin
     if (result.status === 'pending') return undefined;
     pending = undefined;
     if (result.status === 'deferred') throw new Error('Staged joint compilation: '+result.reason);
+    const { paid,home,detours } = currentProofs();
     detours.completedAt = tick;
     detours.matches = encodeHomeJobInput(result.input) === expected;
     return detours.matches && paid.matches && home.matches ? result.input : undefined;
