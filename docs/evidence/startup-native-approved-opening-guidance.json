@@ -1,0 +1,39 @@
+{
+  "issue": "ED-29",
+  "scope": "Native opening search and already-approved route guidance, with two intermediate strict failures followed by an exact epoch-354 replay.",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-scheduled-expenses-native-search",
+      "nativeSource": "8924325f50996d3c3a971cf778029f7415dc239d",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "718f82eff90c47905c535cd5c6d2483b9fff084ecc4960840cd08b62248607d2",
+      "rawFile": "docs/evidence/startup-native-approved-opening-guidance-native-search.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f89d60c1cf298c6bd48bec58390f26003ce677e82af1adb336df0e4f0e69ac03",
+      "uncompressedSha256": "7754fdb5a9219d9e7d949c04869d0014238925f904c5c2fe2b2091fe210ce59e"
+    },
+    {
+      "scenario": "configured-shared-joint-scheduled-expenses-approved-route",
+      "nativeSource": "bc80ed2e8b0181567d280b24e87be1973d3f2aca",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "832d997c0c6325b1037c0d972b0aa2ab533ac4e4b27311e59dcc510df434a812",
+      "rawFile": "docs/evidence/startup-native-approved-opening-guidance-approved-route.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c8c0858b9e51ffe0b8dc0d1998c7e9a0e1222e84241a97c5448c810e7f977219",
+      "uncompressedSha256": "33c775c525f54655376783ac8fad74126144b70e794ce99e6b3a8029e170e403"
+    },
+    {
+      "scenario": "configured-shared-joint-scheduled-expenses",
+      "nativeSource": "2e492f763f7d54514b01dd2812957ecdd36ee8ea",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "67bda17a94bdeccd6d92bd63507afc37ca295ceaff5b438836cd6e1d832ceef8",
+      "rawFile": "docs/evidence/startup-native-approved-opening-guidance.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c45d4a61993ba73e727174ea697810b5d203600c450178ca46d8aef8f22af050",
+      "uncompressedSha256": "4b0bedba19aac53f45f2ca0fd438850208666c24db64c1126bf0dc69f548b28e"
+    }
+  ]
+}
