@@ -4,6 +4,10 @@ on:
   pull_request:
   workflow_dispatch:
     inputs:
+      reproducible_build:
+        description: 'Verify repeatable production bundle and source map'
+        type: boolean
+        default: false
       full_unit_suite:
         description: 'Run full units for a major milestone or ticket closure'
         type: boolean
@@ -51,6 +55,6 @@ jobs:
       - run: node --test tools/engine/suite-report-check.cjs tools/engine/pipeline-telemetry-check.cjs
       - run: npm run check:bundle
 
-      - name: Verify repeatable milestone builds
-        if: github.event_name == 'workflow_dispatch' && inputs.full_unit_suite
+      - name: Verify repeatable production builds
+        if: github.event_name == 'workflow_dispatch' && (inputs.full_unit_suite || inputs.reproducible_build)
         run: npm run check:reproducible-build

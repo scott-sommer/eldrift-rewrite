@@ -1,2 +1,5 @@
 # Keep evidence row digests identical in Git and Windows/Linux checkouts.
 docs/evidence/*.jsonl text eol=lf
+
+# esbuild embeds source text in the release source map.
+src/**/*.ts text eol=lf
