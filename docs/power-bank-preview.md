@@ -94,6 +94,12 @@ On 749b484 the fixture started with zero expedition recruits, reloaded at tick 4
 
 Set powerExpeditionsEnabled in the home configuration to opt in. The background job considers currently visible banks and uses the configured powerExpeditionReserve and powerExpeditionMaximumEnergyPerPower. It tries up to three candidates per eligible home, keeps at most one active recruitment or expedition per home for automatic selection, and publishes at most one new plan per scan. The planner derives an intact unboosted melee pair and a single hauler, builds a distinct formation using visible terrain and obstacles, then uses the shared measured recruitment quote. Banks requiring more than one pair, extra haulers or boosted bodies remain outside this policy.
 
-Run node tools/engine/smoke.cjs --power-bank-auto to verify selection without an operator launch call. The autonomous fixture keeps a witness in the target room and sets the remote CPU budget to 100. Automatic reacquisition of intermittent vision remains open.
+Run node tools/engine/smoke.cjs --power-bank-auto to verify selection without an operator launch call. The original autonomous fixture keeps a witness in the target room and sets the remote CPU budget to 100. The observer-only fixture below covers intermittent visibility.
 
 On 98a5672 automatic selection started with zero recruits and no operator launch, recovered from a reload at tick 46, and finished at tick 206 with 750 confirmed power. The operator recruitment control passed with measured legs enabled. Smoke 78, focused 16 and quality passed. [Native automatic expedition evidence](evidence/power-bank-preview.json).
+
+## Observer handoff
+
+Automatic power selection checks the normal scan interval and reacts on ticks with successful observer captures. Configure an owned observer and its normal observerAssignedRooms to discover banks without a permanent witness. A completed roster waiting on a hidden target submits a bounded handoff request through the existing observation queue. It waits for current vision before adoption. If the fresh view lacks the original bank, recruitment is cancelled before deployment.
+
+Run node tools/engine/smoke.cjs --power-bank-vision for the observer-only expedition. The fixture uses a long routine refresh interval so the handoff must request its own sighting. Run node tools/engine/smoke.cjs --power-bank-vision-vanish to verify cancellation when the bank disappears while hidden.

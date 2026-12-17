@@ -1,3 +1,4 @@
+import { requestPowerHandoffVision } from './vision';
 import { bodyCost } from '../../capabilities/spawning/body';
 import type { SpawnRequest } from '../../capabilities/spawning/request';
 import { createPowerRecruitment, powerRecruitOwner } from '../../features/expeditions/power-recruitment';
@@ -49,7 +50,10 @@ function advanceRecruitment(state: StatePort,dispatch: Dispatch,plan: PowerRecru
   if (!availableHome(state,plan)) return true;
   const [attacker,healer,hauler] = plan.orders.map(observedRecruit);
   if (ready(attacker) && ready(healer) && ready(hauler)) {
-    if (!Game.rooms[plan.target]) return false;
+    if (!Game.rooms[plan.target]) {
+      requestPowerHandoffVision(state,plan);
+      return false;
+    }
     adoptPowerExpedition(state,plan.home,plan.bank,{ attacker: attacker.name,healer: healer.name,hauler: hauler.name,formation: plan.formation });
     return true;
   }

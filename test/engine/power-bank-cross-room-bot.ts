@@ -1,3 +1,5 @@
+import { createObservationStore } from '../../src/features/intel/observation/store';
+import type { ObservationReceipt } from '../../src/features/intel/observation/model';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
 import { updateState } from '../../src/persistence/versioned-state';
 import { operatorSchema } from '../../src/features/operator/state';
@@ -6,15 +8,23 @@ import { expeditions,loop as botLoop } from '../../src/main';
 type Adoption = ReturnType<typeof expeditions.adoptPowerBank> | ReturnType<typeof expeditions.queuePowerBankSquad>;
 interface Row {
   tick: number; attacker: string | null; healer: string | null; hauler: string | null; cargo: number;
-  phase: string | null; delivered: number; stored: number; bankHits: number | null; tiles: (number[] | null)[];
+  visible: boolean; witness: boolean; recruitmentActive: boolean; phase: string | null; delivered: number; stored: number; bankHits: number | null; tiles: (number[] | null)[];
 }
 interface Report { bank: string; adoption: Adoption | null; rows: Row[]; preexistingRecruits?: number; formation?: PowerFormation }
 
 export function loop(): void {
-  const memory = Memory as Memory & { crossRoomPower?: Report };
-  memory.crossRoomPower ??= adopt();
+  const state = createMemoryPort(() => Memory);
+  const memory = Memory as Memory & { crossRoomPower?: Report; powerBankObserverReceipts?: ObservationReceipt[] };
+  if (observerOnly() && Game.time === 1) updateState(state,'operator/config',operatorSchema,current => ({
+    data: { ...current,empire: { powerExpeditionsEnabled: true,powerExpeditionReserve: 100,remoteCpuBudget: 100,
+      observersEnabled: true,observerAssignedRooms: ['E0N1'],observerRefreshInterval: 1000,observerCpuBudget: 30 } },
+    result: undefined,
+  }));
+  if (Game.rooms.E0N1) memory.crossRoomPower ??= adopt();
   botLoop();
+  if (observerOnly()) memory.powerBankObserverReceipts = createObservationStore(state).read().receipts;
   const report = memory.crossRoomPower;
+  if (!report) return;
   if (!report.formation) {
     const recruitment = expeditions.inspectPowerRecruitment(report.bank);
     if (recruitment) report.formation = recruitment.formation;
@@ -29,7 +39,7 @@ function adopt(): Report {
   const formation = { attacker: { x: 3,y: 25 },healer: { x: 3,y: 26 },hauler: { x: 5,y: 25 } };
   if (recruiting()) {
     const state = createMemoryPort(() => Memory);
-    updateState(state,'operator/config',operatorSchema,current => ({ data: { ...current,empire: { remoteCpuBudget: 100,powerExpeditionsEnabled: automatic(),powerExpeditionReserve: 100 } },result: undefined }));
+    if (!observerOnly()) updateState(state,'operator/config',operatorSchema,current => ({ data: { ...current,empire: { remoteCpuBudget: 100,powerExpeditionsEnabled: automatic(),powerExpeditionReserve: 100 } },result: undefined }));
     const preexistingRecruits = Object.keys(Game.creeps).filter(name => name.startsWith('power-recruit:')).length;
     if (automatic()) return { bank: bank.id,preexistingRecruits,adoption: null,rows: [] };
     return { bank: bank.id,preexistingRecruits,adoption: expeditions.queuePowerBankSquad('W0N1',bank.id,{
@@ -55,7 +65,8 @@ function observe(bank: string): Row {
     return point ? [point.x,point.y] : null;
   });
   const bankHits = Game.getObjectById(bank as Id<StructurePowerBank>)?.hits ?? null;
-  return { tick: Game.time,tiles,bankHits,attacker: unit('attacker')?.pos.roomName ?? null,
+  return { tick: Game.time,tiles,bankHits,visible: !!Game.rooms.E0N1,witness: !!Game.creeps['bank-witness'],
+    recruitmentActive: !!expeditions.inspectPowerRecruitment(bank),attacker: unit('attacker')?.pos.roomName ?? null,
     healer: unit('healer')?.pos.roomName ?? null,hauler: hauler?.pos.roomName ?? null,
     cargo: hauler?.store.getUsedCapacity(RESOURCE_POWER) ?? 0,phase: saved?.phase ?? null,
     delivered: saved?.delivered ?? 0,stored: Game.rooms.W0N1?.storage?.store.getUsedCapacity(RESOURCE_POWER) ?? 0 };
@@ -64,3 +75,5 @@ function observe(bank: string): Row {
 function recruiting() { return (globalThis as { powerBankRecruit?: boolean }).powerBankRecruit === true; }
 
 function automatic() { return (globalThis as { powerBankAuto?: boolean }).powerBankAuto === true; }
+
+function observerOnly() { return (globalThis as { powerBankVision?: boolean }).powerBankVision === true; }

@@ -1,3 +1,4 @@
+import { observedPowerWindow } from './vision';
 import type { StatePort } from '../../persistence/versioned-state';
 import type { RuntimeConfig } from '../../config/model';
 import { createPowerAssignments } from '../../features/expeditions/power-assignments';
@@ -9,10 +10,10 @@ import { queuePowerBankSquad } from './queue-recruitment';
 import { selectBankFormation } from './formation';
 
 export function createAutomaticPowerExpeditions(state: StatePort): EmpireFeature {
-  return { id: 'power-opportunities',scope: 'empire',urgency: 'background',interval: 25,run(context) {
+  return { id: 'power-opportunities',scope: 'empire',urgency: 'background',interval: 1,run(context) {
     const enabled = context.world.ownedRooms.map(view => ({ room: Game.rooms[view.name],config: context.rooms.get(view.name)?.values }))
       .filter(home => home.config?.powerExpeditionsEnabled);
-    if (!enabled.length) return;
+    if (!enabled.length || !scanWindow(state,context.world.tick)) return;
     const active = [...createPowerAssignments(state).read(),...createPowerRecruitment(state).read()];
     const reserved = new Set(active.map(plan => plan.bank));
     const occupied = new Set(active.map(plan => plan.home));
@@ -23,6 +24,10 @@ export function createAutomaticPowerExpeditions(state: StatePort): EmpireFeature
       if (ranked.some(bank => recruit(state,room,bank,config))) return;
     }
   } };
+}
+
+function scanWindow(state: StatePort,tick: number) {
+  return tick % 25 === 1 || observedPowerWindow(state,tick);
 }
 
 function visibleBanks(rooms: Iterable<{ structuresByType: ReadonlyMap<string,readonly { id: string }[]> }>) {
