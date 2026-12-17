@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Same-run comparison of measured selected-exit detours and fixed routes under shared replay traffic",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-joint-exit-detours",
+      "nativeSource": "b1f2d8a4d02a31b2906d5e178e3c2afbe4c4e536",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "6961387e091087e8bd77b1aada5d753e4d03264c7e203a87059ff3595ef30f08",
+      "rawFile": "docs/evidence/startup-native-joint-exit-detours.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1f6dbf5c3e7abc0238e4ba2dfbaf11c35ed1d2b33bbb81437659962db6e88c35",
+      "uncompressedSha256": "a63258eeecd6bb0ddb7287c6ba0580f1b5cea01181461fbcb8c3952d9049b340"
+    }
+  ]
+}

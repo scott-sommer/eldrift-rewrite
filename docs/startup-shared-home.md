@@ -328,3 +328,11 @@ The joint home forecast now protects a selected spawn exit from other modeled ac
 In `engine-vLDEIT`, replaying observed outside traffic against both courier cohorts reached tick 148, when the modeled courier 5 and the native miner 7 both occupied the selected spawn exit at W0N1 (48, 25). The replay before that frame had matched all five observed receipts. In `engine-ir5Frz` on clean source `8f80b33`, the protected forecast completed the entire 93-frame replay without that collision. The replay and its paired baseline matched three of ten observed receipts by courier, tick and amount. The forecast's fixed paths can wait at a protected exit, while the runtime can choose alternate routes. Matching native outcomes across that window requires modeling those route changes.
 
 Quality, 77 smoke tests and 22 targeted tests passed. Both 1,000-tick campaigns completed without bot errors and failed the existing exact production receipt comparison. See the [paired joint traffic evidence](evidence/startup-native-joint-spawn-exits.json).
+
+## Detouring around protected spawn exits
+
+A courier forecast can bind alternate empty and loaded legs at observation time. When the remaining primary route crosses a reserved exit, it can switch from a shared position to an alternate whose remaining route avoids the reservation. The selected leg and cursor survive checkpoint recovery and reset at the next service transition. The joint fixture compiles alternatives with the selected exit excluded using the native route measurement.
+
+In `engine-YiSQvK` on clean source `b1f2d8a`, both joint replays completed the 93-frame observation window. With the same captured traffic, detours matched nine of ten native receipts by courier, time and amount. The fixed-route control matched three. The detour run without outside traffic also matched nine. Courier 6's fourth settlement was forecast for tick 173 and confirmed at tick 174 in the engine, so the bounded replay still has a one-tick discrepancy. These comparisons cover the fixture's private forecast. The production approval forecast continues to fail the full native receipt gate.
+
+Quality, 77 smoke tests and 44 targeted tests passed. The final campaign completed 1,000 ticks without bot errors. See the [paired detour and fixed-route evidence](evidence/startup-native-joint-exit-detours.json).
