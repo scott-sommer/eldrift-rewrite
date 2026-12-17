@@ -1,6 +1,6 @@
 {
   "issue": "ED-37",
-  "scope": "Explicit terminal orders and automatic resource balance with shared cooldown, reservations and observed receipts",
+  "scope": "Explicit orders, automatic balances, Upgrade Room supply and mineral-first terminal evacuation",
   "native": [
     {
       "scenario": "terminal-sends",
@@ -41,6 +41,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "ed5f98c690e5f16abadc4fc888ee7cbb2142e0d9ec4d3cc84db56a90866b00a6",
       "uncompressedSha256": "71dd44e63aaa3e92415edeae0b8c97cb180e061656118f7e9c23c0cedafc1bf4"
+    },
+    {
+      "scenario": "terminal-special",
+      "nativeSource": "6a99e7064c10e89296ae682ecc622c83b37cfbd2",
+      "expectedStatus": "passed",
+      "bundleSha256": "e1fac35a90482dd03023304e24fae34927dae431312e6ef6580691ffdfef2a8c",
+      "rawFile": "docs/evidence/terminal-special-special-terminal.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "75924e5e9e55847db2d4575eb8c23c80657f952cf2cad68271dfe43a8d64da3d",
+      "uncompressedSha256": "7bf2a9d2c1ba3ef36ce7cefe2aabed5127efb402377d31a17537133f18f22de4"
+    },
+    {
+      "scenario": "terminal-balance",
+      "nativeSource": "6a99e7064c10e89296ae682ecc622c83b37cfbd2",
+      "expectedStatus": "passed",
+      "bundleSha256": "1fc267b071eeef51088fd3fcb532f343a5d3bd51c4d59e0aa45c1c5deab1f039",
+      "rawFile": "docs/evidence/terminal-balance-special-terminal.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7e05f3e6283054137ebafd7dcaac846ef80a1fc881706df13119508aef19fafe",
+      "uncompressedSha256": "ae496908d6a0569e2fcfbaf049853c2d3211b13845404d2963d33e1352633e7c"
     }
   ]
 }
