@@ -1,6 +1,6 @@
 {
   "issue": "ED-37",
-  "scope": "Explicit orders, automatic balances, Upgrade Room supply and mineral-first terminal evacuation",
+  "scope": "Terminal orders, ordinary and specialist balances, and managed market deals sharing reservations and cooldown",
   "native": [
     {
       "scenario": "terminal-sends",
@@ -61,6 +61,36 @@
       "rawEncoding": "gzip",
       "rawSha256": "7e05f3e6283054137ebafd7dcaac846ef80a1fc881706df13119508aef19fafe",
       "uncompressedSha256": "ae496908d6a0569e2fcfbaf049853c2d3211b13845404d2963d33e1352633e7c"
+    },
+    {
+      "scenario": "market-trade",
+      "nativeSource": "8a7821a179218551f319d2765751d84cf39a0d4e",
+      "expectedStatus": "passed",
+      "bundleSha256": "e85061fa3b317f68b75006f46704fed2a78f77869f4513c47ba492deb5f151be",
+      "rawFile": "docs/evidence/market-trade-market.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "26a9cd0d3c8dcb57516cd0db0e83b32177c166b254c3c194638490dc2ae8e4a6",
+      "uncompressedSha256": "311a00ee3654d3d9c809d57571591abee14461380aaf428c70fd44732d35e3eb"
+    },
+    {
+      "scenario": "terminal-sends",
+      "nativeSource": "8a7821a179218551f319d2765751d84cf39a0d4e",
+      "expectedStatus": "passed",
+      "bundleSha256": "322017804fbd320dc97fa4d7a8c35acfef613b38b86c04206c0c0e415be6e521",
+      "rawFile": "docs/evidence/terminal-sends-market.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "42295ff4359d7f4e129358e94e6d6c7cd070824e3d83e4e215927d1dfdc64919",
+      "uncompressedSha256": "bb0a7f8288fd0ff14c62e83a635e365973d678a1ed0c12cbc25f1027464a281d"
+    },
+    {
+      "scenario": "terminal-special",
+      "nativeSource": "8a7821a179218551f319d2765751d84cf39a0d4e",
+      "expectedStatus": "passed",
+      "bundleSha256": "9b72ea54428efe058e180abdeb5b8cb651009c7c378afc9e3fd1b6fc0c017e79",
+      "rawFile": "docs/evidence/terminal-special-market.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "99b52ba6611fb7a3df1c090774128916c627ebe8dc40425023e927bd1cfa6085",
+      "uncompressedSha256": "4a8dd6f28371aaadb5d15091df6958caf37eccb84cf8e6b10a1b1086d46181db"
     }
   ]
 }
