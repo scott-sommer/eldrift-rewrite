@@ -6,7 +6,7 @@ function verifySharedDeadlineProbe(memory,evidence) {
     .map(({ tick,probe }) => ({ tick,traffic: probe?.sharedTraffic,service: probe?.sharedService }));
   const jointTraffic = memory.pipelineJointTraffic;
   const occupiedGoalComparison = compareOccupiedGoalPrefix(memory,jointTraffic);
-  evidence.sharedDeadlineProbe = { proof,synchronous,earlyTraffic,earlyNavigation: memory.pipelineEarlyCourierNavigation,jointTraffic,occupiedGoalComparison,plannedMinerMoves: memory.pipelinePlannedMinerMoves,plannedCourierMoves: memory.pipelinePlannedCourierMoves,plannedDepotDecisions: memory.pipelinePlannedDepotDecisions };
+  evidence.sharedDeadlineProbe = { proof,synchronous,earlyTraffic,earlyNavigation: memory.pipelineEarlyCourierNavigation,jointTraffic,occupiedGoalComparison,plannedMinerMoves: memory.pipelinePlannedMinerMoves,plannedCourierMoves: memory.pipelinePlannedCourierMoves,plannedDepotDecisions: memory.pipelinePlannedDepotDecisions,plannedRouteChoices: memory.pipelinePlannedRouteChoices };
   const couriers = occupiedGoalComparison.flatMap(group => group.couriers);
   assert.ok(couriers.some(row => row.actual.length > 0),'occupied-goal replay must cover actual receipts');
   if (memory.pipelinePlannedMinerProbe) {

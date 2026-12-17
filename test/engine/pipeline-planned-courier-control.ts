@@ -27,9 +27,21 @@ interface DepotDecision {
   alternateOccupied: boolean;
   selected: boolean;
 }
+interface RouteChoice {
+  tick: number;
+  request: string;
+  range: number;
+  ownerMatched: boolean;
+  withinHorizon: boolean;
+  hasDeparture: boolean;
+  base: { variant: Variant; index: number } | null;
+  selected: Variant | null;
+}
+
 interface CourierControlMemory extends Memory {
   pipelinePlannedCourierHorizon?: boolean;
   pipelinePlannedDepotDecisions?: DepotDecision[];
+  pipelinePlannedRouteChoices?: RouteChoice[];
   pipelinePlannedCourierMoves?: Record<string,{ applied: number; fallback: number; occupiedGoalHolds?: number; variants: Partial<Record<Variant,number>> }>;
 }
 
@@ -64,6 +76,7 @@ export function seedPlannedCouriers(input: StartupHomeProjectInput,births: reado
 /** Only the live service owner supplies a goal. A mismatched or off-route creep keeps ordinary navigation. */
 export function followPlannedCourier(movement: Movement,creep: Creep,command: Parameters<Movement['move']>[1]) {
   const route = programs.get(creep.name);
+  const record = traceDepartureChoice(route,creep,command.range);
   if (!route || route.approach.owner !== creep.memory.population?.owner || Game.time >= releaseAt || command.range !== 0) return undefined;
   const memory = Memory as CourierControlMemory;
   const rows = memory.pipelinePlannedCourierMoves ??= {};
@@ -80,6 +93,10 @@ export function followPlannedCourier(movement: Movement,creep: Creep,command: Pa
   }
   const exit = withSpawnExitDetour(route,base,position,spawnExitAvoidance(creep.name,command.destination));
   const selected = withDepotArrival(route,withDepotDeparture(route,exit));
+  if (record) {
+    record.base = { variant: exit.variant,index: exit.index };
+    record.selected = selected.variant;
+  }
   active.set(creep.name,selected);
   row.applied++;
   row.variants[selected.variant] = (row.variants[selected.variant] ?? 0)+1;
@@ -90,6 +107,14 @@ export function followPlannedCourier(movement: Movement,creep: Creep,command: Pa
   const result = movement.follow(creep,command,selected.plan,selected.index);
   if (result.status === 'running') dispatched.set(creep.id,creep.name);
   return result;
+}
+
+function traceDepartureChoice(route: Route | undefined,creep: Creep,range: number): RouteChoice | undefined {
+  if (!route || Game.time < 305 || Game.time > 340 || !withinRange(route.empty.origin,movementPosition(creep.pos),0)) return undefined;
+  const record: RouteChoice = { tick: Game.time,request: route.request,range,ownerMatched: route.approach.owner === creep.memory.population?.owner,
+    withinHorizon: Game.time < releaseAt,hasDeparture: !!route.depotDetour,base: null,selected: null };
+  ((Memory as CourierControlMemory).pipelinePlannedRouteChoices ??= []).push(record);
+  return record;
 }
 
 function withDepotDeparture(route: Route,base: Active): Active {
