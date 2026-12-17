@@ -1,0 +1,66 @@
+import { assessStartupHomeSource } from '../../src/capabilities/economy/startup/home/assessment';
+import type { StartupReturnPolicy } from '../../src/capabilities/economy/startup/assessment';
+import type { StartupHomeProjectInput } from '../../src/capabilities/economy/startup/home/model';
+import { createSharedStartupPlanningJob } from '../../src/features/remotes/startup/planning/home-job';
+import type { StatePort } from '../../src/persistence/versioned-state';
+
+type Planner = ReturnType<typeof createSharedStartupPlanningJob>;
+type Result = NonNullable<ReturnType<Planner['result']>>;
+interface JointDeadline {
+  home: string; source: string; epoch: number; deadline: number; horizon: number; maximumFrames: number; policy: StartupReturnPolicy;
+  binding: string; openingCpu: number; compileCpu: number; status: string;
+  slices: { tick: number; status: string; through: number; cpu: number; recovered: boolean }[];
+  completedAt?: number; finalizeCpu?: number; released?: boolean; result?: ReturnType<typeof summarize>;
+}
+interface DeadlineMemory extends Memory { pipelineJointDeadline?: JointDeadline }
+let planner: Planner | undefined;
+
+export function startJointDeadline(state: StatePort,source: string,epoch: number,input: StartupHomeProjectInput,
+  policy: StartupReturnPolicy,maximumFrames: number,compileCpu: number): void {
+  const memory = Memory as DeadlineMemory;
+  if (memory.pipelineJointDeadline) return;
+  const requests = new Set(input.sources.find(group => group.id === source)!.requests);
+  const { room: home,cash,requests: spawns } = input.spawning;
+  const first = Math.min(...spawns.filter(request => requests.has(request.id)).map(request => request.readyAt));
+  if (!Number.isSafeInteger(first) || first < 1) throw new Error('Joint forecast requires a future birth deadline');
+  const deadline = epoch+first,binding = 'joint-proposal:'+source+':'+epoch;
+  const started = Game.cpu.getUsed();
+  planner = createSharedStartupPlanningJob(state,home);
+  const opened = planner.start(planner.read().revision,{ binding,observedAt: epoch,expiresAt: deadline-1 },input);
+  memory.pipelineJointDeadline = { home,source,epoch,deadline,horizon: cash.horizon,maximumFrames,policy,binding,compileCpu,
+    status: opened.status === 'saved' ? 'planning' : opened.reason,openingCpu: Game.cpu.getUsed()-started,slices: [] };
+}
+
+export function advanceJointDeadline(state: StatePort): void {
+  const proof = (Memory as DeadlineMemory).pipelineJointDeadline;
+  if (!proof || proof.status !== 'planning' || Game.time <= proof.epoch) return;
+  const recovered = Game.time === proof.epoch+3;
+  if (recovered || !planner) planner = createSharedStartupPlanningJob(state,proof.home);
+  const started = Game.cpu.getUsed(),current = planner.read();
+  const command = { revision: current.revision,tick: Game.time,binding: proof.binding };
+  if (Game.time >= proof.deadline) {
+    proof.status = 'deadline'; proof.released = planner.withdraw(command); return;
+  }
+  let checks = 0;
+  const progress = planner.advance(command,proof.maximumFrames,() => Game.cpu.getUsed()-started < 4 && (!recovered || checks++ === 0));
+  const next = planner.read();
+  proof.slices.push({ tick: Game.time,status: progress.status,through: next.job!.checkpoint.tick,cpu: Game.cpu.getUsed()-started,recovered });
+  if (progress.status === 'complete') finish(proof,planner,{ ...command,revision: next.revision });
+}
+
+function finish(proof: JointDeadline,planner: Planner,command: Parameters<Planner['result']>[0]): void {
+  const started = Game.cpu.getUsed(),result = planner.result(command);
+  if (!result) throw new Error('Missing completed cooperative joint forecast');
+  proof.result = summarize(result,proof);
+  proof.completedAt = Game.time;
+  proof.released = planner.withdraw(command);
+  proof.finalizeCpu = Game.cpu.getUsed()-started;
+  proof.status = 'complete';
+}
+
+function summarize(result: Result,proof: JointDeadline) {
+  return { through: result.through,bank: result.spawning.cash,births: result.spawning.births,
+    assessment: assessStartupHomeSource(result,proof.source,proof.horizon,proof.policy),
+    sources: result.sources.map(group => ({ source: group.id,projectReturn: group.projectReturn,
+      receipts: group.delivery.receipts.map(({ request,tick,energy }) => ({ request,tick: proof.epoch+tick,energy })) })) };
+}

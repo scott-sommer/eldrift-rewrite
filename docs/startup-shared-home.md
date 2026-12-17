@@ -368,3 +368,11 @@ The native joint compiler can bind a bypass where a proposed courier's empty or 
 In `engine-6xtXiI` on clean source `736ed25`, the proposed cohort forecast delivered 1,456 energy and passed the source return assessment at a margin of 506. The same-input fixed-collection control delivered 946 energy and failed at a margin of minus 4. The bypass produced 6 modeled receipts totaling 510 energy after tick 318. Native settled 1406 energy within the approval window. Exact receipt timing and amounts still diverged, and the production approval path continues to use the existing forecast.
 
 Quality, 77 smoke tests and 49 targeted tests passed. The 1,000-tick campaign completed without bot errors and failed the exact production receipt comparison. See the [collection bypass evidence](evidence/startup-native-joint-collection-bypass.json).
+
+## Full-horizon checkpoint deadline
+
+The native diagnostic started the 301-frame joint forecast at tick 97 with the configured cap of 32 frames per tick, forced a cold planner at tick 100, and released the checkpoint after completing at tick 115. The proposed first birth was scheduled for tick 127. The bank, birth schedule, source receipts, and return assessment matched the synchronous forecast.
+
+The 5 ms budget remains unmet. In this run 17 of 18 measured slices exceeded 5 ms despite a 4 ms frame guard. The cold slice deferred at frame 36 and took 9.61 ms. Opening took 7.90 ms, finalization took 3.29 ms, and the diagnostic compiler probe took 42.57 ms. Slice timing includes state reads and checkpoint writes. Compiler timing includes diagnostic work. Production approval was left unchanged.
+
+Incremental verification passed 77 smoke tests and 28 targeted startup tests. The full unit suite is reserved for milestone verification.

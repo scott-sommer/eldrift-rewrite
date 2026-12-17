@@ -79,7 +79,7 @@ function before(): void {
 }
 function probe(): Record<string,unknown> {
   finishOpeningMotion();
-  finishJointProposal();
+  finishJointProposal(state);
   recordCalibrationFrame();
   const proof = (Memory as PipelineLaborMemory).pipelineLabor!, worker = Game.creeps[proof.proposal.input.request.name];
   if (worker) {

@@ -1,3 +1,4 @@
+import { advanceJointDeadline,startJointDeadline } from './pipeline-joint-deadline';
 import { assessStartupHomeSource } from '../../src/capabilities/economy/startup/home/assessment';
 import { startupEconomicPolicy } from '../../src/app/remotes/startup/economic/policy';
 import { compileNativeJointProposal } from '../../src/app/remotes/startup/projection/motion/joint-proposal';
@@ -13,7 +14,7 @@ import { configurationFor } from '../../src/config/provider';
 import { operatorSchema } from '../../src/features/operator/state';
 import { peekState } from '../../src/persistence/versioned-state';
 
-interface Candidate { source: string; epoch: number; input: StartupHomeProjectInput; policy: ReturnType<typeof startupEconomicPolicy> }
+interface Candidate { source: string; epoch: number; input: StartupHomeProjectInput; policy: ReturnType<typeof startupEconomicPolicy>; maximumFrames: number; compileCpu: number }
 interface JointMemory extends Memory { pipelineJointProposal?: ReturnType<typeof project> | { status: 'deferred'; epoch: number; reason: string } }
 let pending: Candidate | undefined;
 
@@ -23,9 +24,10 @@ export function captureJointProposal(state: StatePort,proposal: RemoteStartupPro
   if (!proposal.input.shared || memory.pipelineJointProposal || pending) return;
   const epoch = proposal.quote.observedAt;
   try {
-    const { compiled,policy } = compose(state,proposal);
+    const started = Game.cpu.getUsed();
+    const { compiled,policy,maximumFrames } = compose(state,proposal);
     if (compiled.status === 'deferred') { memory.pipelineJointProposal = { ...compiled,epoch }; return; }
-    pending = { source: proposal.quote.plan.source,epoch,input: compiled.input,policy };
+    pending = { source: proposal.quote.plan.source,epoch,input: compiled.input,policy,maximumFrames,compileCpu: Game.cpu.getUsed()-started };
   } catch (error) {
     memory.pipelineJointProposal = { status: 'deferred',epoch,reason: String(error) };
   }
@@ -38,13 +40,15 @@ function compose(state: StatePort,proposal: RemoteStartupProposalObservation) {
     const withPeerStation = measure({ blocked: [quote.plan.station] });
     recordApprovalRoutes(quote.observedAt,group.plan.station,quote.plan.station,opening,withPeerStation);
   });
-  return { compiled,policy: startupEconomicPolicy(config) };
+  return { compiled,policy: startupEconomicPolicy(config),maximumFrames: config.remoteStartupFrames };
 }
 
-export function finishJointProposal(): void {
+export function finishJointProposal(state: StatePort): void {
+  advanceJointDeadline(state);
   if (!pending) return;
   const candidate = pending; pending = undefined;
   try {
+    startJointDeadline(state,candidate.source,candidate.epoch,candidate.input,candidate.policy,candidate.maximumFrames,candidate.compileCpu);
     (Memory as JointMemory).pipelineJointProposal = project(candidate);
     seedJointTraffic(candidate.source,candidate.epoch,candidate.input);
   }
