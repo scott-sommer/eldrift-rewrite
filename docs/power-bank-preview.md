@@ -45,3 +45,5 @@ On 336996d the private engine forecast accepted two attack parts with three heal
 ## Identifying recovered power
 
 Call require('main').expeditions.inspectPowerBankRecovery(bankId, room, x, y) with the saved bank identity and tile. The operator reports unseen rooms, visible empty tiles, the current bank identity, or a recoverable ruin whose original structure id matches the saved bank. The lifecycle uses its existing drop state for this confirmed recoverable cargo. The pinned engine creates a ruin after destruction. The fixture withdraws from that ruin and confirms delivery with a transfer event and the sink balance. Nearby loose power is ignored.
+
+The native fixture on f140f86 used a seeded, prepositioned team. It observed 20 successful attack intents, the original bank's destruction and ruin at tick 21, and a deposit confirmed by the transfer event and storage balance at tick 23. The attacker stayed at full health and the unrelated power pile was ignored. Smoke 78, focused 11 and quality passed. Autonomous recruitment, travel and squad execution remain open. [Native recovery evidence](evidence/power-bank-preview.json).
