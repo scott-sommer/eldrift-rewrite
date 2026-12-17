@@ -38,6 +38,7 @@ function verifyExpansionBootstrap(memory,evidence) {
   assert.ok(report.admitted < report.site.tick && report.site.tick < report.completed.tick);
   assert.ok(report.maximumProgress > 0 && report.workers.length >= 2);
   assert.equal(report.active,0);
+  assert.ok(report.handoff.length > 0);
   assert.equal(plan.provenance.bootstrap.spawn,`spawn:${report.completed.x}:${report.completed.y}`);
   assert.deepEqual([report.site.x,report.site.y],[report.completed.x,report.completed.y]);
 }

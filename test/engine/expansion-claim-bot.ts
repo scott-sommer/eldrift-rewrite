@@ -1,3 +1,4 @@
+import { workOwner } from '../../src/features/work/identity';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
 import { operatorSchema } from '../../src/features/operator/state';
 import { updateState } from '../../src/persistence/versioned-state';
@@ -41,6 +42,7 @@ interface BootstrapReport {
   site?: { id: string; x: number; y: number; tick: number };
   completed?: { x: number; y: number; tick: number };
   workers: string[];
+  handoff?: string[];
   maximumProgress: number;
   active: number;
 }
@@ -56,7 +58,10 @@ function observeBootstrap(roomName: string) {
     report.maximumProgress = Math.max(report.maximumProgress,site.progress);
   }
   const spawn = Object.values(Game.spawns).find(item => item.pos.roomName === roomName);
-  if (spawn) report.completed ??= { x: spawn.pos.x,y: spawn.pos.y,tick: Game.time };
+  if (spawn && !report.completed) {
+    report.completed = { x: spawn.pos.x,y: spawn.pos.y,tick: Game.time };
+    report.handoff = report.workers.filter(name => Game.creeps[name]?.memory.population?.owner === workOwner(roomName,'builder'));
+  }
   for (const creep of Object.values(Game.creeps)) {
     if (creep.memory.population?.owner !== 'expansion-worker:' + roomName || report.workers.includes(creep.name)) continue;
     report.workers.push(creep.name);
