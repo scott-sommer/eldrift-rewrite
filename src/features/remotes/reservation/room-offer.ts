@@ -4,6 +4,7 @@ import type { RemoteRoomOffer, RemoteRoomCommitment } from '../portfolio-model';
 import type { RemoteEconomicPolicy } from '../assessment-model';
 export function createRemoteRoomOffer(candidate: RemoteRoomCandidate, sourceIds: string[]): RemoteRoomOffer {
   const offer: RemoteRoomOffer = { room: candidate.room,sourceIds: [...sourceIds],quotes: [],commitment: copyPlain(candidate.commitment) };
+  if (candidate.reservationOnly) offer.reservationOnly = true;
   if (candidate.manualSources?.length) offer.operatorPreferred = true;
   if (candidate.reservation === undefined) return offer;
   if (candidate.reservation === null) return { ...offer,reservation: null };

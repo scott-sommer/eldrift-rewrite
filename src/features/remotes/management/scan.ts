@@ -12,6 +12,10 @@ export function advanceRemoteScan(record: RemoteManagementRecord, request: Remot
   let rooms = 0;
   while (record.roomIndex < request.policy.candidates.length && rooms < budget.rooms && guard()) {
     const candidate = request.policy.candidates[record.roomIndex++]!; rooms++;
+    if (candidate.reservationOnly) {
+      record.offers.push(createRemoteRoomOffer(candidate,[]));
+      continue;
+    }
     const summary = ports.summary(candidate.room);
     if (!summary?.sources.length) {
       record.reports.push({ room: candidate.room,source: '',status: 'deferred',reason: summary ? 'inventory:no-sources' : 'inventory:unknown' }); continue;

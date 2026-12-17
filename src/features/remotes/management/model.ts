@@ -3,7 +3,7 @@ import type { RemoteEconomicPolicy, RemoteAssessment, RemoteAssessmentRequest } 
 import type { RemotePortfolioPolicy, RemoteRoomOffer, RemoteQuote } from '../portfolio-model';
 import type { IntelTraversalPolicy } from '../../intel/traversal-model';
 import type { RoomSummary } from '../../intel/model';
-export interface RemoteRoomCandidate { room: string; manualSources?: readonly string[]; commitment: RemoteRoomOffer['commitment']; reservation?: ReservationQuote | null }
+export interface RemoteRoomCandidate { room: string; manualSources?: readonly string[]; reservationOnly?: boolean; commitment: RemoteRoomOffer['commitment']; reservation?: ReservationQuote | null }
 export interface RemoteManagementPolicy {
   candidates: RemoteRoomCandidate[];
   traversal: IntelTraversalPolicy; economics: RemoteEconomicPolicy;

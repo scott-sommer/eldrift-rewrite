@@ -1,4 +1,4 @@
-import { legacyMineVision } from './native-remote-flags';
+import { legacyRemoteFlagVision } from './native-remote-flags';
 import { createNativeFlagTargets } from '../adapters/screeps/flag-targets';
 import { createScoutPlanningBudget } from './scout-planning-budget';
 import type { StatePort } from '../persistence/versioned-state';
@@ -91,7 +91,7 @@ function ownedScout(creep: Creep): boolean {
 
 function mineScoutSettings(home: string,config: Readonly<RuntimeConfig>): Readonly<RuntimeConfig> {
   if (!config.remoteLegacyFlagsEnabled || !config.scoutsEnabled) return config;
-  const needsVision = legacyMineVision(home);
+  const needsVision = legacyRemoteFlagVision(home);
   if (!needsVision.length) return config;
   return { ...config,scoutAssignedRooms: [...new Set([...config.scoutAssignedRooms,...needsVision])].slice(0,64) };
 }

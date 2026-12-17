@@ -1,4 +1,6 @@
 import type { RuntimeConfig } from '../../../config/model';
+import { createManualReservationStore } from '../../../features/operator/manual-reservations';
+import type { ManualReservation } from '../../../features/operator/manual-reservations';
 import type { ManualMine } from '../../../features/operator/manual-mines';
 import { createNativeRemoteFlags } from '../../native-remote-flags';
 import { createManualMineStore } from '../../../features/operator/manual-mines';
@@ -15,6 +17,7 @@ import { createNativeRemoteManagement } from './native';
 /** Default-off registration performs no native/state reads; discovery and lease management share one caller CPU deadline. */
 export function createNativeRemoteManagementFeature(state: StatePort, committed: (request: RemoteManagementRequest, result: { assignments: RemoteAssignment[]; portfolio: RemotePortfolio }) => void = () => {}): RoomFeature {
   const flags = createNativeRemoteFlags(state), manual = createManualMineStore(state);
+  const reservations = createManualReservationStore(state);
   const reservationCandidates = createNativeReservationCandidates(state);
   return { id: 'remote-management',scope: 'owned',urgency: 'background',interval: 1,run(context) {
     const config = context.config.values;
@@ -24,10 +27,10 @@ export function createNativeRemoteManagementFeature(state: StatePort, committed:
     const deadline = Math.min(Game.cpu.getUsed()+config.remoteCpuBudget,Game.cpu.tickLimit*config.backgroundCpuFraction);
     const guard = () => Game.cpu.getUsed() < deadline;
     if (!guard()) return;
-    if (config.remoteLegacyFlagsEnabled) flags.processMiningFlags(home.name,config);
+    if (config.remoteLegacyFlagsEnabled) processOperatorFlags(flags,home.name,config);
     const discovered = advanceNativeRemoteDiscovery(state,home.name,nativeRemoteTraversal(home,config),
       { depth: config.remoteDepth,maximumRooms: config.remoteDiscoveryRooms,refreshInterval: config.remoteDiscoveryRefresh },config.remoteDiscoveryReads,guard);
-    const policy = managementPolicy(home,discovered,config,manual.read());
+    const policy = managementPolicy(home,discovered,config,manual.read(),reservations.read());
     if (!policy || !guard()) return;
     const request = { home: home.name,tick: Game.time,policy: limitRemoteSources(state,home,reservationCandidates(home,policy,config,guard),config) };
     const result = createNativeRemoteManagement(state,{ maximumRooms: config.remoteMaximumRouteRooms,maximumOps: config.remoteMaximumPathOps })
@@ -38,15 +41,22 @@ export function createNativeRemoteManagementFeature(state: StatePort, committed:
 
 function enabled(context: FeatureContext): boolean { return context.config.values.remoteManagementEnabled && context.room.owned; }
 
-function managementPolicy(home: Room,discovered: ReturnType<typeof advanceNativeRemoteDiscovery>,config: Readonly<RuntimeConfig>,manual: readonly ManualMine[]) {
+function processOperatorFlags(flags: ReturnType<typeof createNativeRemoteFlags>,home: string,config: Readonly<RuntimeConfig>) {
+  flags.processMiningFlags(home,config);
+  flags.processReserveFlags(home,config);
+}
+
+function managementPolicy(home: Room,discovered: ReturnType<typeof advanceNativeRemoteDiscovery>,config: Readonly<RuntimeConfig>,manual: readonly ManualMine[],reservations: readonly ManualReservation[]) {
   const selected = manual.filter(item => item.home === home.name);
-  const rooms = [...new Set([...selected.map(item => item.room),...discovered.rooms])].slice(0,Math.min(64,config.remoteDiscoveryRooms));
+  const requested = reservations.filter(item => item.home === home.name).map(item => item.room);
+  const rooms = [...new Set([...selected.map(item => item.room),...requested,...discovered.rooms])].slice(0,Math.min(64,config.remoteDiscoveryRooms));
   if (discovered.status !== 'complete' && !rooms.length) return;
   const policy = nativeRemoteManagementPolicy(home,rooms,config);
   if (!policy) return;
   for (const candidate of policy.candidates) {
     const sources = selected.filter(item => item.room === candidate.room).map(item => item.source).sort();
     if (sources.length) candidate.manualSources = sources;
+    else if (requested.includes(candidate.room) && !discovered.rooms.includes(candidate.room)) candidate.reservationOnly = true;
   }
   return policy;
 }

@@ -1,3 +1,4 @@
+import { allocateStandaloneReserves } from './standalone-reserve';
 import { scanSources } from './scan';
 import { refreshAdmittedReservations } from './live-reservation';
 import { managedSourceFactsChanged } from './changed-facts';
@@ -5,7 +6,6 @@ import { currentRoomReservation, selectedRoomController } from './reservation-ad
 import { copyPlain } from '../../../persistence/plain-data';
 import { selectRemotePortfolio } from '../portfolio';
 import { createRemoteAssignmentStore } from '../assignment-store';
-import type { RemoteRoomPlan } from '../assignment-model';
 import type { StatePort } from '../../../persistence/versioned-state';
 import type { RemoteManagementPorts, RemoteManagementRecord, RemoteManagementRequest } from './model';
 /** Live admission is independent of cached economics; assignment CAS remains the exclusive home owner. */
@@ -13,13 +13,12 @@ export function commitRemotePortfolio(state: StatePort, record: RemoteManagement
   ports: RemoteManagementPorts, guard: () => boolean, stillCurrent: () => boolean = () => true) {
   const assignments = createRemoteAssignmentStore(state), revision = assignments.read().revision;
   if (managedSourceFactsChanged(record,ports,guard)) return { status: 'inventory-changed' as const };
-  const offers = copyPlain(record.offers).map(offer => ({ ...offer,quotes: manageable(assignments,record,offer.room,request.tick) && guard() && currentRoomReservation(offer,request,ports,guard) ? offer.quotes.filter(quote => {
-    return manageable(assignments,record,offer.room,request.tick) && guard() && ports.current(quote,guard);
-  }) : [] }));
+  const offers = admittedOffers(assignments,record,request,ports,guard);
   if (!guard()) return { status: 'deferred' as const };
   for (const offer of offers) offer.quotes = refreshAdmittedReservations(offer.quotes,ports,request);
-  const portfolio = selectRemotePortfolio(offers,{ ...request.policy.portfolio,home: request.home,tick: request.tick });
-  const plans: RemoteRoomPlan[] = [];
+  const policy = { ...request.policy.portfolio,home: request.home,tick: request.tick };
+  const { plans,remaining } = allocateStandaloneReserves(offers,policy);
+  const portfolio = selectRemotePortfolio(offers.filter(offer => !offer.reservationOnly),remaining);
   for (const bundle of portfolio.bundles) {
     if (!guard()) return { status: 'deferred' as const };
     const summary = ports.summary(bundle.room);
@@ -42,4 +41,13 @@ function sameInventory(current: string[] | undefined, expected: string[]): boole
 function manageable(assignments: ReturnType<typeof createRemoteAssignmentStore>, record: RemoteManagementRecord, room: string, tick: number): boolean {
   const owner = assignments.owner(room,tick);
   return !owner || owner.home === record.home && record.managed.some(item => item.room === room && item.generation === owner.generation);
+}
+
+function admittedOffers(assignments: ReturnType<typeof createRemoteAssignmentStore>,record: RemoteManagementRecord,request: RemoteManagementRequest,
+  ports: RemoteManagementPorts,guard: () => boolean) {
+  return copyPlain(record.offers).map(offer => {
+    const admitted = manageable(assignments,record,offer.room,request.tick) && guard() && currentRoomReservation(offer,request,ports,guard);
+    if (admitted) return { ...offer,quotes: offer.quotes.filter(quote => guard() && ports.current(quote,guard)) };
+    return { ...offer,quotes: [],...(offer.reservationOnly ? { reservation: null } : {}) };
+  });
 }

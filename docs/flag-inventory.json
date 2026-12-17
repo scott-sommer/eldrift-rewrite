@@ -81,7 +81,7 @@
     "source": "`room.strategy.js`, `spawner.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "not ported",
+    "implementationStatus": "typed reservation intent through the remote assignment manager",
     "sourceCandidates": [
       {
         "file": "controller.js",

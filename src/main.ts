@@ -21,8 +21,10 @@ export const terminals = createNativeTerminalOperator();
 export const remotes = createNativeRemoteFlags(createMemoryPort(() => Memory));
 
 export function loop() {
-  const console = Game as Game & { sendResources?: typeof terminals.sendResources; processMiningFlags?: typeof remotes.processMiningFlags };
+  const console = Game as Game & { sendResources?: typeof terminals.sendResources; addReservation?: typeof remotes.addReservation; removeReservation?: typeof remotes.removeReservation; processMiningFlags?: typeof remotes.processMiningFlags };
   console.sendResources ??= terminals.sendResources;
+  console.addReservation ??= remotes.addReservation;
+  console.removeReservation ??= remotes.removeReservation;
   console.processMiningFlags ??= () => remotes.processMiningFlags();
   run();
 }

@@ -47,9 +47,14 @@ function rate(value: number): boolean { return Number.isFinite(value) && value >
 function text(value: string): boolean { return typeof value === 'string' && value.length > 0 && value.length <= 256; }
 
 function validateInventory(offer: RemoteRoomOffer): void {
-  if (!offer.sourceIds.length || offer.sourceIds.length > 16 || new Set(offer.sourceIds).size !== offer.sourceIds.length) throw new Error('Invalid remote source inventory');
+  if (offer.reservationOnly ? !!offer.sourceIds.length || !!offer.quotes.length : !offer.sourceIds.length) throw new Error('Invalid remote source inventory');
+  if (offer.sourceIds.length > 16 || new Set(offer.sourceIds).size !== offer.sourceIds.length) throw new Error('Invalid remote source inventory');
   if (!offer.sourceIds.every(text)) throw new Error('Invalid remote source identity');
-  const cost = offer.commitment;
+  if (offer.reservationOnly !== undefined && typeof offer.reservationOnly !== 'boolean') throw new Error('Invalid remote reservation mode');
+  validateCommitment(offer.commitment);
+}
+
+function validateCommitment(cost: RemoteRoomOffer['commitment']): void {
   if (typeof cost.atomic !== 'boolean' || !natural(cost.slots) || !rate(cost.energyPerTick) || !rate(cost.spawnLoad)) throw new Error('Invalid remote commitment');
 }
 
