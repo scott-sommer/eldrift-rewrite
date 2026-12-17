@@ -1,3 +1,4 @@
+import { observePowerBank } from './native-power-bank-observation';
 import type { IntelController, IntelObject, IntelStructure, IntelUnit, RoomSummary } from '../features/intel/model';
 import { classifyIntelRoom } from '../features/intel/classification';
 /** Hidden rooms produce no observation; no cached game objects or inferred empty facts escape. */
@@ -27,7 +28,8 @@ function controllerFact(controller: StructureController | undefined): IntelContr
 }
 function structureFact(structure: AnyStructure, hostile: ReadonlySet<string>): IntelStructure {
   return { ...objectFact(structure), type: structure.structureType, owned: 'my' in structure && structure.my === true,
-    owner: 'owner' in structure ? structure.owner?.username ?? null : null, hostile: hostile.has(structure.id) };
+    owner: 'owner' in structure ? structure.owner?.username ?? null : null, hostile: hostile.has(structure.id),
+    ...(structure.structureType === STRUCTURE_POWER_BANK ? { powerBank: observePowerBank(structure,Game.time) } : {}) };
 }
 function unitFact(unit: Creep | PowerCreep, power: boolean): IntelUnit {
   return { ...objectFact(unit), owner: unit.owner.username, owned: unit.my === true, power };

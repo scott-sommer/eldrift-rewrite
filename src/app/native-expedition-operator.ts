@@ -1,9 +1,23 @@
+import { createMemoryPort } from '../adapters/screeps/memory';
+import { createIntelStore } from '../features/intel/store';
+import { observePowerBank } from './native-power-bank-observation';
 import { quotePowerBank } from '../features/expeditions/power-bank-quote';
 import type { PowerBankFleet } from '../features/expeditions/power-bank-quote';
 import { roomCoordinates } from '../core/geometry/room-grid';
 
 export function createNativeExpeditionOperator() {
+  const intel = createIntelStore(createMemoryPort(() => Memory));
   return {
+    inspectPowerBankIntel(room: string) {
+      const tick = Game.time;
+      const summary = intel.peek(room,tick).record.summary;
+      if (!summary) return { status: 'unknown' as const };
+      const banks = summary.structures.flatMap(({ id,x,y,powerBank }) => powerBank ? [{
+        id,position: { room,x,y },...powerBank,expired: tick >= powerBank.expiresAt,
+      }] : []);
+      const status = summary.structures.some(item => item.type === STRUCTURE_POWER_BANK && !item.powerBank) ? 'incomplete' : 'recorded';
+      return { status,room,observedAt: summary.observedAt,current: summary.observedAt === tick,banks };
+    },
     previewPowerBanks(room: string, fleet: PowerBankFleet) {
       roomCoordinates(room);
       const view = Game.rooms[room];
@@ -11,7 +25,7 @@ export function createNativeExpeditionOperator() {
       const tick = Game.time;
       const banks = view.find(FIND_STRUCTURES).filter((structure): structure is StructurePowerBank =>
         structure.structureType === STRUCTURE_POWER_BANK).map(bank => {
-        const observation = { id: bank.id,observedAt: tick,expiresAt: tick+bank.ticksToDecay,hits: bank.hits,power: bank.power };
+        const observation = { id: bank.id,observedAt: tick,...observePowerBank(bank,tick) };
         return { observation,position: { room,x: bank.pos.x,y: bank.pos.y },quote: quotePowerBank(observation,tick,fleet) };
       });
       return { status: 'observed' as const,room,tick,banks };

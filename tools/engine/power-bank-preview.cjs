@@ -25,4 +25,23 @@ function verifyPowerBankPreview(memory,evidence) {
   });
   assert.deepEqual(report.underfilled.banks[0].quote,{ status: 'refused',reason: 'haul-capacity' });
 }
-module.exports = { powerBankPreviewWorld,verifyPowerBankPreview };
+async function powerBankObserverWorld(server) {
+  await server.world.addRoomObject('E0N1','powerBank',24,25,{
+    hits: 1200,hitsMax: 2000000,store: { power: 750 },decayTime: 9,
+  });
+}
+
+function verifyPowerBankObserver(memory,evidence) {
+  const rows = memory.powerBankIntel;
+  evidence.powerBankIntel = rows;
+  assert.equal(rows.length,24);
+  const captured = rows.find(row => row.visible && row.report.current && row.report.banks.length);
+  assert.ok(captured,'Observer must capture the power bank from current vision');
+  const [bank] = captured.report.banks;
+  assert.equal(bank.hits,1200);
+  assert.equal(bank.power,750);
+  assert.equal(bank.expiresAt,9);
+  assert.ok(rows.some(row => !row.visible && row.report.current === false && row.report.banks.some(item => item.id === bank.id)));
+  assert.ok(rows.some(row => row.tick >= 9 && row.visible && row.report.current && row.report.banks.length === 0));
+}
+module.exports = { powerBankPreviewWorld,verifyPowerBankPreview,powerBankObserverWorld,verifyPowerBankObserver };

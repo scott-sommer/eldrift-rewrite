@@ -6,7 +6,10 @@ export interface IntelController extends IntelObject {
 }
 export interface IntelSource extends IntelObject { capacity: number }
 export interface IntelMineral extends IntelObject { type: string }
-export interface IntelStructure extends IntelObject { type: string; owner: string | null; owned: boolean; hostile: boolean }
+export interface IntelPowerBank { hits: number; power: number; expiresAt: number }
+export interface IntelStructure extends IntelObject {
+  type: string; owner: string | null; owned: boolean; hostile: boolean; powerBank?: IntelPowerBank;
+}
 export interface IntelUnit extends IntelObject { owner: string; owned: boolean; power: boolean }
 export interface IntelExit { direction: 1 | 3 | 5 | 7; room: string }
 export type IntelRoomStatus = 'normal' | 'closed' | 'novice' | 'respawn' | 'unknown';

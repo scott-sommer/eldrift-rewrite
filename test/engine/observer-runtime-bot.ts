@@ -1,4 +1,4 @@
-import { loop as botLoop } from '../../src/main';
+import { expeditions,loop as botLoop } from '../../src/main';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
 import { openState, saveState } from '../../src/persistence/versioned-state';
 import { operatorSchema } from '../../src/features/operator/state';
@@ -21,7 +21,10 @@ export function loop() {
   if (tick === 16) store.submit({ id: 'manual-unowned', owner: 'operator', home: 'W9N9', room: 'W10N9', priority: 100, requestedAt: tick, expiresAt: 18 }, tick);
   const before = facts();
   botLoop();
-  const memory = Memory as Memory & { observerRows?: unknown[] };
+  const memory = Memory as Memory & { observerRows?: unknown[]; powerBankIntel?: { tick: number; visible: boolean; report: ReturnType<typeof expeditions.inspectPowerBankIntel> }[] };
+  if ((globalThis as typeof globalThis & { powerBankObserver?: boolean }).powerBankObserver) {
+    (memory.powerBankIntel ??= []).push({ tick,visible: !!Game.rooms.E0N1,report: expeditions.inspectPowerBankIntel('E0N1') });
+  }
   const saved = store.read();
   (memory.observerRows ??= []).push({ tick, before, after: facts(),
     flights: saved.flights, receipts: saved.receipts,
