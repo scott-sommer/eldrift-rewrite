@@ -1,6 +1,6 @@
 import { nativeMotionEnvironment } from './native-terrain';
 import { createMotionTerrain } from './terrain';
-import { measureRemoteLeg } from '../../../assessment/travel';
+import { prepareRemoteLeg } from '../../../assessment/travel';
 import { prepareRemoteMatrices } from '../../../assessment/matrices';
 import { createMatrixSnapshots } from '../../../../../adapters/screeps/matrix-snapshots';
 import { createIntelStore } from '../../../../../features/intel/store';
@@ -16,26 +16,45 @@ type Route = StartupProjectMotionInput['routes'][number];
 type CollectionDetour = NonNullable<Route['collectionDetour']>;
 interface PeerService { collection: Position; station: Position }
 
-/** Capture an alternative only for fixed legs that cross another source's service tile. */
-export function bindCollectionDetours(state: StatePort,quote: NativeMotionQuote,motion: StartupProjectMotionInput,
-  peers: readonly PeerService[],maximumOps: number,guard: () => boolean,snapshots = createMatrixSnapshots()): StartupProjectMotionInput {
+type CollectionLeg = 'empty' | 'loaded';
+interface PreparedBypass {
+  name: CollectionLeg;
+  prefix: Position[];
+  origin: Position;
+  search: Extract<ReturnType<typeof prepareRemoteLeg>,{ status: 'ready' }>;
+}
+
+export function prepareCollectionDetours(state: StatePort,quote: NativeMotionQuote,motion: StartupProjectMotionInput,
+  peers: readonly PeerService[],maximumOps: number,guard: () => boolean,snapshots = createMatrixSnapshots()) {
   const first = motion.routes[0];
-  if (!first || !peers.length || !guard()) return motion;
+  if (!first || !peers.length || !guard()) return undefined;
   const intel = createIntelStore(state),context = { intel: (room: string) => intel.peek(room,Game.time).record };
   const rooms = [...quote.rooms];
   const matrices = prepareRemoteMatrices(context,rooms,1,snapshots);
-  const terrain = createMotionTerrain(nativeMotionEnvironment(matrices,rooms));
-  const avoided = new Set(peers.map(peer => tileKey(peer.collection)));
+  const environment = nativeMotionEnvironment(matrices,rooms);
+  const collectionTiles = new Set(peers.map(peer => tileKey(peer.collection)));
   const blocked = peers.flatMap(peer => [peer.collection,peer.station]);
-  const legs = startupTravelLegs(quote.plan);
-  const paths = new Map<'empty' | 'loaded',readonly Position[]>();
+  const blockedTiles = new Set(blocked.map(tileKey)),legs = startupTravelLegs(quote.plan);
+  const bypasses: PreparedBypass[] = [];
   for (const [name,index] of [['empty',3],['loaded',4]] as const) {
-    const primary = first[name],crossing = primary.path.findIndex(point => avoided.has(tileKey(point)));
-    if (crossing < 0) continue;
-    const prefix = primary.path.slice(0,crossing),request = legs[index]!;
-    const origin = prefix.at(-1) ?? primary.origin;
-    const measured = measureRemoteLeg(context,{ ...request,origin,blocked: [...(request.blocked ?? []),...blocked],clock: 'action' },rooms,maximumOps,snapshots,guard);
+    const primary = first[name];
+    if (!primary.path.some(tile => collectionTiles.has(tileKey(tile)))) continue;
+    const crossing = primary.path.findIndex(tile => blockedTiles.has(tileKey(tile)));
+    const prefix = primary.path.slice(0,crossing).map(tile => ({ ...tile })),request = legs[index]!;
+    const origin = { ...(prefix.at(-1) ?? primary.origin) };
+    const search = prepareRemoteLeg(context,{ ...request,origin,blocked: [...(request.blocked ?? []),...blocked],clock: 'action' },rooms,maximumOps,snapshots,guard);
+    if (search.status === 'ready') bypasses.push({ name,prefix,origin,search });
+  }
+  return (admit: () => boolean) => measureCollectionDetours(motion,bypasses,createMotionTerrain(environment),admit);
+}
+
+function* measureCollectionDetours(motion: StartupProjectMotionInput,bypasses: readonly PreparedBypass[],
+  terrain: ReturnType<typeof createMotionTerrain>,guard: () => boolean) {
+  const paths = new Map<CollectionLeg,readonly Position[]>();
+  for (const { name,prefix,origin,search } of bypasses) {
+    const measured = search.measure(guard);
     if (measured.status === 'complete' && measured.path && !terrain.path(origin,measured.path,guard)) paths.set(name,[...prefix,...measured.path]);
+    yield;
   }
   if (!paths.size) return motion;
   const facts = new Map([...motion.terrain,...terrain.result()].map(fact => [tileKey(fact.position),fact]));

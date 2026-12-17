@@ -1,4 +1,4 @@
-import { advanceStagedHomeAssembly,seedStagedHomeAssembly } from './pipeline-staged-home-assembly';
+import { advanceStagedHomeAssembly,seedStagedHomeAssembly,seedStagedJointDetours } from './pipeline-staged-home-assembly';
 import { advanceStagedPaidSearch,seedStagedPaidSearch } from './pipeline-staged-paid-search';
 import { seedPlannedCouriers } from './pipeline-planned-courier-control';
 import { seedPlannedMiner } from './pipeline-planned-miner-control';
@@ -50,7 +50,7 @@ function compose(state: StatePort,proposal: RemoteStartupProposalObservation) {
     recordApprovalRoutes(quote.observedAt,group.plan.station,quote.plan.station,opening,withPeerStation);
     timing.result.peerDiagnostic += Game.cpu.getUsed()-started;
     seedStagedPaidSearch(opening,prepare);
-  },timing.mark,seedStagedHomeAssembly);
+  },timing.mark,seedStagedHomeAssembly,seedStagedJointDetours);
   return { compiled,policy: startupEconomicPolicy(config),maximumFrames: config.remoteStartupFrames,compileTiming: timing.result };
 }
 

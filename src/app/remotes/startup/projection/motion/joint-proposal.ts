@@ -1,7 +1,7 @@
 import type { ObserveHomeAssembly } from './home-project';
 import { createMatrixSnapshots } from '../../../../../adapters/screeps/matrix-snapshots';
-import { bindDepotDetours } from './depot-detour';
-import { bindCollectionDetours } from './collection-detour';
+import { finishJointDetours,prepareJointDetours } from './joint-detours';
+import type { ObserveJointDetours } from './joint-detours';
 import { createStartupApprovals } from '../../../../../features/remotes/startup/approvals/catalog';
 import { createNativeStartupHomeMotionCapture } from './home-project';
 import { createNativePaidCourierContinuation } from './continuation';
@@ -22,7 +22,7 @@ type Groups = Parameters<ReturnType<typeof createNativeStartupHomeMotionCapture>
 
 /** Compile the proposed and previously paid cohorts against one observation and home economy. */
 export function compileNativeJointProposal(state: StatePort,structures: StartupStructures,config: Readonly<RuntimeConfig>,
-  { quote,options,input }: RemoteStartupProposalObservation,guard: () => boolean = () => true,probe?: Probe,phase?: (completed: JointCompilePhase) => void,observeHome?: ObserveHomeAssembly) {
+  { quote,options,input }: RemoteStartupProposalObservation,guard: () => boolean = () => true,probe?: Probe,phase?: (completed: JointCompilePhase) => void,observeHome?: ObserveHomeAssembly,observeDetours?: ObserveJointDetours) {
   if (quote.observedAt !== Game.time || !guard()) return deferred('joint-proposal-admission');
   const approvals = createStartupApprovals(state,quote.plan.home).read().approvals;
   const snapshots = createMatrixSnapshots();
@@ -46,13 +46,13 @@ export function compileNativeJointProposal(state: StatePort,structures: StartupS
   phase?.('home-projection');
   if (projected.status !== 'captured') return projected;
   const peers = groups.slice(1).map(group => group.quote.plan);
-  const sources = projected.input.sources.map(source => {
-    const motion = source.id === quote.plan.source
-      ? bindCollectionDetours(state,quote,source.motion,peers,config.remoteMaximumPathOps,guard,snapshots) : source.motion;
-    return { ...source,motion: bindDepotDetours(state,motion,guard,snapshots) };
-  });
+  if (!guard()) return deferred('budget');
+  const detours = prepareJointDetours(state,projected.input,quote,peers,config.remoteMaximumPathOps,guard,snapshots);
+  const assembled = finishJointDetours(detours(guard),guard);
+  if (!assembled) return deferred('budget');
   phase?.('collection-detours');
-  return { ...projected,input: { ...projected.input,sources } };
+  observeDetours?.(() => detours(() => true),assembled,projected.observedAt);
+  return { ...projected,input: assembled };
 }
 
 function paidObservationPhase(peer: ReturnType<typeof observePaidMotionQuote>,approved: Parameters<typeof observePaidMotionQuote>[6]): JointCompilePhase {
