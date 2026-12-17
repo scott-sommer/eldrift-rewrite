@@ -1,5 +1,5 @@
 import { copyPlain } from '../../../../core/plain-data';
-import { validateRedistribution, redistributionIdentity } from './validation';
+import { validateRedistribution, redistributionIdentity, matchesRedistributionBirth } from './validation';
 import { restoreRedistribution } from './checkpoint';
 import type { StartupRedistributionInput, StartupRedistributionPorts, StartupRedistributionCheckpoint, StartupRedistributionState } from './model';
 /** Physical pickup/cargo/deposit only; finance, funded births and actual native actions retain their owners. */
@@ -33,7 +33,7 @@ class Redistribution {
   }
   private pickup(state: StartupRedistributionState, index: number, tick: number): number {
     const trip = this.input.trips[index]!, worker = this.ports.worker(trip.request);
-    if (!worker || !validWorker(worker,tick) || this.busy(trip.request,tick)) { state.phase = 'missed'; state.doneAt = tick; return 0; }
+    if (!worker || !validWorker(worker,tick) || !matchesRedistributionBirth(trip.birth,worker.birth) || this.busy(trip.request,tick)) { state.phase = 'missed'; state.doneAt = tick; return 0; }
     const wanted = Math.min(trip.energy,worker.capacity), amount = accepted(this.ports.withdraw(wanted),wanted);
     if (amount === 0) { state.phase = 'missed'; state.doneAt = tick; return 0; }
     state.phase = 'carrying'; state.picked = amount; state.cargo = amount;

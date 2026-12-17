@@ -1,10 +1,15 @@
+import type { StartupScheduledBirth } from '../spawn-model';
+
+export type RedistributionBirth = Omit<StartupScheduledBirth,'request'>;
+
 export interface StartupRedistributionTrip {
   destination?: string;
+  birth?: RedistributionBirth;
   id: string; request: string; pickupAt: number; loadedTicks: number; returnTicks: number; energy: number;
 }
 export interface StartupRedistributionInput { horizon: number; trips: readonly StartupRedistributionTrip[] }
 /** Authoritative modeled paid-birth facts; absence cannot authorize an unadmitted worker. */
-export interface StartupRedistributionWorker { activeAt: number; expiresAt: number; capacity: number }
+export interface StartupRedistributionWorker { activeAt: number; expiresAt: number; capacity: number; birth?: RedistributionBirth }
 export interface StartupRedistributionPorts {
   worker(request: string): StartupRedistributionWorker | undefined;
   withdraw(maximum: number): number;

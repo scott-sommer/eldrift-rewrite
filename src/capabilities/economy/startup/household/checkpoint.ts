@@ -1,3 +1,4 @@
+import { matchesRedistributionBirth } from '../redistribution/validation';
 import { readLaborCheckpoint } from './labor/checkpoint';
 import { laborConstruction, laborTotals, validateFullLabor } from './labor/funding';
 import { validateHouseholdStructureLinks, validatePassiveHouseholdStock } from './structures';
@@ -47,6 +48,7 @@ function validateWorkers(input: StartupHouseholdInput, saved: StartupHouseholdCh
     const trip = input.redistribution.trips[index]!, birth = saved.spawning.births.find(birth => birth.request === trip.request);
     const request = input.spawning.requests.find(request => request.id === trip.request)!;
     if (!birth || trip.pickupAt < birth.activeAt || state.expiresAt !== birth.activeAt+spawnedActiveTicks(request.body)) throw new Error('Household paid-worker lifetime mismatch');
+    if (!matchesRedistributionBirth(trip.birth,birth)) throw new Error('Household refill birth mismatch');
     if (state.picked > request.body.filter(part => part === 'carry').length*50) throw new Error('Household worker capacity mismatch');
   });
 }

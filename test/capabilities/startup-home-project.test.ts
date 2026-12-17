@@ -266,6 +266,31 @@ test('an unfulfilled refill schedule defers assessment even with positive remote
   expect(assessStartupHomeSource(project.result(),'a',30,sourceReturnPolicy)).toEqual({ status: 'deferred',reason: 'unfulfilled-household' });
 });
 
+test('a competing birth invalidates a refill quote even if the carrier activates before pickup',() => {
+  const input = startupHomeHouseholdInput(),trip = input.household!.redistribution.trips[0]!;
+  trip.pickupAt = 10;
+  trip.birth = { spawn: 'spawn',startAt: 0,activeAt: 6,cost: 100 };
+  input.spawning.cash.homeEnergy += 50;
+  input.spawning.funding = { capacity: 150,initialEnergy: 150,refills: [] };
+  const uncontended = createStartupHomeProject(input);
+  uncontended.advance(31);
+  expect(uncontended.result().household).toMatchObject({ fulfilled: true,refilledEnergy: 50 });
+
+  input.competingBirths = ['expense'];
+  input.spawning.requests = [...input.spawning.requests,{
+    id: 'expense',name: 'expense',owner: 'local',room: 'W0N1',body: ['move'],priority: -1,readyAt: 0,expiresAt: 31,
+    placement: { spawn: 'spawn',exit: { room: 'W0N1',x: 17,y: 25 } },
+  }];
+  const crowded = createStartupHomeProject(input);
+  crowded.advance(9);
+  const restored = createStartupHomeProject(input,JSON.parse(JSON.stringify(crowded.checkpoint())));
+  restored.advance(22);
+  const result = restored.result();
+  expect(result.spawning.births).toMatchObject([{ request: 'expense',startAt: 0,cost: 50 },{ request: 'house',startAt: 3,activeAt: 9,cost: 100 }]);
+  expect(result.household).toMatchObject({ fulfilled: false,refilledEnergy: 0 });
+  expect(assessStartupHomeSource(result,'a',30,sourceReturnPolicy)).toEqual({ status: 'deferred',reason: 'unfulfilled-household' });
+});
+
 test('settled household work is charged separately and arbitrary upkeep still defers assessment',() => {
   const labor = startupLaborProject('build'), input = startupHomeInput();
   input.spawning = { ...labor.project.spawning,requests: labor.project.spawning.requests.filter(request => request.owner === 'home') };

@@ -36,6 +36,7 @@ export function createNativeHouseholdProposal(state: StatePort, maximumOps: numb
     const stock = physical.layout.structures.reduce((sum,point) => sum+point.energy,0);
     const endpointEnergy = Math.max(0,Math.min(quoted.source.availableEnergy,spawning.cash.homeEnergy-stock));
     const trips = Array.from({ length: proposal.trips },(_,index) => ({ id: proposal.request.id+':trip'+index,request: proposal.request.id,destination: quoted.plan.destination.id,
+      birth: { spawn: birth.spawn,startAt: birth.startAt,activeAt: birth.activeAt,cost: birth.cost },
       pickupAt: first+index*(1+loadedTicks+1+returnTicks),loadedTicks,returnTicks,energy: proposal.energy }));
     if (trips.at(-1)!.pickupAt > spawning.cash.horizon) return deferred('trip-horizon');
     input.household = { endpointEnergy,redistribution: { horizon: spawning.cash.horizon,trips } };

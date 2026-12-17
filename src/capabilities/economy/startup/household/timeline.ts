@@ -85,7 +85,7 @@ class Household {
   }
   private worker(id: string) {
     const birth = this.births.get(id), request = this.input.spawning.requests.find(request => request.id === id);
-    return birth && request ? { activeAt: birth.activeAt,expiresAt: birth.activeAt+spawnedActiveTicks(request.body),capacity: request.body.filter(part => part === 'carry').length*50 } : undefined;
+    return birth && request ? { activeAt: birth.activeAt,expiresAt: birth.activeAt+spawnedActiveTicks(request.body),capacity: request.body.filter(part => part === 'carry').length*50,birth } : undefined;
   }
   private laborWorker(id: string) {
     const birth = this.births.get(id), request = this.input.spawning.requests.find(request => request.id === id);
