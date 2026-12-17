@@ -42,6 +42,11 @@ export function createNativeRemoteTransportContext(state: StatePort, dispatch: R
     const value = assignments.resolve(token,Game.time);
     return value?.kind === 'mine' ? value : undefined;
   }
+  /** The visit already resolved this demand. Native dispatch still reads the current lease independently. */
+  function matchesCurrentTrip(request: LogisticsRequest,demand: RemoteTransportDemand | undefined): demand is RemoteTransportDemand {
+    return !!demand && request.owner === remoteTransportOwner(demand,binding.owner)
+      && request.expiresAt > Game.time && request.expiresAt <= demand.expiresAt && selectedTransportRequest(request,options.service);
+  }
   function approach(creep: Creep, demand: RemoteTransportDemand) {
     const route = travel.route(creep,binding.home,demand.room);
     if (!route) return undefined;
@@ -81,7 +86,7 @@ export function createNativeRemoteTransportContext(state: StatePort, dispatch: R
     immediateCollection = { actor: creep.id,tick: Game.time,demand,view };
     try { return execute(); } finally { immediateCollection = previous; }
   }
-  return { current,owns,authority,approach,source,sinks,route,travel,withCollectionApproach,owner: (demand: RemoteTransportDemand) => remoteTransportOwner(demand,binding.owner) };
+  return { current,owns,authority,matchesCurrentTrip,approach,source,sinks,route,travel,withCollectionApproach,owner: (demand: RemoteTransportDemand) => remoteTransportOwner(demand,binding.owner) };
 }
 function neutral(controller: { owner: string | null; reservation: { username: string } | null } | null | undefined, username: string): boolean {
   return !controller?.owner && (!controller?.reservation || controller.reservation.username === username);

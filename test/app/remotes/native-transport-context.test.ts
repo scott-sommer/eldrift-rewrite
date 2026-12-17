@@ -164,3 +164,18 @@ test('the immediate pickup reuses its own route while retaining guard, source an
   assignments.reconcile({ home: 'W0N1',tick: 10,lifetime: 100,expectedRevision: assignments.read().revision,plans: [] });
   expect(context.withCollectionApproach(creep,f.demand,view,() => context.route(creep,request,'collect'))).toBeUndefined();
 });
+
+test('trip maintenance uses the resolved demand while dispatch still rejects a withdrawn lease',() => {
+  const f = fixture(), context = createNativeRemoteTransportContext(f.state,f.dispatch,f.binding,f.options);
+  const current = context.current(f.demand)!;
+  const request = { id: 'trip',owner: context.owner(current),source: 'first',sink: 'home',resource: 'energy',quantity: 10,priority: 0,expiresAt: 50 };
+  const read = vi.spyOn(f.state,'read');
+  expect(context.matchesCurrentTrip(request,current)).toBe(true);
+  expect(context.matchesCurrentTrip({ ...request,expiresAt: 10 },current)).toBe(false);
+  expect(context.matchesCurrentTrip({ ...request,expiresAt: current.expiresAt+1 },current)).toBe(false);
+  expect(context.matchesCurrentTrip({ ...request,owner: 'foreign-owner' },current)).toBe(false);
+  expect(read).not.toHaveBeenCalled();
+  const assignments = createRemoteAssignmentStore(f.state);
+  assignments.reconcile({ home: 'W0N1',tick: 10,lifetime: 100,expectedRevision: assignments.read().revision,plans: [] });
+  expect(context.route(f.creep,request,'deliver')).toBeUndefined();
+});

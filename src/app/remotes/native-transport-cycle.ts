@@ -87,7 +87,7 @@ export function createNativeRemoteTransportCycle(state: StatePort, dispatch: Ret
   }
 
   function validTrip(request: LogisticsRequest, desired: RemoteTransportDemand | undefined): desired is RemoteTransportDemand {
-    return !!desired && request.owner === context.owner(desired) && !!context.authority(request) && !!Game.rooms[binding.home]?.controller?.my;
+    return context.matchesCurrentTrip(request,desired) && !!Game.rooms[binding.home]?.controller?.my;
   }
   function processExisting(creep: Creep, head: TaskRecord | undefined, desired: RemoteTransportDemand | undefined): boolean {
     const payload = tasks.payload(head);
