@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Repeated exact receipts and CPU qualification from a different approved observation",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-service-priority-repeat",
+      "nativeSource": "0140227e20f87ae9a4c23c7f81c0adc23128646a",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "282287d3c6db3059e2fe3c8c5bc9b0bc4b6a7d0ceb64d6506a5982f12565fdf0",
+      "rawFile": "docs/evidence/startup-native-joint-service-priority-repeat.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "88dafe5fea2b44c187a8834393c05dab2b9d20388365d5c1a36d7acc396d6e68",
+      "uncompressedSha256": "5e19bb023879a2ea9b2788823f17b4909945ac0986e037d233bb2a2171615765"
+    }
+  ]
+}
