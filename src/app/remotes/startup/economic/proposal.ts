@@ -1,3 +1,4 @@
+import { bodyCost } from '../../../../capabilities/spawning/body';
 import type { ReadRefillCalendar } from '../household/refill-calendar-handoff';
 import type { StartupWorkforceObservation } from '../worker-facts';
 import { observeStartupHomeRoster } from '../projection/home-roster';
@@ -32,6 +33,12 @@ export function prepareEconomicProposal(state: StatePort, structures: StartupStr
   const roster = observeStartupHomeRoster(state,quote.plan.home);
   const household = readRefill?.(quote,options,roster.queued);
   if (household) options.household = household;
+  const cost = births.reduce((total,birth) => total+bodyCost(birth.request.body),0);
+  const spawnStock = Math.min(quote.facts.stock.availableSpawnEnergy,quote.facts.stock.availableEnergy);
+  if (!household && cost > spawnStock) {
+    trace(profile,'projection:unfunded-spawn-stock:'+cost+':'+spawnStock);
+    return undefined;
+  }
   const paidApprovals: PaidMotionApproval[] = [];
   let workforce: StartupWorkforceObservation | undefined;
   const paid = createPaidHomeProjection(state,config,{ profiles: roster.profiles,

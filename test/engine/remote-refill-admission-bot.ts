@@ -18,7 +18,7 @@ import type { SpawnRequest } from '../../src/capabilities/spawning/request';
 const state = createMemoryPort(() => Memory),home = 'W0N1',buyer = 'refill-buyer';
 interface Campaign extends PipelineMemory {
   refillShared?: boolean;
-  refillApprovals?: Record<string,{ tick: number; room: string; activePeers: { room: string; kind: string; request: string }[] }>;
+  refillApprovals?: Record<string,{ tick: number; room: string; epoch: number; schedule: StartupScheduledBirth[]; activePeers: { room: string; kind: string; request: string }[] }>;
   refillLaunch?: number;
   refillTrace?: { tick: number; phase: string; room: string; peers?: unknown; household?: unknown; spawns?: unknown; bank?: unknown }[];
   refillApproval?: { tick: number; observation: number; household: unknown; requests: readonly SpawnRequest[]; schedule: readonly StartupScheduledBirth[] };
@@ -64,7 +64,10 @@ function observeOverlap(memory: Campaign): void {
       const peer = remoteFleetIdentity(worker.owner), creep = Game.creeps[worker.request];
       return peer && creep && !creep.spawning ? [{ room: cohort.room,kind: peer.kind,request: worker.request }] : [];
     }));
-    approvals[room+'/'+Game.time] = { tick: Game.time,room,activePeers };
+    const input = decodeStartupPlanningInput(approval.job.input);
+    const requests = new Set([...input.project.workers,...input.couriers].map(worker => worker.request));
+    const schedule = approval.job.checkpoint.timeline.births.filter(birth => requests.has(birth.request));
+    approvals[room+'/'+Game.time] = { tick: Game.time,room,epoch: approval.job.observedAt,schedule,activePeers };
   }
 }
 
