@@ -1,23 +1,30 @@
 const assert = require('node:assert/strict');
 const { remotePipelineWorld } = require('./remote-pipeline.cjs');
 
-async function remoteRefillAdmissionWorld(server,bot,contested = false) {
-  await remotePipelineWorld(server,bot);
+async function remoteRefillAdmissionWorld(server,bot,contested = false,shared = false) {
+  await remotePipelineWorld(server,bot,false,shared,shared,shared);
   const { db } = await server.world.load();
   const rooms = db['rooms.objects'];
+  if (shared) await db.users.update({ _id: bot.id },{ $set: { cpu: 500 } });
   await rooms.removeWhere({ room: 'W0N1',type: 'extension' });
   await rooms.update({ room: 'E0N1',type: 'container' },{ $set: { nextDecayTime: 100 } });
-  await rooms.update({ room: 'W0N1',type: 'spawn' },{ $set: { x: contested ? 47 : 43,y: 25,store: { energy: 150 } } });
-  await server.world.addRoomObject('E0N1','creep',18,25,{ name: 'outpost-observer',user: bot.id,body: [{ type: 'move',hits: 100 }],
+  await rooms.update({ room: 'W0N1',type: 'spawn' },{ $set: { x: contested ? 47 : 43,y: shared ? 8 : 25,store: { energy: 150 } } });
+  await addObserver(server,bot,'E0N1',18,shared ? 8 : 25);
+  if (shared) await addObserver(server,bot,'W0N2',39,42);
+}
+
+async function addObserver(server,bot,room,x,y) {
+  await server.world.addRoomObject(room,'creep',x,y,{ name: room === 'E0N1' ? 'outpost-observer' : 'north-outpost-observer',user: bot.id,body: [{ type: 'move',hits: 100 }],
     store: {},storeCapacity: 0,hits: 100,hitsMax: 100,spawning: false,fatigue: 0,ageTime: 1500 });
 }
 
-function verifyRemoteRefillAdmission(memory,evidence,contested = false) {
+function verifyRemoteRefillAdmission(memory,evidence,contested = false,shared = false) {
   const { refillLaunch,refillTrace,refillApproval,refillBirths,pipelineRows } = memory;
-  evidence.remoteRefillAdmission = { launch: refillLaunch,trace: refillTrace,approval: refillApproval,births: refillBirths,rows: pipelineRows };
+  evidence.remoteRefillAdmission = { launch: refillLaunch,trace: refillTrace,approval: refillApproval,births: refillBirths,approvals: memory.refillApprovals,nativeBirths: memory.pipelineBirths,rows: pipelineRows };
   assert.deepEqual(evidence.errors,[]);
   assert.deepEqual(evidence.messages,[]);
   assert.ok(refillLaunch);
+  if (shared) verifySharedOverlap(memory);
   assert.ok(refillTrace?.some(row => row.phase === 'proposal:selected' && row.household),'production proposal must read the queued household calendar');
   assert.ok(refillApproval,'production joint approval must carry the household calendar');
   assert.ok(refillTrace.some(row => row.phase === 'joint:ready' && row.tick <= refillApproval.tick));
@@ -40,6 +47,14 @@ function verifyRemoteRefillAdmission(memory,evidence,contested = false) {
     assert.equal(birth.startAt,refillApproval.observation+expected.startAt);
     assert.equal(birth.activeAt,refillApproval.observation+expected.activeAt);
   }
+}
+
+function verifySharedOverlap(memory) {
+  const approvals = Object.values(memory.refillApprovals ?? {}).sort((a,b) => a.tick-b.tick);
+  assert.ok(new Set(approvals.map(row => row.room)).size >= 2,'each outpost must receive production approval');
+  const later = approvals.find(row => row.room !== approvals[0].room);
+  assert.ok(later.activePeers.some(peer => peer.room === approvals[0].room && peer.kind === 'courier'),
+    'the later approval must overlap a live paid courier from the earlier outpost');
 }
 
 module.exports = { remoteRefillAdmissionWorld,verifyRemoteRefillAdmission };
