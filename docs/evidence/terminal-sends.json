@@ -1,6 +1,6 @@
 {
   "issue": "ED-37",
-  "scope": "Terminal orders, ordinary and specialist balances, and managed market deals sharing reservations and cooldown",
+  "scope": "Terminal balancing, manual orders, market deals, legacy console calls and explicit legacy send import",
   "native": [
     {
       "scenario": "terminal-sends",
@@ -91,6 +91,36 @@
       "rawEncoding": "gzip",
       "rawSha256": "99b52ba6611fb7a3df1c090774128916c627ebe8dc40425023e927bd1cfa6085",
       "uncompressedSha256": "4a8dd6f28371aaadb5d15091df6958caf37eccb84cf8e6b10a1b1086d46181db"
+    },
+    {
+      "scenario": "legacy-terminal",
+      "nativeSource": "5291309a387108e7ef5388aeebaddb1e9a8f86af",
+      "expectedStatus": "passed",
+      "bundleSha256": "94be0d8971b83b3b9ba2fca380733fbb6d68469a24eef3b5797b93c7abf0f697",
+      "rawFile": "docs/evidence/legacy-terminal-legacy-console.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "8c35b138c6ed2de5b66eb20a3b333f51489c871d822e384738455fe5b330a978",
+      "uncompressedSha256": "9f60dd37a2f129978dc1bcc90b0768e9e5eaed149e4f91164dff1db94c075579"
+    },
+    {
+      "scenario": "terminal-sends",
+      "nativeSource": "5291309a387108e7ef5388aeebaddb1e9a8f86af",
+      "expectedStatus": "passed",
+      "bundleSha256": "3eb3939efa93f5b5cb30142532ddeb131dd49c186c8b2d74d6391e36f8860766",
+      "rawFile": "docs/evidence/terminal-sends-legacy-console.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1bcabf9434a137e2d34899ce6da5b89e35eb30a1553d98878bff44f08751c092",
+      "uncompressedSha256": "8f87d1d71dff129332d9519187ae091f648dbb717941efdec572a85c3f7877ee"
+    },
+    {
+      "scenario": "market-trade",
+      "nativeSource": "5291309a387108e7ef5388aeebaddb1e9a8f86af",
+      "expectedStatus": "passed",
+      "bundleSha256": "ac784e2e9b6402b517b6536ae2df03dc6ecdea4609152eefbd96967b159e5968",
+      "rawFile": "docs/evidence/market-trade-legacy-console.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e7f5bbb8776dde111fff1d6d70e65563e608ba7f9da614bb9326399d7a7a95a5",
+      "uncompressedSha256": "f8f8730fa5a142cf8d76d00516cb4da82443fffd0e1637d58ef70637f1e2ab50"
     }
   ]
 }
