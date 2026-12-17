@@ -1,3 +1,4 @@
+import { createObservationStore } from '../../src/features/intel/observation/store';
 import { createSpawnQueue } from '../../src/features/population/spawn-queue';
 import { expeditions,loop as botLoop } from '../../src/main';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
@@ -8,6 +9,7 @@ const home = 'W3N4', target = 'W4N4';
 interface PatrolRow {
   tick: number; phase: string | null; attackerRoom: string | null; healerRoom: string | null;
   spawn?: unknown;
+  observations: number;
   attackerId: string | null; healerId: string | null;
   energyStored: number; haulerHydrogen: number;
   energy: number; stored: number; exitTicks: number; workers: (string | null)[]; cargo: number[];
@@ -16,13 +18,14 @@ interface PatrolRow {
 interface PatrolReport { adopted: boolean; extraction?: boolean; rows: PatrolRow[] }
 export function loop(): void {
   const memory = Memory as Memory & { keeperPatrol?: PatrolReport };
+  const observer = (globalThis as { keeperObserver?: boolean }).keeperObserver === true;
   const recruit = (globalThis as { keeperRecruit?: boolean }).keeperRecruit === true;
   const mineral = (globalThis as { keeperMineral?: boolean }).keeperMineral === true;
   const resource = mineral ? RESOURCE_HYDROGEN : RESOURCE_ENERGY;
   if (!memory.keeperPatrol) {
     const state = createMemoryPort(() => Memory);
     updateState(state,'operator/config',operatorSchema,current => ({
-      data: { ...current,empire: { remoteCpuBudget: 100,intelEnabled: true,intelCaptureInterval: 1,intelCaptureCpuBudget: 30 } },result: undefined,
+      data: { ...current,empire: { remoteCpuBudget: 100,intelEnabled: true,intelCaptureInterval: 1,intelCaptureCpuBudget: 30, ...(observer ? { observersEnabled: true,observerCpuBudget: 100 } : {}) } },result: undefined,
     }));
     const extraction = (globalThis as { keeperExtraction?: boolean }).keeperExtraction === true;
     const retreat = (globalThis as { keeperRetreat?: boolean }).keeperRetreat === true;
@@ -44,6 +47,8 @@ export function loop(): void {
   memory.keeperPatrol.rows.push({ tick: Game.time,phase: status.plan?.phase ?? null,
     ...(recruit ? { spawn: { energy: Game.rooms[home]?.energyAvailable,requests: createSpawnQueue(createMemoryPort(() => Memory),home).list(),
       units: Object.values(Game.creeps).map(creep => [creep.name,creep.pos.roomName,creep.spawning]),busy: Game.spawns.KeeperSpawn?.spawning } } : {}),
+    observations: observer ? createObservationStore(createMemoryPort(() => Memory)).read().receipts.filter(receipt =>
+      receipt.request.owner === 'keeper-patrols' && receipt.outcome === 'observed' && receipt.completedAt === Game.time).length : 0,
     attackerId: status.plan?.attacker ?? null,healerId: status.plan?.healer ?? null,
     attackerRoom: crewRoom(status.plan?.attacker),healerRoom: crewRoom(status.plan?.healer),
     energyStored: Game.rooms[home]?.storage?.store.energy ?? 0,

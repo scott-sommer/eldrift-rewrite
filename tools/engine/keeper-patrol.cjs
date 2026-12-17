@@ -2,12 +2,12 @@ const assert = require('node:assert/strict');
 const { TerrainMatrix } = require('screeps-server-mockup');
 const home = 'W3N4', target = 'W4N4';
 
-async function seedKeeperPatrol(server,bot,extraction,depotLoss,mineral,recruit) {
+async function seedKeeperPatrol(server,bot,extraction,depotLoss,mineral,recruit,observer) {
   for (const room of [home,target]) {
     await server.world.addRoom(room);
     await server.world.setTerrain(room,new TerrainMatrix());
   }
-  await server.world.addRoomObject(home,'controller',18,20,{ user: bot.id,level: depotLoss ? 6 : 4,downgradeTime: 20000,progress: 0 });
+  await server.world.addRoomObject(home,'controller',18,20,{ user: bot.id,level: observer ? 8 : depotLoss ? 6 : 4,downgradeTime: 20000,progress: 0 });
   await server.world.addRoomObject(target,'source',mineral ? 43 : 45,25,{ energy: 4000,energyCapacity: 4000 });
   if (mineral) {
     await server.world.addRoomObject(target,'mineral',45,25,{ mineralType: 'H',mineralAmount: 4000,density: 1 });
@@ -22,7 +22,9 @@ async function seedKeeperPatrol(server,bot,extraction,depotLoss,mineral,recruit)
       await server.world.addRoomObject(home,'extension',10+index,28,{ user: bot.id,store: { energy: 50 },
         storeCapacityResource: { energy: 50 },hits: 1000,hitsMax: 1000 });
     }
-    await spawn(target,25,25,'keeper-vision',bot.id,['move']);
+    if (observer) {
+      await server.world.addRoomObject(home,'observer',5,23,{ user: bot.id,hits: 500,hitsMax: 500 });
+    } else await spawn(target,25,25,'keeper-vision',bot.id,['move']);
   } else await spawn(target,44,25,'Keeper'+lair._id,'3',['move','attack']);
   if (!recruit) await spawn(target,44,24,'keeper-truck',bot.id,[...Array(10).fill('tough'),...Array(10).fill('move'),...Array(10).fill('attack')]);
   if (!recruit) await spawn(target,45,24,'keeper-trailer',bot.id,[...Array(15).fill('move'),...Array(20).fill('heal')]);
@@ -82,6 +84,12 @@ function verifyRecruitment(report,evidence) {
   assert.ok(restored,JSON.stringify(report.rows));
   assert.equal(initial.attackerId,restored.attackerId);
   assert.notEqual(initial.healerId,restored.healerId);
+  if (evidence.keeperObserver) {
+    assert.equal(report.rows[0].visible,false);
+    const observed = report.rows.filter(row => row.observations > 0);
+    assert.ok(observed.some(row => row.tick < initial.tick && row.visible));
+    assert.ok(observed.some(row => row.tick > casualty.tick && row.tick < restored.tick && row.visible));
+  }
   const settled = report.rows.findIndex(row => row.tick > restored.tick && row.phase === 'standby');
   assert.ok(settled >= 0);
   assert.ok(report.rows.slice(settled,settled+5).every(row => row.phase === 'standby' && row.healerRoom === target));

@@ -1,3 +1,4 @@
+import type { RuntimeConfig } from '../../config/model';
 import { bodyCost } from '../../capabilities/spawning/body';
 import type { SpawnRequest } from '../../capabilities/spawning/request';
 import { createKeeperAssignments,keeperActive } from '../../features/expeditions/keeper-assignments';
@@ -8,6 +9,7 @@ import { createSpawnQueue } from '../../features/population/spawn-queue';
 import type { StatePort } from '../../persistence/versioned-state';
 import type { createNativeDispatch } from '../native-dispatch';
 import type { EmpireFeature } from '../runtime-model';
+import { requestExpeditionVision } from '../expeditions/vision';
 import { adoptKeeperPatrol } from './operator';
 import { keeperCorridor } from './route';
 
@@ -59,16 +61,29 @@ function occupied(plans: readonly KeeperAssignment[],room: string) {
 
 function recruit(state: StatePort,dispatch: Dispatch,plan: KeeperRecruitment,context: Context,queue: ReturnType<typeof createSpawnQueue>) {
   const config = context.rooms.get(plan.home)?.values, home = Game.rooms[plan.home];
-  if (!config || !home || !keeperCorridor(state,home,plan.home,plan.room,plan.room,config)) return;
+  if (!config || !home) return;
+  const [attacker,healer] = plan.orders.map(observed);
+  const route = keeperCorridor(state,home,plan.home,plan.room,plan.room,config);
+  if (!route || pairReady(attacker,healer)) {
+    requestExpeditionVision(state,{ owner: 'keeper-patrols',id: plan.room,home: plan.home,room: plan.room,expiresAt: plan.expiresAt },config);
+  }
+  if (!route) return;
   const orders = plan.orders.filter(order => Game.time+CREEP_SPAWN_TIME*order.body.length < plan.expiresAt && !Game.creeps[order.name]);
   if (orders.length) {
     queue.submitMissing(orders);
     dispatch.activate();
   }
-  const [attacker,healer] = plan.orders.map(observed);
-  if (attacker && healer && !attacker.spawning && !healer.spawning) {
+  deploy(state,plan,config,attacker,healer);
+}
+
+function deploy(state: StatePort,plan: KeeperRecruitment,config: Readonly<RuntimeConfig>,attacker?: Creep,healer?: Creep) {
+  if (attacker && healer && pairReady(attacker,healer) && Game.rooms[plan.room]) {
     adoptKeeperPatrol(state,plan.home,plan.room,attacker.name,healer.name,plan.expiresAt-Game.time,config);
   }
+}
+
+function pairReady(attacker: Creep | undefined,healer: Creep | undefined) {
+  return !!attacker && !!healer && !attacker.spawning && !healer.spawning;
 }
 
 function observed(order: SpawnRequest) {
