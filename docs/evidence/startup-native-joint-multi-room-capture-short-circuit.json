@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Bounded continuation capture with repeated exact competing-expense outcomes and a remaining advance overrun",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-multi-room-capture-short-circuit",
+      "nativeSource": "ff40832ec04b3713d273eff7bc89840a67a6af1b",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "d3f1449ecd18fdb94651d97cf02581ea7d3bcdbe3c0193fae3d37fe7316e3a62",
+      "rawFile": "docs/evidence/startup-native-joint-multi-room-capture-short-circuit.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "57b4302fbb8bf955e387b870fc9696982d529ad5604d0fafe64a629d3650622e",
+      "uncompressedSha256": "dbab21e8aa8858abd2d699f2a1579565d491885d93eda0f463f3d71238112d4f"
+    }
+  ]
+}
