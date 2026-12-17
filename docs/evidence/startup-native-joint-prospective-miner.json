@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Proposal-time miner motion and receipt comparison without observed traffic input",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-prospective-miner",
+      "nativeSource": "a729756b3352911648db41091a45786f60e0866f",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "70f6f646ff2651026703f6677ca39a3e1ac4df8f0b3eaacb38eb3a73230d51e3",
+      "rawFile": "docs/evidence/startup-native-joint-prospective-miner.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ae103f7c7696bdca23ddbf41b709bac56a86924ebd3648994f923e316a0938af",
+      "uncompressedSha256": "ff147a49836cc3d18b9f5b89f589f6a267f2011a8cf10724fbe29fca38e662e0"
+    }
+  ]
+}
