@@ -1,0 +1,16 @@
+{
+  "issue": "ED-29",
+  "scope": "800-tick diagnostic with 500 native CPU. Two outposts share a home. The second proposal includes the first paid cohort but repeatedly fails service birth assessment.",
+  "native": [
+    {
+      "scenario": "remote-refill-admission-shared",
+      "nativeSource": "3d591589963d1feafeb4e18586d340d1d219ab93",
+      "expectedStatus": "failed",
+      "bundleSha256": "756c1149c63988ffaf866d9cfe774678472ded8ee2f7cee77c96fbb35e6d5a50",
+      "rawFile": "docs/evidence/startup-native-shared-refill-refusal.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1ff2a0aacbd81382ea1a0ff90e2854b3a55d48e6d371f7430f76d3eff8d85d5b",
+      "uncompressedSha256": "d051d7c1cea501f04c3c4fd704fbe0ce20fe1e78f8662d09015acfdd1dbfd93e"
+    }
+  ]
+}
