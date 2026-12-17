@@ -1,0 +1,44 @@
+{
+  "issue": "ED-34",
+  "scope": "Legacy box assembly, slot persistence, obstruction and fatigue holds, shared grouped shifts, border reassembly and cardinal rotation. Mission formations and truck/trailer tactics remain separate.",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 6870,
+    "targeted": 17,
+    "targetedMilliseconds": 322,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "legacy-box",
+      "nativeSource": "aa69572b08adbc88f690a5597e089d0318d282b2",
+      "expectedStatus": "passed",
+      "bundleSha256": "4ce3254c9d9101c9c09d4e4903d13cad2f216233c283b3cc74ad711621b903cc",
+      "rawFile": "docs/evidence/legacy-box-box-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "30ad1b785fd58aeb3d49ecf62a6683ad5feceb62840c6369b8433f34b448e97f",
+      "uncompressedSha256": "960fa2f1cec9e23e5f54665716e6002147b8f944f9a555a8cfeb70c170f27048"
+    },
+    {
+      "scenario": "traffic",
+      "nativeSource": "aa69572b08adbc88f690a5597e089d0318d282b2",
+      "expectedStatus": "passed",
+      "bundleSha256": "72273db96afb780da9f7906981fa7a624cd6c339d3f9b22e22fa06997af336aa",
+      "rawFile": "docs/evidence/traffic-box-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "253ff009bceb050b1685cb745ea1257cddb101d9d970b6c04344e7e15508a2f2",
+      "uncompressedSha256": "2fae8a7772d1b925d93635aed0190b73f8ce2fb4db2f35346927e35c74f6a699"
+    },
+    {
+      "scenario": "exits",
+      "nativeSource": "aa69572b08adbc88f690a5597e089d0318d282b2",
+      "expectedStatus": "passed",
+      "bundleSha256": "d14ac8b4501d2b378d0bcdfdf939d5a8f26ad059fce5c0fbbe4cedc9c5f4867e",
+      "rawFile": "docs/evidence/exits-box-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "59b1c5208b0fff119f95a545f8a38449f438b9f933266d6bae7a44789a0d3149",
+      "uncompressedSha256": "cff7c05d9b7d6c4722ee8d73b23f70c301e174daa8ae5d5876e093b1483f5ce1"
+    }
+  ]
+}
