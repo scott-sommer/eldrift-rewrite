@@ -9,7 +9,8 @@ async function boostRoleWorld(server,bot,mode) {
 }
 function verifyBoostRoles(memory,mode,evidence) {
   const rows = memory.boostRoleRows, last = rows.at(-1), records = memory.eldrift.records, state = records['industry-boost-labs/W0N1'] ?? null;
-  evidence.boostRoles = { mode,rows,state,allocation: memory.boostRoleAllocation,reloads: memory.stampReloads };
+  evidence.boostRoles = { mode,rows,state,allocation: memory.boostRoleAllocation,reloads: memory.stampReloads,
+    closingCourier: records['tasks/boost-courier']?.data, closingClaims: records['quantity-reservations/empire']?.data.claims.filter(claim => claim.expiresAt > 320) };
   assert.deepEqual(memory.stampReloads,mode === 'specialist' ? [...new Set([8,12,31,181,evidence.specialistRoleReload.tick])].sort((a,b) => a-b) : [8,12,31,181]);
   assert.equal(rows.length,320);
   const roleLab = rows[0].lab;

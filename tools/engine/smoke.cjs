@@ -1326,7 +1326,6 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (boostBulkMode) verifyBoostBulk(memory,boostBulkMode,evidence);
   if (stockPolicyMode) verifyStockPolicy(memory,evidence,stockPolicyMode);
   if (mineralIndustry) verifyMineralIndustry(memory,evidence);
-  if (boostRoleMode) verifyBoostRoles(memory,boostRoleMode,evidence);
   if (legacyBoostPreview) {
     evidence.legacyBoostReport = memory.legacyBoostReport;
     assert.equal(memory.legacyBoostReport.unchanged,true);
@@ -1334,6 +1333,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
     assert.deepEqual(memory.legacyBoostReport.roles,memory.legacyBoostReport.preview.patch.labBoostRoles);
     assert.equal(memory.roomCache.W0N1.labsV2[0].labType,'B');
   }
+  if (boostRoleMode) verifyBoostRoles(memory,boostRoleMode,evidence);
   if (boostMode) verifyBoosts(memory,boostMode,evidence);
   if (labChainMode) verifyLabChain(memory,labChainMode,evidence);
   if (labEmpire) verifyLabEmpire(memory,evidence,labEmpireMode);
