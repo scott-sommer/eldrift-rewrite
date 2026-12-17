@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Approved courier priority settles the native scout conflict in the epoch-101 run",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-service-priority",
+      "nativeSource": "169dfefa4a585ef449dd4342b7cc321f627222f8",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "282287d3c6db3059e2fe3c8c5bc9b0bc4b6a7d0ceb64d6506a5982f12565fdf0",
+      "rawFile": "docs/evidence/startup-native-joint-service-priority.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "26194f891a97718a6de0311199cdc64cde2b0a544cdfa09821f35790b3e1c597",
+      "uncompressedSha256": "aa0139fa69714d65cbd99f50081b94133823ee1c431d331919b0096f461b605f"
+    }
+  ]
+}
