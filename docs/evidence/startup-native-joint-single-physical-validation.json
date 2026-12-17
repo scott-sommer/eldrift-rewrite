@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Validate the fully bound native motion project once instead of constructing an intermediate scalar simulation",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-single-physical-validation",
+      "nativeSource": "71fdc589df48e4e43ef975a51a1d9493bf967b31",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "565840231f857cc4ef709a603e9c4d76152070d54bdf29fc88bfd29be195117c",
+      "rawFile": "docs/evidence/startup-native-joint-single-physical-validation.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e8b2b16f6d9474f9693b11cc8dbfa35585bab103a954f36f88238aaba88dc9ec",
+      "uncompressedSha256": "9a93334ef6437c6934de2e84d64463c8649b5332c504a79806c5f176bdb223c6"
+    }
+  ]
+}
