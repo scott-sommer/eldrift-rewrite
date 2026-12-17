@@ -1,3 +1,6 @@
+import { quoteOrdinaryRefillTrips } from './ordinary-refill-trips';
+import type { EnergyEffect } from '../../../../capabilities/resources/energy-inventory/model';
+import type { StartupScheduledBirth } from '../../../../capabilities/economy/startup/spawn-model';
 import { ForecastBirthExitOccupied } from '../hauling-state/world/birth-placement';
 import { createMatrixSnapshots } from '../../../../adapters/screeps/matrix-snapshots';
 import { bodyCost } from '../../../../capabilities/spawning/body';
@@ -43,7 +46,8 @@ export function forecastNativeRefillPlacement(state: StatePort,opening: StartupS
 function checkBirths(world: ReturnType<typeof createHomeFinancialForecast>,horizon: number,plan: HouseholdTravelPlan,
   carrier: SpawnRequest,buyer: SpawnRequest,matrix: CostMatrix,maximumOps: number,guard: () => boolean) {
   const active: QualifiedBirthPlacement[] = [],findStep = createRefillStepSearch(matrix,maximumOps);
-  let refilled = 0;
+  const effects: EnergyEffect[] = [];
+  let birth: StartupScheduledBirth | undefined;
   const last = Math.min(horizon,buyer.expiresAt-1);
   for (let tick = 0; tick <= last && guard(); tick++) {
     const before = world.snapshot();
@@ -51,14 +55,23 @@ function checkBirths(world: ReturnType<typeof createHomeFinancialForecast>,horiz
       active.push(...activating);
       return ordinaryRefillFrame(absolute,before,active,plan,carrier.id,matrix,maximumOps,findStep);
     });
-    if (tick === 0 && !result.births.some(birth => birth.request === carrier.id)) return undefined;
-    const purchase = result.births.find(birth => birth.request === buyer.id);
-    if (purchase) return refilled > 0 && purchase.cost === bodyCost(buyer.body) && guard() ? purchase : undefined;
-    for (const effect of result.physical.effects) {
-      if (effect.kind === 'transfer' && effect.target === plan.destination.id) refilled += effect.amount;
-    }
+    birth ??= result.births.find(item => item.request === carrier.id);
+    if (!birth) return undefined;
+    const purchase = result.births.find(item => item.request === buyer.id);
+    if (purchase) return guard() ? captureRefillPurchase(plan,birth,purchase,buyer,active,effects) : undefined;
+    effects.push(...result.physical.effects);
   }
   return undefined;
+}
+
+function captureRefillPurchase(plan: HouseholdTravelPlan,birth: StartupScheduledBirth,purchase: StartupScheduledBirth,buyer: SpawnRequest,
+  active: readonly QualifiedBirthPlacement[],effects: readonly EnergyEffect[]) {
+  const distributor = active.find(body => body.request === birth.request);
+  if (!distributor || purchase.cost !== bodyCost(buyer.body)) return undefined;
+  const trips = quoteOrdinaryRefillTrips(effects,{ unit: distributor.unit,source: plan.source.id,destination: plan.destination.id,epoch: Game.time },birth);
+  const delivered = effects.some(effect => effect.kind === 'transfer' && effect.source === distributor.unit
+    && effect.target === plan.destination.id && effect.amount > 0);
+  return delivered ? { purchase,...(trips ? { trips } : {}) } : undefined;
 }
 
 function pendingRefills(state: StatePort,plan: HouseholdTravelPlan) {

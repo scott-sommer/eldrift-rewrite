@@ -80,6 +80,11 @@ function verifyHouseholdRefillRuntime(memory,evidence,tightDeadline = false,exha
   assert.deepEqual(forecast.deposits.filter(item => item.tick < birth.tick),[...deposits].map(([tick,energy]) => ({ tick,energy })));
   assert.deepEqual(forecast.births.map(item => [item.request,payment.tick+item.startAt,item.cost]),
     [[payment.carrier.name,payment.tick,150],['refill-buyer',birth.tick,200]]);
+  assert.deepEqual(forecast.shared.births,forecast.births);
+  assert.equal(forecast.shared.deliveredEnergy,0);
+  assert.equal(forecast.shared.competingBirthEnergy,200);
+  assert.equal(forecast.shared.bank,settled.spawnEnergy+settled.storage+settled.carrier.cargo);
+  assert.deepEqual(forecast.shared.household,{ birthEnergy: 150,constructionEnergy: 0,upkeepEnergy: 0,refilledEnergy: 250,fulfilled: true });
   assert.equal(birth.spawnEnergy-settled.spawnEnergy,199); // The room regenerates one energy after payment.
   assert.equal(new Set(rows.flatMap(row => row.carrier ? [row.carrier.name] : [])).size,1);
 }

@@ -1,3 +1,4 @@
+import { quoteOrdinaryRefillTrips } from '../../../src/app/remotes/startup/household/ordinary-refill-trips';
 import { expect, test } from 'vitest';
 import { bindHomeMotion } from '../../../src/app/remotes/startup/projection/motion/home-assembly';
 import { createStartupHomeProject } from '../../../src/capabilities/economy/startup/home/project';
@@ -30,4 +31,14 @@ test('assembly refuses conflicting calendars and missing exact household queue i
   drafts[1]!.household = household;
   for (const draft of drafts) draft.project.spawning.requests = [];
   expect(bind()).toEqual({ status: 'deferred',reason: 'home-motion-requests' });
+});
+
+test('ordinary refill calendars preserve each batch and refuse a fragmented deposit',() => {
+  const identity = { unit: 'distro',source: 'bank',destination: 'spawn',epoch: 100 };
+  const birth = { request: 'distributor',spawn: 'spawn',startAt: 0,activeAt: 9,cost: 150 };
+  const pickup = { id: 'a',kind: 'withdraw' as const,source: 'bank',target: 'distro',issuedAt: 112,settledAt: 113,amount: 100 };
+  const deposit = { id: 'b',kind: 'transfer' as const,source: 'distro',target: 'spawn',issuedAt: 116,settledAt: 117,amount: 100 };
+  const trips = quoteOrdinaryRefillTrips([pickup,deposit],identity,birth);
+  expect(trips).toMatchObject([{ request: 'distributor',destination: 'spawn',pickupAt: 12,loadedTicks: 3,returnTicks: 0,energy: 100 }]);
+  expect(quoteOrdinaryRefillTrips([pickup,{ ...deposit,amount: 50 },{ ...deposit,id: 'c',issuedAt: 117,settledAt: 118,amount: 50 }],identity,birth)).toBeUndefined();
 });

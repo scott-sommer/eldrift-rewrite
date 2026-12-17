@@ -1,3 +1,4 @@
+import type { EnergyEffect } from '../../src/capabilities/resources/energy-inventory/model';
 import type { StatePort } from '../../src/persistence/versioned-state';
 import type { HomeWorldShared } from '../../src/app/remotes/startup/hauling-state/world/model';
 import { createHomeFinancialForecast,resumeHomeFinancialForecast } from '../../src/app/remotes/startup/hauling-state/world/financial-driver';
@@ -37,7 +38,7 @@ export function forecastRefiller(spawning: StartupSpawnInput,plan: RefillGeometr
   let world = createHomeFinancialForecast(input,configure,{ minimumBatch: 1,requestLifetime: 100 },{
     spawning,sources: [],cashStores: input.inventories.map(store => store.id),refillBirths: [request],
   });
-  const active: QualifiedBirthPlacement[] = [],rows = [stocks(world.checkpoint(),plan)],deposits: { tick: number; energy: number }[] = [];
+  const effects: EnergyEffect[] = [],active: QualifiedBirthPlacement[] = [],rows = [stocks(world.checkpoint(),plan)],deposits: { tick: number; energy: number }[] = [];
   for (let offset = 0; offset <= spawning.cash.horizon; offset++) {
     const before = world.checkpoint();
     if (offset === 10) world = resumeHomeFinancialForecast(JSON.parse(JSON.stringify(before)),configure);
@@ -45,12 +46,13 @@ export function forecastRefiller(spawning: StartupSpawnInput,plan: RefillGeometr
       active.push(...activating);
       return step(tick,before,active,deposits.length);
     });
+    effects.push(...result.physical.effects);
     for (const effect of result.physical.effects) {
       if (effect.kind === 'transfer' && effect.target === plan.destination.id && effect.amount) deposits.push({ tick: effect.issuedAt,energy: effect.amount });
     }
     rows.push(stocks(world.checkpoint(),plan,active.find(body => body.request === request)?.unit));
   }
-  return { rows,deposits,births: world.result().births };
+  return { rows,deposits,effects,carrier: active.find(body => body.request === request),births: world.result().births };
 }
 
 function frame(tick: number,before: RefillSnapshot,active: readonly QualifiedBirthPlacement[],plan: HouseholdTravelPlan,request: string,delivered: number,trips: number): HomeHaulingFrame {
