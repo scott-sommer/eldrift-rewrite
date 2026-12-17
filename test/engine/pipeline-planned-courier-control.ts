@@ -40,7 +40,15 @@ interface RouteChoice {
   selected: Variant | null;
 }
 
+interface CourierCheckpoint {
+  releaseAt: number;
+  programs: [string,Route][];
+  selected: [string,{ variant: Variant; index: number }][];
+  recovering: string[];
+  completedOpening: string[];
+}
 interface CourierControlMemory extends Memory {
+  pipelinePlannedCourierCheckpoint?: CourierCheckpoint;
   pipelinePlannedCourierHorizon?: boolean;
   pipelinePlannedDepotDecisions?: DepotDecision[];
   pipelinePlannedRouteChoices?: RouteChoice[];
@@ -62,6 +70,7 @@ export function observePlannedCourierTraffic(batch: ReturnType<Movement['observe
     }
   }
   dispatched.clear();
+  saveCourierCheckpoint();
 }
 
 export function seedPlannedCouriers(input: StartupHomeProjectInput,births: readonly StartupScheduledBirth[],epoch: number): void {
@@ -73,10 +82,42 @@ export function seedPlannedCouriers(input: StartupHomeProjectInput,births: reado
   active.clear();
   recovering.clear();
   completedOpening.clear();
+  (Memory as CourierControlMemory).pipelinePlannedCourierCheckpoint = {
+    releaseAt,programs: [...programs],selected: [],recovering: [],completedOpening: [],
+  };
+}
+
+function saveCourierCheckpoint(): void {
+  const memory = Memory as CourierControlMemory,checkpoint = memory.pipelinePlannedCourierCheckpoint;
+  if (!checkpoint) return;
+  if (Game.time >= checkpoint.releaseAt) {
+    delete memory.pipelinePlannedCourierCheckpoint;
+    return;
+  }
+  if (!programs.size) return;
+  checkpoint.selected = [...active].map(([name,{ variant,index }]) => [name,{ variant,index }]);
+  checkpoint.recovering = [...recovering];
+  checkpoint.completedOpening = [...completedOpening];
+}
+
+function restoreCourierCheckpoint(): void {
+  if (programs.size) return;
+  const checkpoint = (Memory as CourierControlMemory).pipelinePlannedCourierCheckpoint;
+  if (!checkpoint || Game.time >= checkpoint.releaseAt) return;
+  programs = new Map(checkpoint.programs);
+  releaseAt = checkpoint.releaseAt;
+  for (const [name,selection] of checkpoint.selected) {
+    const route = programs.get(name);
+    const candidate = route && plannedRoutes(route).find(item => item.variant === selection.variant);
+    if (candidate) active.set(name,{ ...candidate,index: selection.index });
+  }
+  for (const name of checkpoint.recovering) recovering.add(name);
+  for (const name of checkpoint.completedOpening) completedOpening.add(name);
 }
 
 /** Only the live service owner supplies a goal. A mismatched or off-route creep keeps ordinary navigation. */
 export function followPlannedCourier(movement: Movement,creep: Creep,command: Parameters<Movement['move']>[1]) {
+  restoreCourierCheckpoint();
   const route = programs.get(creep.name);
   const record = traceDepartureChoice(route,creep,command.range);
   if (!route || route.approach.owner !== creep.memory.population?.owner || Game.time >= releaseAt || command.range !== 0) return undefined;
@@ -197,7 +238,7 @@ function initialVariant(candidate: Candidate): boolean {
 }
 
 function selectRoute(route: Route,command: Parameters<Movement['move']>[1],position: TransitPlan['origin'],opening: boolean,prior?: Active): Active | undefined {
-  const candidates = plannedRoutes(route);
+  const candidates = plannedRoutes(route).filter(item => item.variant !== 'arrival');
   const preferred = prior ? [prior,...candidates.filter(item => item.plan !== prior.plan)] : candidates;
   for (const candidate of preferred) {
     if ((!opening && initialVariant(candidate)) || !targets(candidate,command.destination)) continue;
@@ -216,7 +257,7 @@ function plannedRoutes(route: Route): Candidate[] {
   return [
     { variant: 'opening',plan: route.opening?.plan },{ variant: 'approach',plan: route.opening ? undefined : route.approach },
     { variant: 'empty',plan: route.empty },{ variant: 'loaded',plan: route.loaded },
-    { variant: 'depot',plan: route.depotDetour },
+    { variant: 'depot',plan: route.depotDetour },{ variant: 'arrival',plan: route.depotArrival },
     { variant: 'collection-empty',plan: route.collectionDetour?.empty },{ variant: 'collection-loaded',plan: route.collectionDetour?.loaded },
     { variant: 'exit-empty',plan: route.exitDetour?.empty },{ variant: 'exit-loaded',plan: route.exitDetour?.loaded },
   ].filter((candidate): candidate is Candidate => candidate.plan !== undefined);
