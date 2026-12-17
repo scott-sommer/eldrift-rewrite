@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Opt-in native miner route execution with exact prospective positions and receipts",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-planned-miner-control",
+      "nativeSource": "5d3f86d598d55c3df7316c72cecaad769ea4351b",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "88d152d36f5a5999fa1cf15fb2e3948dbbf3f79efb7572b4d7a684467535bb4a",
+      "rawFile": "docs/evidence/startup-native-joint-planned-miner-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "2b6ff22c9e786567cbb91ba7ad7573dc4d2863dbc6530c9370bd6d863f3f69f6",
+      "uncompressedSha256": "bac1614cda5c50a64eb013dc97d92b73ae94e98d2a8775313987a830b5042098"
+    }
+  ]
+}
