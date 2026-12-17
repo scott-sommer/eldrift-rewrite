@@ -25,8 +25,23 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
 
 /** Consume a prepared input snapshot when opening a new forecast continuation. */
 export function createPreparedStartupHomeProject(input: ReturnType<typeof prepareStartupHomeProject>,checkpoint?: unknown) {
+  const restoration = restorePreparedStartupHomeProject(input,checkpoint);
+  for (let stage = restoration.next(); ; stage = restoration.next()) {
+    if (stage.done) return stage.value;
+  }
+}
+
+/** Yield between validation phases before exposing a usable forecast. */
+export function* restorePreparedStartupHomeProject(input: ReturnType<typeof prepareStartupHomeProject>,checkpoint?: unknown) {
+  const state = yield* openStartupHomeState(input,checkpoint);
+  return assembleStartupHomeProject(input,state);
+}
+
+type HomeState = ReturnType<typeof openStartupHomeState> extends Generator<unknown,infer State,unknown> ? State : never;
+
+function assembleStartupHomeProject(input: ReturnType<typeof prepareStartupHomeProject>,state: HomeState) {
   const horizon = input.spawning.cash.horizon;
-  const { saved,timeline,sink,births,outside,sources,due } = openStartupHomeState(input,checkpoint);
+  const { saved,timeline,sink,births,outside,sources,due } = state;
   let tick = saved?.tick ?? 0,binding = saved?.binding;
   const reservedExit = createPlannedExitGuard(input.spawning.requests);
   const collectionDetours = sources.some(source => source.motion.routes.some(route => route.collectionDetour));

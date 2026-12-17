@@ -1,9 +1,9 @@
 import { tileKey } from '../../../movement/traffic/model';
 import { withinRange } from '../../../movement/path-model';
 import type { Position } from '../../../movement/step';
-import type { openStartupHomeState } from './state';
+import type { startupHomeSources } from './state';
 
-type Source = ReturnType<typeof openStartupHomeState>['sources'][number];
+type Source = ReturnType<typeof startupHomeSources>[number];
 
 /** A collector past its arrival frame stays on the service tile while its batch is unavailable. */
 export function occupiedHomeCollections(sources: readonly Source[],tick: number) {

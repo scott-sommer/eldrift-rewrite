@@ -1,5 +1,5 @@
 import { createHomeOutsideMotion } from './outside-motion';
-import { readStartupHomeCheckpoint } from './checkpoint';
+import { restoreStartupHomeCheckpoint } from './checkpoint';
 import { startupHomeTimelineInput } from './timeline-input';
 import { createStartupProjectTimeline } from '../project-timeline';
 import { createStartupSink } from '../sink';
@@ -22,8 +22,8 @@ export function startupHomeDue(saved: StartupHomeCheckpoint | undefined) {
   return due;
 }
 
-export function openStartupHomeState(input: ReturnType<typeof prepareStartupHomeProject>,checkpoint: unknown) {
-  const restored = checkpoint === undefined ? undefined : readStartupHomeCheckpoint(input,checkpoint);
+export function* openStartupHomeState(input: ReturnType<typeof prepareStartupHomeProject>,checkpoint: unknown) {
+  const restored = checkpoint === undefined ? undefined : yield* restoreStartupHomeCheckpoint(input,checkpoint);
   const saved = restored?.saved;
   const timeline = restored?.timeline ?? createStartupProjectTimeline(startupHomeTimelineInput(input));
   const sink = restored?.sink ?? createStartupSink(input.sink,input.spawning.cash),births: StartupScheduledBirth[] = [...(saved?.timeline.births ?? [])];
