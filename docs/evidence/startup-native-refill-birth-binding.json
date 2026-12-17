@@ -1,0 +1,26 @@
+{
+  "issue": "ED-29",
+  "scope": "Regression for the exact fixed-route refill birth binding and full-bot ordinary refill playback.",
+  "native": [
+    {
+      "scenario": "household-refill-calendar",
+      "nativeSource": "2a115ad4d2604e401d7509a0d501b4be62e26946",
+      "expectedStatus": "passed",
+      "bundleSha256": "286218c389dd6e9ac4bbcf539a8dc78b179cbf91ea2b43b51f3a460b8b50b349",
+      "rawFile": "docs/evidence/startup-native-refill-birth-binding-household-refill-calendar.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "818e0e14f65b70b57a1bbfc2c03894c488bdee2c386014efe95fdc10bae3f458",
+      "uncompressedSha256": "74ecf695d3b3e02da82698da3825dcfca2b5b23445ff75be07c97d018f50af73"
+    },
+    {
+      "scenario": "household-refill-runtime",
+      "nativeSource": "2a115ad4d2604e401d7509a0d501b4be62e26946",
+      "expectedStatus": "passed",
+      "bundleSha256": "236a2ca908a722931b6e4e6b8c8a787a466ef4aa2e620eaa19deec29965a2aae",
+      "rawFile": "docs/evidence/startup-native-refill-birth-binding-household-refill-runtime.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "9c387fbca04c746aed93d0c6aa046d4d9c31c85d601c2438702e2dfac8fc5b1c",
+      "uncompressedSha256": "9a69917d46fa47032cb63d2c80846336cf8f184fcc516b5bcdf10b088830a371"
+    }
+  ]
+}
