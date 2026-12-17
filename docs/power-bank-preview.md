@@ -71,3 +71,9 @@ The adoption command also accepts a visible bank outside the owned home, with th
 Run node tools/engine/smoke.cjs --power-bank-cross-room to exercise the loaded return from E0N1 to W0N1 with a code reload during travel. Outbound deployment and automatic recruitment remain open.
 
 On f30fb96 the bot reloaded at tick 25, the loaded hauler entered W0N1 at tick 27, and the expedition finished at tick 55 with all three creeps home and 750 confirmed power. The owned-room control also passed. [Native cross-room return evidence](evidence/power-bank-preview.json).
+
+## Deploying a squad from home
+
+Supply a formation in the adoptPowerBank actor argument when the named creeps are starting in the owned home. The formation supplies { x, y } tiles in the bank room for attacker, healer and hauler. The attacker and hauler must be adjacent to the bank, and the healer must be adjacent to the attacker. The four tiles must be distinct. Admission measures each outbound leg to its exact tile and the loaded return from the hauler's assigned tile. The normal loop uses shared traffic dispatch and waits for the full formation before issuing attack intents.
+
+Run node tools/engine/smoke.cjs --power-bank-deploy to exercise deployment from W0N1, reload in transit, engagement in E0N1 and receipt-confirmed return to W0N1. This entry point requires existing creeps and a visible bank. Automatic recruitment and autonomous dispatch remain open.

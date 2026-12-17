@@ -8,10 +8,14 @@ import { nativeKnownSafeCorridor } from '../remotes/native-route';
 import { nativeRemoteTraversal } from '../remotes/management/policy';
 
 export function powerReturnRoute(state: StatePort,home: Room,origin: string,retreat: boolean) {
-  if (origin === home.name) return { version: 'power-home-return',maximumRooms: 1,allowedRooms: [home.name],blockedRooms: [],costs: {} };
+  return powerCorridor(state,home,origin,home.name,retreat);
+}
+
+export function powerCorridor(state: StatePort,home: Room,origin: string,target: string,retreat = false) {
+  if (origin === target && target === home.name) return { version: 'power-home-return',maximumRooms: 1,allowedRooms: [home.name],blockedRooms: [],costs: {} };
   const settings = peekState(state,'operator/config',operatorSchema) ?? {};
   const config = resolveConfig(configurationFor(settings,home.name),Game.time).values;
   const deadline = Math.min(Game.cpu.tickLimit,Game.cpu.getUsed()+config.remoteCpuBudget);
-  return nativeKnownSafeCorridor(routeIntel(state),origin,home.name,nativeRemoteTraversal(home,config),
+  return nativeKnownSafeCorridor(routeIntel(state),origin,target,nativeRemoteTraversal(home,config),
     config.remoteMaximumRouteRooms,retreat,() => Game.cpu.getUsed() < deadline);
 }

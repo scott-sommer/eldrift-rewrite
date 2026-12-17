@@ -1,10 +1,13 @@
 import type { StatePort, StateSchema } from '../../persistence/versioned-state';
 import { peekState, updateState } from '../../persistence/versioned-state';
 
+export interface FormationTile { x: number; y: number }
+export interface PowerFormation { attacker: FormationTile; healer: FormationTile; hauler: FormationTile }
 export interface PowerAssignment {
   bank: string;
   home: string;
   targetRoom?: string;
+  formation?: PowerFormation;
   x: number;
   y: number;
   attacker: string;
@@ -24,7 +27,21 @@ function validAssignment(value: unknown): value is PowerAssignment {
   const assignment = value as PowerAssignment;
   return [assignment.bank,assignment.home,assignment.depot,...actorsOf(assignment)].every(id => typeof id === 'string' && !!id)
     && (assignment.targetRoom === undefined || typeof assignment.targetRoom === 'string' && !!assignment.targetRoom)
-    && [assignment.x,assignment.y].every(n => Number.isInteger(n) && n >= 0 && n < 50);
+    && [assignment.x,assignment.y].every(n => Number.isInteger(n) && n >= 0 && n < 50) && (assignment.formation === undefined || validPowerFormation(assignment,assignment.formation));
+}
+
+export function validPowerFormation(bank: FormationTile,formation: PowerFormation): boolean {
+  if (!formation || ![formation.attacker,formation.healer,formation.hauler].every(validTile)) return false;
+  const { attacker,healer,hauler } = formation;
+  const positions = [bank,attacker,healer,hauler];
+  return new Set(positions.map(tile => tile.x+':'+tile.y)).size === positions.length
+    && adjacent(bank,attacker) && adjacent(bank,hauler) && adjacent(attacker,healer);
+}
+function validTile(tile: FormationTile): boolean {
+  return !!tile && [tile.x,tile.y].every(n => Number.isInteger(n) && n > 0 && n < 49);
+}
+function adjacent(a: FormationTile,b: FormationTile) {
+  return Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y)) === 1;
 }
 const schema: StateSchema<PowerAssignment[]> = { owner: 'power-expedition-assignments',version: 1,initial: () => [],migrations: {},valid };
 export function createPowerAssignments(state: StatePort) {
