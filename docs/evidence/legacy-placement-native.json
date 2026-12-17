@@ -1,0 +1,26 @@
+{
+  "issue": "ED-44",
+  "scope": "Packaged console preview against current room source positions without committing construction.",
+  "native": [
+    {
+      "scenario": "legacy-placement-preview",
+      "nativeSource": "1cfe090753f5202e1b03b655a3adb9a2ffd942bb",
+      "expectedStatus": "failed",
+      "bundleSha256": "65750764c7b57269a7937de8de4f356f35330e2f45075b5dd5cef9c41a44ba23",
+      "rawFile": "docs/evidence/legacy-placement-native-fixture-export-failure.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d533569f55ff4b0dd3a14e40a150411ec382b4240e3c82743b84a9128187d7be",
+      "uncompressedSha256": "269bd726ee363a8e4e0b239e7e6f4e44af6a6c17764fd0d4ae0a712300850bb9"
+    },
+    {
+      "scenario": "legacy-placement-preview",
+      "nativeSource": "33740191c109592c9256194a2fe88b8e1bbf32fc",
+      "expectedStatus": "passed",
+      "bundleSha256": "65750764c7b57269a7937de8de4f356f35330e2f45075b5dd5cef9c41a44ba23",
+      "rawFile": "docs/evidence/legacy-placement-native-preview.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "8fee8d568511f5d5983bd61f525c75cc24aff7104d48bb4456dcf29cc4369702",
+      "uncompressedSha256": "9726a50e9d438f778c2ebf4e45bd049a6b668c06105e0e0d9a5e264525b9a1da"
+    }
+  ]
+}
