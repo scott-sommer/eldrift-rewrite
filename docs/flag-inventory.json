@@ -988,12 +988,12 @@
     ]
   },
   {
-    "pattern": "`Steal:...:<homeRoom>`",
+    "pattern": "`Steal:<count>:<homeRoom>`",
     "behavior": "Triggers hauler spawning for theft/loot flows. The flag position becomes the collection point.",
     "source": "`spawner.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "not ported",
+    "implementationStatus": "ported: bounded collection and sponsor delivery with native drop, container and ruin evidence in docs/evidence/marked-steal.json",
     "sourceCandidates": [
       {
         "file": "role.hauler.js",

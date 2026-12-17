@@ -132,4 +132,10 @@ In a remote room, the marker selects the closest eligible structure. Allied stru
 
 Place `Transfer:<count>:<home>` at the delivery tile. Counts from 1 through 9 apply to the exact marker. The owned sponsor must have storage. Couriers withdraw from that storage and deliver to a storage, terminal, or container on the marked tile. When the tile has no such store, they drop on the marked tile. They wait with their cargo when all marked stores are full. Removing the marker cancels recruitment and recalls couriers, with carried resources returned to a sponsor store when space is available.
 
-This restores the Transfer recruitment branch in legacy spawner.js and the return anchor in role.hauler.js. The native scenario covers cross-room delivery into a container, resource conservation, and empty recall. Collection from remote dropped resources, structures and ruins for legacy Steal still requires a separate operator route policy.
+This restores the Transfer recruitment branch in legacy spawner.js and the return anchor in role.hauler.js. The native scenario covers cross-room delivery into a container, resource conservation, and empty recall.
+
+## Legacy Steal marker
+
+Place `Steal:<count>:<home>` at a collection area. Counts from 1 through 9 apply per exact marker. The owned sponsor needs storage or a terminal. Empty couriers search up to 40 tiles from the marked position in that room. They prioritize dropped power, then other drops and supported structures or ruins by proximity to the marker. The engine governs access to stores. The route policy excludes allied rooms and stores and structures protected by a private foreign rampart.
+
+Couriers return each collected load to sponsor storage, using the terminal when it has room for cargo the storage cannot take. Markers persist when collection is exhausted. Remove a marker to stop recruitment and recall its couriers. Legacy haulers expanded search range over time and could remove unrelated markers after searching. The rewrite uses the bounded search from the marker and leaves removal under operator control.
