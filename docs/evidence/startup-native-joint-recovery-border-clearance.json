@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Production exit-tile clearance before holding for an occupied service goal",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-border-clearance",
+      "nativeSource": "434b8bfcd3c518ca6115a7e40c2740a7a3b31508",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "38b146e6475e181bf6bde981a6948718975c91d512565abcd013e9450ec2a8fc",
+      "rawFile": "docs/evidence/startup-native-joint-recovery-border-clearance.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7e47a6fe2c9fc677281b53cad7469d4dc4c55583fe699d4e4dba411f98c1b182",
+      "uncompressedSha256": "e9b0abe79ef8a6b15a6025e72e312ad273d24182fee8b199ad56ec3e4a190fcc"
+    }
+  ]
+}
