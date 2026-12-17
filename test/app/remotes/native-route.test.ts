@@ -64,3 +64,14 @@ test('learning an explored off-corridor room cannot invalidate unchanged admitte
   f.intel.observeSummary({ ...f.target,controller: { id: 'hostile',x: 25,y: 25,level: 1,owned: false,owner: 'enemy',reservation: null } });
   expect(nativeRemoteRoute(f.port,'W0N1','E0N1',f.policy,8,false,() => true)).toBeUndefined();
 });
+
+test('same-room corridors skip map routing but still observe the current admission and room policy',() => {
+  const f = fixture();
+  const result = nativeRemoteRoute(f.port,'E0N1','E0N1',f.policy,1,false,() => true);
+  expect(result).toMatchObject({ allowedRooms: ['E0N1'],maximumRooms: 1 });
+  expect(nativeRemoteRoute(f.port,'E0N1','E0N1',f.policy,1,true,() => true)?.costs).toEqual({ E0N1: 1 });
+  expect(nativeRemoteRoute(f.port,'E0N1','E0N1',f.policy,1,false,() => false)).toBeUndefined();
+  f.intel.observeSummary({ ...f.target,controller: { id: 'enemy',x: 25,y: 25,level: 1,owned: false,owner: 'hostile',reservation: null } });
+  expect(nativeRemoteRoute(f.port,'E0N1','E0N1',f.policy,1,true,() => true)).toBeUndefined();
+  expect(f.findRoute).not.toHaveBeenCalled();
+});

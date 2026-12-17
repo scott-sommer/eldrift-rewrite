@@ -1,3 +1,4 @@
+import { courierTimingFrame,observeCourierBudget,observeCourierTraffic } from './pipeline-courier-timing';
 import { observePipelineDepot,recordDepotMovement } from './pipeline-depot-probe';
 import { pipelineIncome } from './remote-pipeline-probe';
 import type { PipelineMemory } from './remote-pipeline-probe';
@@ -46,7 +47,7 @@ export function loop(): void {
     runtime = undefined;
     memory.pipelineJointResetAt = Game.time;
   }
-  runtime ??= createNativeBot({ ...movementProbe(), ...startupTraceOptions(),observeJointRoute: recordJointRoute,observeMovement: batch => { recordJointTraffic(batch); recordDepotMovement(batch); },...((Memory as ConfiguredPipelineMemory).pipelineConfiguredMode ? {} : { remoteBirths: pipelineServicePolicy }),spawnEnergyPolicy: 'spawn-first-range-id-v1' });
+  runtime ??= createNativeBot({ ...movementProbe(), ...startupTraceOptions(),observeJointRoute: recordJointRoute,observeMovement: batch => { recordJointTraffic(batch); recordDepotMovement(batch); observeCourierTraffic(batch); },...((Memory as ConfiguredPipelineMemory).pipelineConfiguredMode ? {} : { remoteBirths: pipelineServicePolicy }),spawnEnergyPolicy: 'spawn-first-range-id-v1' });
   runPipeline(() => withPipelinePathProbe(() => withPipelineServiceProbe(() => withSharedMovementTrace(runtime!))),before,probe);
 }
 function recordJointRoute(...choice: Parameters<typeof recordJointGuidance>): void {
@@ -75,6 +76,7 @@ function startupTraceOptions() {
     };
     return { remoteStartupProbe };
   }
+  if ((memory as ConfiguredPipelineMemory & { pipelineCourierTiming?: boolean }).pipelineCourierTiming) return { remoteStartupProbe: observeCourierBudget };
   return memory.pipelineConfiguredTraceMode ? { remoteStartupProbe: captureStartupTrace } : {};
 }
 function recordJointReceipts(joint: NonNullable<Parameters<RemoteStartupProbe>[3]>): void {
@@ -144,7 +146,7 @@ function probe(): Record<string,unknown> {
     }
   }
   const scouts = observePipelineScouts(state),paid = observePipelinePaidOpening(state);
-  return { ...(paid ? { paidCouriers: paid.couriers,paidMiners: paid.miners,paidSources: paid.sources } : {}),sharedService: observeSharedService(),sharedTraffic: observeSharedTraffic(),...(scouts ? { scouts } : {}),labor: { birthCost: proof?.birthCost ?? 0,spent: proof?.receipt?.spent ?? 0,cargo: worker?.store.energy ?? 0,position: worker ? [worker.pos.x,worker.pos.y] : null,receipt: proof?.receipt ?? null,idleAt: proof?.idleAt ?? null } };
+  return { courierTiming: courierTimingFrame(),...(paid ? { paidCouriers: paid.couriers,paidMiners: paid.miners,paidSources: paid.sources } : {}),sharedService: observeSharedService(),sharedTraffic: observeSharedTraffic(),...(scouts ? { scouts } : {}),labor: { birthCost: proof?.birthCost ?? 0,spent: proof?.receipt?.spent ?? 0,cargo: worker?.store.energy ?? 0,position: worker ? [worker.pos.x,worker.pos.y] : null,receipt: proof?.receipt ?? null,idleAt: proof?.idleAt ?? null } };
 }
 
 function observePipelineLabor() {

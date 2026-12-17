@@ -1,6 +1,7 @@
 const { createDepotPressure } = require('./pipeline-depot.cjs');
 const depotPressure = process.argv.includes('--pipeline-depot-pressure') ? createDepotPressure() : undefined;
 const passiveDepot = process.argv.includes('--pipeline-depot-passive');
+const courierTiming = process.argv.includes('--pipeline-courier-timing');
 const { remoteRefillAdmissionWorld,verifyRemoteRefillAdmission } = require('./remote-refill-admission.cjs');
 const contestedRefill = process.argv.includes('--remote-refill-admission-contested');
 const fundedSharedRefill = process.argv.includes('--remote-refill-admission-shared-funded');
@@ -67,7 +68,7 @@ const { reservationVisionWorld,changeReservationVision,verifyReservationVision }
 const remotePipelineConfiguredVariant = ['refused','changed','budget','shared'].find(variant => process.argv.includes('--remote-pipeline-configured-'+variant));
 const remotePipelineConfigured = !!remotePipelineConfiguredVariant || process.argv.includes('--remote-pipeline-configured');
 const externalPipelineTelemetry = process.argv.includes('--external-pipeline-telemetry');
-if ((depotPressure || passiveDepot) && !remotePipelineConfigured) throw new Error('Depot tracing requires a configured pipeline scenario');
+if ((depotPressure || passiveDepot || courierTiming) && !remotePipelineConfigured) throw new Error('Depot tracing requires a configured pipeline scenario');
 if (externalPipelineTelemetry && !remotePipelineConfigured) throw new Error('External telemetry requires configured pipeline mode');
 const remotePipelineApproval = process.argv.includes('--remote-pipeline-approval');
 const remotePipelineGeometry = remotePipelineApproval || process.argv.includes('--remote-pipeline-geometry');
@@ -455,6 +456,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (remotePipeline) modules.main = await actionBundle(root,remotePipelineLabor ? 'remote-pipeline-labor-bot' : 'remote-pipeline-bot')+'\nMemory.pipelineServiceMode = '+JSON.stringify(remotePipelineService)+'; Memory.pipelineCalibrationMode = '+JSON.stringify(remotePipelineCalibration)+'; Memory.pipelineCalibrationHorizon = '+JSON.stringify(remotePipelineCalibrationLong ? 767 : 120)+'; Memory.pipelineEconomicMode = '+JSON.stringify(remotePipelineEconomic)+'; Memory.pipelineEconomicChangeMode = '+JSON.stringify(remotePipelineEconomicChange)+'; Memory.pipelineGeometryMode = '+JSON.stringify(remotePipelineGeometry)+'; Memory.pipelineRetainedApprovalMode = '+JSON.stringify(remotePipelineApproval)+'; Memory.pipelineConfiguredMode = '+JSON.stringify(remotePipelineConfigured)+'; Memory.pipelineConfiguredVariant = '+JSON.stringify(remotePipelineConfiguredVariant)+'; Memory.pipelineConfiguredTraceMode = '+JSON.stringify(process.argv.includes('--startup-probe') || process.argv.includes('--actor-probe') || process.argv.includes('--courier-probe') || process.argv.includes('--yield-probe') || process.argv.includes('--path-probe'))+'; Memory.pipelineConfiguredActorTraceMode = '+JSON.stringify(process.argv.includes('--actor-probe') || process.argv.includes('--courier-probe') || process.argv.includes('--yield-probe') || process.argv.includes('--path-probe'))+'; Memory.pipelineConfiguredCourierTraceMode = '+JSON.stringify(process.argv.includes('--courier-probe'))+'; Memory.pipelineConfiguredYieldTraceMode = '+JSON.stringify(process.argv.includes('--yield-probe'))+'; Memory.pipelineConfiguredPathProbeMode = '+JSON.stringify(process.argv.includes('--path-probe'))+'; Memory.pipelineScoutProbeMode = '+JSON.stringify(process.argv.includes('--scout-probe'))+';';
   if (depotPressure || passiveDepot) modules.main += '\nMemory.pipelineDepotProbe = true;';
   if (passiveDepot) modules.main += '\nMemory.pipelineDepotPassive = true;';
+  if (courierTiming) modules.main += '\nMemory.pipelineCourierTiming = true;';
   const jointReceiptHorizon = remotePipelineConfiguredVariant === 'shared' && process.argv.includes('--joint-receipts');
   if (jointReceiptHorizon) modules.main += '\nMemory.pipelineJointReceiptMode = true;';
   const jointMultiRoom = jointReceiptHorizon && process.argv.includes('--joint-multi-room');

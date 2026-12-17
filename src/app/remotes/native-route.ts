@@ -9,6 +9,7 @@ export function nativeRemoteRoute(state: StatePort, origin: string, target: stri
   if (policy.mode !== 'known-safe' || !Number.isSafeInteger(maximumRooms) || maximumRooms < 1 || maximumRooms > 64) throw new Error('Invalid remote route policy');
   const traversal = createIntelTraversal(nativeScoutIntelPorts(state),policy,Game.time,guard);
   if (traversal.assess(target).status === 'blocked') return undefined;
+  if (origin === target) return corridorPolicy(origin,[origin],retreat,traversal,maximumRooms);
   if (!retreat && traversal.assess(origin).status === 'blocked') return undefined;
   const route = Game.map.findRoute(origin,target,{ routeCallback: name => {
     if (retreat && name === origin) return 1;
