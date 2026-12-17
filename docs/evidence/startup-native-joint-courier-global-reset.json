@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Live route command eligibility across a native global reset without fixture restoration",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-courier-global-reset",
+      "nativeSource": "08a6598c8b68a73ebfb8f7e78a9eb611a922643e",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "c4ebfae379b31b586492a9ea3635a95949f08d772ed06ff56fcdd618eab526a7",
+      "rawFile": "docs/evidence/startup-native-joint-courier-global-reset.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "8170b84a7b9eca266b3d7f5aa99fdb2ba1858972a3a479a85a36143eb5773b16",
+      "uncompressedSha256": "4652f1aba59977a29d93c075e30998d18f63218267c9c38885ea33aeba2aad23"
+    }
+  ]
+}

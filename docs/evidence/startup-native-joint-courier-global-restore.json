@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native courier route, variant and congestion recovery restoration across global reset",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-courier-global-restore",
+      "nativeSource": "5a2a58e845ce91414620f1fa62129b3dd739ff2d",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "32c81d647015bca5f3eb07617854e0c325cb3cf4b96e884d96f6d71ec1b9b6e5",
+      "rawFile": "docs/evidence/startup-native-joint-courier-global-restore.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "904dc7a321156441bca7134049022e0a2511362b763d531e750220f82b5397ec",
+      "uncompressedSha256": "001adc0690e2a31580dccba967a764a36988930ed83c0337300734cdab5896fb"
+    }
+  ]
+}
