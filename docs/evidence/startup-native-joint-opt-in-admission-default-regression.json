@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Default-policy native regression after adding opt-in economic joint forecast admission",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-opt-in-admission-default-regression",
+      "nativeSource": "790a6158469f118f287fa34507429877f95c5755",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "1f627106e78b59447bdf642294bb5ddd0c8bbd87bb33ab423ecaeab1a1fbfe4f",
+      "rawFile": "docs/evidence/startup-native-joint-opt-in-admission-default-regression.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "fb04d81e45892b707a1cbbb7c968305dac6de7a55104ed9b573bc7cb44a45fda",
+      "uncompressedSha256": "354606b54dd8a232511a3fe9e12fb175f52aedf46f4740ab46ffd85f0d4ae720"
+    }
+  ]
+}
