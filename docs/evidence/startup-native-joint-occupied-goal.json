@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native exact goal blockage, avoidance mode and matrix cell across the first divergent receipt",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-occupied-goal",
+      "nativeSource": "f670d055707a9cd58a5efeba3e3dc09b841cc70f",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "c84ffe4b7d5fb4469a99f3043c575dea02a770f9d1212640869c08049673a3f2",
+      "rawFile": "docs/evidence/startup-native-joint-occupied-goal.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ff2edb0d2bc11ceab05c146c75895fd4f5d2b454422742af64484f1e605b4116",
+      "uncompressedSha256": "266c7c9761c207245fdb4ebee42747aca3430442c55c638f0ff11fdd2b73b2c6"
+    }
+  ]
+}
