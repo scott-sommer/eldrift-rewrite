@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Live withdrawal of one remote with loaded cargo settlement and continued peer service",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-multi-room-withdrawal",
+      "nativeSource": "e41fb1756473ff6a8a1f4629f58d36279de1e2fa",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "edf6e8c5cbdf678583b59adb20df7c2e45e4201d30ff92a2ef8f970bac744a2b",
+      "rawFile": "docs/evidence/startup-native-joint-multi-room-withdrawal.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c1ac03817bc4d47bd3d4ebf00c9884d3874b2b29e7889d20c0e332dc3376b368",
+      "uncompressedSha256": "66c2f9f1012d76b6d8b750a192020aad07ee8a5ad840b29fa1c0d5131f4f2dcb"
+    }
+  ]
+}
