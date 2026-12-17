@@ -1,4 +1,4 @@
-import { openState, saveState } from '../versioned-state';
+import { openState, saveState, updateState } from '../versioned-state';
 import { copyPlain } from '../plain-data';
 import type { StatePort } from '../versioned-state';
 import { quantitySchema, validQuantityClaim } from './schema';
@@ -17,16 +17,24 @@ export function createQuantityReservations(port: StatePort) {
   return {
     reserve(claim: QuantityClaim, capacities: Readonly<Record<string, number>>, tick: number): boolean {
       validTick(tick);
-      if (!validQuantityClaim(claim) || claim.expiresAt <= tick) throw new Error('Invalid quantity claim');
+      validateClaim(claim,tick);
       const state = read();
-      const active = state.claims.filter(item => item.expiresAt > tick);
-      const existing = active.find(item => item.id === claim.id);
-      if (existing && !sameOwner(existing, claim)) throw new Error('Quantity claim identity conflict');
-      const retained = active.filter(item => item.id !== claim.id);
-      if (!fits(claim, retained, capacities)) return false;
-      if (unchangedLastClaim(state,active,claim)) return true;
-      saveState(port, key, quantitySchema, { claims: [...retained, claim] });
+      const next = planReservation(state,state.claims.filter(item => item.expiresAt > tick),claim,capacities);
+      if (!next.result) return false;
+      if (next.data) saveState(port,key,quantitySchema,next.data);
       return true;
+    },
+    reserveComputed<T extends { claim: QuantityClaim }>(capacities: Readonly<Record<string,number>>,tick: number,
+      calculate: (claims: readonly QuantityClaim[]) => T | undefined): T | undefined {
+      validTick(tick);
+      return updateState(port,key,quantitySchema,state => {
+        const active = state.claims.filter(item => item.expiresAt > tick);
+        const allocation = calculate(active);
+        if (!allocation) return { result: undefined };
+        validateClaim(allocation.claim,tick);
+        const next = planReservation(state,active,allocation.claim,capacities);
+        return next.result ? { ...next,result: allocation } : { result: undefined };
+      });
     },
     releasePool(identity: Pick<QuantityClaim, 'id' | 'owner' | 'holder' | 'scope'>, pool: string): void {
       const state = read();
@@ -48,6 +56,19 @@ export function createQuantityReservations(port: StatePort) {
     expire(tick: number): number { validTick(tick); return release(claim => claim.expiresAt <= tick); },
   };
 }
+function validateClaim(claim: QuantityClaim,tick: number): void {
+  if (!validQuantityClaim(claim) || claim.expiresAt <= tick) throw new Error('Invalid quantity claim');
+}
+
+function planReservation(state: QuantityLedger,active: QuantityClaim[],claim: QuantityClaim,capacities: Readonly<Record<string,number>>) {
+  const existing = active.find(item => item.id === claim.id);
+  if (existing && !sameOwner(existing,claim)) throw new Error('Quantity claim identity conflict');
+  const retained = active.filter(item => item.id !== claim.id);
+  if (!fits(claim,retained,capacities)) return { result: false };
+  if (unchangedLastClaim(state,active,claim)) return { result: true };
+  return { result: true,data: { claims: [...retained,claim] } };
+}
+
 /** Keeping the same last record preserves the ledger's existing observable order and expiry pruning. */
 function unchangedLastClaim(state: QuantityLedger, active: QuantityClaim[], claim: QuantityClaim): boolean {
   const last = state.claims.at(-1);

@@ -99,3 +99,19 @@ test('booking changes and expired-record pruning still save; existing ledger ord
   expect(f.ledger.reserve({ ...claim('first',30),expiresAt: 11 },capacities,2)).toBe(true);
   expect(write).toHaveBeenCalledTimes(1); expect(f.ledger.list(2).map(item => item.id)).toEqual(['other','first']);
 });
+
+test('calculates and commits a constrained reservation from one ledger read', () => {
+  const f = fixture();
+  f.ledger.reserve(claim('first',40),capacities,1);
+  const read = vi.spyOn(f.port,'read'), write = vi.spyOn(f.port,'write');
+  const booked = f.ledger.reserveComputed(capacities,1,claims => {
+    expect(claims.map(item => item.id)).toEqual(['first']);
+    return { claim: claim('second',40) };
+  });
+  expect(booked?.claim.id).toBe('second');
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(f.ledger.reserveComputed(capacities,1,() => ({ claim: claim('third',1) }))).toBeUndefined();
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(f.ledger.list(1).map(item => item.id)).toEqual(['first','second']);
+});

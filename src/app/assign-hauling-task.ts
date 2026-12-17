@@ -15,8 +15,7 @@ export function assignHaulingTask(state: StatePort, definitions: Readonly<Record
   const key = stateKey('tasks', unit);
   const tasks = openState(state, key, schema);
   if (tasks.queue.length > 0) return false;
-  const active = createLogisticsRequests(state, payload.home).pending(tick)
-    .find(request => request.owner === payload.request.owner && request.id === payload.request.id);
+  const active = createLogisticsRequests(state,payload.home).findPending(payload.request.owner,payload.request.id,tick);
   if (!active) return false;
   if (active.source !== payload.request.source || active.sink !== payload.request.sink || active.resource !== payload.request.resource) throw new Error('Hauling task request mismatch');
   tasks.queue.push({ id, kind: 'haul', phase: 'work', payload, wakeAt: tick, retries: 0, expiresAt });

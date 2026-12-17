@@ -11,7 +11,6 @@ export function reserveTransfer(state: StatePort, request: LogisticsRequest, boo
   if (!prepared) return 0;
   const ledger = createQuantityReservations(state);
   if (prepared.releasePool) ledger.releasePool(prepared.identity, prepared.releasePool);
-  const allocation = calculateTransferBooking(prepared, ledger.list(tick));
-  if (!allocation) return 0;
-  return ledger.reserve(allocation.claim, prepared.capacities, tick) ? allocation.amount : 0;
+  const allocation = ledger.reserveComputed(prepared.capacities,tick,claims => calculateTransferBooking(prepared,claims));
+  return allocation?.amount ?? 0;
 }
