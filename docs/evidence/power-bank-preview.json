@@ -291,6 +291,36 @@
       "rawEncoding": "gzip",
       "rawSha256": "5d05cea2282db68823de4e7cf63b5ad9dea1654ebeb7963c05df158a62b65cae",
       "uncompressedSha256": "065f52e3e33e5eb4ce47a96963176aa2ec95ac887aa0464a2874cd1168be1cb6"
+    },
+    {
+      "scenario": "power-bank-boosted",
+      "nativeSource": "92181a8f2f17a322b8a27e8688d4f9bfac7cf53e",
+      "expectedStatus": "passed",
+      "bundleSha256": "594f55c4672377bfc821d35fccd1a3077b07c3cc648263614b4ccb79e9abb101",
+      "rawFile": "docs/evidence/power-bank-confirmed-boosts.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "9c185661183c69d141c1a11e400c08202ad4afb7cc65215f519e3d3af603dd46",
+      "uncompressedSha256": "bdf7c6219f06333d2126857bac44872435221f8ad60c0bdacf3a67ec51d2e103"
+    },
+    {
+      "scenario": "power-bank-missing-boost",
+      "nativeSource": "92181a8f2f17a322b8a27e8688d4f9bfac7cf53e",
+      "expectedStatus": "passed",
+      "bundleSha256": "594f55c4672377bfc821d35fccd1a3077b07c3cc648263614b4ccb79e9abb101",
+      "rawFile": "docs/evidence/power-bank-missing-healer-compound.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ddf57c704c545a663850a2dc87decba6b401e06fc547749c9373df772180fcc0",
+      "uncompressedSha256": "6f54a202634acf33fdb99dedadf3eabeb493ad0808f283b6179bfef088ca9f91"
+    },
+    {
+      "scenario": "power-bank-vision",
+      "nativeSource": "92181a8f2f17a322b8a27e8688d4f9bfac7cf53e",
+      "expectedStatus": "passed",
+      "bundleSha256": "b3d2135371870640bd072e9374dc5150dbc88a2a6823fbe5df87dd6be72762bb",
+      "rawFile": "docs/evidence/power-bank-unboosted-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0b3c8ebd4a0516d4b7a1e7b0b77046ea7f2bf22ed27dde36b045b3e5b7678572",
+      "uncompressedSha256": "655f8b6ea0cd316a872b1cb812881bc04bd19e445da33b085057907c75898528"
     }
   ]
 }
