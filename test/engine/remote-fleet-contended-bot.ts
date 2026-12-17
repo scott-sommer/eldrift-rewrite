@@ -34,8 +34,8 @@ export function loop(): void {
 }
 
 function queueContender(spawn: StructureSpawn): Expense | undefined {
-  // The clean long-route control starts the replacement here.
-  if (Game.time !== 1325 || spawn.spawning) return;
+  // Queue before the control first observes the replacement at tick 1325.
+  if (Game.time !== 1324) return;
   const queue = createSpawnQueue(state,home);
   const initialMiner = Object.values(Game.creeps).find(creep => !creep.spawning
     && remoteFleetIdentity(creep.memory.population?.owner ?? '')?.kind === 'miner');
