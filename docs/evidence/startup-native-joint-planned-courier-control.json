@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Opt-in prospective courier route execution without replaying forecast actions",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-planned-courier-control",
+      "nativeSource": "7f3c83acceb49182783c6c94d57e2fb2b5e2a287",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "3cdbd60f0d2aee6ec0aa520a3efd9f592e1195571aa4a1e2f6658750727e832e",
+      "rawFile": "docs/evidence/startup-native-joint-planned-courier-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "137d1b7681ee6d2bbcc5c6d23d53873144d7d763ebc8bcb4134e4f9273d45449",
+      "uncompressedSha256": "6f38fdf31500ba969f4c5faef02517d292d1a1f42573ec7177421e35aa277f05"
+    }
+  ]
+}
