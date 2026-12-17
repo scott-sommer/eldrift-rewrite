@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { measureRemoteLeg } from '../../../../src/app/remotes/assessment/travel';
+import { measureRemoteLeg,prepareRemoteLeg } from '../../../../src/app/remotes/assessment/travel';
 import type { RemoteLegRequest } from '../../../../src/app/remotes/assessment/travel';
 import type { createMatrixSnapshots } from '../../../../src/adapters/screeps/matrix-snapshots';
 const controls = vi.hoisted(() => ({ searches: [] as { range: number; blockedCost: number }[] }));
@@ -29,4 +29,19 @@ test('invalid or unbounded exclusion lists fail before native path search',() =>
   expect(() => measure({ blocked: [{ room: 'E0N1',x: 50,y: 24 }] })).toThrow('exclusions');
   expect(() => measure({ blocked: Array.from({ length: 65 },() => ({ room: 'E0N1',x: 5,y: 24 })) })).toThrow('exclusions');
   expect(controls.searches).toEqual([]);
+});
+
+
+test('prepared measurement detaches geometry and honours admission before searching',() => {
+  const blocked = { room: 'E0N1',x: 5,y: 24 },destination = { room: 'E0N1',x: 4,y: 24 };
+  const ready = prepareRemoteLeg({ intel: vi.fn() },{
+    origin: { room: 'W0N1',x: 46,y: 25 },destination,body: ['carry','move'],load: 0,range: 0,blocked: [blocked],
+  },['W0N1','E0N1'],4000,{} as ReturnType<typeof createMatrixSnapshots>,() => true);
+  if (ready.status !== 'ready') throw new Error(ready.reason);
+  blocked.x = 6;
+  destination.x = 7;
+  expect(ready.measure(() => false)).toEqual({ status: 'deferred',reason: 'admission' });
+  expect(controls.searches).toEqual([]);
+  expect(ready.measure(() => true)).toMatchObject({ status: 'complete',arrival: { x: 4,y: 24 } });
+  expect(controls.searches).toEqual([{ range: 0,blockedCost: 255 }]);
 });
