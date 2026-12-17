@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native joint compiler comparison after reusing room geometry",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-room-geometry",
+      "nativeSource": "642cfb037c18b8afbb0ae678db50b587cd4996b7",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "afb6baa405ecf7e91bd6a22ec0f4a4cf1cf2bee95c7f8db1ace6536714fc00c0",
+      "rawFile": "docs/evidence/startup-native-joint-room-geometry.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b88994366b2de1e11f7359817063821a48fb0be84f38ab35aefe504864fc1ad5",
+      "uncompressedSha256": "53551fc2ee340dcfbe66201fd93db2fa161f2644308f58a1eaf67e50de5d103f"
+    }
+  ]
+}

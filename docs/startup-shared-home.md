@@ -430,3 +430,9 @@ The forecast completed at tick 111 of 127 and matched the synchronous control. I
 The joint compiler validates the courier opening, allowed rooms and topology once for a courier's route variants. Each variant still measures its own paths against its blocked tiles, and the bound observation expires when the game tick changes.
 
 The matched native diagnostic reduced the paid-route phase from 9.50 to 6.94 ms. Subtracting the separately timed diagnostic-only route work gives estimated phase costs of 6.34 and 5.68 ms. Total compiler time was 21.49 ms, compared with 24.41 ms in the preceding probe. The recorded trajectory samples, openings, bank, source receipt calendars and financial assessments matched the preceding probe. The cooperative forecast matched the synchronous control and finished at tick 111 of 127, with a 4.27 ms maximum advance command. A single before-and-after pair cannot establish repeatable compiler timing. The compiler still needs further budgeting before admission. See the [native paid-route evidence](evidence/startup-native-joint-paid-observation-reuse.json).
+
+## Room geometry reuse
+
+Motion compilation reuses the terrain handle and private matrix for each admitted room, and common home economy comparison serializes its reference once. The clean probe matched the preceding run's recorded trajectory samples, openings, bank, source receipt calendars and assessments. The cooperative forecast matched its synchronous control and finished at tick 112 of 127, with a 4.20 ms maximum advance command.
+
+Shared home projection took 7.25 ms compared with 7.64 ms in the preceding probe. Total compiler time changed from 21.49 to 21.22 ms while paid routing increased from 6.94 to 7.53 ms. This pair shows little net timing change. The combined live compiler still needs a budget boundary beyond these local reductions. See the [native comparison](evidence/startup-native-joint-room-geometry.json).
