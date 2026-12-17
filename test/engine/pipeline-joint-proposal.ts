@@ -1,3 +1,4 @@
+import { paidExitDetour } from './pipeline-paid-exit-detour';
 import { seedJointTraffic } from './pipeline-approval-traffic';
 import { recordApprovalRoutes } from './pipeline-approval-navigation';
 import { projectFrames } from './pipeline-home-frames';
@@ -50,7 +51,8 @@ function compose(state: StatePort,{ quote,options,input }: RemoteStartupProposal
       if (opening.status !== 'ready') return deferred(worker.request+':'+opening.reason);
       const withPeerStation = compile({ ...group,paid: worker },config,{ blocked: [quote.plan.station] });
       recordApprovalRoutes(quote.observedAt,group.plan.station,quote.plan.station,opening.compilation,withPeerStation);
-      paid.push(opening.compilation);
+      const avoidingExit = compile({ ...group,paid: worker },config,{ blocked: [quote.plan.spawn.exit] });
+      paid.push(paidExitDetour(opening.compilation,avoidingExit));
     }
     groups.push({ quote: peer,options: { ...options,births: [] },paid,blockers: [],paidMiners: { names: cohort.workers.filter(worker => worker.body.includes('work')).map(worker => worker.request),maximumOps: config.remoteMaximumPathOps } });
   }

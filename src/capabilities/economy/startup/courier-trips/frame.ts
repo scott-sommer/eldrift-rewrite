@@ -1,3 +1,4 @@
+import { chooseExitDetour,exitDetourPlan } from './exit-detour';
 import { advanceTransitFrame } from '../../../movement/transit/frame';
 import type { TransitFramePorts } from '../../../movement/transit/frame';
 import { initialTransitState } from '../../../movement/transit/plan';
@@ -18,7 +19,11 @@ export interface OutsideTransit {
 export function advanceStartupCourierTripFrame(routes: readonly StartupCourierRoutes[],previous: readonly StartupCourierTrip[],workers: readonly StartupCourierState[],tick: number,occupants: readonly Occupant[],ports: TransitFramePorts,service: (ready: (worker: StartupCourierState,tick: number) => boolean) => void,outside?: OutsideTransit,admitted?: readonly string[]) {
   validateCourierTrips(routes,previous,workers,tick);
   const active = workers.filter(worker => tick >= routeOf(routes,worker.request).activeAt && tick < worker.expiresAt);
-  const trips = active.map(worker => previous.find(trip => trip.request === worker.request) ?? opening(routeOf(routes,worker.request)));
+  const trips = active.map(worker => {
+    const route = routeOf(routes,worker.request);
+    const trip = previous.find(item => item.request === worker.request) ?? opening(route);
+    return chooseExitDetour(route,trip,ports.routeTileReserved,tick);
+  });
   const plans = trips.map((trip,index) => planOf(routeOf(routes,trip.request),trip,active[index]!));
   const moved = advanceTransitFrame([...plans,...(outside?.plans ?? [])],
     [...trips.map(trip => trip.transit),...(outside?.states ?? [])],tick,occupants,ports,requestedActors(active,outside,admitted));
@@ -60,8 +65,8 @@ function transition(route: StartupCourierRoutes,trip: StartupCourierTrip,worker:
 }
 
 export function startupCourierTripPlan(route: StartupCourierRoutes,trip: StartupCourierTrip): TransitPlan {
-  const plan = trip.leg === 'opening' ? route.opening?.plan : route[trip.leg];
-  if (!plan) throw new Error('Missing courier opening route');
+  const plan = trip.detouring ? exitDetourPlan(route,trip.leg) : trip.leg === 'opening' ? route.opening?.plan : route[trip.leg];
+  if (!plan) throw new Error('Missing courier trip route');
   return plan;
 }
 

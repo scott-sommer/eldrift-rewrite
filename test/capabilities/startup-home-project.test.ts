@@ -203,3 +203,26 @@ test('a pending selected spawn protects its exit from modeled couriers until act
   resumed.advance(2);
   expect(resumed.checkpoint().sources[0]!.trips[0]!.transit.position).toEqual(exit);
 });
+
+
+test('a bound exit detour continues from its checkpoint when an ordinary leg becomes reserved',() => {
+  const input = startupHomeInput(),source = input.sources[0]!,route = source.motion.routes[0]!;
+  const exit = route.empty.path[0]!,detour = { ...exit,y: 24 };
+  route.exitDetour = { empty: { ...route.empty,path: [detour,route.empty.path[1]!] } };
+  source.motion.terrain = [...source.motion.terrain,{ position: detour,rate: 2 }];
+  const request = 'new-miner',spawn = input.spawning.spawns[0]!;
+  input.spawning.requests = [{ id: request,name: request,owner: 'home',room: 'W0N1',body: ['carry','move','work'],
+    priority: 1,readyAt: 6,expiresAt: 30,placement: { spawn: spawn.id,exit } }];
+  input.spawning.cash.homeEnergy = 200;
+  input.spawning.funding = { capacity: 200,initialEnergy: 200,refills: [] };
+  source.requests = [request];
+  source.project.workers = [{ request,travelTicks: 2,retireTicks: 3 }];
+  const project = createStartupHomeProject(input);
+  project.advance(9);
+  const saved = project.checkpoint(),trip = saved.sources[0]!.trips[0]!;
+  expect(trip).toMatchObject({ detouring: true,leg: 'empty',transit: { position: detour,index: 1 } });
+  const restored = createStartupHomeProject(input,saved);
+  project.advance(1); restored.advance(1);
+  expect(restored.checkpoint()).toEqual(project.checkpoint());
+  expect(restored.checkpoint().sources[0]!.trips[0]).toMatchObject({ detouring: true,transit: { position: route.empty.path[1],index: 2 } });
+});

@@ -96,11 +96,29 @@ function finishJoint({ source,epoch,start,end,encoded,frames }: Opening) {
   if (frames.length !== end-start) return { ...window,status: 'deferred' as const,reason: 'missing-native-frames' };
   const input = decodeHomeJobInput(encoded);
   const traffic = { ...input,outsideTraffic: frames };
-  const withTraffic = replayPrefix(traffic,epoch,end);
-  const through = withTraffic.status === 'ready' ? end : withTraffic.tick;
-  const prefix = withTraffic.status === 'ready' ? withTraffic : replayPrefix(traffic,epoch,through);
+  const fixed = withoutExitDetours(traffic);
+  const withTraffic = replayPrefix(traffic,epoch,end),fixedTraffic = replayPrefix(fixed,epoch,end);
+  const through = Math.min(replayedThrough(withTraffic,end),replayedThrough(fixedTraffic,end));
+  const prefix = comparablePrefix(traffic,withTraffic,epoch,end,through);
+  const fixedPrefix = comparablePrefix(fixed,fixedTraffic,epoch,end,through);
   const baseline = replayPrefix(input,epoch,through);
-  return { ...window,status: 'captured' as const,through,baseline,withTraffic,prefix,frames };
+  return { ...window,status: 'captured' as const,through,baseline,withTraffic,prefix,fixedTraffic,fixedPrefix };
+}
+
+function withoutExitDetours(input: StartupHomeProjectInput): StartupHomeProjectInput {
+  const sources = input.sources.map(source => {
+    const routes = source.motion.routes.map(({ request,approach,empty,loaded }) => ({ request,approach,empty,loaded }));
+    return { ...source,motion: { ...source.motion,routes } };
+  });
+  return { ...input,sources };
+}
+
+function replayedThrough(result: ReturnType<typeof replayPrefix>,end: number): number {
+  return result.status === 'ready' ? end : result.tick;
+}
+
+function comparablePrefix(input: StartupHomeProjectInput,result: ReturnType<typeof replayPrefix>,epoch: number,end: number,through: number) {
+  return through === end && result.status === 'ready' ? result : replayPrefix(input,epoch,through);
 }
 
 function replayPrefix(input: StartupHomeProjectInput,epoch: number,end: number) {

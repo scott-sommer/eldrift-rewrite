@@ -7,6 +7,7 @@ import type { Position } from '../step';
 import type { TransitPlan, TransitState } from './model';
 export interface TransitFramePorts {
   outsideRequests?: readonly TrafficRequest[];
+  routeTileReserved?:(unit: string,position: Position) => boolean;
   legal: (request: TrafficRequest) => boolean;
   terrain: (position: Position) => 1 | 2 | 10;
 }

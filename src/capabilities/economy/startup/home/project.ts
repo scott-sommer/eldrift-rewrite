@@ -21,9 +21,10 @@ export function createStartupHomeProject(raw: StartupHomeProjectInput,checkpoint
   const input = prepareStartupHomeProject(raw),horizon = input.spawning.cash.horizon;
   const { saved,timeline,sink,births,outside,sources,due } = openStartupHomeState(input,checkpoint);
   let tick = saved?.tick ?? 0,binding = saved?.binding;
-  const permitsExit = createPlannedExitGuard(input.spawning.requests);
+  const reservedExit = createPlannedExitGuard(input.spawning.requests);
   const ports = { legal: (request: TrafficRequest) => input.terrain.has(tileKey(request.to)) &&
-    input.terrain.has(tileKey(request.via ?? request.to)) && permitsExit(request,births,tick),
+    input.terrain.has(tileKey(request.via ?? request.to)) && !reservedExit(request.unit,request.to,births,tick),
+    routeTileReserved: (unit: string,position: TrafficRequest['to']) => reservedExit(unit,position,births,tick),
     terrain(position: Parameters<typeof tileKey>[0]) { const fact = input.terrain.get(tileKey(position)); if (!fact) throw new Error('Missing home terrain'); return fact.rate; } };
   function step(): void {
     const added = timeline.begin(tick); births.push(...added); sink.prepare(tick);
