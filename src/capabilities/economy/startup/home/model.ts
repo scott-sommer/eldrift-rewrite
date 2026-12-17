@@ -31,6 +31,7 @@ export interface StartupHomeCourierDispatch {
 export interface StartupHomeProjectInput {
   spawning: StartupSpawnInput;
   sink: StartupDeliveryInput['homeSink'];
+  competingBirths?: readonly string[];
   household?: StartupDeliveryInput['household'];
   sources: readonly StartupHomeSourceInput[];
   avoidOccupiedCourierGoals?: true;

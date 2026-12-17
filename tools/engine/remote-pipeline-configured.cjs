@@ -1,3 +1,4 @@
+const { verifyScheduledExpenses } = require('./pipeline-scheduled-expenses.cjs');
 const { selectJointExpenseApproval } = require('./pipeline-joint-expense.cjs');
 const { summarizeJointCpu } = require('./pipeline-joint-cpu.cjs');
 const { compareJointTrajectory } = require('./pipeline-joint-trajectory.cjs');
@@ -40,12 +41,15 @@ function verifyJointAdmission(memory,evidence) {
   assert.ok(approval,'must publish an approval with a paid peer through production');
   assert.ok(trace.some(row => row.phase === 'joint:ready' && row.tick <= approval.approvedAt),'joint readiness must precede publication');
   assert.ok(approval.births.length > 0);
+  if (memory.pipelineScheduledExpensesMode) verifyScheduledExpenses(memory,evidence.nativeJointAdmission,approval);
   if (memory.pipelineJointMultiRoom) {
     const others = approvals.filter(row => row.room !== approval.room);
     assert.ok(others.some(row => approval.paidSources.includes(row.source)),
       'joint approval must account for a paid cohort from a different remote room');
   }
   for (const birth of approval.births) {
+    const local = memory.pipelineScheduledExpenses?.find(expense => expense.name === birth.request);
+    if (local) continue;
     const actual = memory.pipelineBirths[birth.request];
     assert.ok(actual,'expected a paid native birth '+birth.request);
     assert.equal(actual.cost,birth.cost);

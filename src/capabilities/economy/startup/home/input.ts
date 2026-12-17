@@ -35,7 +35,7 @@ export function* prepareStartupHomeProjectStages(raw: StartupHomeProjectInput) {
   if (spawning.cash.openingAssets !== undefined && spawning.cash.openingAssets !== openingAssets) throw new Error('Home opening inventory mismatch');
   spawning.cash.openingAssets = openingAssets;
   validateNames(sources.map(source => source.input),spawning.requests.flatMap(request => [request.name,request.id]));
-  return { spawning,sink,household,sources,...prepareHomeTraffic(raw,sources,spawning.cash.horizon) };
+  return { spawning,sink,household,sources,competingBirths: new Set(raw.competingBirths ?? []),...prepareHomeTraffic(raw,sources,spawning.cash.horizon) };
 }
 function prepareHomeTraffic(raw: StartupHomeProjectInput,sources: readonly { motion: ReturnType<typeof prepareStartupProjectMotion> }[],horizon: number) {
   const terrain = jointTerrain([...sources.map(source => source.motion),{ terrain: raw.outsideMotion?.terrain ?? [],routes: [] }]);
@@ -69,10 +69,21 @@ function validateNames(inputs: readonly import('../delivery-model').StartupDeliv
 
 function validateRequestOwners(raw: StartupHomeProjectInput): void {
   const remote = raw.sources.flatMap(source => source.requests);
-  const household = [...(raw.household?.redistribution.trips.map(trip => trip.request) ?? []),...(raw.household?.labor?.jobs.map(job => job.request) ?? [])];
-  const owners = new Set([...remote,...household]);
-  if (household.some(id => remote.includes(id)) || raw.spawning.requests.some(request => !owners.has(request.id))) throw new Error('Unowned or shared home spawn request');
+  const household = new Set([...(raw.household?.redistribution.trips.map(trip => trip.request) ?? []),...(raw.household?.labor?.jobs.map(job => job.request) ?? [])]);
+  const competing = raw.competingBirths ?? [];
+  const owners = new Set([...remote,...household,...competing]);
+  if (owners.size !== remote.length+household.size+competing.length || raw.spawning.requests.some(request => !owners.has(request.id))) {
+    throw new Error('Unowned or shared home spawn request');
+  }
+  validateCompetingBirths(raw,competing);
   for (const source of raw.sources) validateSourceWork(source);
+}
+
+function validateCompetingBirths(raw: StartupHomeProjectInput,competing: readonly string[]): void {
+  for (const id of competing) {
+    const request = raw.spawning.requests.find(row => row.id === id);
+    if (!request?.placement || !request.body.length || !request.body.every(part => part === 'move')) throw new Error('Invalid competing home birth');
+  }
 }
 function validateSourceWork(source: StartupHomeProjectInput['sources'][number]): void {
     if (!Number.isSafeInteger(source.containerCapacity) || source.containerCapacity < 1 || source.containerCapacity > 1000000) throw new Error('Invalid startup container capacity');

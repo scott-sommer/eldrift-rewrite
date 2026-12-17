@@ -114,7 +114,8 @@ function assembleStartupHomeProject(input: ReturnType<typeof prepareStartupHomeP
         const credit = Math.min(result.opening.constructionEnergyFromOpening,source.input.project.remainingProgress);
         return { id: source.id,...result,trips: source.trips,projectReturn: startupHomeSourceReturn(source.input,births,source.settled,result.construction.completeAt,credit) };
       });
-      return copyPlain({ through: tick,spawning,sink: sink.result(),sources: results });
+      const competingBirthEnergy = births.reduce((sum,birth) => sum+(input.competingBirths.has(birth.request) ? birth.cost : 0),0);
+      return copyPlain({ through: tick,spawning,competingBirthEnergy,sink: sink.result(),sources: results });
     },
   };
 }

@@ -107,12 +107,24 @@ function bindHome(drafts: readonly StartupDeliveryInput[],sourceIds: readonly st
   const sources = drafts.map((input,index) => sourceInput(sourceIds[index]!,input));
   const requests = sources.flatMap((source,index) => drafts[index]!.project.spawning.requests.filter(request => source.requests.includes(request.id)));
   const owned = new Set(requests.map(request => request.id));
-  if (owned.size !== requests.length || drafts.some(input => input.project.spawning.requests.some(request => !owned.has(request.id)))) return deferred('home-motion-requests');
+  const competing = competingRequests(drafts,owned);
+  if (owned.size !== requests.length || !competing) return deferred('home-motion-requests');
   const restored = drafts.reduce((sum,draft) => sum+bookedSinkSpace(draft),0);
   const sink = { ...common.sink,freeCapacity: common.sink.freeCapacity+restored };
   if (sink.freeCapacity > freeCapacity) return deferred('home-motion-capacity');
-  const input: StartupHomeProjectInput = { spawning: { ...common.spawning,requests },sink,sources };
+  const input: StartupHomeProjectInput = { spawning: { ...common.spawning,requests: [...requests,...competing] },sink,sources,
+    ...(competing.length ? { competingBirths: competing.map(request => request.id) } : {}) };
   return { status: 'captured' as const,observedAt,input };
+}
+
+/** Calendared placement prices spawn time and bank cost. Productive local bodies need their own motion and work model. */
+function competingRequests(drafts: readonly StartupDeliveryInput[],owned: ReadonlySet<string>) {
+  const external = (draft: StartupDeliveryInput) => draft.project.spawning.requests.filter(request => !owned.has(request.id));
+  const requests = external(drafts[0]!);
+  if (requests.some(request => !request.placement || !request.body.every(part => part === 'move') || request.admission)) return;
+  const signature = JSON.stringify(requests);
+  if (drafts.slice(1).some(draft => JSON.stringify(external(draft)) !== signature)) return;
+  return requests;
 }
 
 function homeEconomy(input: StartupDeliveryInput) {

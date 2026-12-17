@@ -13,7 +13,7 @@ export function assessStartupHomeSource(result: HomeResult,source: string,horizo
   if (!selected) throw new Error('Missing home assessment source');
   const { cash } = result.spawning;
   const attributedBirths = result.sources.reduce((sum,candidate) => sum+candidate.projectReturn.birthEnergy,0);
-  if (cash.birthEnergy !== attributedBirths || cash.homeConstructionEnergy > 0 || cash.upkeepEnergy > 0) {
+  if (cash.birthEnergy !== attributedBirths+result.competingBirthEnergy || cash.homeConstructionEnergy > 0 || cash.upkeepEnergy > 0) {
     return { status: 'deferred' as const,reason: 'unattributed-home-cost' as const };
   }
   const assessment = assessStartupProject({ construction: selected.construction,delivery: selected.delivery,

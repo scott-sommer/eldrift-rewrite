@@ -348,3 +348,23 @@ test('couriers from different remote rooms compete with home construction for on
   expect(spawning.cash).toMatchObject({ birthEnergy: 100,homeConstructionEnergy: 55,endingEnergy: 95 });
   expect(sources.map(source => source.projectReturn.birthEnergy)).toEqual([100,0]);
 });
+
+test('a calendared competing birth consumes shared capital once and has no source return',() => {
+  const input = startupHomeBirthInput();
+  const request = { id: 'local',name: 'local',owner: 'local',room: input.spawning.room,body: ['move'] as ['move'],
+    priority: -100,readyAt: 0,expiresAt: 30,
+    placement: { spawn: input.spawning.spawns[0]!.id,exit: { room: input.spawning.room,x: 20,y: 20 } } };
+  input.spawning.requests = [...input.spawning.requests,request];
+  input.spawning.cash.homeEnergy += 50;
+  input.competingBirths = [request.id];
+  const project = createStartupHomeProject(input);
+  project.advance(5);
+  const restored = createStartupHomeProject(input,JSON.parse(JSON.stringify(project.checkpoint())));
+  restored.advance(31);
+  const result = restored.result();
+  expect(result.spawning.births[0]).toMatchObject({ request: 'local',startAt: 0,cost: 50 });
+  expect(result.spawning.cash.birthEnergy).toBe(150);
+  expect(result.competingBirthEnergy).toBe(50);
+  expect(result.sources.reduce((sum,source) => sum+source.projectReturn.birthEnergy,0)).toBe(100);
+  expect(() => createStartupHomeProject({ ...input,competingBirths: [] })).toThrow('Unowned or shared');
+});

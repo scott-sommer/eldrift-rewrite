@@ -433,6 +433,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (jointReceiptHorizon) modules.main += '\nMemory.pipelineJointReceiptMode = true;';
   const jointMultiRoom = jointReceiptHorizon && process.argv.includes('--joint-multi-room');
   if (jointMultiRoom) modules.main += '\nMemory.pipelineJointMultiRoom = true;';
+  if (jointMultiRoom && process.argv.includes('--joint-scheduled-expenses')) modules.main += '\nMemory.pipelineScheduledExpensesMode = true;';
   if (jointMultiRoom && process.argv.includes('--joint-expense')) modules.main += '\nMemory.pipelineJointExpenseMode = true;';
   if (jointMultiRoom && process.argv.includes('--joint-withdraw-room')) modules.main += '\nMemory.pipelineJointWithdrawalMode = true;';
   const jointLateReset = jointReceiptHorizon && process.argv.includes('--joint-late-reset');
