@@ -100,6 +100,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "ea53c3cc545c7ca0c5fa25622f7b6bfcb8cfbcffbcf6343d9a41da59eb8439e3",
       "uncompressedSha256": "96a043a823690f28228ad9e4d4eabb13d8c12d2c22f5a8c03af235975bf4eb0e"
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing",
+      "nativeSource": "597c19abbe7e1c694cccf156790b50ed05e4f372",
+      "expectedStatus": "failed",
+      "bundleSha256": "cdaa1ce50cac72827b275ef69f93718947f14b22176b01b89354d0e1679d874c",
+      "rawFile": "docs/evidence/startup-native-actor-slices.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "fd67a566f41f3738df288351084d2bf2a5a6e6e20d82d9b77c3aa62266f59e6c",
+      "uncompressedSha256": "a8e76ca0f801ec4538a3ec508c10fadc2fc8b57bb809630d9640219fee0038e8"
     }
   ]
 }
