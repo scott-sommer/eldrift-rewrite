@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { startupDeliveryInput } from '../fixtures/startup-delivery';
-import { forecastStartupProject, createStartupProject } from '../../src/capabilities/economy/startup/project';
+import { forecastStartupProject, createStartupProject, restoreStartupProject } from '../../src/capabilities/economy/startup/project';
 import { forecastStartupDelivery } from '../../src/capabilities/economy/startup/delivery';
 function earningInput() {
   const view = startupDeliveryInput(); view.project.source.energy = 1000; view.project.source.capacity = 1000; view.project.spawning.cash.horizon = 150;
@@ -112,4 +112,26 @@ test('household recovery waits for actual construction readiness rather than cla
   view.project.spawning.cash.flows = [...view.project.spawning.cash.flows,{ id: 'expense',kind: 'upkeep',energy: 600,firstTick: 12,interval: null,occurrences: 1 }];
   const interrupted = forecastStartupProject(view);
   expect(interrupted.spawning.cash.firstRecoveryAt).toBe(1); expect(interrupted.cash.firstRecoveryAt).toBeNull();
+});
+
+test('a skipped miner visit retains cargo and persists through a checkpoint', () => {
+  const input = startupDeliveryInput();
+  input.project.remainingProgress = 0;
+  const baseline = createStartupProject(input);
+  baseline.advance(12);
+  const frames = [10], constrained = { ...input,minerUnavailableAt: frames };
+  const project = createStartupProject(constrained);
+  project.advance(12);
+  const cargo = baseline.checkpoint().delivery.minerCargoEnergy;
+  expect(cargo).toBeGreaterThan(2);
+  expect(project.checkpoint().delivery.minerCargoEnergy).toBe(cargo-2);
+  expect(project.checkpoint().delivery.unusedMinerCargoEnergy).toBe(0);
+  const saved = JSON.parse(JSON.stringify(project.checkpoint()));
+  const restored = restoreStartupProject(constrained,saved);
+  frames.push(11);
+  expect(() => restoreStartupProject(constrained,saved)).toThrow();
+  project.advance(100);
+  restored.advance(100);
+  expect(restored.result()).toEqual(project.result());
+  expect(() => createStartupProject({ ...input,minerUnavailableAt: [10,10] })).toThrow('Invalid startup miner availability');
 });

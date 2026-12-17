@@ -51,6 +51,7 @@ export function initialStartupDelivery(construction: StartupConstructionForecast
 }
 
 function validateDeliveryMode(input: StartupDeliveryInput): void {
+  if (input.minerUnavailableAt !== undefined) throw new Error('Miner availability requires the forward startup project');
   if (input.motion !== undefined) throw new Error('Physical courier motion requires the forward startup project');
   if (input.household !== undefined) throw new Error('Household transfers require the forward startup project');
   if (input.initial !== undefined) throw new Error('Initial workforce requires the forward startup project');

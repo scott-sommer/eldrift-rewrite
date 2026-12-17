@@ -16,11 +16,13 @@ export class StartupProjectSource {
   readonly construction;
   readonly delivery;
   readonly opening;
+  private readonly minerUnavailableAt: ReadonlySet<number>;
   private nextTick: number;
   private pending = false;
   private previousMiner: string | undefined;
   constructor(private readonly input: StartupDeliveryInput,saved?: StartupSourceState) {
     this.nextTick = saved?.tick ?? 0;
+    this.minerUnavailableAt = new Set(input.minerUnavailableAt);
     this.container = createStartupContainer(input.container,saved?.container);
     this.construction = saved?.construction ?? initialStartupConstruction(input.project);
     this.delivery = saved?.delivery ?? initialStartupDelivery(this.construction);
@@ -42,10 +44,11 @@ export class StartupProjectSource {
     this.pending = true;
     const building = this.construction.completeAt === null;
     this.switchMiner(wave?.request,building); this.opening.activate(wave?.request,tick);
+    const acting = this.minerUnavailableAt.has(tick) ? undefined : wave;
     let deposit = 0;
-    if (building && wave) this.build(wave,tick);
-    else deposit = this.station(wave,tick);
-    return { finish: () => this.finish(tick,wave,building,deposit) };
+    if (building && acting) this.build(acting,tick);
+    else deposit = this.station(acting,tick);
+    return { finish: () => this.finish(tick,acting,building,deposit) };
   }
   private finish(tick: number,wave: StartupBuildWave | undefined,building: boolean,deposit: number): void {
     if (!this.pending || tick !== this.nextTick) throw new Error('Invalid source frame phase');
