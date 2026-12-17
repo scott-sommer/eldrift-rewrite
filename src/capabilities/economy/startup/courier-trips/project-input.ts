@@ -1,4 +1,4 @@
-import { prepareCourierDetours } from './exit-detour';
+import { prepareCourierDetours,prepareDetour } from './exit-detour';
 import { prepareCourierOpenings,physicalCourierIdentity } from './project-openings';
 import { validateCourierRoute } from './validation';
 import { createTransitPlan } from '../../../movement/transit/plan';
@@ -23,7 +23,7 @@ export function prepareStartupProjectMotion(input: StartupDeliveryInput): Startu
     if (plans.some(plan => plan.unit !== route.request || plan.owner !== request.owner || plan.recovery !== recovery)) throw new Error('Physical courier body/owner mismatch');
     const prepared = { request: route.request,approach: createTransitPlan(route.approach),empty: createTransitPlan(route.empty),loaded: createTransitPlan(route.loaded) };
     validateCourierRoute({ ...prepared,activeAt: 0 });
-    return { ...prepared,...(route.exitDetour ? { exitDetour: prepareCourierDetours(prepared,route.exitDetour) } : {}),
+    return { ...prepared,...(route.depotDetour ? { depotDetour: prepareDetour(prepared.empty,route.depotDetour) } : {}),...(route.exitDetour ? { exitDetour: prepareCourierDetours(prepared,route.exitDetour) } : {}),
       ...(route.collectionDetour ? { collectionDetour: prepareCourierDetours(prepared,route.collectionDetour) } : {}) };
   });
   return { ...motion,routes,...(openings ? { openings } : {}) };

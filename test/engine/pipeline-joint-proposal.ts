@@ -82,8 +82,8 @@ function project({ proposal,source,epoch,input,policy,compileTiming }: Candidate
     ? compareMiner(proposal,input,result.spawning.births) : undefined;
   if (prospectiveMiner) seedPlannedMiner(prospectiveMiner);
   const control = createStartupHomeProject({ ...input,sources: input.sources.map(group => ({ ...group,
-    motion: { ...group.motion,routes: group.motion.routes.map(({ request,approach,empty,loaded,exitDetour }) =>
-      ({ request,approach,empty,loaded,...(exitDetour ? { exitDetour } : {}) })) } })) });
+    motion: { ...group.motion,routes: group.motion.routes.map(({ request,approach,empty,loaded,exitDetour,depotDetour }) =>
+      ({ request,approach,empty,loaded,...(exitDetour ? { exitDetour } : {}),...(depotDetour ? { depotDetour } : {}) })) } })) });
   control.advance(horizon+1);
   const fixedCollectionAssessment = assessStartupHomeSource(control.result(),source,horizon,policy);
   return { status: 'ready' as const,source,epoch,horizon,compileTiming,prospectiveMiner,frames,tail,fixedCollectionAssessment,bank: result.spawning.cash,assessment: assessStartupHomeSource(result,source,horizon,policy),

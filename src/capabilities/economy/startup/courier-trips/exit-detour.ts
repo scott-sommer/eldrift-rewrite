@@ -8,6 +8,7 @@ type CourierDetours = NonNullable<StartupCourierRoutes['exitDetour']>;
 type Reservation = (unit: string,position: Position) => boolean;
 export function detourPlan(route: StartupCourierRoutes,leg: StartupCourierTrip['leg'],kind: NonNullable<StartupCourierTrip['detouring']>): TransitPlan | undefined {
   if (leg !== 'empty' && leg !== 'loaded') return undefined;
+  if (kind === 'depot') return leg === 'empty' ? route.depotDetour : undefined;
   return (kind === true ? route.exitDetour : route.collectionDetour)?.[leg];
 }
 
@@ -16,7 +17,7 @@ export function prepareCourierDetours(route: Pick<StartupCourierRoutes,'empty' |
     ...(detours.loaded ? { loaded: prepareDetour(route.loaded,detours.loaded) } : {}) };
 }
 
-function prepareDetour(base: TransitPlan,detour: TransitPlan): TransitPlan {
+export function prepareDetour(base: TransitPlan,detour: TransitPlan): TransitPlan {
   const plan = createTransitPlan(detour);
   if (!plan.path.length || !withinRange(plan.origin,base.origin,0) || !withinRange(plan.path.at(-1)!,base.path.at(-1)!,0)) throw new Error('Courier detour endpoints mismatch');
   const context = (item: TransitPlan) => [item.unit,item.order,item.owner,item.priority,item.weight,item.recovery,item.group];

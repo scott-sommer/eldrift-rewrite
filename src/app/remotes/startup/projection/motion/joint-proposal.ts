@@ -1,3 +1,4 @@
+import { bindDepotDetours } from './depot-detour';
 import { bindCollectionDetours } from './collection-detour';
 import { createStartupApprovals } from '../../../../../features/remotes/startup/approvals/catalog';
 import { createNativeStartupHomeMotionProjection } from './home-project';
@@ -40,8 +41,11 @@ export function compileNativeJointProposal(state: StatePort,structures: StartupS
   phase?.('home-projection');
   if (projected.status !== 'ready') return projected;
   const peers = groups.slice(1).map(group => group.quote.plan.collection);
-  const sources = projected.input.sources.map(source => source.id === quote.plan.source
-    ? { ...source,motion: bindCollectionDetours(state,quote,source.motion,peers,config.remoteMaximumPathOps,guard) } : source);
+  const sources = projected.input.sources.map(source => {
+    const motion = source.id === quote.plan.source
+      ? bindCollectionDetours(state,quote,source.motion,peers,config.remoteMaximumPathOps,guard) : source.motion;
+    return { ...source,motion: bindDepotDetours(state,motion,guard) };
+  });
   phase?.('collection-detours');
   return { ...projected,input: { ...projected.input,sources } };
 }
