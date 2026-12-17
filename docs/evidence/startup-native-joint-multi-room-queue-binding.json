@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Binding invalidation when the scout left the newly approved second room",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-multi-room-queue-binding",
+      "nativeSource": "36af1a268c22977c5570c92eed866aa38243b1a9",
+      "expectedStatus": "failed",
+      "workingTreeModified": false,
+      "bundleSha256": "4e1be0a1b84ef08d169cf8b1b008f566923d8db4d0070a5eb2ee816aa92dadc6",
+      "rawFile": "docs/evidence/startup-native-joint-multi-room-queue-binding.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "140be41a23d5d7ddc5ccc14012cbd9ab3738b0c101c5624f889104e4bcded24c",
+      "uncompressedSha256": "7278e138f9f4f3818d0c3b136f5e8a34d875042641624ce451687cd035018bfa"
+    }
+  ]
+}

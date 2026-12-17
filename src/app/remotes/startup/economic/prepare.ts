@@ -18,14 +18,7 @@ import type { StartupStructures, RemoteStartupProbe } from '../model';
 type StartupGuard = () => boolean;
 export function prepareEconomicCohort(state: StatePort, structures: StartupStructures, profile: Readonly<RemoteFleetProfile>, config: Readonly<RuntimeConfig>, guard: StartupGuard, trace: RemoteStartupProbe, staging: EconomicProposalStaging, readApproval: EconomicApprovalReader,joint?: EconomicJointAdmission,publishRoutes?: PublishJointRoutes): boolean {
   trace(profile,'prepare:enter');
-  const approvals = createStartupApprovals(state,profile.home), approved = approvedEconomicContext(state,profile,config,readApproval);
-  if (approved) {
-    const maintained = createStartupCohortMaintenance(state,profile.home,approvals.result)(approved,new Set(Object.keys(Game.creeps)));
-    if (maintained.status === 'invalid') {
-      const reason = maintained.reason === 'binding' && !approved.peersCurrent ? 'paid-peer' : maintained.reason;
-      trace(profile,'cohort:invalid:'+reason);
-    } else if (!missingStartupBirths(state,profile,config)) return true;
-  }
+  if (keepApprovedCohort(state,profile,config,readApproval,trace)) return true;
   const resumed = staging.resume(profile,Game.time,config.remoteStartupFrames,guard);
   trace(profile,'staging:'+resumed); if (resumed !== 'missing') return false;
   const pending = pendingEconomicContext(state,profile,config,guard);
@@ -44,6 +37,20 @@ export function prepareEconomicCohort(state: StatePort, structures: StartupStruc
   const accepted = advanceEconomicProposal(state,profile.home,pending,config,guard,joint,(phase,report) => trace(profile,phase,undefined,report),publishRoutes);
   trace(profile,accepted ? 'advance:accepted' : 'advance:waiting'); return accepted;
 }
+function keepApprovedCohort(state: StatePort,profile: Readonly<RemoteFleetProfile>,config: Readonly<RuntimeConfig>,
+  readApproval: EconomicApprovalReader,trace: RemoteStartupProbe): boolean {
+  const approved = approvedEconomicContext(state,profile,config,readApproval);
+  if (!approved) return false;
+  const approvals = createStartupApprovals(state,profile.home);
+  const maintained = createStartupCohortMaintenance(state,profile.home,approvals.result)(approved,new Set(Object.keys(Game.creeps)));
+  if (maintained.status === 'current') return !missingStartupBirths(state,profile,config);
+  if (maintained.cancelled.length) {
+    const reason = maintained.reason === 'binding' && approved.paidPeerRefusal ? 'paid-peer' : maintained.reason;
+    trace(profile,'cohort:invalid:'+reason);
+  }
+  return false;
+}
+
 export function canStartHomeJob(state: StatePort, profile: Readonly<RemoteFleetProfile>): boolean {
   if (startupQueueHasUnpaidCohort(state,profile.home,Game.time,observeStartupBirths)) return false;
   const record = createStartupPlanningJob(state,profile.home).read(); if (record.clock === Game.time) return false;

@@ -37,7 +37,7 @@ function executionContext(state: StatePort, job: StartupPlanningContext & { inpu
   const query = { room,source,generation,binding,observedAt,expiresAt,tick: Game.time,input };
   const peersCurrent = paidHomeCurrent(state,input.shared,config);
   const currentBinding = peersCurrent ? createNativeStartupExecutionBinding(state)(quote.plan,rooms,config,policy) ?? '' : '';
-  return { query,quote,rooms: [...rooms],policy,binding: currentBinding,peersCurrent,
+  return { query,quote,rooms: [...rooms],policy,binding: currentBinding,...(!peersCurrent && { paidPeerRefusal: true as const }),
     tick: Game.time,births: observeStartupBirths(input.project.spawning.requests) };
 }
 export type EconomicExecutionContext = NonNullable<ReturnType<typeof approvedEconomicContext>> & { planning?: StartupPlanningInspection };
