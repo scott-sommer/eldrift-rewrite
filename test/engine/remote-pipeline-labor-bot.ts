@@ -1,3 +1,4 @@
+import { captureOpeningMotion,finishOpeningMotion } from './pipeline-approval-motion';
 import type { RemoteStartupProbe } from '../../src/app/remotes/startup/model';
 import { captureCourierVisit } from './pipeline-courier-dispatch';
 import { observeSharedTraffic,sharedMotionMovement } from './pipeline-shared-motion';
@@ -34,7 +35,8 @@ export function loop(): void {
 function startupTraceOptions() {
   const memory = Memory as ConfiguredPipelineMemory;
   if (memory.pipelineConfiguredVariant === 'shared') {
-    const remoteStartupProbe: RemoteStartupProbe = (profile,phase) => {
+    const remoteStartupProbe: RemoteStartupProbe = (profile,phase,proposal) => {
+      if (proposal) captureOpeningMotion(state,proposal);
       captureCourierVisit(profile,phase);
       if (memory.pipelineConfiguredTraceMode) captureStartupTrace(profile,phase);
     };
@@ -75,6 +77,7 @@ function before(): void {
   }
 }
 function probe(): Record<string,unknown> {
+  finishOpeningMotion();
   recordCalibrationFrame();
   const proof = (Memory as PipelineLaborMemory).pipelineLabor!, worker = Game.creeps[proof.proposal.input.request.name];
   if (worker) {

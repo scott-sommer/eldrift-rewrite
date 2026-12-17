@@ -33,6 +33,13 @@ function verifySharedReceipts(memory,evidence) {
       couriers: compareCourierReceipts(approval.receipts,actual) };
   });
   evidence.sharedHome.comparisons = comparisons;
+  evidence.sharedHome.approvalMotionComparisons = (memory.pipelineApprovalMotion ?? []).flatMap(candidate => {
+    const approval = memory.pipelineSharedApprovals.find(row => row.source === candidate.source && row.observedAt === candidate.epoch);
+    if (!approval || candidate.status !== 'ready') return [];
+    const actual = observed.filter(row => row.source === candidate.source && row.tick <= approval.cutoff);
+    return [{ source: candidate.source,epoch: candidate.epoch,scalar: compareCourierReceipts(approval.receipts,actual),
+      physical: compareCourierReceipts(candidate.receipts,actual) }];
+  });
   for (const comparison of comparisons) {
     assert.deepEqual(comparison.receipts.actual,comparison.receipts.predicted,'Every source settled receipt frame and amount must match its prospective calendar');
   }

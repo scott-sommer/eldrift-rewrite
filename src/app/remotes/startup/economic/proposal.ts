@@ -30,5 +30,6 @@ export function prepareEconomicProposal(state: StatePort, structures: StartupStr
   if (query.observedAt+config.remoteStartupPlanningLead >= query.expiresAt) return undefined;
   const selections = createStartupSelections(state,profile.home);
   if (!selections.publish(selections.read().revision,Game.time,{ generation: profile.generation,binding,expiresAt: query.expiresAt,quote })) return undefined;
+  trace(profile,'proposal:selected',{ quote,births,input: projected.input });
   return query;
 }

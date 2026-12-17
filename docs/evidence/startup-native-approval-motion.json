@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Physical courier route candidate replay from two live economic proposal observations",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-approval-motion",
+      "nativeSource": "73b76cff205ace00378a6a8b4b4a073fde64dc44",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "56fd1a6fa7f64d3ef51e40b806c655dcf395f405804469366b874a2dfcd48919",
+      "rawFile": "docs/evidence/startup-native-approval-motion.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1cca93271378133acd56963bb48afbe007823fef5bd4c2836ff6b5d340f6b072",
+      "uncompressedSha256": "13c46c28fc1e3cd97a69974415d4f182af98d2fe68598195fa76c6221de3af03"
+    }
+  ]
+}

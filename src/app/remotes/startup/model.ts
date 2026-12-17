@@ -12,7 +12,12 @@ export type StartupSurvey = (room: string,source: string) => SourceStartupSurvey
 
 /** Undefined permits ordinary allocation; null defers births; placement binds a selected origin. */
 export type RemoteBirthSelection = SpawnPlacement | null | undefined;
-export type RemoteStartupProbe = (profile: Readonly<RemoteFleetProfile>, phase: string) => void;
+export interface RemoteStartupProposalObservation {
+  readonly quote: import('./projection/motion/model').NativeMotionQuote;
+  readonly births: readonly import('./projection/model').StartupBirthProposal[];
+  readonly input: import('../../../capabilities/economy/startup/delivery-model').StartupDeliveryInput;
+}
+export type RemoteStartupProbe = (profile: Readonly<RemoteFleetProfile>, phase: string, proposal?: RemoteStartupProposalObservation) => void;
 export interface RemoteFleetBirthPolicy {
   trace?: RemoteStartupProbe;
   /** Cohort identity persists on each request; losing the reader must never remove its final fence. */
