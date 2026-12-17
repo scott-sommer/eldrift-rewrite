@@ -26,6 +26,10 @@ export const defense = createPatrolOperator(createMemoryPort(() => Memory));
 export const signing = createSignOperator(createMemoryPort(() => Memory));
 export const remotes = createNativeRemoteFlags(createMemoryPort(() => Memory));
 
+function installVassalCommand() {
+  (Game as Game & { processVassals?: typeof remotes.processVassals }).processVassals ??= remotes.processVassals;
+}
+
 function installConsoleCommands() {
   const console = Game as Game & { sendResources?: typeof terminals.sendResources; addReservation?: typeof remotes.addReservation; removeReservation?: typeof remotes.removeReservation; processMiningFlags?: typeof remotes.processMiningFlags };
   console.sendResources ??= terminals.sendResources;
@@ -36,6 +40,7 @@ function installConsoleCommands() {
 
 export function loop() {
   installConsoleCommands();
+  installVassalCommand();
   const console = Game as Game & { processPatrol?: typeof defense.processPatrol; processSignFlag?: typeof signing.processSignFlag; processClaimFlags?: typeof expansion.processClaimFlags; processBuildFlags?: typeof construction.processBuildFlags };
   console.processSignFlag ??= signing.processSignFlag;
   console.processPatrol ??= defense.processPatrol;

@@ -115,3 +115,9 @@ The named patroller uses a single-creep roster. The legacy truck and trailer for
 Place the exact `Sign` marker in a room and run `Game.processSignFlag(home)` to recruit a signer from an owned sponsor. The default text is the legacy `I will claim this soon`. Pass a second string argument for custom text up to 100 characters. The command saves the target immediately, so moving or removing the marker later does not change that request.
 
 Visible rooms with no controller, an existing sign, or an active reservation are refused at intake. The signer approaches the controller and uses shared controller action admission. The request completes only when the expected signature is observed, then the signer returns home. Use `require('main').signing.inspectSigns()` to inspect requests and `signing.cancelSign(home, target)` to cancel pending work.
+
+## Vassal registration
+
+Use `Game.processVassals()` to register a `Vassal:<sponsor>:<target>` marker placed in its target room. One owned colony can sponsor each target. An existing lease or manual request from another colony takes precedence during registration. Repeating the command preserves existing registration and the marker. Inspect or remove a registration through `require('main').remotes.inspectVassals()` and `require('main').remotes.removeVassal(home, room)`. Remove the marker as well if it should no longer be eligible for registration.
+
+Remote management considers sponsored rooms after explicit Mine and Reserve requests and ahead of discovered candidates. Existing route, safety and economic gates govern admission. The damage-based invasion and occupation lifecycle still requires implementation and engine validation.

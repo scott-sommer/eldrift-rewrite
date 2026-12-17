@@ -1,3 +1,5 @@
+import { createVassalOperator } from './remotes/management/vassal-operator';
+import { createVassalStore } from '../features/operator/vassals';
 import { legacyFlagHome } from '../core/geometry/legacy-flag-name';
 import { classifyIntelRoom } from '../features/intel/classification';
 import { createManualReservationStore } from '../features/operator/manual-reservations';
@@ -18,7 +20,13 @@ export function legacyRemoteFlagVision(home: string) {
 export function createNativeRemoteFlags(state: StatePort) {
   const mines = createManualMineStore(state), reservations = createManualReservationStore(state);
   const assignments = createRemoteAssignmentStore(state);
+  const vassals = createVassalStore(state);
+  function conflictingSponsor(room: string,home: string) {
+    const owner = assignments.owner(room,Game.time);
+    return !!owner && owner.home !== home || vassals.read().some(item => item.room === room && item.home !== home);
+  }
   return {
+    ...createVassalOperator(state),
     processMiningFlags(home?: string,config?: Readonly<RuntimeConfig>) {
       return processFlags('Mine',home,(flag,sponsor) => processMine(flag,sponsor,config));
     },
@@ -43,8 +51,8 @@ export function createNativeRemoteFlags(state: StatePort) {
       return 'awaiting-vision';
     }
     if (!availableRemote(view,home)) return 'unavailable';
-    const current = assignments.owner(room,Game.time);
-    if (current && current.home !== home || reservations.read().some(item => item.room === room && item.home !== home)) return 'conflict';
+    if (conflictingSponsor(room,home)) return 'conflict';
+    if (reservations.read().some(item => item.room === room && item.home !== home)) return 'conflict';
     const source = miningSource(flag);
     if (typeof source === 'string') return source;
     return acceptMine(flag,{ home,room,source: source.id });
@@ -53,8 +61,8 @@ export function createNativeRemoteFlags(state: StatePort) {
     if (!validReservationTarget(room,home)) return 'refused';
     const view = Game.rooms[room];
     if (view && (!view.controller || !availableRemote(view,home))) return 'unavailable';
-    const current = assignments.owner(room,Game.time);
-    if (current && current.home !== home || mines.read().some(item => item.room === room && item.home !== home)) return 'conflict';
+    if (conflictingSponsor(room,home)) return 'conflict';
+    if (mines.read().some(item => item.room === room && item.home !== home)) return 'conflict';
     return reservations.add({ room,home });
   }
   function processReserve(flag: Flag,home: string,config: Readonly<RuntimeConfig> | undefined) {
