@@ -1,6 +1,7 @@
-import { expeditions } from '../../src/main';
+import { expeditions,loop as botLoop } from '../../src/main';
 
 export function loop(): void {
+  botLoop();
   const memory = Memory as Memory & { powerBankPreview?: unknown };
   if (memory.powerBankPreview) return;
   const tick = Game.time;
