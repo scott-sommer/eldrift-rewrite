@@ -30,7 +30,7 @@ interface HomeRoutes { epoch: number; expiresAt: number; programs: ReadonlyMap<s
 
 /** Recoverable guidance for already-approved productive service. The movement dispatcher retains native legality and traffic authority. */
 export function createJointServiceRoutes(state: StatePort,movement: Pick<Movement,'move' | 'follow' | 'observedTraffic'>,
-  config: (home: string) => Readonly<RuntimeConfig>,observe?: (name: string,variant: Guidance['variant'] | 'hold') => void) {
+  config: (home: string) => Readonly<RuntimeConfig>,observe?: (name: string,variant: Guidance['variant'] | 'hold',next: TransitPlan['origin'] | undefined) => void) {
   const assignments = createRemoteAssignmentStore(state),homes = new Map<string,HomeRoutes>(),loaded = new Set<string>();
   const dispatched = new Set<string>(),recovering = new Set<string>(),fallback = new Set<string>(),directlyBlocked = new Set<string>();
   let observedAt = -1;
@@ -102,11 +102,11 @@ export function createJointServiceRoutes(state: StatePort,movement: Pick<Movemen
   }
   function follow(creep: Creep,command: MovementCommand,program: Program,next: Guidance) {
     if (program.recoveringTraffic && !isRoomBorder(movementPosition(creep.pos)) && jointGoalOccupied(creep,command.destination)) {
-      observe?.(creep.name,'hold');
+      observe?.(creep.name,'hold',next.plan.path[next.index]);
       return { status: 'blocked' as const,reason: 'incomplete-path',retryAt: Game.time+1 };
     }
     const result = movement.follow(creep,command,next.plan,next.index);
-    if (result.status === 'running') { dispatched.add(creep.id); observe?.(creep.name,next.variant); }
+    if (result.status === 'running') { dispatched.add(creep.id); observe?.(creep.name,next.variant,next.plan.path[next.index]); }
     if (result.status === 'blocked' && result.reason !== 'fatigue') directlyBlocked.add(creep.id);
     return result;
   }

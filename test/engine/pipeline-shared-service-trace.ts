@@ -1,3 +1,4 @@
+import type { Position } from '../../src/capabilities/movement/step';
 import type { NativeBotOptions } from '../../src/app/native-bot';
 import type { TrafficResolution } from '../../src/capabilities/movement/traffic/model';
 import { sharedRouteStart,sharedRouteFrames } from './pipeline-shared-route-window';
@@ -7,6 +8,14 @@ interface ServiceCall { name: string; action: string; target: string; code: numb
 let clock = -1;
 let calls: ServiceCall[] = [];
 let traffic: { tick: number; resolution: TrafficResolution } | undefined;
+let guidanceTick = -1;
+let guidance: { name: string; variant: string; step: Position | undefined }[] = [];
+
+export function recordJointGuidance(name: string,variant: string,step: Position | undefined): void {
+  if (!(Memory as ConfiguredPipelineMemory).pipelineJointReceiptMode || Game.time < 275 || Game.time > 345) return;
+  if (guidanceTick !== Game.time) { guidanceTick = Game.time; guidance = []; }
+  guidance.push({ name,variant,step });
+}
 
 export const recordJointTraffic: NonNullable<NativeBotOptions['observeMovement']> = batch => {
   if (!(Memory as ConfiguredPipelineMemory).pipelineJointReceiptMode || !enabled()) return;
@@ -30,7 +39,7 @@ export function recordSharedServiceCall(creep: Creep,action: string,target: stri
 /** Snapshot all occupants so unrelated traffic at a shared port remains visible. */
 export function observeSharedService(): Record<string,unknown> | undefined {
   if (!enabled()) return undefined;
-  return { tick: Game.time,containers: observeJointContainers(),traffic: traffic?.tick === Game.time ? traffic.resolution : undefined,calls: [...currentCalls()],units: Object.values(Game.creeps).slice(0,32).map(creep => ({
+  return { tick: Game.time,containers: observeJointContainers(),guidance: guidanceTick === Game.time ? guidance : undefined,traffic: traffic?.tick === Game.time ? traffic.resolution : undefined,calls: [...currentCalls()],units: Object.values(Game.creeps).slice(0,32).map(creep => ({
     id: creep.id,name: creep.name,owner: creep.memory.population?.owner ?? null,position: [creep.pos.roomName,creep.pos.x,creep.pos.y],
     energy: creep.store.energy,fatigue: creep.fatigue,spawning: creep.spawning,
   })) };

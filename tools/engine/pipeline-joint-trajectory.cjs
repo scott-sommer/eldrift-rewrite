@@ -28,7 +28,7 @@ function trafficWindow(frames,native,tick,before,after) {
   if (tick === undefined) return [];
   return frames.filter(frame => frame.tick >= tick-before && frame.tick <= tick+after).map(frame => {
     const observed = native.get(frame.tick);
-    return { ...frame,containers: observed?.containers ?? [],traffic: observed?.traffic ?? null,calls: observed?.calls ?? [],units: observed?.units ?? [] };
+    return { ...frame,containers: observed?.containers ?? [],traffic: observed?.traffic ?? null,guidance: observed?.guidance ?? [],calls: observed?.calls ?? [],units: observed?.units ?? [] };
   });
 }
 
