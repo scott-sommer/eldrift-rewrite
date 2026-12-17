@@ -1,6 +1,6 @@
 {
   "issue": "ED-35",
-  "scope": "Source Keeper patrol and extraction crew recruitment, replacements, observer handoff, safe recall and depot loss recovery",
+  "scope": "Source Keeper patrol and extraction recruitment, observer handoff, safe recall, and loss of depot or home",
   "native": [
     {
       "scenario": "keeper-patrol",
@@ -191,6 +191,36 @@
       "rawEncoding": "gzip",
       "rawSha256": "7c8d4b1b51f0b9433912738ebf8b86196aef831d0a145a7a96c3a6845fb14434",
       "uncompressedSha256": "8ec2e922f6e93f0e0eb57924123d7708f07f50e593027e0d5e1e2d849fcbdc30"
+    },
+    {
+      "scenario": "keeper-home-loss",
+      "nativeSource": "267677dec1b02c9e16aa79b6710f3e34b659dfde",
+      "expectedStatus": "passed",
+      "bundleSha256": "303bcc0aa4e7a84f551309228d3766774c467a09b1fa16e884052305d1a51f2d",
+      "rawFile": "docs/evidence/keeper-home-loss.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b4e1b762115db78d3d4cf18ac848e81834a03c74f1e123b32d8e8df0ed8398f3",
+      "uncompressedSha256": "594a7007528a73a35701d36b9a78d7583041563e7193aa5233bde593feeb36ec"
+    },
+    {
+      "scenario": "keeper-depot-loss-home-control",
+      "nativeSource": "267677dec1b02c9e16aa79b6710f3e34b659dfde",
+      "expectedStatus": "passed",
+      "bundleSha256": "41dca87ae2749f730ec9e7a2708f3f9ebe8db94ad7c496933e37be9718ccc8d5",
+      "rawFile": "docs/evidence/keeper-depot-loss-home-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "5c38a2e3c410ae2f9d1f67dd3b69a336c5f8b36db7bb566452731244bde0ab56",
+      "uncompressedSha256": "6884f0bb27ef2ccac6694f08bddc36a48cd5d4c68c776672ebcfdd436f73a7e5"
+    },
+    {
+      "scenario": "keeper-patrol-retreat-home-control",
+      "nativeSource": "267677dec1b02c9e16aa79b6710f3e34b659dfde",
+      "expectedStatus": "passed",
+      "bundleSha256": "45550b9ea3bd126e600ed426da8a99ad38b5817aef4decd29879fe6e42992c27",
+      "rawFile": "docs/evidence/keeper-patrol-retreat-home-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6df4c6d9339de42b5be00e97ef5a2b1760bb5d78505a66636febe21754eaf555",
+      "uncompressedSha256": "ff90f8f91cc1ebb793042d1e78c05b92288e6cd3d75765977dc2fcead4f8e547"
     }
   ]
 }
