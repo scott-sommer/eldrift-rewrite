@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Forecast depot departure outside occupancy regression and production replay",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-depot-outside-occupancy",
+      "nativeSource": "82f4e29bfcbbffaa34ef7292dfc772460cd02d67",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "0afd06a0e8fb89ce385d462315b65d9a34a248dd47a45fffcdac5c5c8301e336",
+      "rawFile": "docs/evidence/startup-native-joint-depot-outside-occupancy.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "429e60933c5914616cd4d5364ed6397ce42d63feec2a511d42dfd24ca330f50a",
+      "uncompressedSha256": "a4b3206d500d264d9c92756ac280753e7d01787c2ae98b871193c63fb9527ef2"
+    }
+  ]
+}
