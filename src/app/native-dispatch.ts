@@ -1,3 +1,6 @@
+import { createIntentAdmission } from '../persistence/intent-admission';
+import { tileKey } from '../capabilities/movement/traffic/model';
+import type { Position } from '../capabilities/movement/step';
 import { spawnExitTiles } from './spawn-exit-control';
 import { createOwnedTileClearance } from './owned-tile-clearance';
 import type { OwnedClearanceTile } from './owned-tile-clearance';
@@ -15,6 +18,7 @@ import type { StatePort } from '../persistence/versioned-state';
 /** One application-owned dispatch boundary shared by every gameplay feature. */
 export function createNativeDispatch(state: StatePort, acceptSpawn: (request: SpawnRequest) => boolean = () => true, physicalEnergy?: NativeSpawnEnergyAdmission, observeServices: () => readonly OwnedClearanceTile[] = () => [], prepareSpawnAssignments = !!physicalEnergy) {
   const arbiter = createActionArbiter(() => Game.time);
+  const portalAdmission = createIntentAdmission(state,() => Game.time);
   let services: readonly OwnedClearanceTile[] = [],exits: readonly OwnedClearanceTile[] = [];
   const movement = createMovementService(arbiter,{ avoid: name => services.filter(tile => !tile.allowed.includes(name)).map(tile => tile.position),
     permits: (unit,destination) => services.every(tile => !samePoint(tile.position,destination) || tile.allowed.some(name => Game.creeps[name]?.id === unit)) });
@@ -31,6 +35,7 @@ export function createNativeDispatch(state: StatePort, acceptSpawn: (request: Sp
   let activeTick = -1, preparedTick = -1;
   return {
     arbiter, movement, structures, controllers: createNativeControllerActions(state, arbiter),
+    reservePortalLanding(position: Position,owner: string) { return portalAdmission.admit(owner,['portal-landing:' + tileKey(position)]); },
     prepare() {
       services = observeServices(); exits = spawnExitTiles(); preparedTick = Game.time;
       if (clearExits()) activeTick = Game.time;

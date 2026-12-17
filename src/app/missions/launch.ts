@@ -45,7 +45,7 @@ function readRoles(plan: MissionPlan): readonly MissionRole[] | undefined {
 }
 
 function independentStage(kind: MissionPlan['stages'][number]['kind']): boolean {
-  return kind === 'Rally' || kind === 'Claim' || kind === 'Sign';
+  return kind === 'Rally' || kind === 'Claim' || kind === 'Sign' || kind === 'Portal';
 }
 
 function formationRoster(stages: readonly MissionPlan['stages'][number][]): readonly MissionRole[] | undefined {
