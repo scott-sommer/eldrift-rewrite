@@ -10,7 +10,7 @@ import { copyPlain } from '../../../../../core/plain-data';
 import { createStartupProject } from '../../../../../capabilities/economy/startup/project';
 import type { StartupProjectMotionInput } from '../../../../../capabilities/economy/startup/courier-trips/project-model';
 import type { StatePort } from '../../../../../persistence/versioned-state';
-import { createNativeStartupProjection } from '../native';
+import { createNativeStartupProjectionInput } from '../native';
 import type { NativeStartupProjection,NativeStartupProjectionOptions } from '../model';
 import { createNativeStartupMotionGeometry } from './native';
 import type { NativeMotionGeometry,NativeMotionQuote } from './model';
@@ -24,7 +24,7 @@ export function createNativeStartupMotionProjection(state: StatePort,snapshots?:
     const workers = paidMotionWorkers(quote,paid);
     if (!workers) return { status: 'deferred',reason: 'motion-incumbent-binding' };
     if (paidBirthCollision(options,paid)) return { status: 'deferred',reason: 'motion-incumbent-birth' };
-    const projected = createNativeStartupProjection(state,() => ({ status: 'ready',workers }),observePaidMinerArrival(state,quote,paidMiners,guard,snapshots))(quote,options,guard);
+    const projected = createNativeStartupProjectionInput(state,() => ({ status: 'ready',workers }),observePaidMinerArrival(state,quote,paidMiners,guard,snapshots))(quote,options,guard);
     if (projected.status !== 'ready') return projected;
     if (projected.input.initial?.couriers.length) return { status: 'deferred',reason: 'motion-incumbent-opening' };
     const measured = compile(quote,options.births,guard);

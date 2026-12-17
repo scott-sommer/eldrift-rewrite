@@ -14,6 +14,16 @@ import { startupProjectionInput } from './input';
 import type { NativeStartupQuote, NativeStartupProjection, NativeStartupProjectionOptions, NativeCohortProjection } from './model';
 /** Initial prospective cohort strategy; refuses current labor/stock it cannot yet represent honestly. */
 export function createNativeStartupProjection(state: StatePort, cohorts?: NativeCohortProjection,minerArrival?: StartupMinerArrival) {
+  const observe = createNativeStartupProjectionInput(state,cohorts,minerArrival);
+  return (...args: Parameters<typeof observe>): NativeStartupProjection => {
+    const observed = observe(...args);
+    if (observed.status === 'ready') createStartupProject(observed.input);
+    return observed;
+  };
+}
+
+/** Capture the scalar inputs so a caller can bind physical motion before opening the project. */
+export function createNativeStartupProjectionInput(state: StatePort, cohorts?: NativeCohortProjection,minerArrival?: StartupMinerArrival) {
   return (quote: NativeStartupQuote, options: NativeStartupProjectionOptions, guard: () => boolean = () => true): NativeStartupProjection => {
     if (!guard()) return { status: 'deferred',reason: 'budget' };
     quote = copyPlain(quote); options = copyPlain(options);
@@ -27,7 +37,6 @@ export function createNativeStartupProjection(state: StatePort, cohorts?: Native
     if (!guard()) return { status: 'deferred',reason: 'budget' };
     const input = snapshotStartupProject(startupProjectionInput(quote,options,schedule.requests,incumbents.initial));
     if (obligations?.shared) { input.shared = copyPlain(obligations.shared); input.homeSink.freeCapacity -= sharedSinkCapacity(input.shared); }
-    createStartupProject(input);
     return { status: 'ready',observedAt: Game.time,quoteIdentity: quote.identity,costScope: 'prospective',input };
   };
 }
