@@ -77,3 +77,9 @@ The selector reads fresh room intel collected by the existing scout, observer an
 Place `Safe:<range>` or `Safe<number>:<range>` in an owned room. The range is a whole number from 1 to 50. An eligible hostile creep must be strictly closer than the specified range. Owned creeps and configured allies are excluded. The marker remains after activation and can protect the position again when the controller is ready.
 
 The rewrite corrects the legacy null check that prevented activation on the active defense path. Safe mode uses the shared controller admission guard, which prevents duplicate or competing controller actions in the same tick.
+
+## Tower defense and maintenance
+
+Enable `towerDefenseEnabled` per room or empire. Towers engage threats identified by the room observation, excluding configured allies. When no threats remain, towers heal injured friendly creeps before repairing ramparts, roads and containers. Each tower submits at most one action per tick through shared structure admission.
+
+Repair spends energy only above the configured tower reserve and, where storage exists, above the storage reserve. The defaults preserve the legacy 500 tower energy and 5,000 stored energy thresholds. Weak ramparts receive emergency repairs first. The maintenance band uses `towerRampartFloor` and `towerRampartTarget`, and road and container repair thresholds follow the legacy 50% and 90% limits.

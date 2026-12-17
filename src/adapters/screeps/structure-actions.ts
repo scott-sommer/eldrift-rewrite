@@ -1,3 +1,4 @@
+import type { TowerActionKind } from '../../capabilities/defense/tower-policy';
 import type { NativeSpawnEnergyAdmission } from './spawn-energy-admission';
 import { nativeSpawnDirections } from './spawn-placement';
 import { createIntentAdmission } from '../../persistence/intent-admission';
@@ -72,6 +73,13 @@ export function createNativeStructureActions(state: StatePort, memory: (request:
       if (!admission.admit(owner,[structureKey(terminal.id)])) return ERR_BUSY;
       return terminal.send(resource,amount,destination,description);
     },
+    tower(tower: StructureTower,target: Creep | Structure,kind: TowerActionKind,owner: string): number {
+      if (!tower.my || !tower.isActive()) return ERR_NOT_OWNER;
+      if (tower.room.name !== target.room.name) return ERR_INVALID_TARGET;
+      if (tower.store.energy < TOWER_ENERGY_COST) return ERR_NOT_ENOUGH_ENERGY;
+      if (!admission.admit(owner,[structureKey(tower.id)])) return ERR_BUSY;
+      return invokeTower(tower,target,kind);
+    },
     processPower(spawn: StructurePowerSpawn,owner: string): number {
       if (!spawn.my || !spawn.isActive()) return ERR_NOT_OWNER;
       if (!admission.admit(owner,[structureKey(spawn.id)])) return ERR_BUSY;
@@ -101,3 +109,9 @@ export function createNativeStructureActions(state: StatePort, memory: (request:
 }
 
 function validBoostCount(parts: number | undefined): boolean { return parts === undefined || (Number.isSafeInteger(parts) && parts >= 1 && parts <= 50); }
+
+function invokeTower(tower: StructureTower,target: Creep | Structure,kind: TowerActionKind): number {
+  if (kind === 'attack') return tower.attack(target);
+  if (kind === 'heal') return tower.heal(target as Creep);
+  return tower.repair(target as Structure);
+}

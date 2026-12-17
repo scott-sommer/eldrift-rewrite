@@ -1,3 +1,5 @@
+import { towerDefenseDefaults } from './tower-defense';
+import type { TowerDefenseConfig } from './tower-defense';
 import { expansionDefaults } from './expansion';
 import type { ExpansionConfig } from './expansion';
 import { legacyMarketPrices } from './market';
@@ -18,7 +20,7 @@ import { constructionDefaults } from './construction';
 import type { ConstructionConfig } from './construction';
 import { planningDefaults } from './planning';
 import type { PlanningConfig } from './planning';
-export interface RuntimeConfig extends ExpansionConfig, WorkerBoostConfig, LabConfig, RemoteConfig, PlanningConfig, ConstructionConfig, IntelConfig, ScoutConfig, ObserverConfig {
+export interface RuntimeConfig extends TowerDefenseConfig, ExpansionConfig, WorkerBoostConfig, LabConfig, RemoteConfig, PlanningConfig, ConstructionConfig, IntelConfig, ScoutConfig, ObserverConfig {
   marketTradeEnabled: boolean;
   marketCreditReserve: number;
   marketEnergyReserve: number;
@@ -149,7 +151,7 @@ export const defaults: Readonly<RuntimeConfig> = Object.freeze({
   nukerSupplyEnabled: false,nukerSupplyEnergyReserve: 300000,nukerSupplyGhodiumReserve: 0,
   powerProcessingEnabled: false,powerProcessingEnergyReserve: 300000,
   powerExpeditionsEnabled: false,powerExpeditionMinimumPairs: 1,powerExpeditionCombatBoosts: false,powerExpeditionBoostTimeout: 40,powerExpeditionReserve: 300,powerExpeditionMaximumEnergyPerPower: 4,
-  ...expansionDefaults, ...workerBoostDefaults, ...labDefaults, ...remoteDefaults, ...planningDefaults, ...constructionDefaults, ...intelDefaults, ...scoutDefaults, ...observerDefaults,
+  ...towerDefenseDefaults, ...expansionDefaults, ...workerBoostDefaults, ...labDefaults, ...remoteDefaults, ...planningDefaults, ...constructionDefaults, ...intelDefaults, ...scoutDefaults, ...observerDefaults,
   recoverySupportEnabled: true,
   recoverySupportReserve: 0,
   recoverySupportBodyBudget: 2600,
