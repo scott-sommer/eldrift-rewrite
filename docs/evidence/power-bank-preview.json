@@ -1,0 +1,36 @@
+{
+  "issue": "ED-35",
+  "scope": "Read-only observation and a conditional power-bank timing estimate against a native fixture.",
+  "native": [
+    {
+      "scenario": "power-bank-preview",
+      "nativeSource": "f366a9029c1535adbbf629e32e3c27f1d5f22340",
+      "expectedStatus": "failed",
+      "bundleSha256": "47fe04ae772ae1b3a638d5ad221b7bdc5d43e7cd593e7607b237b0b488a25e80",
+      "rawFile": "docs/evidence/power-bank-preview-missing-store.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "71362fd481c2ad842652000111c9c7682202a856fcf7e3ab5b86bcb9c8e9df3e",
+      "uncompressedSha256": "e029989ffe9bb05c76b40c9add42261809d928c2829ed95b6783f954abda515d"
+    },
+    {
+      "scenario": "power-bank-preview",
+      "nativeSource": "9732a6644bd334bf13e40931abfa6dd86420d821",
+      "expectedStatus": "failed",
+      "bundleSha256": "47fe04ae772ae1b3a638d5ad221b7bdc5d43e7cd593e7607b237b0b488a25e80",
+      "rawFile": "docs/evidence/power-bank-preview-missing-startup.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "75493ec989ce564904ba2d77f787af100056d6afdb5c1a3e45dcfa37dfc77f06",
+      "uncompressedSha256": "ec23a1500f294354fdad440c82a69b383ef6fe4ed8c9c0faccc9af80deee9e93"
+    },
+    {
+      "scenario": "power-bank-preview",
+      "nativeSource": "cf644e31c52e17cb70d4a1d9c41aeff7a6c5971a",
+      "expectedStatus": "passed",
+      "bundleSha256": "ef164c98d0c2c3482b7017dc3bf7e7e18c426e42e59c96479c45360e153602da",
+      "rawFile": "docs/evidence/power-bank-preview-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "49ad30303a7e9d05d74ab17a5fa4d46f63fbfefb9b0493fe8de766c11a61eced",
+      "uncompressedSha256": "e13cd5bf06faddfa3c5c4e11a5074dae46134e18234025da2bf9a9bfc1f0df9c"
+    }
+  ]
+}
