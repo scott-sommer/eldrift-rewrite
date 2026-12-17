@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native joint forecast after reuse of freshly admitted approved peer travel",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-approved-peer-travel",
+      "nativeSource": "8f402187643807a42172ea863adfb00872c4a4ab",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "cd4b79ada87192605a195c7058e9190dba85d651878f80106c753f626febe7cc",
+      "rawFile": "docs/evidence/startup-native-joint-approved-peer-travel.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "58091fec4cbd3b26f0b4693b5ade66043c18f8c84dc813e8bc3c500f253fae8f",
+      "uncompressedSha256": "0cac59c7469ff87706c2e9800b9edea2b2983819850c82851c8d396f848d14ae"
+    }
+  ]
+}
