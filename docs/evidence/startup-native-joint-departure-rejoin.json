@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native depot departure releases its measured variant at the shared empty-route rejoin",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-departure-rejoin",
+      "nativeSource": "a80499c169e278324b1ade720c3490142b131636",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "15910c7a4f5d500fe5fef9c7af4557c7909c6b5b15e3bc170da492cd828d971b",
+      "rawFile": "docs/evidence/startup-native-joint-departure-rejoin.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "63a2e4ea9d8840f646e812dc78ba0a5d525655435989f97111168c485a15e918",
+      "uncompressedSha256": "9862a8a2427d2637d5acbe385a4420b42c5387baa6907159215adff71d52bae2"
+    }
+  ]
+}
