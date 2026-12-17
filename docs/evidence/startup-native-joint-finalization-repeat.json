@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Repeat of separated finalization with later successful capture and remaining CPU and receipt variation",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-finalization-repeat",
+      "nativeSource": "979fa4083e23b4abebb60f87e54e15e43890b1fa",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "629159fce57b8beebe63e8dd24fc30a3267287d880eac08e3368606d3b4d62c0",
+      "rawFile": "docs/evidence/startup-native-joint-finalization-repeat.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "8fb2de7683b421443f5185f555656b33420e9e7282f2fb377b012299b65480a5",
+      "uncompressedSha256": "648461721c17949fcb0f2e452250bd09fd44c575dab228bba312a9df2a5edc01"
+    }
+  ]
+}
