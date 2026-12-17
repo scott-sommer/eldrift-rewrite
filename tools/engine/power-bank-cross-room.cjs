@@ -35,17 +35,18 @@ async function seedCrossRoomBank(server,bot,deploy,recruit) {
   });
 }
 
-function verifyCrossRoomBank(memory,evidence,deploy,recruit) {
+function verifyCrossRoomBank(memory,evidence,deploy,recruit,automatic) {
   const report = memory.crossRoomPower;
   evidence.crossRoomPower = report;
   assert.deepEqual(evidence.errors,[]);
-  assert.equal(report.adoption.status,recruit ? 'queued' : 'adopted',JSON.stringify(report.adoption));
+  if (automatic) assert.equal(report.adoption,null);
+  else assert.equal(report.adoption.status,recruit ? 'queued' : 'adopted',JSON.stringify(report.adoption));
   const outboundCargo = report.rows.find(row => row.hauler === 'E0N1' && row.cargo === 750);
   const arrived = report.rows.find(row => row.hauler === 'W0N1' && row.cargo === 750);
   assert.ok(outboundCargo && arrived && arrived.tick > outboundCargo.tick);
   if (deploy) {
     const first = report.rows[0], engagement = report.rows.find(row => row.phase === 'engage');
-    assert.deepEqual([first.attacker,first.healer,first.hauler],recruit ? ['W0N1',null,null] : ['W0N1','W0N1','W0N1']);
+    if (!automatic) assert.deepEqual([first.attacker,first.healer,first.hauler],recruit ? ['W0N1',null,null] : ['W0N1','W0N1','W0N1']);
     assert.equal(first.phase,recruit ? null : 'travel');
     if (recruit) {
       assert.equal(report.preexistingRecruits,0);
@@ -54,7 +55,8 @@ function verifyCrossRoomBank(memory,evidence,deploy,recruit) {
       assert.deepEqual([ready.attacker,ready.healer,ready.hauler],['W0N1','W0N1','W0N1']);
     }
     assert.ok(engagement && evidence.powerBankCrossRoomReload < engagement.tick);
-    assert.deepEqual(engagement.tiles,[[3,25],[3,26],[5,25]]);
+    const expectedTiles = automatic ? ['attacker','healer','hauler'].map(role => [report.formation[role].x,report.formation[role].y]) : [[3,25],[3,26],[5,25]];
+    assert.deepEqual(engagement.tiles,expectedTiles);
     assert.ok(report.rows.filter(row => row.tick < engagement.tick).every(row => row.bankHits === 1200));
   } else assert.ok(evidence.powerBankCrossRoomReload > outboundCargo.tick && evidence.powerBankCrossRoomReload <= arrived.tick);
   const finished = report.rows.find(row => row.phase === 'complete');

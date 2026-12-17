@@ -82,10 +82,16 @@ On 46c151e the outbound scenario reloaded at tick 6, engaged at tick 18 with all
 
 ## Recruiting a squad through the home spawn queue
 
-Use queuePowerBankSquad(home, bankId, request) to authorize recruitment for a visible bank. The request supplies the formation, bodies and outboundTicks for attacker, healer and hauler, loaded returnTicks, maximumEnergyPerPower and protectedEnergy. The spawn forecast must fit the existing queue, available energy, bank decay, combat endurance and cargo capacity. The returned quote uses the operator's supplied travel estimates. After all three creeps activate, adoption measures the actual outbound and loaded return legs before dispatch.
+Use queuePowerBankSquad(home, bankId, request) to authorize recruitment for a visible bank. The request supplies the formation, bodies and outboundTicks for attacker, healer and hauler, loaded returnTicks, maximumEnergyPerPower and protectedEnergy. The spawn forecast must fit the existing queue, available energy, bank decay, combat endurance and cargo capacity. The quote measures each outbound leg from every active home spawn and the loaded return leg. Optional supplied travel estimates act as minimums. After all three creeps activate, adoption measures the actual outbound and loaded return legs before dispatch.
 
 The durable recruitment journal publishes missing orders through the shared home queue. Final spawn admission checks the journal identity and body, expiry, current corridor and remaining energy above the reserve. Recruit identity comes from the spawn's population record. Once all three recruits are ready, the journal hands them to the existing deployment runtime. Inspect an active journal with inspectPowerRecruitment(bankId) and the deployed expedition with inspectPowerExpedition(bankId).
 
-Run node tools/engine/smoke.cjs --power-bank-recruit to exercise the full operator-authorized sequence. The fixture uses a 100-unit remote CPU budget for the initial forecast and retains the ordinary production default. Automatic bank selection and crew composition remain open.
+Run node tools/engine/smoke.cjs --power-bank-recruit to exercise the full operator-authorized sequence. The fixture uses a 100-unit remote CPU budget for the initial forecast and retains the ordinary production default. Automatic selection for the supported single-pair roster is described below.
 
 On 749b484 the fixture started with zero expedition recruits, reloaded at tick 46 during spawning, entered deployment at tick 118, and confirmed 750 power at tick 219. The pre-existing squad control passed. Smoke 78 and focused 16 passed. [Native recruitment evidence](evidence/power-bank-preview.json).
+
+## Automatic selection
+
+Set powerExpeditionsEnabled in the home configuration to opt in. The background job considers currently visible banks and uses the configured powerExpeditionReserve and powerExpeditionMaximumEnergyPerPower. It tries up to three candidates per eligible home, keeps at most one active recruitment or expedition per home for automatic selection, and publishes at most one new plan per scan. The planner derives an intact unboosted melee pair and a single hauler, builds a distinct formation using visible terrain and obstacles, then uses the shared measured recruitment quote. Banks requiring more than one pair, extra haulers or boosted bodies remain outside this policy.
+
+Run node tools/engine/smoke.cjs --power-bank-auto to verify selection without an operator launch call. The autonomous fixture keeps a witness in the target room and sets the remote CPU budget to 100. Automatic reacquisition of intermittent vision remains open.

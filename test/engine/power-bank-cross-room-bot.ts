@@ -1,19 +1,25 @@
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
 import { updateState } from '../../src/persistence/versioned-state';
 import { operatorSchema } from '../../src/features/operator/state';
+import type { PowerFormation } from '../../src/features/expeditions/power-assignments';
 import { expeditions,loop as botLoop } from '../../src/main';
 type Adoption = ReturnType<typeof expeditions.adoptPowerBank> | ReturnType<typeof expeditions.queuePowerBankSquad>;
 interface Row {
   tick: number; attacker: string | null; healer: string | null; hauler: string | null; cargo: number;
   phase: string | null; delivered: number; stored: number; bankHits: number | null; tiles: (number[] | null)[];
 }
-interface Report { bank: string; adoption: Adoption; rows: Row[]; preexistingRecruits?: number }
+interface Report { bank: string; adoption: Adoption | null; rows: Row[]; preexistingRecruits?: number; formation?: PowerFormation }
 
 export function loop(): void {
   const memory = Memory as Memory & { crossRoomPower?: Report };
   memory.crossRoomPower ??= adopt();
   botLoop();
-  if (memory.crossRoomPower) memory.crossRoomPower.rows.push(observe(memory.crossRoomPower.bank));
+  const report = memory.crossRoomPower;
+  if (!report.formation) {
+    const recruitment = expeditions.inspectPowerRecruitment(report.bank);
+    if (recruitment) report.formation = recruitment.formation;
+  }
+  report.rows.push(observe(report.bank));
 }
 
 function adopt(): Report {
@@ -23,8 +29,9 @@ function adopt(): Report {
   const formation = { attacker: { x: 3,y: 25 },healer: { x: 3,y: 26 },hauler: { x: 5,y: 25 } };
   if (recruiting()) {
     const state = createMemoryPort(() => Memory);
-    updateState(state,'operator/config',operatorSchema,current => ({ data: { ...current,empire: { remoteCpuBudget: 100 } },result: undefined }));
+    updateState(state,'operator/config',operatorSchema,current => ({ data: { ...current,empire: { remoteCpuBudget: 100,powerExpeditionsEnabled: automatic(),powerExpeditionReserve: 100 } },result: undefined }));
     const preexistingRecruits = Object.keys(Game.creeps).filter(name => name.startsWith('power-recruit:')).length;
+    if (automatic()) return { bank: bank.id,preexistingRecruits,adoption: null,rows: [] };
     return { bank: bank.id,preexistingRecruits,adoption: expeditions.queuePowerBankSquad('W0N1',bank.id,{
     formation,protectedEnergy: 100,maximumEnergyPerPower: 4,returnTicks: 25,bodies: {
       attacker: { body: [MOVE,MOVE,ATTACK,ATTACK],outboundTicks: 46 },
@@ -55,3 +62,5 @@ function observe(bank: string): Row {
 }
 
 function recruiting() { return (globalThis as { powerBankRecruit?: boolean }).powerBankRecruit === true; }
+
+function automatic() { return (globalThis as { powerBankAuto?: boolean }).powerBankAuto === true; }

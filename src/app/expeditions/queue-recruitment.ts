@@ -1,4 +1,3 @@
-import type { BodyPart } from '../../capabilities/spawning/body';
 import type { SpawnRequest } from '../../capabilities/spawning/request';
 import { validPowerFormation } from '../../features/expeditions/power-assignments';
 import type { PowerFormation } from '../../features/expeditions/power-assignments';
@@ -7,18 +6,16 @@ import { createPowerRecruitment, powerRecruitName, powerRecruitOwner } from '../
 import type { PowerRecruitment } from '../../features/expeditions/power-recruitment';
 import type { StatePort } from '../../persistence/versioned-state';
 import { previewPowerBankLaunch } from '../native-power-bank-launch';
-import { powerCorridor, powerReturnRoute } from './return-route';
+import { measureRecruitment, powerRoles } from './recruitment-travel';
+import type { PowerRole, RecruitBodies } from './recruitment-travel';
 
-type Role = 'attacker' | 'healer' | 'hauler';
-interface RecruitBody { body: readonly BodyPart[]; outboundTicks: number }
 interface RecruitRequest {
   formation: PowerFormation;
-  bodies: Record<Role,RecruitBody>;
-  returnTicks: number;
+  bodies: RecruitBodies;
+  returnTicks?: number;
   maximumEnergyPerPower: number;
   protectedEnergy: number;
 }
-const roles = ['attacker','healer','hauler'] as const;
 type Quote = Extract<ReturnType<typeof previewPowerBankLaunch>,{ status: 'quoted' }>;
 
 export function queuePowerBankSquad(state: StatePort,home: string,id: string,request: RecruitRequest) {
@@ -28,20 +25,17 @@ export function queuePowerBankSquad(state: StatePort,home: string,id: string,req
   const depot = room.storage ?? room.terminal;
   if (!depot?.my || depot.store.getFreeCapacity(RESOURCE_POWER) < bank.power) return refused('home-depot');
   if (createPowerExpeditionStore(state,id).read()) return refused('assignment-conflict');
-  if (!admittedCorridors(state,room,bank.pos.roomName)) return refused('corridor');
-  return stageRecruitment(state,room,bank,request);
+  return stageRecruitment(state,room,bank,depot,request);
 }
 
-function admittedCorridors(state: StatePort,home: Room,target: string): boolean {
-  return !!powerCorridor(state,home,home.name,target) && !!powerReturnRoute(state,home,target,false);
-}
-
-function stageRecruitment(state: StatePort,home: Room,bank: StructurePowerBank,request: RecruitRequest) {
+function stageRecruitment(state: StatePort,home: Room,bank: StructurePowerBank,depot: StructureStorage | StructureTerminal,request: RecruitRequest) {
+  const clocks = measureRecruitment(state,bank,depot,request.formation,request.bodies);
+  if ('reason' in clocks) return refused(clocks.reason ?? 'route');
   const launch = previewPowerBankLaunch(state,home.name,bank.id,{
-    roster: roles.map(id => ({ id,role: id === 'hauler' ? 'haul' : 'combat',...request.bodies[id],
-      returnTicks: id === 'hauler' ? request.returnTicks : 0 })),
+    roster: powerRoles.map((id,index) => ({ id,role: id === 'hauler' ? 'haul' : 'combat',body: request.bodies[id].body,
+      outboundTicks: clocks.outbound[index]!,returnTicks: id === 'hauler' ? Math.max(request.returnTicks ?? 0,clocks.returning) : 0 })),
     combatPairs: [{ attacker: 'attacker',healer: 'healer' }],protectedEnergy: request.protectedEnergy,
-    policy: { rallyTicks: 0,pickupTicks: 1,maximumEnergyPerPower: request.maximumEnergyPerPower },
+    policy: { requireHaulAtRally: true,rallyTicks: 0,pickupTicks: 1,maximumEnergyPerPower: request.maximumEnergyPerPower },
   });
   if (launch.status !== 'quoted') return launch;
   const plan = buildRecruitment(home,bank,request,launch);
@@ -53,7 +47,7 @@ function stageRecruitment(state: StatePort,home: Room,bank: StructurePowerBank,r
 function buildRecruitment(home: Room,bank: StructurePowerBank,request: RecruitRequest,launch: Quote): PowerRecruitment {
   const tick = launch.observedAt, owner = powerRecruitOwner(bank.id);
   const slack = Math.min(25,tick+bank.ticksToDecay-launch.quote.brokenAt-1);
-  const orderFor = (role: Role): SpawnRequest => {
+  const orderFor = (role: PowerRole): SpawnRequest => {
     const birth = launch.members.find(member => member.request === 'power-preview:'+bank.id+':'+role)!.birth;
     const id = powerRecruitName(bank.id,role);
     return { id,name: id,room: home.name,owner,priority: launch.priority,readyAt: tick+birth.startAt,

@@ -13,6 +13,7 @@ export interface ExpeditionMember {
 }
 export interface ExpeditionLaunchPolicy {
   rallyTicks: number;
+  requireHaulAtRally?: boolean;
   pickupTicks: number;
   damagePerTick: number;
   sustainableTicks: number;
@@ -69,8 +70,9 @@ function fleetWindow(members: readonly ScheduledMember[],policy: ExpeditionLaunc
     arrival: Math.max(...team.map(member => member.arrival)),expiresAt: Math.min(...team.map(member => member.expiresAt)),
   });
   const combatWindow = window(combat), haulWindow = window(haul);
+  const rallyArrival = policy.requireHaulAtRally ? Math.max(combatWindow.arrival,haulWindow.arrival) : combatWindow.arrival;
   return {
-    combat: { arrival: combatWindow.arrival+policy.rallyTicks,expiresAt: combatWindow.expiresAt,
+    combat: { arrival: rallyArrival+policy.rallyTicks,expiresAt: combatWindow.expiresAt,
       damagePerTick: policy.damagePerTick,sustainableTicks: policy.sustainableTicks },
     haul: { ...haulWindow,capacity: haul.reduce((total,member) => total+member.capacity,0),pickupTicks: policy.pickupTicks,
       returnTicks: Math.max(...haul.map(member => member.returnTicks)) },
