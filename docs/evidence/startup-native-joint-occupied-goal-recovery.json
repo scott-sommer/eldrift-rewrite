@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Production occupied-goal recovery with native recreation, exact first new-courier receipts and full remaining differences",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-occupied-goal-recovery",
+      "nativeSource": "a246cca8f72042ed8d21c3885939aa80e03a85e4",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "4c303e163f837ca4299de3e040a857bd2fd6fe6b143943e201ab260369572087",
+      "rawFile": "docs/evidence/startup-native-joint-occupied-goal-recovery.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "820c2e5f4a47edb247a0a7d9fffb8960359c0d15ef240434491f3e63b952809e",
+      "uncompressedSha256": "98c949be1bd0e2f0faf8932858056d36aac9ad8bc4d0545ea3cb7b9b8b8d95f8"
+    }
+  ]
+}
