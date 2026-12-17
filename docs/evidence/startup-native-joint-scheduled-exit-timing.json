@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Known scheduled expense detours, then native-aligned reservation start. The first replay retained incumbent differences, the second matched all receipts and courier positions.",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-scheduled-expenses-detours",
+      "nativeSource": "f63ad320900a773ec85fa8ca3d8bd376bc54324f",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "cf871db02f6d9d4f89a046bdb3ebbfed65067b5abcc4cade0a70f960d309167e",
+      "rawFile": "docs/evidence/startup-native-joint-scheduled-exit-timing-detours.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "b24138bf62c63e85b6fe80d1880d4938fb55abac447a7ebc6af8dc4841755353",
+      "uncompressedSha256": "d93399bd2d16ea98daafea25d0e77267fcbc7ea2b4f34a5d21d943b160938922"
+    },
+    {
+      "scenario": "configured-shared-joint-scheduled-expenses",
+      "nativeSource": "52bd4ac952dd16475780850b84186b2af387a421",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "0c57068c20e2c2f5f7e9630252f7002389154e036aef896f3675b6aa96b01c87",
+      "rawFile": "docs/evidence/startup-native-joint-scheduled-exit-timing.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "362fdfa6eebba6628571834a766d28c236ec0a969fd9b8b5fcb0a83ca04353bf",
+      "uncompressedSha256": "5340344d447497c874ebdbe4a37ae0f1d6573a3edd0030b06444218370be326e"
+    }
+  ]
+}

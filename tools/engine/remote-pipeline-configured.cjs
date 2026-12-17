@@ -86,6 +86,11 @@ function verifyJointReceipts(memory,evidence,approval) {
   assert.ok(comparisons.every(group => group.couriers.some(row => row.actual.length > 0)),'both sources must have actual native receipts');
   assert.ok(evidence.receipts.predicted.receipts > 0,'forecast must include receipts');
   evidence.receipts.trajectory = compareJointTrajectory(memory,forecast,couriers);
+  if (memory.pipelineScheduledExpensesMode) {
+    assert.ok(couriers.every(row => row.firstDifference === null),'scheduled expenses must preserve exact native receipts');
+    assert.ok(evidence.receipts.trajectory.every(row => row.firstPosition === null && row.firstCargo === null),
+      'scheduled expenses must preserve exact native courier trajectories');
+  }
 }
 function verifyRefused(memory,evidence) {
   const rows = memory.pipelineRows, births = Object.values(memory.pipelineBirths), last = rows.at(-1);
