@@ -1,3 +1,4 @@
+import type { ConfiguredPipelineMemory } from './pipeline-configured';
 import { projectFrames } from './pipeline-home-frames';
 import { observeApprovalTraffic } from './pipeline-approval-traffic';
 import { createSharedPlanningProbe } from './pipeline-shared-planning';
@@ -59,7 +60,7 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
     },
     move(creep,command) {
       const result = fixed.move(creep,command);
-      if (traceTick()) commands.push({ name: creep.name,destination: command.destination,result });
+      if (traceTick() || earlyTraceTick()) commands.push({ name: creep.name,destination: command.destination,result });
       return result;
     },
   };
@@ -67,13 +68,20 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
 
 function traceTick(): boolean { return Game.time >= sharedRouteStart && Game.time < sharedRouteStart+sharedRouteFrames; }
 
+function earlyTraceTick(): boolean {
+  return (Memory as ConfiguredPipelineMemory).pipelineConfiguredTraceMode === true && Game.time >= 160 && Game.time <= 175;
+}
+
 export function observeSharedTraffic() {
   const batch = nativeMovement?.observedTraffic();
   observeApprovalTraffic(batch);
-  if (!traceTick()) return undefined;
-  sharedPlanning?.tick();
+  const fixedWindow = traceTick();
+  if (!fixedWindow && !earlyTraceTick()) return undefined;
+  if (fixedWindow) {
+    sharedPlanning?.tick();
+    if (batch) outsideReplay?.observe(batch);
+  }
   if (!batch) return { commands };
-  outsideReplay?.observe(batch);
   return { commands,accepted: batch.resolution.accepted,denied: batch.resolution.denied,
     outcomes: batch.outcomes.map(result => 'intent' in result ? result : { unit: result.unit,error: String(result.error) }) };
 }
