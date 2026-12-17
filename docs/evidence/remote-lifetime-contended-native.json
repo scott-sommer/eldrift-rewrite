@@ -12,6 +12,26 @@
       "rawEncoding": "gzip",
       "rawSha256": "e235f5c2c0141eb6821925d7463d2d179fede6143df02067c29859cd7c14fad0",
       "uncompressedSha256": "41979fa97a47d122ba8cca4a9733b2a4021992d0491e95becefb130443046f20"
+    },
+    {
+      "scenario": "remote-fleet-lifetime-long-haul-contended",
+      "nativeSource": "9c842e5d091da6c1cc5152b8879d53b2b5464d26",
+      "expectedStatus": "passed",
+      "bundleSha256": "8c817e6c90ea795a8251a813a78bacfa475c417437d17fa780ec19f402cc8833",
+      "rawFile": "docs/evidence/remote-lifetime-contended-current.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "df00f86913b3d1d9a777c90ee2fd97e81238012b1475118300f3d853904bc5a3",
+      "uncompressedSha256": "527dbc1fd885fa1dae5dc322340506274747d99cd8b82bd7fcc4387d43fa06cd"
+    },
+    {
+      "scenario": "remote-fleet-lifetime-long-haul-contended",
+      "nativeSource": "ab2606d66a8c02fe3016d54c394a2410ac438383",
+      "expectedStatus": "passed",
+      "bundleSha256": "8c817e6c90ea795a8251a813a78bacfa475c417437d17fa780ec19f402cc8833",
+      "rawFile": "docs/evidence/remote-lifetime-contended-current-repeat.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f919c6bc04ede7ee8d59bd15807c45c2138860b22f73af36e0d360a5badd74b5",
+      "uncompressedSha256": "c8ceb62964ac5fda50a47fc2b352ab2127ffb85265ee25eff7f697d96050bfa9"
     }
   ]
 }
