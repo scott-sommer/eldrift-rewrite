@@ -9,6 +9,7 @@ const game = { time: 1, rooms: {}, creeps: {}, cpu: { tickLimit: 20, bucket: 100
 const context = vm.createContext({ module, exports: module.exports, Game: game, Memory: {}, console: { log: message => messages.push(message) } });
 vm.runInContext(source, context, { filename: 'main.js', timeout: 1000 });
 assert.equal(typeof module.exports.loop, 'function');
+assert.equal(vm.runInContext("module.exports.construction.previewLegacy('W0N1').status", context), 'unavailable');
 assert.deepEqual(Object.keys(module.exports.industry.boosts).sort(), ['acknowledge','aliases','cancel','get','list','request']);
 assert.equal(vm.runInContext('module.exports.industry.boosts.list().length', context), 0);
 assert.deepEqual(Object.keys(module.exports.industry.labs).sort(), ['assignAllBoostRoles','assignBoostRoles','assignBoostRolesForRooms','clearEmpire','clearOverride','clearTemporary','configure','configureEmpire','configureMany','inspect','inspectEmpire','legacyPolicy','legacyTargets','previewAllBoostRoles','previewBoostRoles','previewBoostRolesForRooms','previewEmpire','reactionsStatus','replanStatus','requestReplan','requestReplans','setReactionsPaused','temporary']);
