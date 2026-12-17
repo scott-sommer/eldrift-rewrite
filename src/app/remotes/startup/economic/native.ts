@@ -52,8 +52,15 @@ export function createNativeEconomicStartup(state: StatePort, structures: Startu
     if (request.admission?.kind !== 'remote-startup') return false;
     const context = approvedEconomicContext(state,profile,config,views.current); if (!context) return false;
     return createStartupForecastAdmission(state,profile.home,createStartupApprovals(state,profile.home).result,
-      (_current,births) => witnessedIncumbentRefillPayment(state,context,births))(profile,request,context);
+      (_current,births) => checkIncumbentPayment(state,context,births,profile,trace))(profile,request,context);
   }
   return { current,prepare,cohort,service: views.service,admit,...(trace ? { trace } : {}) };
 }
 function placement(plan: ReturnType<typeof fleetServicePlan>) { return plan ? { spawn: plan.spawn.id,exit: { ...plan.spawn.exit } } : null; }
+
+function checkIncumbentPayment(state: StatePort,context: Parameters<typeof witnessedIncumbentRefillPayment>[1],
+  births: Parameters<typeof witnessedIncumbentRefillPayment>[2],profile: Readonly<RemoteFleetProfile>,trace?: RemoteStartupProbe): boolean {
+  const funded = witnessedIncumbentRefillPayment(state,context,births);
+  if (context.query.input.household?.incumbentRefillers?.length) trace?.(profile,funded ? 'household:payment-witnessed' : 'household:payment-missing');
+  return funded;
+}

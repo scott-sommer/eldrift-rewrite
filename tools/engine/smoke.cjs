@@ -2,7 +2,8 @@ const { remoteRefillAdmissionWorld,verifyRemoteRefillAdmission } = require('./re
 const contestedRefill = process.argv.includes('--remote-refill-admission-contested');
 const fundedSharedRefill = process.argv.includes('--remote-refill-admission-shared-funded');
 const unfundedSharedRefill = process.argv.includes('--remote-refill-admission-shared-unfunded');
-const sharedRefill = unfundedSharedRefill || fundedSharedRefill || process.argv.includes('--remote-refill-admission-shared');
+const incumbentRefill = process.argv.includes('--remote-refill-admission-incumbent');
+const sharedRefill = incumbentRefill || unfundedSharedRefill || fundedSharedRefill || process.argv.includes('--remote-refill-admission-shared');
 const remoteRefillAdmission = sharedRefill || contestedRefill || process.argv.includes('--remote-refill-admission');
 const { verifyAutomaticLabor } = require('./automatic-labor.cjs');
 const automaticLaborUnderfunded = process.argv.includes('--automatic-household-labor-underfunded');
@@ -445,6 +446,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (remoteCapacityMode) modules.main = await actionBundle(root,'remote-capacity-'+remoteCapacityMode+'-bot');
   if (reservationVision) modules.main = await actionBundle(root,'reservation-vision-bot');
   if (remoteRefillAdmission) modules.main = await actionBundle(root,'remote-refill-admission-bot');
+  if (incumbentRefill) modules.main += '\nMemory.refillIncumbent = true;';
   if (sharedRefill) modules.main += '\nMemory.refillShared = true;';
   if (remotePipeline) modules.main = await actionBundle(root,remotePipelineLabor ? 'remote-pipeline-labor-bot' : 'remote-pipeline-bot')+'\nMemory.pipelineServiceMode = '+JSON.stringify(remotePipelineService)+'; Memory.pipelineCalibrationMode = '+JSON.stringify(remotePipelineCalibration)+'; Memory.pipelineCalibrationHorizon = '+JSON.stringify(remotePipelineCalibrationLong ? 767 : 120)+'; Memory.pipelineEconomicMode = '+JSON.stringify(remotePipelineEconomic)+'; Memory.pipelineEconomicChangeMode = '+JSON.stringify(remotePipelineEconomicChange)+'; Memory.pipelineGeometryMode = '+JSON.stringify(remotePipelineGeometry)+'; Memory.pipelineRetainedApprovalMode = '+JSON.stringify(remotePipelineApproval)+'; Memory.pipelineConfiguredMode = '+JSON.stringify(remotePipelineConfigured)+'; Memory.pipelineConfiguredVariant = '+JSON.stringify(remotePipelineConfiguredVariant)+'; Memory.pipelineConfiguredTraceMode = '+JSON.stringify(process.argv.includes('--startup-probe') || process.argv.includes('--actor-probe') || process.argv.includes('--courier-probe') || process.argv.includes('--yield-probe') || process.argv.includes('--path-probe'))+'; Memory.pipelineConfiguredActorTraceMode = '+JSON.stringify(process.argv.includes('--actor-probe') || process.argv.includes('--courier-probe') || process.argv.includes('--yield-probe') || process.argv.includes('--path-probe'))+'; Memory.pipelineConfiguredCourierTraceMode = '+JSON.stringify(process.argv.includes('--courier-probe'))+'; Memory.pipelineConfiguredYieldTraceMode = '+JSON.stringify(process.argv.includes('--yield-probe'))+'; Memory.pipelineConfiguredPathProbeMode = '+JSON.stringify(process.argv.includes('--path-probe'))+'; Memory.pipelineScoutProbeMode = '+JSON.stringify(process.argv.includes('--scout-probe'))+';';
   const jointReceiptHorizon = remotePipelineConfiguredVariant === 'shared' && process.argv.includes('--joint-receipts');
@@ -1069,7 +1071,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
     if (planningCpu) await capturePlanningCpu(server, bot, tick, evidence);
   }
   const memory = JSON.parse(await bot.memory);
-  if (remoteRefillAdmission) verifyRemoteRefillAdmission(memory,evidence,contestedRefill,sharedRefill,unfundedSharedRefill);
+  if (remoteRefillAdmission) verifyRemoteRefillAdmission(memory,evidence,{ contested: contestedRefill,shared: sharedRefill,unfunded: unfundedSharedRefill,incumbent: incumbentRefill });
   if (!planningCpu) assert.deepEqual(errors, [], 'Engine reported bot exceptions');
   if (pipelineTelemetry) pipelineTelemetry.restore(memory);
   if (constructionRetry) {

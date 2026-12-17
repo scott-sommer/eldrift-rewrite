@@ -62,3 +62,15 @@ test('the same active refiller can supply a shared forecast with no prospective 
   });
   expect(forecast.spawning.cash.deliveredEnergy).toBe(forecast.sources.reduce((sum,source) => sum+source.delivery.deliveredEnergy,0));
 });
+
+test('incumbent funding quotes only complete batches through the required energy',() => {
+  const identity = { unit: 'existing-id',source: 'bank',destination: 'spawn',epoch: 100 };
+  const pickup = { id: 'a',kind: 'withdraw' as const,source: 'bank',target: 'existing-id',issuedAt: 110,settledAt: 111,amount: 100 };
+  const deposit = { id: 'b',kind: 'transfer' as const,source: 'existing-id',target: 'spawn',issuedAt: 112,settledAt: 113,amount: 100 };
+  const effects = [pickup,deposit,{ ...pickup,id: 'c',issuedAt: 114,settledAt: 115,amount: 97 },
+    { ...deposit,id: 'd',issuedAt: 116,settledAt: 117,amount: 96 }];
+  expect(quoteOrdinaryRefillTrips(effects,identity,'existing',100)).toEqual([
+    { id: 'existing:trip0',request: 'existing',destination: 'spawn',pickupAt: 10,loadedTicks: 1,returnTicks: 0,energy: 100 },
+  ]);
+  expect(quoteOrdinaryRefillTrips(effects,identity,'existing',101)).toBeUndefined();
+});

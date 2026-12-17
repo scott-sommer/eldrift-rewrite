@@ -6,16 +6,29 @@ interface RefillIdentity { unit: string; source: string; destination: string; ep
 interface RefillTransfer { pickup: EnergyTransferEffect; deposit: EnergyTransferEffect }
 
 /** Convert settled movements of one carrier into the finite schedule the shared cash model can validate. */
-export function quoteOrdinaryRefillTrips(effects: readonly EnergyEffect[],identity: RefillIdentity,birth: StartupScheduledBirth): StartupRedistributionTrip[] | undefined {
-  const transfers = pairTransfers(effects,identity);
+export function quoteOrdinaryRefillTrips(effects: readonly EnergyEffect[],identity: RefillIdentity,carrier: StartupScheduledBirth | string,minimumEnergy?: number): StartupRedistributionTrip[] | undefined {
+  const prefix = minimumEnergy === undefined ? effects : refillFundingPrefix(effects,identity,minimumEnergy);
+  const transfers = pairTransfers(prefix,identity);
   if (!transfers?.length || transfers.length > 64) return undefined;
+  const request = typeof carrier === 'string' ? carrier : carrier.request;
+  const birth = typeof carrier === 'string' ? undefined : carrier;
   return transfers.map(({ pickup,deposit },index) => {
     const next = transfers[index+1];
-    return { id: birth.request+':trip'+index,request: birth.request,destination: identity.destination,
-      birth: { spawn: birth.spawn,startAt: birth.startAt,activeAt: birth.activeAt,cost: birth.cost },
+    return { id: request+':trip'+index,request,destination: identity.destination,
+      ...(birth ? { birth: { spawn: birth.spawn,startAt: birth.startAt,activeAt: birth.activeAt,cost: birth.cost } } : {}),
       pickupAt: pickup.issuedAt-identity.epoch,loadedTicks: deposit.issuedAt-pickup.issuedAt-1,
       returnTicks: next ? next.pickup.issuedAt-deposit.issuedAt-1 : 0,energy: pickup.amount };
   });
+}
+
+function refillFundingPrefix(effects: readonly EnergyEffect[],identity: RefillIdentity,minimumEnergy: number): readonly EnergyEffect[] {
+  let delivered = 0;
+  for (const [index,effect] of effects.entries()) {
+    if (effect.kind !== 'transfer' || refillPhase(effect,identity) !== 'deposit') continue;
+    delivered += effect.amount;
+    if (delivered >= minimumEnergy) return effects.slice(0,index+1);
+  }
+  return [];
 }
 
 function pairTransfers(effects: readonly EnergyEffect[],identity: RefillIdentity) {

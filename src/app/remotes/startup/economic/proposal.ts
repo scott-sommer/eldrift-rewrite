@@ -1,3 +1,4 @@
+import { forecastIncumbentRefillCalendar } from '../household/incumbent-refill-calendar';
 import { bodyCost } from '../../../../capabilities/spawning/body';
 import type { ReadRefillCalendar } from '../household/refill-calendar-handoff';
 import type { StartupWorkforceObservation } from '../worker-facts';
@@ -31,10 +32,14 @@ export function prepareEconomicProposal(state: StatePort, structures: StartupStr
   const options: NativeStartupProjectionOptions = { horizon: config.remoteStartupHorizon,protectedEnergy: config.remoteStartupEnergyReserve,births,incumbentMinimumBatch: config.remoteMinimumBatch,unaffordable: 'skip',repairPolicy: defaultMiningRepairPolicy,refills: [],householdFlows: [],sinkChanges: [] };
   if (!guard()) return undefined;
   const roster = observeStartupHomeRoster(state,quote.plan.home);
-  const household = readRefill?.(quote,options,roster.queued);
-  if (household) options.household = household;
   const cost = births.reduce((total,birth) => total+bodyCost(birth.request.body),0);
   const spawnStock = Math.min(quote.facts.stock.availableSpawnEnergy,quote.facts.stock.availableEnergy);
+  const queuedCalendar = readRefill?.(quote,options,roster.queued);
+  const incumbent = !queuedCalendar && cost > spawnStock && !roster.queued.length && config.remoteStartupJointForecast && config.remoteStartupIncumbentRefill
+    ? forecastIncumbentRefillCalendar(state,quote,options,config,guard) : undefined;
+  if (incumbent?.status === 'deferred') trace(profile,'household:incumbent:'+incumbent.reason);
+  const household = queuedCalendar ?? (incumbent?.status === 'ready' ? incumbent.calendar : undefined);
+  if (household) options.household = household;
   if (!household && cost > spawnStock) {
     trace(profile,'projection:unfunded-spawn-stock:'+cost+':'+spawnStock);
     return undefined;

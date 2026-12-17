@@ -4,18 +4,18 @@ import { createTransitPlan,initialTransitState } from '../../../../capabilities/
 import type { Position } from '../../../../capabilities/movement/step';
 import { haulingOwner } from '../../../../features/logistics/identity';
 import { runForecastLocalRefills } from '../hauling-state/world/local-refill';
-import type { QualifiedBirthPlacement } from '../hauling-state/world/birth-placement';
 import type { HomeHaulingFrame } from '../hauling-state/world/model';
 import type { createHomeFinancialForecast } from '../hauling-state/world/financial-driver';
 
 export type RefillPhysicalFrame = ReturnType<ReturnType<typeof createHomeFinancialForecast>['snapshot']>;
+export interface RefillActor { request: string; unit: string; name: string; position: Position }
 export interface RefillEndpoints {
   home: string;
   source: { id: string; position: Position };
   destination: { id: string; position: Position };
 }
 
-export function ordinaryRefillFrame(tick: number,before: RefillPhysicalFrame,active: readonly QualifiedBirthPlacement[],geometry: RefillEndpoints,
+export function ordinaryRefillFrame(tick: number,before: RefillPhysicalFrame,active: readonly RefillActor[],geometry: RefillEndpoints,
   refiller: string,matrix: CostMatrix,maximumOps: number,findStep = createRefillStepSearch(matrix,maximumOps)): HomeHaulingFrame {
   const carrier = active.find(body => body.request === refiller);
   const body = before.bodies.find(body => body.unit === carrier?.unit);
@@ -39,7 +39,7 @@ export function ordinaryRefillFrame(tick: number,before: RefillPhysicalFrame,act
     settlementOrder: intents => intents.map(intent => intent.id),postprocessOrder: objects => objects.map(object => object.key) };
 }
 
-function movement(unit: QualifiedBirthPlacement,origin: Position,target: Position,cargo: number,findStep: ReturnType<typeof createRefillStepSearch>) {
+function movement(unit: RefillActor,origin: Position,target: Position,cargo: number,findStep: ReturnType<typeof createRefillStepSearch>) {
   const path = withinRange(origin,target,1) ? [] : findStep(origin,target,cargo);
   return { ...createTransitPlan({ unit: unit.unit,order: unit.name,owner: 'local',priority: 0,
     weight: Math.ceil(cargo/50),recovery: 2,origin,path }),order: unit.name };

@@ -13,12 +13,14 @@ import { pipelineScenarioConfig } from './remote-pipeline-config';
 import { snapshotPipeline } from './remote-pipeline-probe';
 import type { PipelineMemory } from './remote-pipeline-probe';
 import type { RemoteStartupProbe } from '../../src/app/remotes/startup/model';
+import type { StartupDeliveryInput } from '../../src/capabilities/economy/startup/delivery-model';
 import type { SpawnRequest } from '../../src/capabilities/spawning/request';
 
 const state = createMemoryPort(() => Memory),home = 'W0N1',buyer = 'refill-buyer';
 interface Campaign extends PipelineMemory {
   refillShared?: boolean;
-  refillApprovals?: Record<string,{ tick: number; room: string; epoch: number; schedule: StartupScheduledBirth[]; activePeers: { room: string; kind: string; request: string }[] }>;
+  refillIncumbent?: boolean;
+  refillApprovals?: Record<string,{ tick: number; room: string; epoch: number; schedule: StartupScheduledBirth[]; household?: StartupDeliveryInput['household']; activePeers: { room: string; kind: string; request: string }[] }>;
   refillLaunch?: number;
   refillTrace?: { tick: number; phase: string; room: string; peers?: unknown; household?: unknown; spawns?: unknown; bank?: unknown }[];
   refillApproval?: { tick: number; observation: number; household: unknown; requests: readonly SpawnRequest[]; schedule: readonly StartupScheduledBirth[] };
@@ -26,7 +28,7 @@ interface Campaign extends PipelineMemory {
 }
 const trace: RemoteStartupProbe = (profile,phase,proposal) => {
   const rows = ((Memory as Campaign).refillTrace ??= []);
-  if (rows.length < 650 && /^(proposal:|joint:(capture:|ready|rejected|refusal:|birth-mismatch|receipts)|projection:|household:|scalar:)/.test(phase)) rows.push({ tick: Game.time,phase,room: profile.room,
+  if (rows.length < 650 && /^(proposal:|joint:(capture:|ready|rejected|refusal:|birth-mismatch|receipts)|projection:|household:|cohort:invalid:|scalar:)/.test(phase)) rows.push({ tick: Game.time,phase,room: profile.room,
     ...(proposal ? { peers: proposal.input.shared?.cohorts,household: proposal.input.household,spawns: proposal.input.project.spawning.requests.map(({ id,body,readyAt }) => ({ id,body,readyAt })),bank: proposal.input.project.spawning.cash.homeEnergy } : {}) });
 };
 let traffic: unknown;
@@ -36,7 +38,7 @@ const run = createNativeBot({ remoteStartupProbe: trace,observeMovement(batch) {
 
 export function loop(): void {
   const memory = Memory as Campaign;
-  if (Game.time === 1) initialize(memory.refillShared);
+  if (Game.time === 1) initialize(memory);
   if (!memory.refillLaunch && createRemoteFleetStore(state,home).read().actors.some(actor => actor.desired > 0)) launch(memory);
   run();
   if (memory.refillShared) observeOverlap(memory);
@@ -67,15 +69,15 @@ function observeOverlap(memory: Campaign): void {
     const input = decodeStartupPlanningInput(approval.job.input);
     const requests = new Set([...input.project.workers,...input.couriers].map(worker => worker.request));
     const schedule = approval.job.checkpoint.timeline.births.filter(birth => requests.has(birth.request));
-    approvals[room+'/'+Game.time] = { tick: Game.time,room,epoch: approval.job.observedAt,schedule,activePeers };
+    approvals[room+'/'+Game.time] = { tick: Game.time,room,epoch: approval.job.observedAt,schedule,household: input.household,activePeers };
   }
 }
 
-function initialize(shared?: boolean): void {
+function initialize(memory: Campaign): void {
   const config = openState(state,'operator/config',operatorSchema);
-  config.empire = { ...pipelineScenarioConfig(),...(shared && { remoteBlockedRooms: ['W0N0','W1N1'] }),scoutsEnabled: false,scoutSpawningEnabled: false,distributorSpawningEnabled: false,
+  config.empire = { ...pipelineScenarioConfig(),...(memory.refillShared && { remoteBlockedRooms: ['W0N0','W1N1'] }),scoutsEnabled: false,scoutSpawningEnabled: false,distributorSpawningEnabled: false,
     remoteDiscoveryRefresh: 1,remoteReassessInterval: 15,remoteLeaseLifetime: 600,remoteScanLifetime: 100,intelMaximumAge: 600,
-    remoteSpawningEnabled: false,remoteReservationEnabled: false,remoteStartupPolicy: 'economic',remoteStartupJointForecast: true,
+    remoteSpawningEnabled: false,remoteReservationEnabled: false,remoteStartupPolicy: 'economic',remoteStartupJointForecast: true,remoteStartupIncumbentRefill: !!memory.refillIncumbent,
     remoteStartupHorizon: 470,remoteStartupPlanningLead: 150,remoteStartupFrames: 24,remoteSpawnRequestLifetime: 180,remoteMinerBodyBudget: 200,remoteCourierBodyBudget: 100 };
   saveState(state,'operator/config',operatorSchema,config);
 }

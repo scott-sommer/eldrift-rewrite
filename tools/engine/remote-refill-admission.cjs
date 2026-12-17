@@ -22,14 +22,15 @@ async function addObserver(server,bot,room,x,y) {
     store: {},storeCapacity: 0,hits: 100,hitsMax: 100,spawning: false,fatigue: 0,ageTime: 1500 });
 }
 
-function verifyRemoteRefillAdmission(memory,evidence,contested = false,shared = false,unfunded = false) {
+function verifyRemoteRefillAdmission(memory,evidence,{ contested,shared,unfunded,incumbent }) {
   const { refillLaunch,refillTrace,refillApproval,refillBirths,pipelineRows } = memory;
-  evidence.remoteRefillAdmission = { launch: refillLaunch,trace: refillTrace,approval: refillApproval,births: refillBirths,approvals: memory.refillApprovals,nativeBirths: memory.pipelineBirths,receipts: memory.pipelineRemote,rows: pipelineRows };
+  evidence.remoteRefillAdmission = { launch: refillLaunch,trace: refillTrace,approval: refillApproval,births: refillBirths,approvals: memory.refillApprovals,nativeBirths: memory.pipelineBirths,receipts: memory.pipelineRemote,localReceipts: memory.pipelineLocal,rows: pipelineRows };
   assert.deepEqual(evidence.errors,[]);
   assert.deepEqual(evidence.messages,[]);
   assert.ok(refillLaunch);
   if (unfunded) verifySharedFundingRefusal(memory);
-  else if (shared) verifySharedOverlap(memory);
+  else if (shared) verifySharedOverlap(memory,incumbent);
+  if (incumbent) return;
   assert.ok(refillTrace?.some(row => row.phase === 'proposal:selected' && row.household),'production proposal must read the queued household calendar');
   assert.ok(refillApproval,'production joint approval must carry the household calendar');
   assert.ok(refillTrace.some(row => row.phase === 'joint:ready' && row.tick <= refillApproval.tick));
@@ -64,13 +65,33 @@ function verifySharedFundingRefusal(memory) {
   assert.ok(Object.values(memory.pipelineBirths).every(birth => birth.target !== 'W0N2'));
 }
 
-function verifySharedOverlap(memory) {
+function verifySharedOverlap(memory,incumbent) {
   const approvals = Object.values(memory.refillApprovals ?? {}).sort((a,b) => a.tick-b.tick);
   assert.ok(new Set(approvals.map(row => row.room)).size >= 2,'each outpost must receive production approval');
   const later = approvals.find(row => row.room !== approvals[0].room);
   assert.ok(later.activePeers.some(peer => peer.room === approvals[0].room && peer.kind === 'courier'),
     'the later approval must overlap a live paid courier from the earlier outpost');
   for (const approval of [approvals[0],later]) verifySharedService(memory,approval);
+  if (incumbent) verifyIncumbentReceipts(memory,later);
+}
+
+function verifyIncumbentReceipts(memory,later) {
+  const { incumbentRefillers,redistribution } = later.household ?? {};
+  assert.equal(incumbentRefillers?.length,1);
+  const [{ name,unit }] = incumbentRefillers;
+  assert.equal(memory.pipelineBirths[name].family,'distributor');
+  assert.ok(memory.pipelineBirths[name].activeAt < later.epoch);
+  assert.equal(memory.pipelineBirths[name].id,unit);
+  assert.ok(redistribution.trips.length);
+  for (const trip of redistribution.trips) {
+    const issued = later.epoch+trip.pickupAt+1+trip.loadedTicks;
+    const matches = Object.entries(memory.pipelineLocal.amounts).filter(([id,amount]) => {
+      if (!id.startsWith('logistics:') || amount !== trip.energy) return false;
+      const attempt = JSON.parse(id.slice('logistics:'.length));
+      return attempt[0] === 'attempt' && attempt[1] === unit && Number(attempt[3]) === issued;
+    });
+    assert.equal(matches.length,1,'bound incumbent refill must settle at its quoted clock');
+  }
 }
 
 function verifySharedService(memory,approval) {
