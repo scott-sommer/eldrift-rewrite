@@ -1,3 +1,4 @@
+import { observePipelineDepot,recordDepotMovement } from './pipeline-depot-probe';
 import { pipelineIncome } from './remote-pipeline-probe';
 import type { PipelineMemory } from './remote-pipeline-probe';
 import { recordJointTrajectory } from './pipeline-joint-trajectory';
@@ -45,7 +46,7 @@ export function loop(): void {
     runtime = undefined;
     memory.pipelineJointResetAt = Game.time;
   }
-  runtime ??= createNativeBot({ ...movementProbe(), ...startupTraceOptions(),observeJointRoute: recordJointRoute,observeMovement: recordJointTraffic,...((Memory as ConfiguredPipelineMemory).pipelineConfiguredMode ? {} : { remoteBirths: pipelineServicePolicy }),spawnEnergyPolicy: 'spawn-first-range-id-v1' });
+  runtime ??= createNativeBot({ ...movementProbe(), ...startupTraceOptions(),observeJointRoute: recordJointRoute,observeMovement: batch => { recordJointTraffic(batch); recordDepotMovement(batch); },...((Memory as ConfiguredPipelineMemory).pipelineConfiguredMode ? {} : { remoteBirths: pipelineServicePolicy }),spawnEnergyPolicy: 'spawn-first-range-id-v1' });
   runPipeline(() => withPipelinePathProbe(() => withPipelineServiceProbe(() => withSharedMovementTrace(runtime!))),before,probe);
 }
 function recordJointRoute(...choice: Parameters<typeof recordJointGuidance>): void {
@@ -131,6 +132,7 @@ function probe(): Record<string,unknown> {
   finishOpeningMotion();
   finishJointProposal(state);
   recordCalibrationFrame();
+  observePipelineDepot(state);
   const proof = observePipelineLabor(), worker = proof && Game.creeps[proof.proposal.input.request.name];
   if (worker && proof) {
     proof.birthCost ??= bodyCost(worker.body.map(part => part.type));
