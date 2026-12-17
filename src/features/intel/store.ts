@@ -1,4 +1,4 @@
-import { openState, peekState, saveState } from '../../persistence/versioned-state';
+import { openState, peekState, saveState, updateState } from '../../persistence/versioned-state';
 import type { StatePort } from '../../persistence/versioned-state';
 import { copyPlain } from '../../persistence/plain-data';
 import { stateKey } from '../../persistence/state-key';
@@ -35,11 +35,12 @@ export function createIntelStore(port: StatePort) {
     observeSummary(value: RoomSummary, visited = false): void {
       const summary = copyPlain(value);
       if (!validRoomSummary(summary) || typeof visited !== 'boolean') throw new Error('Invalid room summary');
-      const record = read(summary.room);
-      requireNewObservation(record, summary.observedAt);
-      save(summary.room, { ...record, lastSeen: summary.observedAt, owned: summary.controller?.owned ?? false,
-        sourceIds: summary.sources.map(item => item.id), structureIds: summary.structures.map(item => item.id),
-        hostileIds: summaryHostiles(summary), summary, lastVisit: visited ? summary.observedAt : record.lastVisit });
+      updateState(port,key(summary.room),intelSchema(summary.room),record => {
+        requireNewObservation(record,summary.observedAt);
+        return { result: undefined,data: { ...record,lastSeen: summary.observedAt,owned: summary.controller?.owned ?? false,
+          sourceIds: summary.sources.map(item => item.id),structureIds: summary.structures.map(item => item.id),
+          hostileIds: summaryHostiles(summary),summary,lastVisit: visited ? summary.observedAt : record.lastVisit } };
+      });
     },
     recordFailure(room: string, value: IntelFailure): boolean {
       const failure = copyPlain(value);
