@@ -13,7 +13,7 @@ import { bodyCost } from '../../../src/capabilities/spawning/body';
 import { paidCourierContinuationInput } from '../../../src/app/remotes/startup/projection/motion/continuation-input';
 import { createStartupProject,restoreStartupProject } from '../../../src/capabilities/economy/startup/project';
 import type { PaidCourierOpening } from '../../../src/app/remotes/startup/motion-observation/opening-model';
-import { createNativeStartupMotionProjection } from '../../../src/app/remotes/startup/projection/motion/project';
+import { createNativeStartupMotionCapture,createNativeStartupMotionProjection } from '../../../src/app/remotes/startup/projection/motion/project';
 import type { NativeMotionQuote } from '../../../src/app/remotes/startup/projection/motion/model';
 import { afterEach,expect,test,vi } from 'vitest';
 import { startupProjectionFixture } from '../../fixtures/native-startup-projection';
@@ -152,6 +152,14 @@ test('native-paid openings join prospective routes and fund only future births',
   physical.advance(10); restored.advance(10);
   expect(restored.checkpoint()).toEqual(physical.checkpoint());
   expect(project(quote,f.options,[],() => true,[{ ...paid,source: 'foreign-source' }])).toEqual({ status: 'deferred',reason: 'motion-incumbent-binding' });
+  const capture = createNativeStartupMotionCapture(f.state).prepareSource(quote,f.options,[],() => true,['incumbent']);
+  if (capture.status !== 'captured') throw new Error(capture.reason);
+  Game.time++;
+  expect(capture.begin(() => true,[]).next()).toEqual({ done: true,value: { status: 'deferred',reason: 'motion-incumbent-binding' } });
+  const assembly = capture.begin(() => true,[paid]);
+  let stage = assembly.next();
+  while (!stage.done) stage = assembly.next();
+  expect(stage.value).toEqual(projected);
 });
 
 function paidOpening(f: ReturnType<typeof fixture>,quote: NativeMotionQuote) {

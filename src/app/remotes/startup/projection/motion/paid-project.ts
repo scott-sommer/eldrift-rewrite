@@ -6,7 +6,15 @@ import type { NativeMotionQuote } from './model';
 import type { PaidCourierContinuation } from './continuation-model';
 import type { StartupProjectMotionInput } from '../../../../../capabilities/economy/startup/courier-trips/project-model';
 
-export function paidMotionWorkers(quote: NativeMotionQuote,paid: readonly PaidCourierContinuation[]): StartupWorkerFacts[] | undefined {
+type PaidMotionRoster = { observedAt: number; plan: Pick<NativeMotionQuote['plan'],'source' | 'collection'> &
+  { endpoint: Pick<NativeMotionQuote['plan']['endpoint'],'deposit'> }; facts: Pick<NativeMotionQuote['facts'],'workers'> };
+
+export function capturePaidMotionRoster({ observedAt,plan,facts }: NativeMotionQuote): PaidMotionRoster {
+  const { source,collection,endpoint: { deposit } } = plan;
+  return copyPlain({ observedAt,plan: { source,collection,endpoint: { deposit } },facts: { workers: facts.workers } });
+}
+
+export function paidMotionWorkers(quote: PaidMotionRoster,paid: readonly PaidCourierContinuation[]): StartupWorkerFacts[] | undefined {
   if (new Set(paid.map(item => item.unit)).size !== paid.length || new Set(paid.map(item => item.initial.id)).size !== paid.length) return undefined;
   const facts = new Map(quote.facts.workers.map(worker => [worker.name,worker]));
   for (const item of paid) {
@@ -17,14 +25,14 @@ export function paidMotionWorkers(quote: NativeMotionQuote,paid: readonly PaidCo
   return [...facts.values()];
 }
 
-function matchesOpening(quote: NativeMotionQuote,item: PaidCourierContinuation,worker: StartupWorkerFacts): boolean {
+function matchesOpening(quote: PaidMotionRoster,item: PaidCourierContinuation,worker: StartupWorkerFacts): boolean {
   const observed = item.basis.observed;
   return sameObservation(quote,item,worker) && sameBody(item,worker) && sameService(item,quote) &&
     worker.energy === observed.energy && worker.energy === item.initial.energy && worker.fatigue === observed.fatigue &&
     item.opening.fatigue === observed.fatigue && withinRange(worker.position,observed.position,0);
 }
 
-function sameObservation(quote: NativeMotionQuote,item: PaidCourierContinuation,worker: StartupWorkerFacts): boolean {
+function sameObservation(quote: PaidMotionRoster,item: PaidCourierContinuation,worker: StartupWorkerFacts): boolean {
   const observed = item.basis.observed;
   return item.observedAt === quote.observedAt && observed.observedAt === quote.observedAt && item.source === quote.plan.source &&
     item.unit === observed.unit && worker.name === observed.name && worker.owner === observed.owner && item.opening.owner === worker.owner;
@@ -38,7 +46,7 @@ function sameBody(item: PaidCourierContinuation,worker: StartupWorkerFacts): boo
     JSON.stringify(worker.body.map(part => part.type)) === JSON.stringify(item.initial.body);
 }
 
-function sameService(item: PaidCourierContinuation,quote: NativeMotionQuote): boolean {
+function sameService(item: PaidCourierContinuation,quote: PaidMotionRoster): boolean {
   const plan = quote.plan,route = item.route;
   return withinRange(route.loaded.origin,plan.collection,0) && withinRange(route.empty.origin,plan.endpoint.deposit,0) &&
     withinRange(route.loaded.path.at(-1) ?? route.loaded.origin,plan.endpoint.deposit,0) &&

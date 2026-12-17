@@ -22,6 +22,8 @@ interface SourceProjection {
   paidMiners?: PaidMinerApproach;
 }
 
+type PreparedSourceProjection = Omit<SourceProjection,'paid'> & { paidNames: readonly string[] };
+
 /** Private composition over one observation and one initial home economy. */
 export function createNativeStartupHomeMotionProjection(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>) {
   const capture = createNativeStartupHomeMotionCapture(state,snapshots);
@@ -35,16 +37,16 @@ export function createNativeStartupHomeMotionProjection(state: StatePort,snapsho
 
 /** Bind the current native observations. Shared validation belongs to the forecast opener. */
 export function createNativeStartupHomeMotionCapture(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>) {
-  const prepare = (groups: readonly SourceProjection[],guard: () => boolean = () => true) => {
+  const prepare = (groups: readonly PreparedSourceProjection[],guard: () => boolean = () => true) => {
     if (!guard()) return deferred('budget');
     const ordered = [...groups].sort((a,b) => a.quote.plan.source.localeCompare(b.quote.plan.source));
     if (!compatibleRoster(ordered)) return deferred('home-motion-roster');
     const roster = observeStartupHomeRoster(state,ordered[0]!.quote.plan.home);
     const project = createNativeStartupMotionCapture(state,snapshots,roster);
     const sources: CapturedSource[] = [];
-    for (const { quote,options,blockers,paid,paidMiners } of ordered) {
+    for (const { quote,options,blockers,paidNames,paidMiners } of ordered) {
       const workers = quote.facts.workers.filter(worker => remoteFleetIdentity(worker.owner)?.source === quote.plan.source);
-      const projected = project({ ...quote,facts: { ...quote.facts,workers } },options,blockers,guard,paid,paidMiners);
+      const projected = project.prepareSource({ ...quote,facts: { ...quote.facts,workers } },options,blockers,guard,paidNames,paidMiners);
       if (projected.status !== 'captured') return projected;
       sources.push({ id: quote.plan.source,begin: projected.begin });
     }
@@ -53,13 +55,14 @@ export function createNativeStartupHomeMotionCapture(state: StatePort,snapshots?
     return { status: 'prepared' as const,begin: (paid?: StagedPaidRoutes,admit: () => boolean = () => true) => assembleCapturedHome(sources,observedAt,freeCapacity,admit,paid) };
   };
   function capture(groups: readonly SourceProjection[],guard: () => boolean = () => true,observe?: ObserveHomeAssembly) {
-    const prepared = prepare(groups,guard);
+    const prepared = prepare(groups.map(({ paid,...group }) => ({ ...group,paidNames: paid.map(item => item.initial.id) })),guard);
     if (prepared.status !== 'prepared') return prepared;
-    const assembly = prepared.begin(undefined,guard);
+    const paid = new Map(groups.map(group => [group.quote.plan.source,group.paid]));
+    const assembly = prepared.begin(paid,guard);
     while (guard()) {
       const stage = assembly.next();
       if (!stage.done) continue;
-      if (stage.value.status === 'captured') observe?.(prepared.begin,stage.value.input,stage.value.observedAt);
+      if (stage.value.status === 'captured') observe?.((routes = paid,admit) => prepared.begin(routes,admit),stage.value.input,stage.value.observedAt);
       return stage.value;
     }
     return deferred('budget');
@@ -74,7 +77,7 @@ export type ObserveHomeAssembly = (begin: (paid?: StagedPaidRoutes,admit?: () =>
 function* assembleCapturedHome(sources: readonly CapturedSource[],observedAt: number,freeCapacity: number,admit: () => boolean,paid?: StagedPaidRoutes) {
   const drafts: StartupDeliveryInput[] = [];
   for (const source of sources) {
-    const projected = yield* source.begin(admit,paid?.get(source.id));
+    const projected = yield* source.begin(admit,paid?.get(source.id) ?? []);
     if (projected.status !== 'ready') return projected;
     drafts.push(projected.input);
     yield;
@@ -82,7 +85,7 @@ function* assembleCapturedHome(sources: readonly CapturedSource[],observedAt: nu
   return bindHome(drafts,sources.map(source => source.id),observedAt,freeCapacity);
 }
 
-function compatibleRoster(groups: readonly SourceProjection[]): boolean {
+function compatibleRoster(groups: readonly PreparedSourceProjection[]): boolean {
   if (!groups.length || groups.length > 8) return false;
   const first = groups[0]!.quote,bySource = new Map(groups.map(group => [group.quote.plan.source,group.quote]));
   if (bySource.size !== groups.length) return false;

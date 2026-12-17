@@ -5,7 +5,7 @@ import type { PaidMinerApproach } from './miner-arrival';
 import { captureOpeningBookings } from './opening-bookings';
 import { startupOpeningEnergy } from '../../../../../capabilities/economy/startup/initial';
 import type { StartupDeliveryInput } from '../../../../../capabilities/economy/startup/delivery-model';
-import { joinPaidMotion,paidMotionWorkers } from './paid-project';
+import { capturePaidMotionRoster,joinPaidMotion,paidMotionWorkers } from './paid-project';
 import type { PaidCourierContinuation } from './continuation-model';
 import { copyPlain } from '../../../../../core/plain-data';
 import { createStartupProject } from '../../../../../capabilities/economy/startup/project';
@@ -22,7 +22,7 @@ export function createNativeStartupMotionProjection(state: StatePort,snapshots?:
   return (...args: Parameters<typeof capture>): NativeStartupProjection => {
     const source = capture(...args);
     if (source.status !== 'captured') return source;
-    const admit = args[3] ?? (() => true),stages = source.begin(admit);
+    const admit = args[3] ?? (() => true),stages = source.begin(admit,args[4] ?? []);
     while (admit()) {
       const stage = stages.next();
       if (stage.done) return stage.value;
@@ -34,22 +34,29 @@ export function createNativeStartupMotionProjection(state: StatePort,snapshots?:
 /** Capture all SDK and ledger operands before handing off the detached source assembly. */
 export function createNativeStartupMotionCapture(state: StatePort,snapshots?: ReturnType<typeof createMatrixSnapshots>,roster?: StartupHomeRoster) {
   const { prepare } = createNativeStartupMotionGeometry(state,snapshots);
-  return (quote: NativeMotionQuote,options: NativeStartupProjectionOptions,blockers: StartupProjectMotionInput['blockers'],
-    guard: () => boolean = () => true,paid: readonly PaidCourierContinuation[] = [],paidMiners?: PaidMinerApproach) => {
+  function capture(quote: NativeMotionQuote,options: NativeStartupProjectionOptions,blockers: StartupProjectMotionInput['blockers'],
+    guard: () => boolean = () => true,paid: readonly PaidCourierContinuation[] = [],paidMiners?: PaidMinerApproach) {
     if (!guard()) return deferred('budget');
-    const workers = paidMotionWorkers(quote,paid);
-    if (!workers) return deferred('motion-incumbent-binding');
-    if (paidBirthCollision(options,paid)) return deferred('motion-incumbent-birth');
+    if (!paidMotionWorkers(quote,paid)) return deferred('motion-incumbent-binding');
+    return prepareSource(quote,options,blockers,guard,paid.map(item => item.initial.id),paidMiners);
+  }
+  function prepareSource(quote: NativeMotionQuote,options: NativeStartupProjectionOptions,blockers: StartupProjectMotionInput['blockers'],
+    guard: () => boolean,paidNames: readonly string[],paidMiners?: PaidMinerApproach) {
+    if (!guard()) return deferred('budget');
+    const names = new Set(paidNames);
+    const workers = quote.facts.workers.filter(worker => !names.has(worker.name));
+    if (names.size !== paidNames.length || quote.facts.workers.length-workers.length !== names.size) return deferred('motion-incumbent-binding');
+    if (paidBirthCollision(options,names)) return deferred('motion-incumbent-birth');
     const projected = createNativeStartupProjectionInput(state,() => ({ status: 'ready',workers }),undefined,roster).prepare(quote,options,guard);
     if (projected.status !== 'prepared') return projected;
     const arrivals = preparePaidMinerArrival(state,quote,paidMiners,guard,snapshots);
     const geometry = prepare(quote,options.births,guard);
     if (geometry.status !== 'prepared') return geometry;
     if (!guard()) return deferred('budget');
-    const book = captureOpeningBookings(state,quote,paid.length > 0);
-    const captured = copyPlain({ blockers,paid });
-    const begin = function* (admit: () => boolean,replacement = captured.paid): Generator<void,NativeStartupProjection> {
-      if (replacement !== captured.paid && !samePaidRoster(captured.paid,replacement)) return deferred('motion-incumbent-binding');
+    const book = captureOpeningBookings(state,quote,names.size > 0);
+    const captured = { blockers: copyPlain(blockers),roster: capturePaidMotionRoster(quote) };
+    const begin = function* (admit: () => boolean,paid: readonly PaidCourierContinuation[]): Generator<void,NativeStartupProjection> {
+      if (!matchesPaidRoster(captured.roster,names,paid)) return deferred('motion-incumbent-binding');
       const arrival = yield* arrivals(admit);
       const input = projected.assemble(arrival,admit);
       if (input.status !== 'ready') return input;
@@ -57,19 +64,16 @@ export function createNativeStartupMotionCapture(state: StatePort,snapshots?: Re
       const measured = yield* geometry.begin(admit);
       if (measured.status !== 'ready') return measured;
       if (!admit()) return deferred('budget');
-      const booked = book(replacement);
+      const booked = book(paid);
       return booked ? bindMotion(input,measured.geometry,captured.blockers,booked) : deferred('motion-incumbent-stock');
     };
     return { status: 'captured' as const,begin };
-  };
+  }
+  return Object.assign(capture,{ prepareSource });
 }
 
-function samePaidRoster(expected: readonly PaidCourierContinuation[],actual: readonly PaidCourierContinuation[]): boolean {
-  return expected.length === actual.length && expected.every((item,index) => {
-    const candidate = actual[index]!;
-    return item.unit === candidate.unit && item.source === candidate.source && item.observedAt === candidate.observedAt &&
-      JSON.stringify(item.initial) === JSON.stringify(candidate.initial) && JSON.stringify(item.basis) === JSON.stringify(candidate.basis);
-  });
+function matchesPaidRoster(quote: ReturnType<typeof capturePaidMotionRoster>,names: ReadonlySet<string>,paid: readonly PaidCourierContinuation[]): boolean {
+  return paid.length === names.size && paid.every(item => names.has(item.initial.id)) && !!paidMotionWorkers(quote,paid);
 }
 
 function deferred(reason: string) {
@@ -97,6 +101,6 @@ function withPaidCargo(input: StartupDeliveryInput,paid: readonly PaidCourierCon
   return { ...input,initial,containerCapacity: input.containerCapacity+restoredStock,project: { ...project,spawning: { ...spawning,cash: { ...spawning.cash,openingAssets } } } };
 }
 
-function paidBirthCollision(options: NativeStartupProjectionOptions,paid: readonly PaidCourierContinuation[]): boolean {
-  return paid.some(item => options.births.some(birth => birth.request.id === item.initial.id || birth.request.name === item.initial.id));
+function paidBirthCollision(options: NativeStartupProjectionOptions,names: ReadonlySet<string>): boolean {
+  return options.births.some(birth => names.has(birth.request.id) || names.has(birth.request.name));
 }
