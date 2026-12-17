@@ -406,3 +406,9 @@ Two isolated probes used the same clean bundle. Both yielded twice during cold r
 The shared forecast reuses derived courier routes and construction schedules until another birth is scheduled. Opening collection reservations are prepared once for each source per frame, with current worker phases still consulted for each service action.
 
 The clean native probe finished at tick 122 of 127 and agreed with the synchronous control. The earlier passing clean run finished at tick 123. Across the runs, the bank, source receipt calendars, assessment and birth schedule agreed after excluding engine-generated spawn identifiers. Total planner command time was 105.73 ms over 25 commands, compared with 108.66 ms over 26 commands in the earlier run. Four commands still exceeded 5 ms and the maximum was 5.43 ms. A single comparison does not establish a repeatable CPU improvement. See the [native roster reuse evidence](evidence/startup-native-joint-birth-roster.json).
+
+## Validate and write one detached native snapshot
+
+The native state port can validate the detached snapshot before publishing it. The schema layer uses this operation where available. Existing ports retain the defensive-copy path. A rejected native update leaves the previous record intact.
+
+Two isolated 180-tick diagnostics passed on the same bundle. Both reached frame 301, matched the synchronous control and released the checkpoint. The first finished at tick 118 of 127 with 21 commands, all under 5 ms. The repeat finished at tick 122 with four of 25 commands above 5 ms and a 9.80 ms maximum. Median warm post-guard CPU for advancing slices beyond frame 60 was 1.05 and 1.24 ms, compared with 1.45 ms in the prior roster-reuse run. Opening still took 8.08 and 7.52 ms. The slice budget is still not repeatable. See [both native runs](evidence/startup-native-joint-validated-write.json).

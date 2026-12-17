@@ -1,0 +1,28 @@
+{
+  "issue": "ED-29",
+  "scope": "Two native deadline diagnostics after removing the redundant native state write copy",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-validated-write-first",
+      "nativeSource": "abf80aeaf46688ff28aa6544ef57e4b1c3307742",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "775842a7cb779f356f45c05e88bb1ff0d1c4d06308bb63890b3553cdc359db64",
+      "rawFile": "docs/evidence/startup-native-joint-validated-write-first.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f6df7316c4833204c55ba0cf487af663b020b5d9670f4d109d8462c25443ca67",
+      "uncompressedSha256": "23cddbca58903fea711514efb13b85b52700b88616f44d72db80681d32f69e80"
+    },
+    {
+      "scenario": "configured-shared-joint-validated-write-repeat",
+      "nativeSource": "abf80aeaf46688ff28aa6544ef57e4b1c3307742",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "775842a7cb779f356f45c05e88bb1ff0d1c4d06308bb63890b3553cdc359db64",
+      "rawFile": "docs/evidence/startup-native-joint-validated-write-repeat.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7030d486113d99a13a556d07c233fe21fab41d24bb3992c77746786d54ae48ee",
+      "uncompressedSha256": "7ef12e920933a070074963d70e9af6cb4102b886d109d07a30a9fd84629a2029"
+    }
+  ]
+}
