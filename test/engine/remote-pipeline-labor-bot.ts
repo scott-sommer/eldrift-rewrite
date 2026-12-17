@@ -1,3 +1,5 @@
+import { pipelineIncome } from './remote-pipeline-probe';
+import type { PipelineMemory } from './remote-pipeline-probe';
 import { recordJointTrajectory } from './pipeline-joint-trajectory';
 import { captureJointProposal,finishJointProposal } from './pipeline-joint-proposal';
 import { captureOpeningMotion,finishOpeningMotion } from './pipeline-approval-motion';
@@ -27,7 +29,7 @@ import { openState, saveState } from '../../src/persistence/versioned-state';
 import { operatorSchema } from '../../src/features/operator/state';
 import { bodyCost } from '../../src/capabilities/spawning/body';
 import type { LaborProposalSnapshot } from '../../src/capabilities/economy/startup/household/labor/proposal';
-interface PipelineLaborMemory extends Memory { pipelineAutomaticLaborMode?: boolean; pipelineLabor?: { proposal: LaborProposalSnapshot; publishedAt: number; acknowledgedAt?: number; birthCost?: number; activeAt?: number; receipt?: NonNullable<CreepMemory['startupLaborReceipt']>; idleAt?: number; moveCodes: number[] } }
+interface PipelineLaborMemory extends Memory { pipelineAutomaticLaborMode?: boolean; pipelineAutomaticLaborEnabledAt?: number; pipelineLabor?: { proposal: LaborProposalSnapshot; publishedAt: number; acknowledgedAt?: number; birthCost?: number; activeAt?: number; receipt?: NonNullable<CreepMemory['startupLaborReceipt']>; idleAt?: number; moveCodes: number[] } }
 const state = createMemoryPort(() => Memory);
 let runtime: ReturnType<typeof createNativeBot> | undefined;
 function jointResetTick(memory: ConfiguredPipelineMemory): number | undefined {
@@ -91,7 +93,7 @@ function before(): void {
   const memory = Memory as PipelineLaborMemory, publisher = createNativeLaborPublication(state,'W0N1');
   if (Game.time === 1) {
     const config = openState(state,'operator/config',operatorSchema);
-    config.empire = { ...config.empire as object,remoteReservationEnabled: !(Memory as CalibrationMemory).pipelineCalibrationMode,distributorSpawningEnabled: false,workersEnabled: true,workerSpawningEnabled: true,workerBuilderTarget: 1,workerBodyBudget: 200,workerStartupLaborEnabled: memory.pipelineAutomaticLaborMode === true,workerMode: 'builder' };
+    config.empire = { ...config.empire as object,remoteReservationEnabled: !(Memory as CalibrationMemory).pipelineCalibrationMode,distributorSpawningEnabled: false,workersEnabled: true,workerSpawningEnabled: true,workerBuilderTarget: 1,workerBodyBudget: 200,workerStartupLaborEnabled: false,workerMode: 'builder' };
     saveState(state,'operator/config',operatorSchema,config);
     if (!memory.pipelineAutomaticLaborMode) {
       const plan = pipelineLaborPlan(state), proposal = plan.read().proposal;
@@ -104,6 +106,7 @@ function before(): void {
     config.empire = { ...config.empire as object,distributorSpawningEnabled: true };
     saveState(state,'operator/config',operatorSchema,config);
   }
+  enableAutomaticLaborAfterDelivery(memory);
   observeConfiguredPipeline(state);
   capturePipelinePaidOpening(state);
   const proof = memory.pipelineLabor;
@@ -115,6 +118,14 @@ function before(): void {
     saveState(state,'operator/config',operatorSchema,config);
   }
 }
+function enableAutomaticLaborAfterDelivery(memory: PipelineLaborMemory): void {
+  if (!memory.pipelineAutomaticLaborMode || memory.pipelineAutomaticLaborEnabledAt || pipelineIncome(memory as PipelineMemory) === 0) return;
+  const config = openState(state,'operator/config',operatorSchema);
+  config.empire = { ...config.empire as object,workerStartupLaborEnabled: true };
+  saveState(state,'operator/config',operatorSchema,config);
+  memory.pipelineAutomaticLaborEnabledAt = Game.time;
+}
+
 function probe(): Record<string,unknown> {
   recordJointTrajectory();
   finishOpeningMotion();

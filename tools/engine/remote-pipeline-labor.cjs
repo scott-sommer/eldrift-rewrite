@@ -3,8 +3,11 @@ function verifyPipelineLabor(memory,evidence) {
   const proof = memory.pipelineLabor, rows = memory.pipelineRows; evidence.pipelineLabor = proof; assert.ok(proof);
   if (memory.pipelineAutomaticLaborMode) {
     const firstDelivery = rows.find(row => row.income > 0);
-    assert.ok(firstDelivery && proof.receipt && proof.receipt.completedAt < firstDelivery.tick,
-      'automatic household work must settle within the combined campaign before first remote income');
+    const completed = rows.find(row => row.tick === proof.receipt?.completedAt);
+    assert.ok(firstDelivery && firstDelivery.tick < memory.pipelineAutomaticLaborEnabledAt);
+    assert.ok(proof.publishedAt >= memory.pipelineAutomaticLaborEnabledAt && completed && rows.at(-1).income > completed.income,
+      'automatic labor must settle between observed productive remote deliveries');
+    proof.enabledAt = memory.pipelineAutomaticLaborEnabledAt;
     assert.equal(proof.acknowledgedAt,proof.publishedAt+1);
     assert.equal(proof.activeAt,proof.publishedAt+9);
   } else {
