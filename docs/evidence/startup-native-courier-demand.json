@@ -300,6 +300,36 @@
       "rawEncoding": "gzip",
       "rawSha256": "0339c3ddb2e61200d117771e71440fafc13f892db1dc01189ac4054f47802ebe",
       "uncompressedSha256": "a587356ce37b20610079f9c3a73c647b52f1fc82af84ff9cf5426e1de318e328"
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing=235:355",
+      "nativeSource": "9948113c6f36e4b543a5fc23cde30751601a6128",
+      "expectedStatus": "failed",
+      "bundleSha256": "e0698c1e16d49ed51e90507af69157f95105ccad9fd8dbe9e20907a57530934c",
+      "rawFile": "docs/evidence/startup-native-booking-ledger-late.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "12ae8cfb5b8c572ca4aa2e1dd4e8327dcfc231c55d4430eb2a7c97701336389e",
+      "uncompressedSha256": "d04e1096fb54c5a7395b4fc43587f07711c050797675f6de2b5886610779efdf"
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing",
+      "nativeSource": "9948113c6f36e4b543a5fc23cde30751601a6128",
+      "expectedStatus": "failed",
+      "bundleSha256": "ae4a242cdf4a30d28d65e75df7b9a27ae150c7b0b2dfdc5d5e98d64751ca2e73",
+      "rawFile": "docs/evidence/startup-native-booking-ledger-opening.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "27498c6e6f9958fc324accbe2ed79992889d0f40efd3b84c6be4cc18ce93d4f6",
+      "uncompressedSha256": "0fc1ba4028dc4c6012cdf3f59d1e5f3da1e6c651a8faf154f75ceba041b58a0b"
+    },
+    {
+      "scenario": "hauling-cycle",
+      "nativeSource": "9948113c6f36e4b543a5fc23cde30751601a6128",
+      "expectedStatus": "passed",
+      "bundleSha256": "d0d98d4ad7b50e8e5afc6f82cdf61171c7585205e0db6df0b3ad95ec67278d1e",
+      "rawFile": "docs/evidence/startup-native-booking-ledger-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "5543a1c130fc6616eab4d6b6690835161e985b9363a0a27aad8c8b532eb66c67",
+      "uncompressedSha256": "9f0bf414742bbb262d43ff3b1b92033ae88863308fb742243021fd5a95b44465"
     }
   ]
 }
