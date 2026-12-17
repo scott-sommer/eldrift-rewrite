@@ -43,8 +43,9 @@ export function settleHomeTransfers(saved: ExpeditionRecord,tick: number,observe
     const receipt = confirmTransfer(attempt,observation);
     if (receipt.status === 'observed') delivered += receipt.amount;
   }
-  const { homeTransfers: _settled,...record } = saved;
-  return { ...record,delivered };
+  const record = { ...saved,delivered };
+  delete record.homeTransfers;
+  return record;
 }
 
 function reservedPower(saved: ExpeditionRecord,attempts: readonly TransferAttempt[]): number {
