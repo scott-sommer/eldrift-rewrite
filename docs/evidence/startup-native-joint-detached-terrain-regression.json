@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native shared forecast and receipt regression after detaching terrain; cross-tick candidate geometry is covered by the targeted regression",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-detached-terrain-regression",
+      "nativeSource": "2ad659b483bf894d24ea2d994364728593cc0415",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "ea0c374aa588b0a9d43739c351276ea01bf1eec94b437d69e06457cf00c59d6c",
+      "rawFile": "docs/evidence/startup-native-joint-detached-terrain-regression.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "95bbaa4309af36d3bf3fa51b62b4e1ed0a0fb99daf887ed64e8572fed3ca98e0",
+      "uncompressedSha256": "7ede7ad5f9bf4eaa585961d754b4a2cc45c6492c1b1fbdc636bda6ac3bd515bc"
+    }
+  ]
+}
