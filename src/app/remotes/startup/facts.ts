@@ -20,18 +20,28 @@ export function createNativeStartupFacts(state: StatePort, structures: StartupSt
     const { home,room,source,authority } = context;
     const shared = reusableHomeFacts(request,homeFacts);
     const claims = startupClaimedPools(state);
-    const station = observeStartupStation(room,request.station,claims), endpoint = shared?.endpoint ?? observeStartupEndpoint(request.endpoint,home,claims);
+    const station = observeStartupStation(room,request.station,claims);
+    const endpoint = shared ? shared.endpoint : observeStartupEndpoint(request.endpoint,home,claims);
     if (!station || !endpoint) return { status: 'deferred',reason: 'station-or-endpoint' };
     const workers = observeStartupRoomWorkers(request.home,request.room,guard,workforce);
     if (!workers || !guard()) return { status: 'deferred',reason: 'budget-or-workforce-capacity' };
     return { status: 'observed',facts: { observedAt: Game.time,home: home.name,room: room.name,
       source: sourceFacts(source),
-      station: { ...request.station,facts: station },endpoint,stock: shared?.stock ?? startupHomeStock(state,structures,home,claims),workers,
-      spawns: shared?.spawns ?? spawnFacts(home),
-      authority: authority ? { assignment: authority.id,generation: authority.generation,expiresAt: authority.expiresAt } : null,
+      station: { ...request.station,facts: station },endpoint,workers,
+      ...observeHomeResources(state,structures,home,claims,shared),authority: authorityFacts(authority),
       reservation: reservationFacts(room) } };
   };
 }
+function observeHomeResources(state: StatePort,structures: StartupStructures,home: Room,claims: ReadonlyMap<string,number>,
+  shared: StartupHomeFacts | undefined): Pick<StartupHomeFacts,'stock' | 'spawns'> {
+  if (shared) return { stock: shared.stock,spawns: shared.spawns };
+  return { stock: startupHomeStock(state,structures,home,claims),spawns: spawnFacts(home) };
+}
+
+function authorityFacts(authority: ReturnType<ReturnType<typeof createRemoteAssignmentStore>['owner']>) {
+  return authority ? { assignment: authority.id,generation: authority.generation,expiresAt: authority.expiresAt } : null;
+}
+
 function reusableHomeFacts(request: StartupFactsRequest,facts: StartupHomeFacts | undefined): StartupHomeFacts | undefined {
   return facts?.home === request.home && facts.observedAt === request.tick && facts.endpoint.id === request.endpoint ? facts : undefined;
 }
