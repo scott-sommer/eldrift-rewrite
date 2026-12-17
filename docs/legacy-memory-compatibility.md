@@ -24,3 +24,16 @@ Baseline: Eldrift-Directive f2bbf7e8c44addc7c426abb5458e393c9502ff5f. The rewrit
 6. Rehearse rollback using the matched old build and saved Memory, accounting for world changes that cannot be undone by restoring JSON. Define the point after which forward repair is safer. Restoring a snapshot alone is not proof of rollback safety.
 
 Code deployment and a destructive live migration remain a separate user decision. Foundation schema migrations and synthetic capacity fixtures do not satisfy ED-44 or capability-parity gates.
+
+## Offline rollback package
+
+Use the package tool to preserve a previously recorded source revision, packaged CommonJS code and the exact Memory snapshot as one offline backup. Supply the full Git commit associated with the bundle by your build record. The package records that revision and hashes the bytes it receives. Keep the package and capture manifest together in recoverable storage.
+
+```powershell
+node tools/memory/rollback-package.mjs capture <commit-sha> Memory.json dist/main.js artifacts/pre-upgrade
+node tools/memory/rollback-package.mjs restore artifacts/pre-upgrade artifacts/recovered
+```
+
+Each destination must be a new directory. Restore checks both payload hashes and sizes before creating output. Keep the capture directory available until a private-world rehearsal has verified restart behavior. Rehearsal must account for world effects after the snapshot, including births, movement, construction and transfers.
+
+The offline package check at 85290426990a1bff62da63f5417a0606073bc8a1 restored a 44,810-byte historical fixture and a 1,976,266-byte packaged CommonJS bundle byte for byte. The Memory fixture SHA-256 was `465fdd2097bdea86c44dcfa05e2ecabf27d69de60a2671d368d59393a3c0970e` and the bundle SHA-256 was `4465b9fb50336c507c7f3ea731a248f20a77985188139a9df80a40d055313ec6`. The tool rejected an existing output directory and refused a one-byte change to the Memory fixture before creating output. Smoke and the packaged startup check passed. The fixture and bundle exercised file recovery only. Native rollback of a matched historical colony and continued control remain open.
