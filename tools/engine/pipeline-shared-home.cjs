@@ -1,4 +1,4 @@
-const { compareOccupiedGoalPrefix,verifySharedReceipts,compareSharedMotion } = require('./pipeline-shared-receipts.cjs');
+const { compareOccupiedGoalPrefix,compareProspectiveReceipts,verifySharedReceipts,compareSharedMotion } = require('./pipeline-shared-receipts.cjs');
 const assert = require('node:assert/strict');
 function verifySharedDeadlineProbe(memory,evidence) {
   const proof = memory.pipelineJointDeadline, synchronous = memory.pipelineJointProposal;
@@ -9,11 +9,16 @@ function verifySharedDeadlineProbe(memory,evidence) {
   evidence.sharedDeadlineProbe = { proof,synchronous,earlyTraffic,earlyNavigation: memory.pipelineEarlyCourierNavigation,jointTraffic,occupiedGoalComparison,plannedMinerMoves: memory.pipelinePlannedMinerMoves };
   const couriers = occupiedGoalComparison.flatMap(group => group.couriers);
   assert.ok(couriers.some(row => row.actual.length > 0),'occupied-goal replay must cover actual receipts');
-  if (memory.pipelinePlannedMinerProbe) verifyPlannedMiner(memory,synchronous.prospectiveMiner,couriers);
+  if (memory.pipelinePlannedMinerProbe) {
+    const forecast = synchronous.prospectiveMiner;
+    const comparison = compareProspectiveReceipts(memory,forecast.sources,forecast.observedAt,forecast.receiptsThrough);
+    evidence.sharedDeadlineProbe.prospectiveMinerComparison = comparison;
+    verifyPlannedMiner(memory,forecast,comparison.flatMap(group => group.couriers));
+  }
   else assert.ok(couriers.every(row => row.firstDifference === null),'occupied-goal replay must match native receipts in the captured prefix');
   assert.equal(earlyTraffic.length,16);
   assert.ok(earlyTraffic.every(row => row.traffic?.commands && row.service?.units));
-  assert.equal(memory.pipelineRows.length,180);
+  assert.equal(memory.pipelineRows.length,memory.pipelinePlannedMinerHorizon ? 410 : 180);
   assert.equal(proof?.status,'complete');
   assert.ok(proof.completedAt < proof.deadline,'joint forecast must finish before the first planned birth');
   assert.equal(proof.released,true);

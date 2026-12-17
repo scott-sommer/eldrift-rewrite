@@ -1,3 +1,4 @@
+import type { PlannedMinerMemory } from './pipeline-planned-miner-control';
 import { followPlannedMiner } from './pipeline-planned-miner-control';
 import type { ConfiguredPipelineMemory } from './pipeline-configured';
 import { projectFrames } from './pipeline-home-frames';
@@ -46,6 +47,7 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
   return {
     before: () => {
       commands = [];
+      if ((Memory as PlannedMinerMemory).pipelinePlannedMinerHorizon) return;
       observeSharedMotion(state,(unit,destination) => {
         const creep = Game.getObjectById(unit as Id<Creep>);
         return creep ? movement.retainedRoute(creep,destination,0) : undefined;
@@ -61,7 +63,7 @@ export const sharedMotionMovement: RemoteServiceMovementFactory = (state,movemen
     },
     minerMove: (creep,command) => followPlannedMiner(movement,creep,command) ?? movement.move(creep,command),
     move(creep,command) {
-      const result = fixed.move(creep,command);
+      const result = (Memory as PlannedMinerMemory).pipelinePlannedMinerHorizon ? movement.move(creep,command) : fixed.move(creep,command);
       if (traceTick() || earlyTraceTick()) commands.push({ name: creep.name,destination: command.destination,result });
       return result;
     },

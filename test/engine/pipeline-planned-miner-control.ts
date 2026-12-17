@@ -7,6 +7,7 @@ type Forecast = Extract<ReturnType<typeof projectProspectiveMiner>,{ status: 're
 type Movement = ReturnType<typeof createMovementService>;
 export interface PlannedMinerMemory extends Memory {
   pipelinePlannedMinerProbe?: boolean;
+  pipelinePlannedMinerHorizon?: boolean;
   pipelinePlannedMinerMoves?: { tick: number; index: number; status: string }[];
 }
 let forecast: Forecast | undefined;

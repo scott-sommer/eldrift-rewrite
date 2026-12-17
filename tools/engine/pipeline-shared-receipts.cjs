@@ -21,8 +21,12 @@ function observedReceipts(memory) {
 }
 function compareOccupiedGoalPrefix(memory,joint) {
   assert.equal(joint?.occupiedGoals?.status,'ready');
-  const actual = observedReceipts(memory).filter(row => row.issuedAt >= joint.epoch && row.tick < joint.through);
-  return joint.occupiedGoals.sources.map(source => ({
+  return compareProspectiveReceipts(memory,joint.occupiedGoals.sources,joint.epoch,joint.through);
+}
+
+function compareProspectiveReceipts(memory,sources,epoch,through) {
+  const actual = observedReceipts(memory).filter(row => row.issuedAt >= epoch && row.tick < through);
+  return sources.map(source => ({
     source: source.source,
     couriers: compareCourierReceipts(source.receipts,actual.filter(row => row.source === source.source)),
   }));
@@ -146,4 +150,4 @@ function compareScoutDispatch(memory,scout) {
     return { tick: scout.epoch+frame.tick,forecast: frame.requests,actual };
   });
 }
-module.exports = { compareOccupiedGoalPrefix,verifySharedReceipts,compareSharedMotion };
+module.exports = { compareOccupiedGoalPrefix,compareProspectiveReceipts,verifySharedReceipts,compareSharedMotion };

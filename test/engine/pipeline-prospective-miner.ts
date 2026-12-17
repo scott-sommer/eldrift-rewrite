@@ -1,3 +1,4 @@
+import type { PlannedMinerMemory } from './pipeline-planned-miner-control';
 import { proposedMinerApproach } from '../../src/app/remotes/startup/projection/motion/proposed-miner-motion';
 import { createStartupHomeProject } from '../../src/capabilities/economy/startup/home/project';
 import type { StartupHomeProjectInput } from '../../src/capabilities/economy/startup/home/model';
@@ -24,9 +25,10 @@ export function projectProspectiveMiner(proposal: RemoteStartupProposalObservati
     positions.push({ tick: quote.observedAt+tick,position: prior?.position ?? actor.plan.origin });
     project.advance(1);
   }
+  if ((Memory as PlannedMinerMemory).pipelinePlannedMinerHorizon) project.advance(input.spawning.cash.horizon+1-through);
   const saved = project.checkpoint();
   return { status: 'ready' as const,name: actor.plan.order,observedAt: quote.observedAt,through: quote.observedAt+through,
-    plan: actor.plan,positions,birthsStable: births.every(expected => saved.timeline.births.some(actual =>
+    plan: actor.plan,positions,receiptsThrough: quote.observedAt+saved.tick,birthsStable: births.every(expected => saved.timeline.births.some(actual =>
       actual.request === expected.request && actual.spawn === expected.spawn && actual.activeAt === expected.activeAt)),
     sources: saved.sources.map(row => ({ source: row.id,receipts: row.settled.map(({ request,tick,energy }) =>
       ({ request,tick: quote.observedAt+tick,energy })) })) };
