@@ -21,12 +21,18 @@ export interface Traffic {
 export function selectJointGuidance(route: Variants,initial: Candidate | undefined,prior: Guidance | undefined,
   position: Position,goal: Position,traffic: Traffic): Guidance | undefined {
   const recurring: Candidate[] = [{ variant: 'empty',plan: route.empty },{ variant: 'loaded',plan: route.loaded }];
-  const base = selectBase([prior,initial,...recurring],position,goal);
+  const base = selectBase([retainedGuidance(prior,position),initial,...recurring],position,goal);
   if (base?.variant !== 'empty' && base?.variant !== 'loaded') return base;
   const exit = chooseDetour(base,route.exitDetour?.[base.variant],position,traffic.spawnExit,base.variant === 'empty' ? 'exit-empty' : 'exit-loaded');
   if (exit) return exit;
   const collection = chooseDetour(base,route.collectionDetour?.[base.variant],position,traffic.collection,base.variant === 'empty' ? 'collection-empty' : 'collection-loaded');
   return collection ?? chooseDepot(route,base,traffic);
+}
+
+function retainedGuidance(prior: Guidance | undefined,position: Position): Guidance | undefined {
+  // The depot departure variant rejoins the empty route at its second step.
+  if (prior?.variant === 'depot' && jointRouteCursor(prior.plan,position) >= 2) return undefined;
+  return prior;
 }
 
 function selectBase(candidates: readonly (Candidate | undefined)[],position: Position,goal: Position): Guidance | undefined {

@@ -56,3 +56,18 @@ test('joint guidance takes an approved exit bypass and retains it until that leg
     .toEqual({ variant: 'exit-empty',plan: alternate,index: 1 });
   expect(selectJointGuidance(route,undefined,selected,origin,blocked,traffic)).toBeUndefined();
 });
+
+test('joint guidance reconsiders exit protection after the depot departure rejoins the empty leg',() => {
+  const origin = { room: 'W0N1',x: 10,y: 10 };
+  const first = { ...origin,x: 11 },departure = { ...first,y: 9 },rejoin = { ...origin,x: 12 };
+  const reserved = { ...origin,x: 13 },bypass = { ...reserved,y: 9 },goal = { ...origin,x: 14 };
+  const empty = { unit: 'courier',owner: 'remote',priority: 0,origin,path: [first,rejoin,reserved,goal],weight: 0,recovery: 2 };
+  const depotDetour = { ...empty,path: [departure,rejoin,reserved,goal] };
+  const exit = { ...empty,path: [first,rejoin,bypass,goal] };
+  const route = { request: 'courier',approach: empty,empty,loaded: empty,depotDetour,exitDetour: { empty: exit } };
+  const no = () => false;
+  const traffic = { spawnExit: (point: typeof origin) => point === reserved,collection: no,occupied: no,household: no,inboundNext: () => undefined };
+  const prior = { variant: 'depot' as const,plan: depotDetour,index: 1 };
+  expect(selectJointGuidance(route,undefined,prior,departure,goal,traffic)).toMatchObject({ variant: 'depot',index: 1 });
+  expect(selectJointGuidance(route,undefined,prior,rejoin,goal,traffic)).toEqual({ variant: 'exit-empty',plan: exit,index: 2 });
+});
