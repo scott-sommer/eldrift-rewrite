@@ -4,7 +4,7 @@ import { reconcileClosedCash } from './closed-cash';
 import { validateOpeningCash } from './opening-cash';
 import { placeActivatedBirths,qualifiedBirthPlacements } from './birth-placement';
 import type { QualifiedBirthPlacement } from './birth-placement';
-import { homeRefillSources,postHomeRefills } from './refills';
+import { homeRefillSources,postHomeRefills,qualifiedRefillBirths } from './refills';
 import { settleHomeAmbient } from './ambient';
 import { spawnAdmissionDebits } from './spawn-debits';
 import { copyPlain } from '../../../../../core/plain-data';
@@ -17,8 +17,8 @@ import type { HomeHaulingFrame,HomeHaulingInput,HomeWorldEnvironment,HomeWorldSh
 type Configure = (shared: HomeWorldShared) => HomeWorldEnvironment;
 type World = ReturnType<typeof createHomeHaulingWorld>;
 type Timeline = ReturnType<typeof createStartupSpawnTimeline>;
-interface FinancialInput { spawning: StartupSpawnInput; sources: readonly string[]; refillSources?: readonly string[]; cashStores?: readonly string[]; cashCarriers?: readonly string[] }
-type SavedFinancialInput = { spawning: Omit<StartupSpawnInput,'liveNames'> & { liveNames: string[] }; sources: readonly string[]; refillSources?: readonly string[]; cashStores?: readonly string[]; cashCarriers?: readonly string[] };
+interface FinancialInput { spawning: StartupSpawnInput; sources: readonly string[]; refillSources?: readonly string[]; refillBirths?: readonly string[]; cashStores?: readonly string[]; cashCarriers?: readonly string[] }
+type SavedFinancialInput = { spawning: Omit<StartupSpawnInput,'liveNames'> & { liveNames: string[] }; sources: readonly string[]; refillSources?: readonly string[]; refillBirths?: readonly string[]; cashStores?: readonly string[]; cashCarriers?: readonly string[] };
 interface FinancialCheckpoint {
   format: 1;
   input: SavedFinancialInput;
@@ -46,7 +46,9 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
   let tick = world.snapshot().tick-scope.epoch,failed = false;
   if (tick !== timeline.checkpoint().tick) throw new Error('Home financial checkpoint clock mismatch');
   const placements = qualifiedBirthPlacements(input.spawning.requests,saved?.births ?? [],scope.epoch);
-  if (saved && cashIds) reconcileClosedCash(world,timeline,cashIds,scope,world.checkpoint().inventory.effects);
+  const refillBirths = qualifiedRefillBirths(input.spawning,input.refillBirths ?? [],cashIds !== undefined);
+  const bornRefillers = (through: number) => placements.filter(body => refillBirths.has(body.request) && body.activeAt <= scope.epoch+through).map(body => body.unit);
+  if (saved && cashIds) reconcileClosedCash(world,timeline,[...cashIds,...bornRefillers(tick-1)],scope,world.checkpoint().inventory.effects);
   function usable(): void { if (failed) throw new Error('Cannot resume failed home financial forecast'); }
   return {
     step(frame: (absoluteTick: number,births: readonly StartupScheduledBirth[],activating: readonly QualifiedBirthPlacement[]) => HomeHaulingFrame) {
@@ -61,11 +63,13 @@ function compose(world: World,raw: SavedFinancialInput,home: HomeHaulingInput,sa
           const absoluteTick = scope.epoch+tick,activating = placements.filter(body => body.activeAt === absoluteTick);
           return { born: activating,frame: placeActivatedBirths(frame(absoluteTick,births,copyPlain(activating)),activating),debits };
         });
-        const { receipts,survivingCash } = settleDeliveryCash(world,timeline,physical,scope,tick,cashIds);
-        const salvage = settleCarrierLosses(timeline,tick,physical.expiredCargo,input.cashCarriers,survivingCash);
-        postHomeRefills(timeline,physical.effects,refillSources);
+        const born = bornRefillers(tick),closedIds = cashIds && [...cashIds,...born];
+        const carriers = [...(input.cashCarriers ?? []),...born];
+        const { receipts,survivingCash } = settleDeliveryCash(world,timeline,physical,scope,tick,closedIds);
+        const salvage = settleCarrierLosses(timeline,tick,physical.expiredCargo,carriers,survivingCash);
+        postHomeRefills(timeline,physical.effects,new Set([...refillSources,...born]));
         const flows = settleHomeAmbient(world,timeline,receipts,input.spawning.funding.energyLayout?.regeneration !== undefined,salvage);
-        reconcileClosedCash(world,timeline,cashIds,scope,physical.effects);
+        reconcileClosedCash(world,timeline,closedIds,scope,physical.effects);
         tick++;
         return { physical,births,receipts,flows };
       } catch (error) { failed = true; throw error; }

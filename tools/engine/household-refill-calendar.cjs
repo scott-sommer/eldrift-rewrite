@@ -21,6 +21,9 @@ function verifyHouseholdRefill(memory,evidence) {
   const buyer = proof.calls.find(call => call.kind === 'buyer');
   assert.equal(proof.expiredBuyer,'refill-unfulfilled');
   assert.equal(proof.trips,2);
+  assert.deepEqual(proof.physical.rows,proof.expected);
+  assert.deepEqual(proof.physical.births,proof.result.births);
+  assert.deepEqual(proof.physical.deposits,deposits.map(({ tick }) => ({ tick,energy: 50 })));
   assert.equal(deposits.length,2);
   assert.ok(buyer.tick > deposits[1].tick);
   assert.deepEqual(proof.result.redistribution,{ cargo: 0,picked: 100,delivered: 100,lost: 0,endpointEnergy: 400 });

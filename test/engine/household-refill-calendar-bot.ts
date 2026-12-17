@@ -1,3 +1,4 @@
+import { forecastBornRefiller } from './household-born-refiller';
 import { bindHomeMotion } from '../../src/app/remotes/startup/projection/motion/home-assembly';
 import { createStartupHomeProject } from '../../src/capabilities/economy/startup/home/project';
 import type { StartupDeliveryInput } from '../../src/capabilities/economy/startup/delivery-model';
@@ -22,6 +23,7 @@ interface Proof {
   expiredBuyer: string;
   calls: { tick: number; kind: string }[];
   expected: Stocks[];
+  physical: ReturnType<typeof forecastBornRefiller>;
   actual: Stocks[];
   shared: ReturnType<typeof sharedCalendar>;
   result: ReturnType<ReturnType<typeof createStartupHousehold>['result']>;
@@ -68,7 +70,8 @@ function forecast(spawn: StructureSpawn,storage: StructureStorage): Proof {
     const frame = model.checkpoint();
     expected.push(stocks(frame.spawning.energy!.points[0]!.energy,frame.endpointEnergy,frame.redistribution.trips.reduce((sum,trip) => sum+trip.cargo,0)));
   }
-  return { plan: result.plan,expiredBuyer: expired.status === 'ready' ? 'ready' : expired.reason,trips: result.input.household!.redistribution.trips.length,calls: [],expected,actual: [],result: model.result(),shared: sharedCalendar(result.input) };
+  return { plan: result.plan,expiredBuyer: expired.status === 'ready' ? 'ready' : expired.reason,trips: result.input.household!.redistribution.trips.length,
+    physical: forecastBornRefiller(result.input.project.spawning,result.plan,storage,distributor,result.input.household!.redistribution.trips.length),calls: [],expected,actual: [],result: model.result(),shared: sharedCalendar(result.input) };
 }
 
 function expiredBuyer(base: StartupDeliveryInput): StartupDeliveryInput {

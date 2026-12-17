@@ -16,7 +16,7 @@ export function qualifiedBirthPlacements(requests: readonly SpawnRequest[],birth
     if (!request?.placement) return [];
     if (request.placement.spawn !== birth.spawn) throw new Error('Forecast birth placement spawn mismatch');
     const activeAt = epoch+birth.activeAt;
-    return [{ unit: 'forecast:'+framedIdentity(['birth',request.room,request.id,String(epoch+birth.startAt)]),
+    return [{ request: request.id,unit: 'forecast:'+framedIdentity(['birth',request.room,request.id,String(epoch+birth.startAt)]),
       name: request.name,expiry: birthExpiry(request.body),capacity: request.body.filter(part => part === 'carry').length*50,position: request.placement.exit,activeAt,expiresAt: activeAt+spawnedActiveTicks(request.body) }];
   });
 }

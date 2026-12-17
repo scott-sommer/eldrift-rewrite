@@ -1,3 +1,4 @@
+import type { StartupSpawnInput } from '../../../../../capabilities/economy/startup/spawn-model';
 import type { EnergyEffect } from '../../../../../capabilities/resources/energy-inventory/model';
 import type { createStartupSpawnTimeline } from '../../../../../capabilities/economy/startup/spawn-timeline';
 import type { HomeHaulingInput } from './model';
@@ -20,4 +21,17 @@ export function postHomeRefills(timeline: ReturnType<typeof createStartupSpawnTi
       throw new Error('Physical spawn refill differs from funding ledger');
     }
   }
+}
+
+/** A future refiller first enters the cash perimeter at its qualified activation. */
+export function qualifiedRefillBirths(spawning: Omit<StartupSpawnInput,'liveNames'>,ids: readonly string[],scoped: boolean): ReadonlySet<string> {
+  const requested = new Set(ids);
+  if (!requested.size) return requested;
+  if (!scoped || !spawning.funding.energyLayout || requested.size !== ids.length) throw new Error('Invalid refill birth scope');
+  for (const id of requested) {
+    const request = spawning.requests.find(request => request.id === id);
+    if (!request?.placement || request.admission || !request.body.includes('carry')
+      || request.body.some(part => part !== 'carry' && part !== 'move')) throw new Error('Invalid refill birth request');
+  }
+  return requested;
 }
