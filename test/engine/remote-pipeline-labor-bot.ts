@@ -37,7 +37,7 @@ function startupTraceOptions() {
   const memory = Memory as ConfiguredPipelineMemory;
   if (memory.pipelineConfiguredVariant === 'shared') {
     const remoteStartupProbe: RemoteStartupProbe = (profile,phase,proposal) => {
-      if (proposal) { captureOpeningMotion(state,proposal); captureJointProposal(state,proposal); }
+      if (proposal && !memory.pipelineJointAdmissionMode) { captureOpeningMotion(state,proposal); captureJointProposal(state,proposal); }
       captureCourierVisit(profile,phase);
       if (memory.pipelineConfiguredTraceMode) captureStartupTrace(profile,phase);
     };

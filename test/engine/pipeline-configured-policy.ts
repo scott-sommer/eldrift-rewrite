@@ -41,6 +41,7 @@ function preparePathTrace(memory: ConfiguredPipelineMemory, phase: string): bool
 }
 export const captureStartupTrace: RemoteStartupProbe = (profile,phase) => {
   const memory = Memory as ConfiguredPipelineMemory;
+  if (memory.pipelineJointAdmissionMode && !phase.startsWith('joint:') && phase !== 'advance:accepted') return;
   if (!preparePathTrace(memory,phase)) return;
   if (memory.pipelineConfiguredActorTraceMode && !phase.startsWith('actor:')) return;
   if (memory.pipelineConfiguredYieldTraceMode && !refusalOrColdActorPhase(phase,Game.time)) return;

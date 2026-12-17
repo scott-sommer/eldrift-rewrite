@@ -9,15 +9,16 @@ import type { RuntimeConfig } from '../../../../config/model';
 import type { EconomicJointAdmission } from './joint-admission';
 import type { EconomicExecutionContext } from './context';
 /** One cooperative home job; queue publication precedes approval, so a partial publication is never payable. */
-export function advanceEconomicProposal(state: StatePort, home: string, current: EconomicExecutionContext, config: Readonly<RuntimeConfig>, guard: () => boolean,joint?: EconomicJointAdmission): boolean {
+export function advanceEconomicProposal(state: StatePort, home: string, current: EconomicExecutionContext, config: Readonly<RuntimeConfig>, guard: () => boolean,joint?: EconomicJointAdmission,trace?: (phase: string) => void): boolean {
   const { query } = current,deadline = firstCohortDeadline(current);
   const discard = (): false => { joint?.cancel(current); discardEconomicProposal(state,home,current); return false; };
   if (current.binding !== query.binding || Game.time >= deadline || Game.time > query.expiresAt || !startupQueueMatches(state,home,query,{ births: current.births })) return discard();
   const jointStatus = joint?.advance(current,config,guard) ?? noJointStatus(current,config);
+  if (jointStatus !== 'unrequired') trace?.('joint:'+jointStatus);
   if (jointStatus === 'rejected') return discard();
   const completed = completeEconomicPlanning(state,home,current,config.remoteStartupFrames,guard);
   if (!completed || !guard() || jointStatus === 'pending') return false;
-  if (jointStatus === 'ready' && !joint?.matches(current,completed.spawning.births)) return discard();
+  if (jointStatus === 'ready' && !joint?.matches(current,completed.spawning.births)) { trace?.('joint:birth-mismatch'); return discard(); }
   if (!cohortStartsBeforeExpiry(completed.spawning.births,current) || !assessCompletedStartupPlanning(completed,query,current.policy).accepted) return false;
   if (!startupQueueMatches(state,home,query,{ births: current.births })) return discard();
   return publishEconomicProposal(state,home,current,discard,joint);

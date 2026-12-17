@@ -28,12 +28,15 @@ export function prepareEconomicCohort(state: StatePort, structures: StartupStruc
   if (!pending) {
     if (!missingStartupBirths(state,profile,config) || !canStartHomeJob(state,profile)) return false;
     const proposal = prepareEconomicProposal(state,structures,profile,config,guard,trace,
-      (query,observation) => joint?.stage(query,observation,config,guard));
+      (query,observation) => {
+        const status = joint?.stage(query,observation,config,guard);
+        if (status && status !== 'unrequired') trace(profile,'joint:capture:'+status);
+      });
     if (proposal) staging.stage(profile.home,proposal);
     return false;
   }
   trace(profile,'pending:ready');
-  const accepted = advanceEconomicProposal(state,profile.home,pending,config,guard,joint);
+  const accepted = advanceEconomicProposal(state,profile.home,pending,config,guard,joint,phase => trace(profile,phase));
   trace(profile,accepted ? 'advance:accepted' : 'advance:waiting'); return accepted;
 }
 export function canStartHomeJob(state: StatePort, profile: Readonly<RemoteFleetProfile>): boolean {

@@ -28,18 +28,20 @@ interface Pending {
 export function createEconomicJointAdmission(state: StatePort,structures: StartupStructures) {
   const pending = new Map<string,Pending>();
   return {
-    stage(query: StartupPlanningQuery,observation: RemoteStartupProposalObservation,config: Readonly<RuntimeConfig>,guard: Guard): void {
+    stage(query: StartupPlanningQuery,observation: RemoteStartupProposalObservation,config: Readonly<RuntimeConfig>,guard: Guard) {
       const home = query.input.project.spawning.room;
-      if (!required(query,config)) return;
+      if (!required(query,config)) return 'unrequired';
       pruneExpired(pending);
-      if (pending.size >= 128 && !pending.has(home)) return;
+      if (pending.size >= 128 && !pending.has(home)) return 'capacity';
       const budget = withinBudget(guard,5),capture = captureNativeJointProposal(state,structures,config,observation,budget);
-      if (capture.status !== 'prepared' || !budget()) return;
+      if (capture.status !== 'prepared') return capture.reason;
+      if (!budget()) return 'budget';
       const first = Math.min(...observation.options.births.map(birth => birth.request.readyAt));
       const deadline = Math.min(query.expiresAt,query.observedAt+first);
-      if (deadline <= Game.time) return;
+      if (deadline <= Game.time) return 'deadline';
       release(pending.get(home));
       pending.set(home,{ key: planningContextKey(query),deadline,compile: createJointCompilation(capture,5) });
+      return 'captured';
     },
     advance(current: EconomicExecutionContext,config: Readonly<RuntimeConfig>,guard: Guard): Status {
       const { query } = current,home = query.input.project.spawning.room;

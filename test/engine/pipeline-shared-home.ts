@@ -4,6 +4,7 @@ import { decodeStartupPlanningInput } from '../../src/features/remotes/startup/p
 import type { StatePort } from '../../src/persistence/versioned-state';
 import type { ConfiguredPipelineMemory } from './pipeline-configured';
 export interface SharedHomeApproval {
+  paidSources?: string[];
   source: string; observedAt: number; approvedAt: number; cutoff: number; homeEnergy: number;
   receipts: { request: string; tick: number; energy: number }[];
   births: { request: string; owner: string; cost: number; startAt: number; activeAt: number }[];
@@ -19,7 +20,8 @@ export function observeSharedHome(state: StatePort, memory: ConfiguredPipelineMe
     const input = decodeStartupPlanningInput(job.input), query = { ...job,input,tick: Game.time }, result = approvals.result(query);
     if (!result) throw new Error('Missing shared-home retained result');
     rows.push({ source: job.source,observedAt: job.observedAt,approvedAt: approval.approvedAt,cutoff: job.observedAt+input.project.spawning.cash.horizon,
-      homeEnergy: input.project.spawning.cash.homeEnergy,receipts: result.delivery.receipts.map(receipt => ({ request: receipt.request,tick: job.observedAt+receipt.tick,energy: receipt.energy })),births: result.spawning.births.map(birth => ({ ...birth,owner: input.project.spawning.requests.find(request => request.id === birth.request)!.owner,startAt: birth.startAt+job.observedAt,activeAt: birth.activeAt+job.observedAt })) });
+      homeEnergy: input.project.spawning.cash.homeEnergy,
+      ...(memory.pipelineJointAdmissionMode ? { paidSources: input.shared?.cohorts.map(cohort => cohort.source) ?? [] } : {}),receipts: result.delivery.receipts.map(receipt => ({ request: receipt.request,tick: job.observedAt+receipt.tick,energy: receipt.energy })),births: result.spawning.births.map(birth => ({ ...birth,owner: input.project.spawning.requests.find(request => request.id === birth.request)!.owner,startAt: birth.startAt+job.observedAt,activeAt: birth.activeAt+job.observedAt })) });
     (memory.pipelineServicePlans ??= {})[job.source] = { generation: job.generation,plan: approval.quote.plan };
   }
 }

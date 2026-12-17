@@ -4,6 +4,7 @@ function verifyConfiguredPipeline(memory,evidence,shortStartupProbe = false) {
   const planning = memory.pipelineConfiguredPlanning, approval = memory.pipelineConfiguredApproval, proof = memory.pipelineCalibration, variant = memory.pipelineConfiguredVariant;
   evidence.pipelineConfigured = { trace: memory.pipelineStartupTrace,pathProbe: memory.pipelinePathProbe,revisitRequestedAt: memory.pipelineConfiguredRevisitRequestedAt,variant,planning,approval,changes: memory.pipelineConfiguredChanges,rejected: memory.pipelineConfiguredRejected,rows: memory.pipelineRows,births: memory.pipelineBirths,job: memory.eldrift.records['remoteStartupPlanning/W0N1'],queue: memory.eldrift.records['spawning/W0N1'],approvals: memory.eldrift.records['remoteStartupApprovals/W0N1'] };
   assert.deepEqual(evidence.errors,[]); assert.deepEqual(evidence.messages,[]);
+  if (memory.pipelineJointAdmissionMode) return verifyJointAdmission(memory,evidence);
   if (variant === 'shared') return (shortStartupProbe ? verifySharedDeadlineProbe : verifySharedHome)(memory,evidence);
   if (variant === 'refused') return verifyRefused(memory,evidence);
   if (variant === undefined) require('./pipeline-paid-courier-check.cjs').verifyPaidCourierObservations(memory,evidence);
@@ -23,6 +24,24 @@ function verifyConfiguredPipeline(memory,evidence,shortStartupProbe = false) {
   const births = proof.input.project.spawning.requests.filter(request => request.admission?.kind === 'remote-startup');
   assert.equal(births.length,3); assert.ok(births.every(request => request.readyAt === lead && request.admission.observedAt === approval.observedAt));
   assert.equal(memory.eldrift.records['spawning/W0N1'].version,5);
+}
+function verifyJointAdmission(memory,evidence) {
+  const approvals = memory.pipelineSharedApprovals ?? [],trace = memory.pipelineStartupTrace ?? [];
+  const homeJob = memory.eldrift.records['remoteStartupHomePlanning/W0N1']?.data;
+  evidence.nativeJointAdmission = { approvals,trace,homeJob };
+  const approval = approvals.find(row => row.paidSources?.length);
+  assert.ok(trace.some(row => row.phase === 'joint:capture:captured'),'must capture a joint proposal through production');
+  assert.ok(approval,'must publish an approval with a paid peer through production');
+  assert.ok(trace.some(row => row.phase === 'joint:ready' && row.tick <= approval.approvedAt),'joint readiness must precede publication');
+  assert.ok(approval.births.length > 0);
+  for (const birth of approval.births) {
+    const actual = memory.pipelineBirths[birth.request];
+    assert.ok(actual,'expected a paid native birth '+birth.request);
+    assert.equal(actual.cost,birth.cost);
+    assert.equal(actual.seenAt,birth.startAt);
+    assert.equal(actual.activeAt,birth.activeAt);
+  }
+  assert.equal(homeJob?.job,null,'joint publication must release the forecast scratch');
 }
 function verifyRefused(memory,evidence) {
   const rows = memory.pipelineRows, births = Object.values(memory.pipelineBirths), last = rows.at(-1);
