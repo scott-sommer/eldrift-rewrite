@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Repeat native expense run with measured aggregate CPU and incumbent opening divergence",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-expense-phase-cpu-repeat",
+      "nativeSource": "fbc2f6e42a51b2d10560bee021e51eda0a71e876",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "4dcf2116dc989c37848982ded7cd1a6bce93e43658be84d7ec6adcff00a94c7c",
+      "rawFile": "docs/evidence/startup-native-joint-expense-phase-cpu-repeat.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "92766e556a3269931feb7d9b2aa16293086f9abfd264306f7dc39557d8e163bf",
+      "uncompressedSha256": "abdc383311cb1ba396cc8513063605dc3f79e30ef6ad2f172b813c82eb8fac39"
+    }
+  ]
+}
