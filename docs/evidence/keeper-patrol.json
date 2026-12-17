@@ -1,6 +1,6 @@
 {
   "issue": "ED-35",
-  "scope": "Source Keeper patrol recruitment, partner replacement, timed extraction, safe recall and depot loss recovery",
+  "scope": "Source Keeper patrol recruitment, observer handoff, partner replacement, timed extraction, safe recall and depot loss recovery",
   "native": [
     {
       "scenario": "keeper-patrol",
@@ -131,6 +131,36 @@
       "rawEncoding": "gzip",
       "rawSha256": "65729c638e9f2874056bd14c5fa178f20f03f5d0ed351d9f34c5b119d207a73e",
       "uncompressedSha256": "81743012e49ea1658b29b419a73a4979524f79e31689137abd4a054c5882f800"
+    },
+    {
+      "scenario": "keeper-observer",
+      "nativeSource": "58fea1f60f97239fae01cdf8dcaaf6f2d3067e22",
+      "expectedStatus": "passed",
+      "bundleSha256": "9fdebb394d86ab8c2acc30d19faa6f8d996ead6f8356c692a8b73628f4b4236a",
+      "rawFile": "docs/evidence/keeper-observer.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "710ec7654dbd7be497ca049451c34361eabb57ae0ad89ee4f4f3f05d06130fce",
+      "uncompressedSha256": "137889c567272d535133c252a47b383b564d0d485e6713e2926d749489674ceb"
+    },
+    {
+      "scenario": "keeper-recruit-keeper-vision-control",
+      "nativeSource": "58fea1f60f97239fae01cdf8dcaaf6f2d3067e22",
+      "expectedStatus": "passed",
+      "bundleSha256": "37c59b8ee3fcd4f2b422cd939fc068b6d2653ac1a75e00c2cd060f89a860d5d1",
+      "rawFile": "docs/evidence/keeper-recruit-keeper-vision-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a384f2412728d048d6a0c35bb0273926db78719b4bc9ba25d3205d5e7d335aae",
+      "uncompressedSha256": "59c0eae7fb9bdaf9c7b3b780c3439778b99c789bad73bd06ae7acb67ad6193ae"
+    },
+    {
+      "scenario": "power-bank-observer-keeper-vision-control",
+      "nativeSource": "58fea1f60f97239fae01cdf8dcaaf6f2d3067e22",
+      "expectedStatus": "passed",
+      "bundleSha256": "701ae3add6a596a693924c9365fb6cdd835f097eb181b43ed0e9d258098f4db1",
+      "rawFile": "docs/evidence/power-bank-observer-keeper-vision-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4d49395a54edd1a83efb5284549d369ca3f9dea489e0d4aa9d167ba05c720fca",
+      "uncompressedSha256": "a1c3974c4a9ade26e0b29eb56048835fec7b60f50f688feb6e7b729627f662db"
     }
   ]
 }
