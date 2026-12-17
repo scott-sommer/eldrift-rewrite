@@ -2,6 +2,11 @@ const assert = require('node:assert/strict');
 const { verifyStampInventory } = require('./stamp-room.cjs');
 
 async function legacyWorkerWorld(server, bot) {
+  for (const [x,y] of [[11,11], [39,11], [11,39]]) {
+    await server.world.addRoomObject('W0N1', 'container', x, y, {
+      store: { energy: 0 }, storeCapacity: 2000, hits: 250000, hitsMax: 250000, nextDecayTime: 1000,
+    });
+  }
   const parts = [...Array(10).fill('work'), ...Array(8).fill('carry'), ...Array(10).fill('move')];
   await server.world.addRoomObject('W0N1', 'creep', 24, 23, {
     name: 'legacy-builder', user: bot.id, body: parts.map(type => ({ type, hits: 100 })),

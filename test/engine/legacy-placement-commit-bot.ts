@@ -25,7 +25,7 @@ export function loop(): void {
   const builder = Game.creeps['legacy-builder'];
   if (builder) builder.memory.population = { home: 'W0N1',owner: workOwner('W0N1','builder') };
   runRoomPlanning('stamps', build ? { constructionEnabled: enabled,constructionCpuBudget: 100,
-    constructionEntries: 100,constructionAttempts: 15,constructionRoomSites: 15,workersEnabled: !!memory.legacyConstruction && !memory.legacyRoad } : {});
+    constructionEntries: 100,constructionAttempts: 15,constructionRoomSites: 1,workersEnabled: !!memory.legacyConstruction && !memory.legacyRoad } : {});
   if (enabled) {
     const site = Game.rooms.W0N1!.find(FIND_MY_CONSTRUCTION_SITES)
       .find(item => item.structureType === STRUCTURE_ROAD && item.pos.x === 24 && item.pos.y === 25);
