@@ -2,31 +2,27 @@ import type { Position } from '../../../../../capabilities/movement/step';
 import type { prepareRemoteMatrices } from '../../../assessment/matrices';
 import type { MotionGeometryEnvironment } from './model';
 
-type PreparedMatrices = Pick<ReturnType<typeof prepareRemoteMatrices>,'version' | 'matrix'>;
-interface RoomGeometry {
-  matrix: Exclude<ReturnType<PreparedMatrices['matrix']>,false>;
-  terrain: RoomTerrain;
-}
+type PreparedMatrices = Pick<ReturnType<typeof prepareRemoteMatrices>,'version' | 'matrix'> &
+  Partial<Pick<ReturnType<typeof prepareRemoteMatrices>,'cost'>>;
 
-/** Keep one private matrix and terrain handle per admitted room for this compilation. */
+/** Capture static terrain handles before later compilation stages can run. */
 export function nativeMotionEnvironment(matrices: PreparedMatrices,rooms: readonly string[]): MotionGeometryEnvironment {
-  const admitted = new Set(rooms),saved = new Map<string,RoomGeometry | false>();
-  return { topology: matrices.version,rate: position => observeRate(position,admitted,saved,matrices) };
+  const blocked = TERRAIN_MASK_WALL,swamp = TERRAIN_MASK_SWAMP;
+  const geometry = new Map([...new Set(rooms)].map(room => [room,{
+    cost: captureCost(matrices,room),terrain: Game.map.getRoomTerrain(room),
+  }]));
+  return { topology: matrices.version,rate(position: Position) {
+    const facts = geometry.get(position.room);
+    if (!facts) return undefined;
+    const cost = facts.cost(position.x,position.y),terrain = facts.terrain.get(position.x,position.y);
+    if (cost === undefined || cost === 255 || terrain & blocked) return undefined;
+    return cost === 1 ? 1 : terrain & swamp ? 10 : 2;
+  } };
 }
 
-function observeRate(position: Position,rooms: ReadonlySet<string>,saved: Map<string,RoomGeometry | false>,matrices: PreparedMatrices): 1 | 2 | 10 | undefined {
-  if (!rooms.has(position.room)) return undefined;
-  const geometry = saved.get(position.room) ?? openGeometry(position.room,matrices);
-  saved.set(position.room,geometry);
-  if (!geometry) return undefined;
-  const cost = geometry.matrix.get(position.x,position.y);
-  if (cost === 255) return undefined;
-  const terrain = geometry.terrain.get(position.x,position.y);
-  if (terrain & TERRAIN_MASK_WALL) return undefined;
-  return cost === 1 ? 1 : terrain & TERRAIN_MASK_SWAMP ? 10 : 2;
-}
-
-function openGeometry(room: string,matrices: PreparedMatrices): RoomGeometry | false {
+function captureCost(matrices: PreparedMatrices,room: string) {
+  const { cost } = matrices;
+  if (cost) return (x: number,y: number) => cost(room,x,y);
   const matrix = matrices.matrix(room);
-  return matrix ? { matrix,terrain: Game.map.getRoomTerrain(room) } : false;
+  return (x: number,y: number) => matrix ? matrix.get(x,y) : undefined;
 }

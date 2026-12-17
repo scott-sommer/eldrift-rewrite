@@ -58,6 +58,20 @@ test('native geometry compiles isolated normalized routes, native exit terrain a
   result.geometry.routes[0]!.approach.path[0]!.x = 7;
   expect(f.quote.legs[2]!.path![0]!.x).toBe(original);
 });
+test('staged native geometry uses the captured quote and terrain after the observation tick',() => {
+  const f = fixture(),read = createNativeStartupMotionGeometry(f.state);
+  const expected = read(f.quote,f.options.births),prepared = read.prepare(f.quote,f.options.births);
+  if (prepared.status !== 'prepared') throw new Error(prepared.reason);
+  const stairs = prepared.begin(() => true);
+  f.quote.legs[0]!.ticks++;
+  Game.time++;
+  Game.map.getRoomTerrain = () => { throw new Error('unexpected live terrain access'); };
+  for (const _leg of f.quote.legs) {
+    expect(stairs.next().done).toBe(false);
+    Game.time++;
+  }
+  expect(stairs.next()).toEqual({ done: true,value: expected });
+});
 test('changed topology, missing geometry, mismatched timing and body refuse',() => {
   const f = fixture(),run = () => compileStartupMotionGeometry(f.quote,f.options.births,f.environment,() => true);
   f.environment.topology = 'changed'; expect(run()).toMatchObject({ reason: 'motion-topology' }); f.environment.topology = 'topology';

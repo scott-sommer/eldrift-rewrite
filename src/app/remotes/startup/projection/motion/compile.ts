@@ -9,9 +9,23 @@ import type { StartupBirthProposal } from '../model';
 import type { NativeMotionQuote,NativeMotionGeometry,MotionGeometryEnvironment } from './model';
 /** Compile physical geometry only; home obligations and financial authority remain separate. */
 export function compileStartupMotionGeometry(quote: NativeMotionQuote,births: readonly StartupBirthProposal[],environment: MotionGeometryEnvironment,guard: () => boolean): NativeMotionGeometry {
+  return finishStartupMotionGeometry(stageStartupMotionGeometry(quote,births,environment,guard),guard);
+}
+
+export function finishStartupMotionGeometry(stages: ReturnType<typeof stageStartupMotionGeometry>,guard: () => boolean): NativeMotionGeometry {
+  while (guard()) {
+    const stage = stages.next();
+    if (stage.done) return stage.value;
+  }
+  return { status: 'deferred',reason: 'budget' };
+}
+
+/** Advance one measured travel leg at a time against a captured environment. */
+export function* stageStartupMotionGeometry(quote: NativeMotionQuote,births: readonly StartupBirthProposal[],
+  environment: MotionGeometryEnvironment,guard: () => boolean): Generator<void,NativeMotionGeometry> {
   if (!validCompleteStartupTravel(quote,quote.plan.home) || !matchingStartupMotionTopology(quote,environment.topology)) return { status: 'deferred',reason: 'motion-topology' };
   const requests = startupTravelLegs(quote.plan),terrain = createMotionTerrain(environment);
-  const refusal = collectGeometry(quote,requests,terrain,guard);
+  const refusal = yield* collectGeometry(quote,requests,terrain,guard);
   if (refusal) return { status: 'deferred',reason: refusal };
   const couriers = births.filter(birth => birth.kind === 'courier');
   if (couriers.length > 16 || new Set(couriers.map(birth => birth.request.id)).size !== couriers.length) return { status: 'deferred',reason: 'motion-roster' };
@@ -33,7 +47,7 @@ export function matchingStartupMotionTopology(quote: NativeMotionQuote,topology:
   } catch { return false; }
 }
 
-function collectGeometry(quote: NativeMotionQuote,requests: ReturnType<typeof startupTravelLegs>,terrain: ReturnType<typeof createMotionTerrain>,guard: () => boolean): string | undefined {
+function* collectGeometry(quote: NativeMotionQuote,requests: ReturnType<typeof startupTravelLegs>,terrain: ReturnType<typeof createMotionTerrain>,guard: () => boolean): Generator<void,string | undefined> {
   for (const [index,leg] of quote.legs.entries()) {
     if (!guard()) return 'budget';
     const request = requests[index]!;
@@ -41,6 +55,7 @@ function collectGeometry(quote: NativeMotionQuote,requests: ReturnType<typeof st
     const refusal = terrain.path(request.origin,leg.path,guard); if (refusal) return refusal;
     const ticks = pathTravelClock(request.origin,leg.path,plannedMobility(request.body,request.load),terrain.rate);
     if (ticks !== leg.ticks) return 'motion-clock';
+    yield;
   }
   return undefined;
 }
