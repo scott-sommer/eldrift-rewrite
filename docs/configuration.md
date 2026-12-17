@@ -144,3 +144,5 @@ The lab API also exposes `previewBoostRoles(home, buffers, options?)` and `assig
 ### Screeps market deals
 
 `marketTradeEnabled` defaults to false. The market runs with the configured `marketTradePrices`, `marketCreditReserve` and `marketEnergyReserve`. See [market policy](market-trade.md) for stock targets, power settings and receipt handling.
+
+`scoutLegacyFlagsEnabled` defaults to false. Enable it for a sponsoring room to accept exact-home legacy Scout markers alongside the existing scout controls. See [legacy Scout flags](operator-behavior.md#legacy-scout-flags).

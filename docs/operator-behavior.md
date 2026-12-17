@@ -25,3 +25,11 @@ Remaining review: combat safety flags, patrol/scout/sign controls, vassal owners
 - consoleCommands.clearRoomData (591) defaults unclaim=true, attempts owned-controller unclaim, then removes flags and queued/cached state. Game.unclaimRoom aliases this function. Preserve an explicit destructive operator operation; never call it during ordinary additive replanning or test setup against live rooms.
 
 These findings refine the static baseline. Actual scenario validation belongs to ED-13/ED-14 and the feature tickets. The initial source map does not imply every legacy branch has been tested.
+
+## Legacy Scout flags
+
+Enable `scoutLegacyFlagsEnabled` for a sponsoring room with scouting and scout spawning enabled. Name a flag `Scout:<home>` or `Scout<number>:<home>`, optionally with colon-delimited labels. Matching uses the exact home token and case-sensitive prefix. The first matching name in stable order supplies the live flag position. An explicit configured fallback selector takes precedence. Existing assigned rooms and safety transitions retain their normal priority. At the next goal choice, a Scout flag takes precedence over unassigned exploration.
+
+The existing fleet creates the scout and the same movement and intel handlers follow the marker, including cross-room movement. Moving or deleting a marker changes the next live goal without writing a separate per-creep role. This port retains the marker intent without copying the old `targetFlag` memory field.
+
+Run `node tools/engine/smoke.cjs --scout-legacy-flags` after building. A single spawned scout follows a marker into another room, captures a physical visit, survives a reload and follows the next marker after the first is removed. The private engine test includes an unrelated home prefix and an unrelated flag name. [Native evidence](evidence/scout-legacy-flags.json)

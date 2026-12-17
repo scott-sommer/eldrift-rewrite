@@ -30,7 +30,7 @@ export function createNativeScouts(state: StatePort, dispatch: ScoutDispatch,
     if (!configured && !queued) return;
     const home = Game.rooms[room.name];
     if (!home?.controller?.my) return;
-    const flag = flags.resolve(config.values.scoutFallbackFlag);
+    const flag = scoutFlag(room.name,config.values);
     if (maintainNativeScouts(state,home,config.values,queued,planning(home.name,config.values),flag?.room)) dispatch.activate();
   } };
   const feature: RoomFeature = { id: 'scouts', scope: 'visible', urgency: 'urgent', interval: 1, run({ room }) {
@@ -65,13 +65,18 @@ export function createNativeScouts(state: StatePort, dispatch: ScoutDispatch,
     history.heartbeat(nativeScoutHeartbeat(creep,home,saved?.objective ?? null));
     if (!config.scoutsEnabled || creep.spawning) return;
     const control = saved ?? initialScoutControl(creep.id,home,creep.pos.roomName,Game.time);
-    const { ports, dangerous } = nativeScoutPorts(state,dispatch,creep,home,config,planning(home,config),() => flags.resolve(config.scoutFallbackFlag));
+    const { ports, dangerous } = nativeScoutPorts(state,dispatch,creep,home,config,planning(home,config),
+      () => scoutFlag(home,config),() => config.scoutLegacyFlagsEnabled && !config.scoutFallbackFlag && !!flags.scout(home));
     dispatch.activate();
     const result = advanceScout(control,{ tick: Game.time, position: movementPosition(creep.pos), canMove: creep.fatigue === 0, dangerous, ports,
       policy: { assigned: config.scoutAssignedRooms, stabilizeTicks: config.scoutStabilizeTicks,
         hostileAvoidTicks: config.scoutHostileAvoidTicks, routeAvoidTicks: config.scoutRouteAvoidTicks,
         stuckTicks: config.scoutStuckTicks, oscillationLimit: config.scoutOscillationLimit } });
     controls.save(result.control);
+  }
+  function scoutFlag(home: string,config: Readonly<RuntimeConfig>) {
+    if (config.scoutFallbackFlag) return flags.resolve(config.scoutFallbackFlag);
+    return config.scoutLegacyFlagsEnabled ? flags.scout(home) : undefined;
   }
   return { feature, demand };
 }

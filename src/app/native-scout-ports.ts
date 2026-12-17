@@ -21,7 +21,7 @@ export interface ScoutDispatch {
   movement: Pick<ReturnType<typeof createNativeDispatch>['movement'],'move'>;
 }
 export function nativeScoutPorts(state: StatePort, dispatch: Pick<ScoutDispatch,'movement'>, creep: Creep,
-  home: string, config: Readonly<RuntimeConfig>, planningGuard: () => boolean, fallbackGoal?: () => Position | undefined): { ports: ScoutControlPorts; dangerous: boolean } {
+  home: string, config: Readonly<RuntimeConfig>, planningGuard: () => boolean, fallbackGoal?: () => Position | undefined,preferFlag?: () => boolean): { ports: ScoutControlPorts; dangerous: boolean } {
   const store = createIntelStore(state), summary = observeNativeIntel(creep.pos.roomName);
   if (!summary) throw new Error('Owned scout room is not visible');
   store.observeSummary(summary);
@@ -39,6 +39,7 @@ export function nativeScoutPorts(state: StatePort, dispatch: Pick<ScoutDispatch,
     capture: visited => store.observeSummary(summary,visited),
     failure: (room,reason) => store.recordFailure(room,{ id: `scout-route:${creep.id}:${Game.time}`, tick: Game.time, reason }),
     next: control => {
+      if (preferFlag?.()) return;
       const assigned = createScoutControlStore(state).read().units.filter(unit => unit.id !== creep.id && unit.objective)
         .map(unit => unit.objective!);
       return nativeScoutPlan(state,home,creep.owner.username,config,assigned,control.avoidUntil,planningGuard).targets[0]?.room;

@@ -837,11 +837,11 @@
   },
   {
     "pattern": "`Scout:<homeRoom>...`",
-    "behavior": "Marks a scouting target associated with `homeRoom`. The full name is stored in scout memory as `targetFlag`.",
+    "behavior": "Marks a scouting target associated with `homeRoom`. Legacy used `targetFlag`; the rewrite follows the selected live marker through shared scout control.",
     "source": "`room.strategy.js`",
-    "evidence": "legacy README; verify against handlers",
+    "evidence": "docs/operator-behavior.md and docs/evidence/scout-legacy-flags.json",
     "targetIssue": "ED-39",
-    "implementationStatus": "not ported",
+    "implementationStatus": "Exact-home opt-in flag scout verified in private engine",
     "sourceCandidates": [
       {
         "file": "consoleCommands.js",
