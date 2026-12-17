@@ -1,3 +1,4 @@
+import { createNativeRoomOperator } from './app/native-room-operator';
 import { createNativeConstructionOperator } from './app/native-construction-operator';
 import { createNativeIndustryOperator } from './app/native-industry-operator';
 import { createNativeBot } from './app/native-bot';
@@ -7,3 +8,5 @@ export const loop = createNativeBot();
 export const industry = createNativeIndustryOperator();
 
 export const construction = createNativeConstructionOperator();
+
+export const rooms = createNativeRoomOperator();

@@ -2,7 +2,7 @@ import { verifySpecialistOperator } from './upgrade-lab-operator';
 import { prepareUpgradeLabToggle, observeUpgradeLabToggle } from './upgrade-lab-toggle';
 import { nativeUpgradeLab } from '../../src/app/native-specialist-labs';
 import { upgradeBoostContention } from './upgrade-boost-contention';
-import { industry,loop as botLoop } from '../../src/main';
+import { industry,rooms,loop as botLoop } from '../../src/main';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
 import { openState, saveState } from '../../src/persistence/versioned-state';
 import { operatorSchema } from '../../src/features/operator/state';
@@ -18,9 +18,11 @@ export function runUpgradeRoom(toggle = false,loss = false) {
   const settings = openState(state, 'operator/config', operatorSchema);
   const reserve = Game.flags.shortage && Game.time < 8 ? 1000000000 : 0;
   const enabled = !toggle || Game.time >= 3;
-  settings.empire = { upgradeRoomEnabled: enabled, upgradeRoomEmpireReserve: reserve,
+  const legacy = (globalThis as typeof globalThis & { legacyUpgradeFlag?: boolean }).legacyUpgradeFlag === true;
+  settings.empire = { upgradeRoomEnabled: !legacy && enabled, upgradeRoomEmpireReserve: reserve,
     upgradeRoomOtherReserve: 0,labReactionsEnabled: !!Game.flags.upgradeCoexist,labReactionProduct: 'OH',labReactionTarget: 10 };
   saveState(state, 'operator/config', operatorSchema, settings);
+  if (legacy) applyLegacyUpgradeFixture();
   const room = Game.rooms.W0N1!;
   const units = Object.values(Game.creeps).filter(creep => /^u[0-6]$/.test(creep.name)).sort((a, b) => a.name.localeCompare(b.name));
   for (const creep of units) creep.memory.population = { owner: upgradeOwner(room.name), home: room.name };
@@ -41,4 +43,16 @@ export function runUpgradeRoom(toggle = false,loss = false) {
     retiring: rotation.retiring, progress: room.controller!.progress, reserve,
     units: units.map(creep => ({ name: creep.name, ttl: creep.ticksToLive!, x: creep.pos.x, y: creep.pos.y,
       boost: creep.body.filter(part => !!part.boost).length })) });
+}
+
+function applyLegacyUpgradeFixture(): void {
+  const memory = Memory as Memory & { legacyUpgradeReport?: unknown };
+  if (memory.legacyUpgradeReport || !Game.flags['LegacyUpgrade']) return;
+  const before = JSON.stringify(Memory);
+  const preview = rooms.previewLegacyUpgrade('W0N1');
+  if (preview.status !== 'ready') throw new Error('Expected a visible legacy Upgrade marker');
+  const unchanged = before === JSON.stringify(Memory);
+  const applied = rooms.applyLegacyUpgrade('W0N1',preview.intent);
+  const repeat = rooms.applyLegacyUpgrade('W0N1',preview.intent);
+  memory.legacyUpgradeReport = { preview,unchanged,applied,repeat,flagPresent: !!Game.flags['LegacyUpgrade'] };
 }
