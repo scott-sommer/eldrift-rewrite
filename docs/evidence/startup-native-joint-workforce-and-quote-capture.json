@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Native joint forecast after same-tick workforce reuse and narrower quote snapshots",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-workforce-and-quote-capture",
+      "nativeSource": "86ea8cd213679be5bfd745746752db2a0feae35c",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "35e7c9d2b33fc121e140b6b7880d47b8d5f382cf1d402d3131c3a0117eef27cd",
+      "rawFile": "docs/evidence/startup-native-joint-workforce-and-quote-capture.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d7da2eabb973d8194e8dc4936991568075f442c378eb65ad1da01ed68e05cad4",
+      "uncompressedSha256": "99c225aec8e22320ba5eff91387fbeb4583e699491521fe75b0863658f130a52"
+    }
+  ]
+}
