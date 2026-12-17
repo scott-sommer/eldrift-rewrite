@@ -1,3 +1,4 @@
+import { validSignText } from '../operator/controller-signs';
 import { validExecution } from '../../core/execution/validation';
 import type { ExecutionState } from '../../core/execution/model';
 import { room } from '../remotes/assignment-validation';
@@ -12,18 +13,23 @@ export interface MissionMember { home: string; role: MissionRole }
 export type RunStatus = 'active' | 'completed' | 'cancelled' | 'expired' | 'failed';
 export interface MissionRun {
   id: string; plan: MissionPlan; priority: number; roster: MissionMember[];
-  status: RunStatus; progress: ExecutionState;
+  status: RunStatus; progress: ExecutionState; signText?: string; failure?: string;
 }
 
 export function validMissionRun(run: MissionRun): boolean {
   if (!run || !validMissionId(run.id) || !validMissionPlan(run.plan)) return false;
   return Number.isSafeInteger(run.priority) && validRoster(run.roster) && validProgress(run.progress,run.plan.stages.length)
-    && ['active','completed','cancelled','expired','failed'].includes(run.status);
+    && validRunMetadata(run) && ['active','completed','cancelled','expired','failed'].includes(run.status);
+}
+
+function validRunMetadata(run: MissionRun): boolean {
+  return (run.signText === undefined || validSignText(run.signText))
+    && (run.failure === undefined || typeof run.failure === 'string' && run.failure.length <= 128);
 }
 
 function validRoster(roster: MissionMember[]): boolean {
   return Array.isArray(roster) && roster.length > 0 && roster.length <= 16
-    && roster.every(member => member && room(member.home) && ['D','H','M','R','S'].includes(member.role));
+    && roster.every(member => member && room(member.home) && ['D','H','M','R','S','C'].includes(member.role));
 }
 
 function validProgress(progress: ExecutionState,length: number): boolean {

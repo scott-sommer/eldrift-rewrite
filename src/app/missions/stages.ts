@@ -9,13 +9,14 @@ import type { MissionRole } from '../../features/missions/formations';
 import type { MissionRun } from '../../features/missions/run-model';
 import type { Cardinal,MissionStage } from '../../features/missions/plan';
 import type { createNativeDispatch } from '../native-dispatch';
+import { claimMissionController,defaultMissionSign,signMissionController } from './controller-stages';
+import { missionMovement } from './movement';
 import { moveBoxMembers } from '../formation/box-movement';
 
 type Dispatch = ReturnType<typeof createNativeDispatch>;
 interface Member { unit: Creep; role: MissionRole }
 type Form = Extract<MissionStage,{ kind: 'Form' }>;
 const rotations: Readonly<Record<Cardinal,TransformIndex>> = { 1: 0,3: 1,5: 2,7: 3 };
-export const missionMovement = { version: 'mission-stage',maximumRooms: 16,blockedRooms: [],costs: {} };
 
 export function runMissionStage(dispatch: Dispatch,run: MissionRun,members: readonly Member[]) {
   const handlers = Object.fromEntries(run.plan.stages.map((stage,index) => [String(index),() => {
@@ -31,7 +32,9 @@ function stageOutcome(dispatch: Dispatch,stage: MissionStage,members: readonly M
   const owner = 'mission-stage:' + run.id;
   switch (stage.kind) {
     case 'Rally': return rally(dispatch,stage.position,members,owner);
-    case 'Form': return form(dispatch,stage,members,owner);
+    case 'Form': return form(dispatch,stage,members.filter(member => member.role !== 'C'),owner);
+    case 'Claim': return claimMissionController(dispatch,stage.position,owner,members.find(member => member.role === 'C')?.unit);
+    case 'Sign': return signMissionController(dispatch,stage.position,owner,members[0]!.unit,run.signText ?? defaultMissionSign);
     default: return { status: 'failed',reason: 'unsupported-stage' };
   }
 }

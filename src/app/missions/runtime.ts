@@ -7,7 +7,8 @@ import type { createNativeDispatch } from '../native-dispatch';
 import { settledAtHome } from '../defense/remote-actor';
 import type { EmpireFeature } from '../runtime-model';
 import { reconcileMissionRecruitment } from './recruitment';
-import { missionMovement,runMissionStage } from './stages';
+import { runMissionStage } from './stages';
+import { missionMovement } from './movement';
 
 type Dispatch = ReturnType<typeof createNativeDispatch>;
 
@@ -32,7 +33,7 @@ export function createNativeMissions(state: StatePort,getDispatch: () => Dispatc
     });
     const result = runMissionStage(dispatch,run,members), status = nextStatus(result.outcome);
     if (status !== 'active' || result.state.phase !== run.progress.phase) {
-      runs.checkpoint(run.id,run.progress.phase,result.state,status);
+      runs.checkpoint(run.id,run.progress.phase,result.state,status,result.outcome.status === 'failed' ? result.outcome.reason : undefined);
     }
     return status === 'active';
   }

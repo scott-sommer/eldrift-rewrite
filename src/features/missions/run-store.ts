@@ -23,8 +23,8 @@ export function createMissionRunStore(state: StatePort) {
         return { result: 'started',data: [...current,run] };
       });
     },
-    checkpoint(id: string,expected: string,progress: ExecutionState,status: RunStatus) {
-      return change(id,item => item.progress.phase === expected ? { ...item,progress,status } : item);
+    checkpoint(id: string,expected: string,progress: ExecutionState,status: RunStatus,failure?: string) {
+      return change(id,item => item.progress.phase === expected ? { ...item,progress,status,...(failure ? { failure } : {}) } : item);
     },
     cancel(id: string) { return change(id,item => ({ ...item,status: 'cancelled' })); },
     forget(id: string) {

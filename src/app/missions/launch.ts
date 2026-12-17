@@ -1,3 +1,4 @@
+import { validSignText } from '../../features/operator/controller-signs';
 import { validMissionId } from '../../features/missions/plan';
 import type { MissionPlan } from '../../features/missions/plan';
 import { missionFormation } from '../../features/missions/formations';
@@ -5,7 +6,7 @@ import type { MissionRole } from '../../features/missions/formations';
 import type { MissionMember, MissionRun } from '../../features/missions/run-model';
 import { missionBody } from './recruitment';
 
-export interface MissionSpawnOptions { rooms: string[]; priority?: number; boostLevel?: number; lifetime?: number }
+export interface MissionSpawnOptions { rooms: string[]; priority?: number; boostLevel?: number; lifetime?: number; signText?: string }
 type Launch = { status: 'ready'; run: MissionRun } | { status: 'invalid' | 'unsupported-stage' | 'unavailable-roster' };
 
 export function prepareMissionRun(plan: MissionPlan,id: string,options: MissionSpawnOptions): Launch {
@@ -14,14 +15,19 @@ export function prepareMissionRun(plan: MissionPlan,id: string,options: MissionS
   if (!roles) return { status: 'unsupported-stage' };
   const roster = placeRoster(roles,options.rooms);
   if (!roster) return { status: 'unavailable-roster' };
-  return { status: 'ready',run: { id,plan,priority: options.priority ?? 20,roster,status: 'active',
+  return { status: 'ready',run: { id,plan,priority: options.priority ?? 20,roster,status: 'active',...(options.signText === undefined ? {} : { signText: options.signText }),
     progress: { phase: '0',retries: 0,wakeAt: Game.time,expiresAt: Game.time + (options.lifetime ?? 1500) } } };
 }
 
 function validOptions(options: MissionSpawnOptions): boolean {
   if (!options || !Array.isArray(options.rooms) || !options.rooms.length || options.rooms.length > 8) return false;
   return options.rooms.every(name => Game.rooms[name]?.controller?.my === true) && new Set(options.rooms).size === options.rooms.length
-    && validTiming(options) && (options.boostLevel === undefined || options.boostLevel === 0);
+    && validTiming(options) && validControllerOptions(options);
+}
+
+function validControllerOptions(options: MissionSpawnOptions): boolean {
+  return (options.boostLevel === undefined || options.boostLevel === 0)
+    && (options.signText === undefined || validSignText(options.signText));
 }
 
 function validTiming(options: MissionSpawnOptions): boolean {
@@ -31,14 +37,25 @@ function validTiming(options: MissionSpawnOptions): boolean {
 }
 
 function readRoles(plan: MissionPlan): readonly MissionRole[] | undefined {
+  const stages = plan.stages.filter(stage => !independentStage(stage.kind));
+  const roster = formationRoster(stages);
+  if (!roster) return undefined;
+  if (plan.stages.some(stage => stage.kind === 'Claim')) return [...roster,'C'];
+  return roster.length ? roster : ['S'];
+}
+
+function independentStage(kind: MissionPlan['stages'][number]['kind']): boolean {
+  return kind === 'Rally' || kind === 'Claim' || kind === 'Sign';
+}
+
+function formationRoster(stages: readonly MissionPlan['stages'][number][]): readonly MissionRole[] | undefined {
   let roster: readonly MissionRole[] | undefined;
-  for (const stage of plan.stages) {
-    if (stage.kind === 'Rally') continue;
+  for (const stage of stages) {
     const formation = runnableFormation(stage);
     if (!formation || roster && roleSignature(roster) !== roleSignature(formation.units)) return undefined;
     roster ??= formation.units;
   }
-  return roster ?? ['S'];
+  return roster ?? [];
 }
 
 function runnableFormation(stage: MissionPlan['stages'][number]) {

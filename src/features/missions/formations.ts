@@ -1,4 +1,4 @@
-export type MissionRole = 'D' | 'H' | 'M' | 'R' | 'S';
+export type MissionRole = 'D' | 'H' | 'M' | 'R' | 'S' | 'C';
 export interface MissionFormation { width: number; units: readonly MissionRole[] }
 
 const legacy: Readonly<Record<string,{ width: number; units: string }>> = {
