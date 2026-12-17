@@ -400,3 +400,9 @@ The short probe used a 2.9 ms warm frame guard. The isolated run on clean source
 Cold recovery now checks admission between checkpoint validation stages. It retains partial reconstruction for the same persisted revision, then validates the combined state before exposing a project. The synchronous API drains the same restoration stages.
 
 Two isolated probes used the same clean bundle. Both yielded twice during cold recovery and released the checkpoint. The first reached 285 of 301 frames before the tick-127 deadline and failed the probe. Six of 29 commands exceeded 5 ms, including 9.30 ms when recovery completed and the first resumed frame was saved. The repeat completed all frames at tick 123 and matched the synchronous control. One of 26 commands exceeded 5 ms. The recovery commands on the repeat took 2.16 ms, 3.11 ms and 4.30 ms. The deadline and CPU budget are still sensitive to runtime variance. See [both native outcomes](evidence/startup-native-joint-resumable-restore.json).
+
+## Reuse while the birth roster is stable
+
+The shared forecast reuses derived courier routes and construction schedules until another birth is scheduled. Opening collection reservations are prepared once for each source per frame, with current worker phases still consulted for each service action.
+
+The clean native probe finished at tick 122 of 127 and agreed with the synchronous control. The earlier passing clean run finished at tick 123. Across the runs, the bank, source receipt calendars, assessment and birth schedule agreed after excluding engine-generated spawn identifiers. Total planner command time was 105.73 ms over 25 commands, compared with 108.66 ms over 26 commands in the earlier run. Four commands still exceeded 5 ms and the maximum was 5.43 ms. A single comparison does not establish a repeatable CPU improvement. See the [native roster reuse evidence](evidence/startup-native-joint-birth-roster.json).

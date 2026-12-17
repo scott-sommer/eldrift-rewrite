@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "180-tick diagnostic after reusing stable birth-roster forecast inputs",
+  "native": [
+    {
+      "scenario": "configured-shared-joint-birth-roster",
+      "nativeSource": "68688c616616f777ac193f0a17abd49f3e31624a",
+      "expectedStatus": "passed",
+      "workingTreeModified": false,
+      "bundleSha256": "766d6c6ddc8d5f27e333953f458126bb738934a9abccfd260f619ff1b941a787",
+      "rawFile": "docs/evidence/startup-native-joint-birth-roster.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "fd19f49330bbaa6758e81e663c3d81f6ac11747e5cd5a11619aec61b3fd8e88a",
+      "uncompressedSha256": "5f98825c4f23fa45216ecedd73fd6834044b5aceff161d64e28cdb9e77d7dd6e"
+    }
+  ]
+}
