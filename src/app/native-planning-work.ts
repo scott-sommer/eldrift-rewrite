@@ -31,7 +31,7 @@ export function createNativePlanningWork(state: StatePort, room: string, readPol
     if (admitted.status !== 'ready') return admitted;
     const validateCommit = createNativePlanningCommitValidator(room, () => {
       const current = readPolicy();
-      return { ...current, implementationRevision: policyRevision(current), currentPlan: admitted.stores.plans.read() };
+      return { ...current, implementationRevision: policyRevision(current), currentPlan: admitted.planningInput() };
     });
     let score: ReturnType<NativePlanningPolicy['prepareScore']> | undefined;
     const step = createNativePlanningEvaluator({

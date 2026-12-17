@@ -1,3 +1,4 @@
+import { createLegacyPlacementStage } from '../features/planning/legacy-placement-stage';
 import type { StatePort } from '../persistence/versioned-state';
 import type { RuntimeConfig } from '../config/model';
 import type { PlanningConstraint } from '../capabilities/planning/assessment-model';
@@ -20,8 +21,10 @@ export function createNativePlanningAdmission(
     const types = Object.keys(CONTROLLER_STRUCTURES);
     const stores = { plans: createPlanStore(state, name, types), jobs: createPlanningJobStore(state, name, types),
       candidates: createEnumerationStore(state, name), requests: createPlanningRequestStore(state, name, types) };
-    const admission = admitPlanningRequest(stores.requests, observation, stores.plans.read(), config,
+    const operatorStage = createLegacyPlacementStage(state,name,types);
+    const planningInput = () => operatorStage.read(stores.plans.read());
+    const admission = admitPlanningRequest(stores.requests, observation, planningInput(), config,
       valuableTypes, implementationRevision, stores.jobs.readReceipt());
-    return { ...admission, stores };
+    return { ...admission, stores, planningInput };
   };
 }

@@ -23,7 +23,15 @@ function exercisePreview() {
     const result = module.exports.construction.previewLegacy(room.name);
     return { result, unchanged: JSON.stringify(Memory) === before };
   };
-  Memory.__legacyPreview = { usable: observe(free), fixed: observe(source.pos) };
+  const usable = observe(free), { planRevision, intent } = usable.result;
+  const operator = module.exports.construction;
+  const before = JSON.stringify(Memory.eldrift?.records['planning/W0N1']);
+  const stale = operator.stageLegacy(room.name, planRevision + 1, intent);
+  const changed = operator.stageLegacy(room.name, planRevision, 'changed-preview');
+  const staged = operator.stageLegacy(room.name, planRevision, intent);
+  const repeat = operator.stageLegacy(room.name, planRevision, intent);
+  const planUnchanged = before === JSON.stringify(Memory.eldrift?.records['planning/W0N1']);
+  Memory.__legacyPreview = { usable, fixed: observe(source.pos), stale, changed, staged, repeat, planUnchanged };
 }
 
 function finish(error) {
@@ -58,6 +66,12 @@ async function run() {
   assert.equal(report.preview.usable.result.validation.ok, true);
   assert.equal(report.preview.fixed.result.validation.phase, 'placement');
   assert.ok(report.preview.fixed.result.validation.details.some(detail => detail.endsWith(':fixed-object')));
+  assert.equal(report.preview.stale.status, 'stale');
+  assert.equal(report.preview.changed.status, 'changed');
+  assert.equal(report.preview.staged.status, 'staged');
+  assert.equal(report.preview.staged.changed, true);
+  assert.equal(report.preview.repeat.changed, false);
+  assert.equal(report.preview.planUnchanged, true);
   const sites = await storage.db['rooms.objects'].find({ room: 'W0N1', type: 'constructionSite', user: bot.id });
   assert.equal(sites.length, 0);
   report.constructionSites = sites.length;
