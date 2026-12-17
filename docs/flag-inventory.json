@@ -689,7 +689,7 @@
     "source": "`room.strategy.js`",
     "evidence": "legacy README; verify against handlers",
     "targetIssue": "ED-39",
-    "implementationStatus": "not ported",
+    "implementationStatus": "standing roster and rally marker with threat-based home defense",
     "sourceCandidates": [
       {
         "file": "defend.js",

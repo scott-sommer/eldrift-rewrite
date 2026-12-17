@@ -89,3 +89,9 @@ Repair spends energy only above the configured tower reserve and, where storage 
 Enable `remoteDefenseEnabled` for the sponsor of a managed remote room. Visible NPC Invaders can create ranged hunter demand scaled by active combat parts. Visible deployed Invader Cores use a separate melee clearer slot. Player and Source Keeper encounters are classified separately and do not create requests through this policy. Recruitment uses the sponsor's normal spawn queue, bounded by `remoteDefenseBodyBudget` and `remoteDefenseMaximumUnits`.
 
 Loss of contact stops fresh recruitment. Responders recall to the interior of their sponsoring room when contact clears, changes type, or they are seriously damaged. `remoteDefenseIntelLifetime` bounds how long a previously observed response can remain during recall. A stale record can support recall, but cannot authorize a birth or combat action.
+
+## Legacy Defend markers
+
+Place `Defend:<count>` or `Defend<number>:<count>` in the owned room to set a standing defender minimum and a rally tile. Counts are integers from 0 to 9 and respect `homeDefenseMaximumUnits`. When multiple valid markers exist, the first by name supplies the rally and minimum. Removing the marker ends standing recruitment.
+
+With `homeDefenseEnabled`, the room can raise demand above the standing minimum during a hostile encounter. The policy sizes melee and ranged squads from observed active body parts, bounded by the configured unit limit and `homeDefenseBodyBudget`. It uses the room's diplomacy settings for target selection. Defenders below half health fall back toward the room controller and can resume at full health. Defender boost scheduling and rampart-specific positioning remain open.

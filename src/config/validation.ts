@@ -1,3 +1,4 @@
+import { homeDefenseValidators } from './home-defense';
 import { remoteDefenseValidators } from './remote-defense';
 import { towerDefenseValidators } from './tower-defense';
 import { expansionValidators } from './expansion';
@@ -17,7 +18,7 @@ function bounded(value: unknown, maximum: number): boolean {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= maximum;
 }
 const validators: { [K in ConfigKey]: (value: unknown) => boolean } = {
-  ...remoteDefenseValidators, ...towerDefenseValidators, ...expansionValidators, ...workerBoostValidators, ...labValidators, ...remoteValidators, ...planningValidators, ...constructionValidators, ...intelValidators, ...scoutValidators, ...observerValidators,
+  ...homeDefenseValidators, ...remoteDefenseValidators, ...towerDefenseValidators, ...expansionValidators, ...workerBoostValidators, ...labValidators, ...remoteValidators, ...planningValidators, ...constructionValidators, ...intelValidators, ...scoutValidators, ...observerValidators,
   marketTradeEnabled: value => typeof value === 'boolean',
   marketCreditReserve: value => bounded(value,100000000000),
   marketEnergyReserve: value => bounded(value,300000) && Number.isInteger(value),

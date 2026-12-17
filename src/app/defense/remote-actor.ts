@@ -1,3 +1,4 @@
+import { closestCombatTarget, combatAttack } from './combat-intents';
 import { movementPosition } from '../../adapters/screeps/movement-traffic';
 import type { createNativeDispatch } from '../native-dispatch';
 import type { RemoteContact } from './remote-observation';
@@ -45,11 +46,10 @@ function healSelf(dispatch: Dispatch,creep: Creep,owner: string) {
 }
 
 function engage(dispatch: Dispatch,creep: Creep,owner: string,contact: RemoteContact,ranged: boolean) {
-  const enemy = [...contact.targets].sort((a,b) => creep.pos.getRangeTo(a)-creep.pos.getRangeTo(b) || a.id.localeCompare(b.id))[0]!;
+  const enemy = closestCombatTarget(creep,contact.targets)!;
   const range = ranged ? 3 : 1;
   if (creep.pos.inRangeTo(enemy,range)) {
-    dispatch.arbiter.issue(creep.name,owner,[ranged ? 'ranged' : 'combat'],
-      () => ranged ? creep.rangedAttack(enemy) : creep.attack(enemy),code => code === OK);
+    combatAttack(dispatch,creep,owner,enemy,ranged);
   } else travel(dispatch,creep,owner,movementPosition(enemy.pos),range);
 }
 
