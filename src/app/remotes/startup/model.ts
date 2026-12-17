@@ -23,7 +23,11 @@ export interface RemoteStartupProposalObservation {
   readonly options: Readonly<import('./projection/model').NativeStartupProjectionOptions>;
   readonly input: import('../../../capabilities/economy/startup/delivery-model').StartupDeliveryInput;
 }
-export type RemoteStartupProbe = (profile: Readonly<RemoteFleetProfile>, phase: string, proposal?: RemoteStartupProposalObservation) => void;
+export interface RemoteStartupJointReport {
+  epoch: number; through: number; source: string;
+  sources: { source: string; receipts: { request: string; tick: number; energy: number }[] }[];
+}
+export type RemoteStartupProbe = (profile: Readonly<RemoteFleetProfile>, phase: string, proposal?: RemoteStartupProposalObservation,joint?: RemoteStartupJointReport) => void;
 export interface RemoteFleetBirthPolicy {
   trace?: RemoteStartupProbe;
   /** Cohort identity persists on each request; losing the reader must never remove its final fence. */

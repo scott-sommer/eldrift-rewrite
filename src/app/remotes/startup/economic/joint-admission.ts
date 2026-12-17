@@ -5,7 +5,7 @@ import { planningContextKey } from '../../../../features/remotes/startup/plannin
 import type { StartupPlanningQuery } from '../../../../features/remotes/startup/planning/model';
 import type { RuntimeConfig } from '../../../../config/model';
 import type { StatePort } from '../../../../persistence/versioned-state';
-import type { RemoteStartupProposalObservation,StartupStructures } from '../model';
+import type { RemoteStartupJointReport,RemoteStartupProposalObservation,StartupStructures } from '../model';
 import { captureNativeJointProposal } from '../projection/motion/joint-proposal';
 import { createJointCompilation } from '../projection/motion/joint-scheduler';
 import type { EconomicExecutionContext } from './context';
@@ -22,6 +22,7 @@ interface Pending {
   planner?: Planner;
   opened?: boolean;
   births?: readonly StartupScheduledBirth[];
+  receipts?: RemoteStartupJointReport;
 }
 
 /** A shared physical forecast can veto publication. Queue and payment authority still belong to their existing owners. */
@@ -58,9 +59,11 @@ export function createEconomicJointAdmission(state: StatePort,structures: Startu
       release(job);
       pending.delete(home);
     },
-    matches(current: EconomicExecutionContext,births: readonly StartupScheduledBirth[]): boolean {
+    matches(current: EconomicExecutionContext,births: readonly StartupScheduledBirth[],observe?: (report: RemoteStartupJointReport) => void): boolean {
       const { query } = current,job = pending.get(query.input.project.spawning.room);
-      return !!job?.births && job.key === planningContextKey(query) && sameCohortBirths(query,job.births,births);
+      const matches = !!job?.births && job.key === planningContextKey(query) && sameCohortBirths(query,job.births,births);
+      if (matches && job.receipts) observe?.(job.receipts);
+      return matches;
     },
   };
 }
@@ -108,6 +111,10 @@ function advanceForecast(job: Pending,forecast: NonNullable<Pending['forecast']>
   const assessment = assessStartupHomeSource(result,current.query.source,current.query.input.project.spawning.cash.horizon,current.policy);
   if (assessment.status !== 'assessed' || !assessment.accepted) return 'rejected';
   job.births = result.spawning.births;
+  const epoch = current.query.observedAt;
+  job.receipts = { epoch,through: epoch+result.through,source: current.query.source,sources: result.sources.map(group => ({
+    source: group.id,receipts: group.delivery.receipts.map(({ request,tick,energy }) => ({ request,tick: epoch+tick,energy })),
+  })) };
   return 'ready';
 }
 

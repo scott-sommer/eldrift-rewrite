@@ -6,10 +6,11 @@ import { publishStartupCohort } from '../../../../features/remotes/startup/publi
 import { cleanupStartupCohort } from '../../../../features/remotes/startup/candidates/cohort-cleanup';
 import type { StatePort } from '../../../../persistence/versioned-state';
 import type { RuntimeConfig } from '../../../../config/model';
+import type { RemoteStartupJointReport } from '../model';
 import type { EconomicJointAdmission } from './joint-admission';
 import type { EconomicExecutionContext } from './context';
 /** One cooperative home job; queue publication precedes approval, so a partial publication is never payable. */
-export function advanceEconomicProposal(state: StatePort, home: string, current: EconomicExecutionContext, config: Readonly<RuntimeConfig>, guard: () => boolean,joint?: EconomicJointAdmission,trace?: (phase: string) => void): boolean {
+export function advanceEconomicProposal(state: StatePort, home: string, current: EconomicExecutionContext, config: Readonly<RuntimeConfig>, guard: () => boolean,joint?: EconomicJointAdmission,trace?: (phase: string,joint?: RemoteStartupJointReport) => void): boolean {
   const { query } = current,deadline = firstCohortDeadline(current);
   const discard = (): false => { joint?.cancel(current); discardEconomicProposal(state,home,current); return false; };
   if (current.binding !== query.binding || Game.time >= deadline || Game.time > query.expiresAt || !startupQueueMatches(state,home,query,{ births: current.births })) return discard();
@@ -18,7 +19,7 @@ export function advanceEconomicProposal(state: StatePort, home: string, current:
   if (jointStatus === 'rejected') return discard();
   const completed = completeEconomicPlanning(state,home,current,config.remoteStartupFrames,guard);
   if (!completed || !guard() || jointStatus === 'pending') return false;
-  if (jointStatus === 'ready' && !joint?.matches(current,completed.spawning.births)) { trace?.('joint:birth-mismatch'); return discard(); }
+  if (jointStatus === 'ready' && !joint?.matches(current,completed.spawning.births,report => trace?.('joint:receipts',report))) { trace?.('joint:birth-mismatch'); return discard(); }
   if (!cohortStartsBeforeExpiry(completed.spawning.births,current) || !assessCompletedStartupPlanning(completed,query,current.policy).accepted) return false;
   if (!startupQueueMatches(state,home,query,{ births: current.births })) return discard();
   return publishEconomicProposal(state,home,current,discard,joint);

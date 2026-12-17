@@ -1,5 +1,6 @@
 import { createPipelineRevisionGate } from './pipeline-revision-gate';
 import { observeSharedHome } from './pipeline-shared-home';
+import type { RemoteStartupJointReport } from '../../src/app/remotes/startup/model';
 import type { SharedHomeApproval } from './pipeline-shared-home';
 import type { PathProbeMemory } from './pipeline-path-probe';
 import { changeConfiguredPolicy, configuredStartupSettings } from './pipeline-configured-policy';
@@ -11,7 +12,7 @@ import { operatorSchema } from '../../src/features/operator/state';
 import type { StatePort } from '../../src/persistence/versioned-state';
 import type { CalibrationMemory } from './pipeline-cohort-calibration';
 import type { PipelineServiceMemory } from './pipeline-service-policy';
-export interface ConfiguredPipelineMemory extends CalibrationMemory, PipelineServiceMemory, PathProbeMemory { pipelineConfiguredMode?: boolean; pipelineJointAdmissionMode?: boolean; pipelineConfiguredTraceMode?: boolean; pipelineConfiguredActorTraceMode?: boolean; pipelineConfiguredCourierTraceMode?: boolean; pipelineConfiguredYieldTraceMode?: boolean; pipelineStartupTrace?: { tick: number; phase: string; owner: string; cpu: number }[]; pipelineConfiguredVariant?: 'refused' | 'changed' | 'budget' | 'shared'; pipelineSharedApprovals?: SharedHomeApproval[]; pipelineConfiguredRevisitRequestedAt?: number; pipelineConfiguredChanges?: number[]; pipelineConfiguredRejected?: { observedAt: number; through: number }[]; pipelineConfiguredPlanning?: { tick: number; through: number; observedAt: number }[]; pipelineConfiguredApproval?: { approvedAt: number; observedAt: number } }
+export interface ConfiguredPipelineMemory extends CalibrationMemory, PipelineServiceMemory, PathProbeMemory { pipelineConfiguredMode?: boolean; pipelineJointAdmissionMode?: boolean; pipelineJointReceiptMode?: boolean; pipelineJointReceiptForecasts?: RemoteStartupJointReport[]; pipelineConfiguredTraceMode?: boolean; pipelineConfiguredActorTraceMode?: boolean; pipelineConfiguredCourierTraceMode?: boolean; pipelineConfiguredYieldTraceMode?: boolean; pipelineStartupTrace?: { tick: number; phase: string; owner: string; cpu: number }[]; pipelineConfiguredVariant?: 'refused' | 'changed' | 'budget' | 'shared'; pipelineSharedApprovals?: SharedHomeApproval[]; pipelineConfiguredRevisitRequestedAt?: number; pipelineConfiguredChanges?: number[]; pipelineConfiguredRejected?: { observedAt: number; through: number }[]; pipelineConfiguredPlanning?: { tick: number; through: number; observedAt: number }[]; pipelineConfiguredApproval?: { approvedAt: number; observedAt: number } }
 const planningChanged = createPipelineRevisionGate('remoteStartupPlanning/W0N1','remotes',7);
 /** Test-only configuration and passive evidence collection; no proposal, queue, selection or approval publication. */
 export function observeConfiguredPipeline(state: StatePort): void {

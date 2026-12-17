@@ -36,7 +36,8 @@ export function loop(): void {
 function startupTraceOptions() {
   const memory = Memory as ConfiguredPipelineMemory;
   if (memory.pipelineConfiguredVariant === 'shared') {
-    const remoteStartupProbe: RemoteStartupProbe = (profile,phase,proposal) => {
+    const remoteStartupProbe: RemoteStartupProbe = (profile,phase,proposal,joint) => {
+      if (joint) recordJointReceipts(joint);
       if (proposal && !memory.pipelineJointAdmissionMode) { captureOpeningMotion(state,proposal); captureJointProposal(state,proposal); }
       captureCourierVisit(profile,phase);
       if (memory.pipelineConfiguredTraceMode) captureStartupTrace(profile,phase);
@@ -45,9 +46,15 @@ function startupTraceOptions() {
   }
   return memory.pipelineConfiguredTraceMode ? { remoteStartupProbe: captureStartupTrace } : {};
 }
+function recordJointReceipts(joint: NonNullable<Parameters<RemoteStartupProbe>[3]>): void {
+  const memory = Memory as ConfiguredPipelineMemory;
+  if (!memory.pipelineJointReceiptMode) return;
+  const forecasts = memory.pipelineJointReceiptForecasts ??= [];
+  if (forecasts.length < 8 && !forecasts.some(row => row.source === joint.source && row.epoch === joint.epoch)) forecasts.push(joint);
+}
 function movementProbe() {
   const memory = Memory as ConfiguredPipelineMemory;
-  if (!memory.pipelineConfiguredMode) return {};
+  if (!memory.pipelineConfiguredMode || memory.pipelineJointAdmissionMode) return {};
   if (memory.pipelineConfiguredVariant === 'shared') return { remoteServiceMovement: sharedMotionMovement };
   return memory.pipelineConfiguredVariant === undefined ? { remoteServiceMovement: pipelinePaidRouteExecution } : {};
 }

@@ -1,3 +1,4 @@
+const { compareProspectiveReceipts } = require('./pipeline-shared-receipts.cjs');
 const { verifySharedHome,verifySharedDeadlineProbe } = require('./pipeline-shared-home.cjs');
 const assert = require('node:assert/strict');
 function verifyConfiguredPipeline(memory,evidence,shortStartupProbe = false) {
@@ -42,6 +43,19 @@ function verifyJointAdmission(memory,evidence) {
     assert.equal(actual.activeAt,birth.activeAt);
   }
   assert.equal(homeJob?.job,null,'joint publication must release the forecast scratch');
+  if (memory.pipelineJointReceiptMode) verifyJointReceipts(memory,evidence.nativeJointAdmission,approval);
+}
+function verifyJointReceipts(memory,evidence,approval) {
+  const forecast = (memory.pipelineJointReceiptForecasts ?? []).find(row => row.source === approval.source && row.epoch === approval.observedAt);
+  assert.ok(forecast,'expected the production forecast before publication');
+  assert.ok(memory.pipelineRows.at(-1)?.tick >= forecast.through,'native observations must cover the full forecast horizon');
+  const comparisons = compareProspectiveReceipts(memory,forecast.sources,forecast.epoch,forecast.through);
+  const couriers = comparisons.flatMap(group => group.couriers);
+  const totals = key => ({ receipts: couriers.reduce((sum,row) => sum+row[key].length,0),
+    energy: couriers.reduce((sum,row) => sum+row[key].reduce((total,receipt) => total+receipt.energy,0),0) });
+  evidence.receipts = { forecast,comparisons,predicted: totals('predicted'),actual: totals('actual') };
+  assert.ok(comparisons.every(group => group.couriers.some(row => row.actual.length > 0)),'both sources must have actual native receipts');
+  assert.ok(evidence.receipts.predicted.receipts > 0,'forecast must include receipts');
 }
 function verifyRefused(memory,evidence) {
   const rows = memory.pipelineRows, births = Object.values(memory.pipelineBirths), last = rows.at(-1);

@@ -36,7 +36,7 @@ export function prepareEconomicCohort(state: StatePort, structures: StartupStruc
     return false;
   }
   trace(profile,'pending:ready');
-  const accepted = advanceEconomicProposal(state,profile.home,pending,config,guard,joint,phase => trace(profile,phase));
+  const accepted = advanceEconomicProposal(state,profile.home,pending,config,guard,joint,(phase,report) => trace(profile,phase,undefined,report));
   trace(profile,accepted ? 'advance:accepted' : 'advance:waiting'); return accepted;
 }
 export function canStartHomeJob(state: StatePort, profile: Readonly<RemoteFleetProfile>): boolean {
