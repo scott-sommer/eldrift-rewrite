@@ -290,6 +290,16 @@
       "rawEncoding": "gzip",
       "rawSha256": "c2ff3d6d632c526458d787c22b94b93c2de230e3fd031e7721966fa57e7f56b4",
       "uncompressedSha256": "9de785ec5a3d2e6995ef7cb61fe22351a0f9579aed4cd7323d4a5347f5e0fa34"
+    },
+    {
+      "scenario": "remote-pipeline-configured-budget --external-pipeline-telemetry --pipeline-courier-timing=235:355",
+      "nativeSource": "51ffb67e9ab140a3d699496013c7db1c56f9aa3f",
+      "expectedStatus": "failed",
+      "bundleSha256": "8bf9f0f50c663a7d0442f66b8ea99360654ba88cc4db4871c64f43212dcddbbc",
+      "rawFile": "docs/evidence/startup-native-late-courier-window.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0339c3ddb2e61200d117771e71440fafc13f892db1dc01189ac4054f47802ebe",
+      "uncompressedSha256": "a587356ce37b20610079f9c3a73c647b52f1fc82af84ff9cf5426e1de318e328"
     }
   ]
 }
