@@ -14,7 +14,7 @@ import type { PaidCourierContinuation,PaidCourierContinuationResult,PaidCourierC
 import type { Position } from '../../../../../capabilities/movement/step';
 
 type Probe = (group: PaidHomeGroup,opening: PaidCourierContinuation,measure: (options: PaidCourierContinuationOptions) => PaidCourierContinuationResult) => void;
-export type JointCompilePhase = 'approvals' | 'paid-observation' | 'paid-routes' | 'home-projection' | 'collection-detours';
+export type JointCompilePhase = 'approvals' | 'paid-observation' | 'paid-observation-reused' | 'paid-routes' | 'home-projection' | 'collection-detours';
 type Groups = Parameters<ReturnType<typeof createNativeStartupHomeMotionCapture>>[0][number][];
 
 /** Compile the proposed and previously paid cohorts against one observation and home economy. */
@@ -30,8 +30,8 @@ export function compileNativeJointProposal(state: StatePort,structures: StartupS
     const approval = approvals.find(row => row.job.source === cohort.source && row.job.room === cohort.room && row.job.observedAt === cohort.observedAt && row.approvedAt === cohort.approvedAt);
     if (!approval) return deferred('missing-paid-approval');
     const group = { cohort,plan: approval.quote.plan };
-    const peer = observePaidMotionQuote(state,group,config,structures,guard,snapshots);
-    phase?.('paid-observation');
+    const peer = observePaidMotionQuote(state,group,config,structures,guard,snapshots,approval.quote);
+    phase?.(paidObservationPhase(peer,approval.quote));
     if (peer.status !== 'complete') return deferred('paid-travel:'+peer.reason);
     const paid = compilePaidRoutes(compile,group,config,quote.plan.spawn.exit,guard,probe);
     phase?.('paid-routes');
@@ -50,6 +50,12 @@ export function compileNativeJointProposal(state: StatePort,structures: StartupS
   });
   phase?.('collection-detours');
   return { ...projected,input: { ...projected.input,sources } };
+}
+
+function paidObservationPhase(peer: ReturnType<typeof observePaidMotionQuote>,approved: Parameters<typeof observePaidMotionQuote>[6]): JointCompilePhase {
+  return peer.status === 'complete' && approved?.identity === peer.identity &&
+    approved.legs.length === peer.legs.length && approved.legs.every(leg => leg.path)
+    ? 'paid-observation-reused' : 'paid-observation';
 }
 
 function compilePaidRoutes(compile: ReturnType<typeof createNativePaidCourierContinuation>,group: PaidHomeGroup,config: Readonly<RuntimeConfig>,

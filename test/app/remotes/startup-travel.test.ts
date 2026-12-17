@@ -1,3 +1,5 @@
+import { movementTransition } from '../../../src/capabilities/movement/transition';
+import type { Position } from '../../../src/capabilities/movement/step';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createMemoryPort } from '../../../src/adapters/screeps/memory';
 import { createNativeStartupTravel } from '../../../src/app/remotes/startup/travel/native';
@@ -55,3 +57,41 @@ test('constructor search limits are validated and detached from caller mutation'
   expect(controls.measure.mock.calls[0]![3]).toBe(4000);
   expect(() => createNativeStartupTravel(f.state,{ availableEnergy: (_home,energy) => energy },{ maximumRooms: 1,maximumOps: 100001 })).toThrow('search bound');
 });
+
+test('approved physical legs are reused only against freshly matched topology and authority',() => {
+  const f = fixture();
+  controls.measure.mockImplementation((_context,leg) => ({
+    status: 'complete',ticks: 12,operations: 30,arrival: leg.destination,path: measuredFixturePath(leg.origin,leg.destination),
+  }));
+  const approved = f.quote(f.request);
+  if (approved.status !== 'complete') throw new Error('Expected completed approval geometry');
+  const durable = {},state = createMemoryPort(() => durable);
+  const quote = createNativeStartupTravel(state,{ availableEnergy: (_home,energy) => energy },f.options);
+  Game.time = 2;
+  f.request.target.tick = 2;
+  f.context.facts.observedAt = 2;
+  f.context.facts.stock.availableEnergy = 875;
+  controls.measure.mockClear();
+  expect(quote(f.request,0,() => true,approved)).toMatchObject({ status: 'complete',observedAt: 2,facts: { stock: { availableEnergy: 875 } } });
+  expect(controls.measure).not.toHaveBeenCalled();
+  expect(durable).toEqual({});
+  controls.topology = 'changed';
+  expect(quote(f.request,1,() => true,approved)).toMatchObject({ status: 'deferred',reason: 'leg-budget',completedLegs: 1 });
+  expect(controls.measure).toHaveBeenCalledTimes(1);
+});
+
+
+function measuredFixturePath(origin: Position,destination: Position): Position[] {
+  const worldX = (point: Position) => point.x+(point.room === 'E0N1' ? 50 : 0);
+  const path: Position[] = [];
+  let cursor = origin;
+  while (cursor.y !== destination.y) {
+    cursor = movementTransition(cursor,cursor.y < destination.y ? 5 : 1)!.landing;
+    path.push(cursor);
+  }
+  while (worldX(cursor) !== worldX(destination)) {
+    cursor = movementTransition(cursor,worldX(cursor) < worldX(destination) ? 3 : 7)!.landing;
+    path.push(cursor);
+  }
+  return path;
+}

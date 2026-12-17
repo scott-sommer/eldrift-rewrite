@@ -5,16 +5,18 @@ import type { StaticTravelLeg } from '../../../capabilities/movement/path-model'
 import type { StatePort } from '../../../persistence/versioned-state';
 import { createStartupTravelProgress, validStartupTravelLeg } from './travel-progress';
 import { startupTravelLegs } from './travel-plan';
+import type { CompleteStartupTravel } from './selection-model';
 import type { StartupTravelPlan, StartupTravelMeasure, StartupTravelResult } from './travel-model';
 /** Durable geometric work only; the binding must be freshly admitted topology/policy, not cached authority. */
 export function createStartupTravel(state: StatePort, home: string, measure: StartupTravelMeasure) {
   const store = createStartupTravelProgress(state,home);
-  return (input: StartupTravelPlan, binding: string, tick: number, maximumLegs: number, guard: () => boolean): StartupTravelResult => {
+  return (input: StartupTravelPlan, binding: string, tick: number, maximumLegs: number, guard: () => boolean,approvedGeometry?: CompleteStartupTravel): StartupTravelResult => {
     validateBudget(input,home,binding,tick,maximumLegs);
     const plan = copyPlain(input), requests = startupTravelLegs(plan), identity = JSON.stringify([plan,binding]);
     let record = store.read();
     if (tick < record.clock) return { status: 'deferred',reason: 'clock',completedLegs: 0 };
-    const legs = retainedLegs(record,requests,identity);
+    const retained = preferredGeometry(record,approvedGeometry,identity,requests.length);
+    const legs = retainedLegs(retained,requests,identity);
     let measured = 0;
     while (legs.length < requests.length) {
       if (!guard()) return { status: 'deferred',reason: 'admission',completedLegs: legs.length };
@@ -30,6 +32,11 @@ export function createStartupTravel(state: StatePort, home: string, measure: Sta
     return { status: 'complete',identity,plan,legs: legs.map((leg,index) => ({ ...leg,kind: requests[index]!.kind })),operations: legs.reduce((sum,leg) => sum+leg.operations,0) };
   };
 }
+function preferredGeometry(record: { identity: string; legs: StaticTravelLeg[] },approved: CompleteStartupTravel | undefined,identity: string,legs: number) {
+  return approved?.identity === identity && approved.legs.length === legs && approved.legs.every(leg => leg.path)
+    ? { identity,legs: copyPlain(approved.legs) } : record;
+}
+
 function validateBudget(plan: StartupTravelPlan, home: string, binding: string, tick: number, maximumLegs: number): void {
   if (plan.home !== home || typeof binding !== 'string' || binding.length > 80000 || !Number.isSafeInteger(tick) || tick < 0) throw new Error('Invalid startup travel context');
   if (!Number.isSafeInteger(maximumLegs) || maximumLegs < 0 || maximumLegs > 5) throw new Error('Invalid startup travel leg budget');
@@ -39,7 +46,7 @@ function requireMeasurement(result: StaticTravelLeg, destination: StartupTravelP
   if (!validStartupTravelLeg(result) || !withinRange(result.arrival,destination,0)) throw new Error('Invalid startup travel measurement');
   if (result.path && !validStaticPath(origin,result.path,result.arrival)) throw new Error('Invalid startup travel path');
 }
-function retainedLegs(record: ReturnType<ReturnType<typeof createStartupTravelProgress>['read']>, requests: ReturnType<typeof startupTravelLegs>, identity: string) {
+function retainedLegs(record: { identity: string; legs: StaticTravelLeg[] }, requests: ReturnType<typeof startupTravelLegs>, identity: string) {
   if (record.identity !== identity) return [];
   record.legs.forEach((leg,index) => requireMeasurement(leg,requests[index]!.destination,requests[index]!.origin));
   return record.legs;
