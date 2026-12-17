@@ -40,6 +40,13 @@ function verifySharedReceipts(memory,evidence) {
     return [{ source: candidate.source,epoch: candidate.epoch,scalar: compareCourierReceipts(approval.receipts,actual),
       physical: compareCourierReceipts(candidate.receipts,actual) }];
   });
+  const joint = memory.pipelineJointProposal;
+  if (joint?.status === 'ready') {
+    evidence.sharedHome.jointProposalComparison = joint.sources.map(source => ({
+      source: source.source,couriers: compareCourierReceipts(source.receipts,observed.filter(row => row.source === source.source &&
+        row.issuedAt >= joint.epoch && row.tick <= joint.epoch+joint.horizon)),
+    }));
+  }
   const replay = memory.pipelineApprovalTraffic;
   if (replay?.status === 'captured') {
     const actual = observed.filter(row => row.source === replay.source && row.tick >= replay.epoch && row.tick < replay.end);

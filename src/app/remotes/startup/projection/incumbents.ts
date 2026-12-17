@@ -5,14 +5,15 @@ import type { RemoteFleetProfile } from '../../../../features/remotes/fleet/mode
 import type { StartupInitialState, StartupInitialCourier, StartupInitialMiner } from '../../../../capabilities/economy/startup/initial-model';
 import type { StartupWorkerFacts } from '../facts-model';
 import type { NativeStartupQuote, NativeStartupProjectionOptions } from './model';
+export type StartupMinerArrival = (worker: StartupWorkerFacts) => number | undefined;
 /** Imports observed healthy lives at known service endpoints; no guessed on-route ETA. */
-export function observeStartupIncumbents(state: StatePort, quote: NativeStartupQuote, options: NativeStartupProjectionOptions) {
+export function observeStartupIncumbents(state: StatePort, quote: NativeStartupQuote, options: NativeStartupProjectionOptions,minerArrival?: StartupMinerArrival) {
   const station = quote.facts.station.facts;
   const initial: StartupInitialState = { containerEnergy: station.status === 'ready' ? station.availableEnergy : 0,miner: null,couriers: [] };
   const couriers: StartupInitialCourier[] = [], profiles = createRemoteFleetStore(state,quote.plan.home).read().actors;
   for (const worker of quote.facts.workers) {
     const context = workerContext(profiles,quote,worker);
-    if (!context || !adoptWorker(initial,couriers,quote,worker,context,options.incumbentMinimumBatch)) return refused();
+    if (!context || !adoptWorker(initial,couriers,quote,worker,context,options.incumbentMinimumBatch,minerArrival)) return refused();
   }
   initial.couriers = couriers;
   return { status: 'ready' as const,initial: hasInventory(initial) ? initial : undefined };
@@ -27,14 +28,21 @@ function workerContext(profiles: readonly RemoteFleetProfile[], quote: NativeSta
   const base: StartupInitialMiner = { id: worker.name,body: worker.body.map(part => part.type),availableAt: 0,expiresAt: worker.ticksToLive!,remainingSpawnTicks: 0,retireTicks,energy: worker.energy };
   return { kind: identity.kind,willing: profile.desired > 0,base };
 }
-function adoptWorker(initial: StartupInitialState, couriers: StartupInitialCourier[], quote: NativeStartupQuote, worker: StartupWorkerFacts, context: NonNullable<ReturnType<typeof workerContext>>, minimumBatch: number | undefined): boolean {
+function adoptWorker(initial: StartupInitialState, couriers: StartupInitialCourier[], quote: NativeStartupQuote, worker: StartupWorkerFacts, context: NonNullable<ReturnType<typeof workerContext>>, minimumBatch: number | undefined,minerArrival?: StartupMinerArrival): boolean {
   if (context.kind === 'miner') {
-    if (initial.miner || !context.willing || !samePosition(worker.position,quote.plan.station)) return false;
-    initial.miner = context.base; return true;
+    return adoptMiner(initial,quote,worker,context,minerArrival);
   }
   const courier = incumbentCourier(quote,worker,context.base,minimumBatch); if (!courier) return false;
   if (!context.willing) courier.mode = 'return-only';
   couriers.push(courier); return true;
+}
+
+function adoptMiner(initial: StartupInitialState,quote: NativeStartupQuote,worker: StartupWorkerFacts,context: NonNullable<ReturnType<typeof workerContext>>,arrival?: StartupMinerArrival): boolean {
+  if (initial.miner || !context.willing) return false;
+  if (samePosition(worker.position,quote.plan.station)) { initial.miner = context.base; return true; }
+  const availableAt = arrival?.(worker);
+  if (availableAt === undefined || !Number.isSafeInteger(availableAt) || availableAt < 1 || availableAt >= context.base.expiresAt-context.base.retireTicks) return false;
+  initial.miner = { ...context.base,availableAt }; return true;
 }
 
 function supportedWorker(worker: StartupWorkerFacts, body: NativeStartupQuote['plan']['miner']): boolean {

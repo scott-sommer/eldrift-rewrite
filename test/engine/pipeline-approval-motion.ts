@@ -11,11 +11,11 @@ type Result = Opening & ({ status: 'deferred'; reason: string } | { status: 'rea
 interface MotionMemory extends Memory { pipelineApprovalMotion?: Result[] }
 const pending: (Opening & { input: StartupDeliveryInput })[] = [];
 
-export function captureOpeningMotion(state: StatePort,{ quote,births,input }: RemoteStartupProposalObservation): void {
+export function captureOpeningMotion(state: StatePort,{ quote,options,input }: RemoteStartupProposalObservation): void {
   const opening = { source: quote.plan.source,epoch: quote.observedAt,sharedCohorts: input.shared?.cohorts.length ?? 0 };
   const rows = results();
   if (rows.length+pending.length >= 16 || rows.some(row => row.source === opening.source && row.epoch === opening.epoch)) return;
-  const geometry = createNativeStartupMotionGeometry(state)(quote,births);
+  const geometry = createNativeStartupMotionGeometry(state)(quote,options.births);
   if (geometry.status === 'deferred') { rows.push({ ...opening,...geometry }); return; }
   if (input.initial?.couriers.length) { rows.push({ ...opening,status: 'deferred',reason: 'courier-opening' }); return; }
   pending.push({ ...opening,input: { ...input,motion: { ...geometry.geometry,blockers: [] } } });

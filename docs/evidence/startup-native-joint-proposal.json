@@ -1,0 +1,17 @@
+{
+  "issue": "ED-29",
+  "scope": "Joint paid and scheduled courier forecast from the second native proposal observation",
+  "native": [
+    {
+      "scenario": "configured-shared-1000-joint-proposal",
+      "nativeSource": "58fe2d34d2a0fbcbddfeb4b901c377c4bcc13bbe",
+      "expectedStatus": "failed",
+      "workingTreeModified": true,
+      "bundleSha256": "c99b047dadfbcad0956a12373f0ad77c89b28cf128903f11f60cb43c0c764f06",
+      "rawFile": "docs/evidence/startup-native-joint-proposal.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c3c66130af6fc34430c1a6a8d3a1cc7b729f9e98c8ed00de2c9737e000ecf233",
+      "uncompressedSha256": "8650b01fae2ec07a7f443018b8d4453fe7fa3a235a7c73cbdd1506f5caaf9854"
+    }
+  ]
+}

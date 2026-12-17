@@ -14,7 +14,7 @@ export type StartupSurvey = (room: string,source: string) => SourceStartupSurvey
 export type RemoteBirthSelection = SpawnPlacement | null | undefined;
 export interface RemoteStartupProposalObservation {
   readonly quote: import('./projection/motion/model').NativeMotionQuote;
-  readonly births: readonly import('./projection/model').StartupBirthProposal[];
+  readonly options: Readonly<import('./projection/model').NativeStartupProjectionOptions>;
   readonly input: import('../../../capabilities/economy/startup/delivery-model').StartupDeliveryInput;
 }
 export type RemoteStartupProbe = (profile: Readonly<RemoteFleetProfile>, phase: string, proposal?: RemoteStartupProposalObservation) => void;

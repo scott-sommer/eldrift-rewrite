@@ -278,3 +278,11 @@ The native fixture retained the first proposal across the tick-41 VM reload and 
 In `engine-uQzygL`, the replay with recorded traffic halted at tick 189. The modeled first-cohort courier `ed-W0N1-5` and the recorded second-cohort courier `ed-W0N1-9` occupied the same tile at W0N1 (46, 25) in the combined replay. This is a conflict between modeled and recorded positions. The native run had no bot errors. The replay supplies no complete receipt comparison with traffic. The next joint projection needs to advance both cohorts on the same frame through that encounter.
 
 Quality, 76 smoke cases and 14 targeted cases passed. The native run completed 1,000 ticks and failed the exact production receipt calendar. See the [full outside replay capture](evidence/startup-native-approval-traffic.json).
+
+## Joint forecast at the second proposal
+
+At epoch 97 the first paid miner was still en route. The private motion adapter now accepts an explicitly identified paid miner's measured arrival, using its observed position, load and fatigue. Health, owner, body, remaining life and willingness checks still apply. With no measured approach, the ordinary off-station refusal remains in effect. The approach estimates mining readiness on static geometry. It does not simulate the miner's transit alongside the couriers.
+
+In `engine-uiRdXp`, the second proposal composed with both already-paid couriers, including one with 11 spawn ticks remaining. Both sources shared a traffic frame, sink and spawn timeline. All three new birth requests matched the production approval in identity, spawn, cost and clocks, charging 950 energy. The joint projection credited 2,900 energy from the two sources once in its shared bank. It matched 0 of 17 native receipts for the paid source and 2 of 18 for the proposed source by courier, tick and amount. Both paid couriers' first predicted settlement clocks coincided with native transfer issue, one tick before native settlement. Later quantities and timing also differed. Production admission continues to use the existing forecast.
+
+Quality, 76 smoke cases and 40 targeted cases passed. The campaign completed 1,000 ticks with zero bot errors and failed the exact production receipt calendar. See the [joint proposal evidence](evidence/startup-native-joint-proposal.json).

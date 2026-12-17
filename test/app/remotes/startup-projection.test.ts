@@ -1,3 +1,4 @@
+import { createNativeStartupProjection } from '../../../src/app/remotes/startup/projection/native';
 import { remoteFleetOwner } from '../../../src/features/remotes/fleet/identity';
 import { afterEach, expect, test, vi } from 'vitest';
 import { startupProjectionFixture } from '../../fixtures/native-startup-projection';
@@ -96,6 +97,24 @@ test('damaged, boosted or off-station current miners defer rather than inheritin
   worker.body[0]!.hits = 50; expect(f.convert(f.quote,f.options)).toEqual({ status: 'deferred',reason: 'existing-workforce' });
   worker.body[0]!.hits = 100; worker.body[0]!.boost = 'UO'; expect(f.convert(f.quote,f.options)).toEqual({ status: 'deferred',reason: 'existing-workforce' });
   worker.body[0]!.boost = null; worker.position.x = 3; expect(f.convert(f.quote,f.options)).toEqual({ status: 'deferred',reason: 'existing-workforce' });
+});
+test('an explicitly measured paid miner starts its existing service after arrival',() => {
+  const f = startupProjectionFixture();
+  f.game.creeps.worker = f.activeMiner();
+  const observed = f.observe(f.request);
+  if (observed.status !== 'observed') throw new Error('Expected facts');
+  f.quote.facts = observed.facts;
+  f.quote.facts.workers[0]!.position.x = 3;
+  f.options.births = [];
+  const measure = vi.fn(() => 6);
+  const convert = createNativeStartupProjection(f.state,undefined,measure);
+  const result = convert(f.quote,f.options);
+  expect(measure).toHaveBeenCalledWith(expect.objectContaining({ name: 'miner' }));
+  if (result.status !== 'ready') throw new Error(result.reason);
+  expect(result.input.initial?.miner).toMatchObject({ id: 'miner',availableAt: 6,expiresAt: 1400 });
+  expect(forecastStartupProject(result.input).spawning.births).toEqual([]);
+  measure.mockReturnValue(1400);
+  expect(convert(f.quote,f.options)).toEqual({ status: 'deferred',reason: 'existing-workforce' });
 });
 test('healthy endpoint couriers retain actual phase/cargo and require an explicit collection policy',() => {
   const f = startupProjectionFixture(), worker = f.activeMiner();

@@ -7,6 +7,7 @@ import type { StatePort } from '../../../../../persistence/versioned-state';
 import type { NativeStartupProjectionOptions } from '../model';
 import type { NativeMotionQuote } from './model';
 import type { PaidCourierContinuation } from './continuation-model';
+import type { PaidMinerApproach } from './miner-arrival';
 import { createNativeStartupMotionProjection } from './project';
 
 interface SourceProjection {
@@ -14,6 +15,7 @@ interface SourceProjection {
   options: NativeStartupProjectionOptions;
   blockers: StartupProjectMotionInput['blockers'];
   paid: readonly PaidCourierContinuation[];
+  paidMiners?: PaidMinerApproach;
 }
 
 /** Private composition over one observation and one initial home economy. */
@@ -24,9 +26,9 @@ export function createNativeStartupHomeMotionProjection(state: StatePort) {
     const ordered = [...groups].sort((a,b) => a.quote.plan.source.localeCompare(b.quote.plan.source));
     if (!compatibleRoster(ordered)) return deferred('home-motion-roster');
     const drafts: StartupDeliveryInput[] = [];
-    for (const { quote,options,blockers,paid } of ordered) {
+    for (const { quote,options,blockers,paid,paidMiners } of ordered) {
       const workers = quote.facts.workers.filter(worker => remoteFleetIdentity(worker.owner)?.source === quote.plan.source);
-      const projected = project({ ...quote,facts: { ...quote.facts,workers } },options,blockers,guard,paid);
+      const projected = project({ ...quote,facts: { ...quote.facts,workers } },options,blockers,guard,paid,paidMiners);
       if (projected.status !== 'ready') return projected;
       drafts.push(projected.input);
     }

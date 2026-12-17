@@ -2,6 +2,7 @@ import { createPaidHomeProjection } from './paid-projection';
 import { createNativeStartupGeometry } from '../native-geometry';
 import { createNativeStartupTravel } from '../travel/native';
 import { createNativeStartupProjection } from '../projection/native';
+import type { NativeStartupProjectionOptions } from '../projection/model';
 import { defaultMiningRepairPolicy } from '../../../../capabilities/mining/repair-policy';
 import { nativeRemoteTraversalFor } from '../../management/policy';
 import { createNativeStartupExecutionBinding } from '../execution-binding';
@@ -22,7 +23,8 @@ export function prepareEconomicProposal(state: StatePort, structures: StartupStr
   trace(profile,quote.status === 'complete' ? 'travel:ready' : 'travel:'+quote.reason);
   if (quote.status !== 'complete' || !quote.facts.authority) return undefined;
   const births = proposeEconomicBirths(state,quote,config); if (!births.length) return undefined;
-  const projected = createNativeStartupProjection(state,createPaidHomeProjection(state,config))(quote,{ horizon: config.remoteStartupHorizon,protectedEnergy: config.remoteStartupEnergyReserve,births,incumbentMinimumBatch: config.remoteMinimumBatch,unaffordable: 'skip',repairPolicy: defaultMiningRepairPolicy,refills: [],householdFlows: [],sinkChanges: [] },guard);
+  const options: NativeStartupProjectionOptions = { horizon: config.remoteStartupHorizon,protectedEnergy: config.remoteStartupEnergyReserve,births,incumbentMinimumBatch: config.remoteMinimumBatch,unaffordable: 'skip',repairPolicy: defaultMiningRepairPolicy,refills: [],householdFlows: [],sinkChanges: [] };
+  const projected = createNativeStartupProjection(state,createPaidHomeProjection(state,config))(quote,options,guard);
   trace(profile,projected.status === 'ready' ? 'projection:ready' : 'projection:'+projected.reason);
   if (projected.status !== 'ready') return undefined;
   const binding = createNativeStartupExecutionBinding(state)(quote.plan,quote.rooms,config,startupEconomicPolicy(config)); if (!binding) return undefined;
@@ -30,6 +32,6 @@ export function prepareEconomicProposal(state: StatePort, structures: StartupStr
   if (query.observedAt+config.remoteStartupPlanningLead >= query.expiresAt) return undefined;
   const selections = createStartupSelections(state,profile.home);
   if (!selections.publish(selections.read().revision,Game.time,{ generation: profile.generation,binding,expiresAt: query.expiresAt,quote })) return undefined;
-  trace(profile,'proposal:selected',{ quote,births,input: projected.input });
+  trace(profile,'proposal:selected',{ quote,options,input: projected.input });
   return query;
 }
