@@ -48,7 +48,7 @@ export function createNativeStartupMotionCapture(state: StatePort,snapshots?: Re
     if (!guard()) return deferred('budget');
     const book = captureOpeningBookings(state,quote,paid.length > 0);
     const captured = copyPlain({ blockers,paid });
-    function* begin(admit: () => boolean,replacement = captured.paid): Generator<void,NativeStartupProjection> {
+    const begin = function* (admit: () => boolean,replacement = captured.paid): Generator<void,NativeStartupProjection> {
       if (replacement !== captured.paid && !samePaidRoster(captured.paid,replacement)) return deferred('motion-incumbent-binding');
       const measured = yield* geometry.begin(admit);
       if (measured.status !== 'ready') return measured;
