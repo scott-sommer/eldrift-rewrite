@@ -1,5 +1,5 @@
 import { restorePreparedStartupHomeProject } from '../../../../capabilities/economy/startup/home/project';
-import { prepareStartupHomeProject } from '../../../../capabilities/economy/startup/home/input';
+import { prepareStartupHomeProjectStages } from '../../../../capabilities/economy/startup/home/input';
 import { decodeHomeJobInput } from './home-job-input';
 import type { HomeJobRecord } from './home-job-store';
 
@@ -18,15 +18,11 @@ export function createHomeJobProject() {
     const job = record.job!;
     if (matches(cached,record.revision,job)) return cached.project;
     const continuation = matches(pending,record.revision,job) ? pending : prepare(record.revision,job);
-    const needsAdmission = continuation !== pending;
     pending = undefined;
-    if (needsAdmission && !guard()) {
-      pending = continuation;
-      return undefined;
+    while (guard()) {
+      const stage = continuation.restoration.next();
+      if (stage.done) return stage.value;
     }
-    let stage = continuation.restoration.next();
-    while (!stage.done && guard()) stage = continuation.restoration.next();
-    if (stage.done) return stage.value;
     pending = continuation;
     return undefined;
   }
@@ -46,9 +42,16 @@ export function createHomeJobProject() {
 }
 
 function prepare(revision: number,job: SavedJob): PendingRestore {
-  const input = prepareStartupHomeProject(decodeHomeJobInput(job.input));
   return { revision,binding: job.binding,input: job.input,through: job.checkpoint.tick,
-    restoration: restorePreparedStartupHomeProject(input,job.checkpoint) };
+    restoration: restoreJob(job) };
+}
+
+function* restoreJob(job: SavedJob): Restoration {
+  const decoded = decodeHomeJobInput(job.input);
+  yield;
+  const prepared = yield* prepareStartupHomeProjectStages(decoded);
+  yield;
+  return yield* restorePreparedStartupHomeProject(prepared,job.checkpoint);
 }
 function matches<T extends ContinuationKey>(value: T | undefined,revision: number,job: SavedJob): value is T {
   return !!value && value.revision === revision && value.binding === job.binding && value.input === job.input && value.through === job.checkpoint.tick;

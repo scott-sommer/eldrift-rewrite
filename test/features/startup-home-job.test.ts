@@ -81,3 +81,28 @@ test('staged opening publishes only a complete checkpoint and fences stale or ex
   expect(stale(12)).toEqual({ status: 'deferred',reason: 'conflict' });
   expect(planner.beginStart(1,{ ...context,observedAt: 12 },input)(16)).toEqual({ status: 'deferred',reason: 'expired' });
 });
+
+test('a shared home opens one admitted stage at a time from the detached two-source input',() => {
+  const memory = {},state = createMemoryPort(() => memory);
+  const planner = createSharedStartupPlanningJob(state,'W0N1'),input = startupHomeBirthInput();
+  const expected = createStartupHomeProject(input);
+  expected.advance(31);
+  const context = { binding: 'sliced-opening',observedAt: 10,expiresAt: 30 };
+  const open = planner.beginStart(0,context,input);
+  let openedAt: number | undefined;
+  for (let tick = 10; tick < context.expiresAt; tick++) {
+    let calls = 0;
+    const result = open(tick,() => calls++ === 0);
+    if (result.status === 'saved') {
+      openedAt = tick;
+      break;
+    }
+    expect(result).toEqual({ status: 'deferred',reason: 'admission' });
+    expect(planner.read()).toEqual({ revision: 0,clock: 0,job: null });
+    input.spawning.cash.homeEnergy = 0;
+  }
+  expect(openedAt).toBeDefined();
+  const command = { revision: 1,tick: openedAt!+1,binding: context.binding };
+  expect(planner.advance(command,31)).toMatchObject({ status: 'complete',through: 31 });
+  expect(planner.result({ ...command,revision: 2 })).toEqual(expected.result());
+});

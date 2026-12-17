@@ -1,8 +1,8 @@
 import { createHomeJobProject } from './home-job-project';
 import { PlainDataCapacityError } from '../../../../core/plain-data';
 import { StartupCheckpointCapacityError } from '../../../../capabilities/economy/startup/checkpoints/capacity';
-import { createPreparedStartupHomeProject } from '../../../../capabilities/economy/startup/home/project';
-import { prepareStartupHomeProject } from '../../../../capabilities/economy/startup/home/input';
+import { restorePreparedStartupHomeProject } from '../../../../capabilities/economy/startup/home/project';
+import { prepareStartupHomeProjectStages } from '../../../../capabilities/economy/startup/home/input';
 import type { StartupHomeProjectInput } from '../../../../capabilities/economy/startup/home/model';
 import type { StatePort } from '../../../../persistence/versioned-state';
 import { natural } from '../../assignment-validation';
@@ -108,9 +108,9 @@ function* prepareOpening(raw: StartupHomeProjectInput,context: HomeJobContext) {
   yield;
   const decoded = decodeHomeJobInput(input);
   yield;
-  const prepared = prepareStartupHomeProject(decoded);
+  const prepared = yield* prepareStartupHomeProjectStages(decoded);
   yield;
-  const project = createPreparedStartupHomeProject(prepared);
+  const project = yield* restorePreparedStartupHomeProject(prepared);
   yield;
   const job = { ...context,input,checkpoint: project.checkpoint() };
   yield;

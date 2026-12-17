@@ -8,16 +8,27 @@ import { prepareStartupProjectMotion } from '../courier-trips/project-input';
 import { tileKey } from '../../../movement/traffic/model';
 import type { StartupHomeProjectInput } from './model';
 export function prepareStartupHomeProject(raw: StartupHomeProjectInput) {
+  const preparation = prepareStartupHomeProjectStages(raw);
+  for (let stage = preparation.next(); ; stage = preparation.next()) {
+    if (stage.done) return stage.value;
+  }
+}
+
+/** Validate each captured source independently before binding the shared traffic and cash. */
+export function* prepareStartupHomeProjectStages(raw: StartupHomeProjectInput) {
   validateRoster(raw); validateRequestOwners(raw);
   const spawning = snapshotStartupSpawns(raw.spawning),sink = copyPlain(raw.sink),household = raw.household && copyPlain(raw.household);
   const claimed = raw.sources.flatMap(source => source.requests);
   if (new Set(claimed).size !== claimed.length || claimed.some(id => !spawning.requests.some(request => request.id === id))) throw new Error('Invalid home source request ownership');
   const sourceCash = { ...spawning.cash }; delete sourceCash.openingAssets;
-  const sources = raw.sources.map(source => {
+  const sources: { id: string; input: ReturnType<typeof snapshotStartupProject>; motion: ReturnType<typeof prepareStartupProjectMotion> }[] = [];
+  yield;
+  for (const source of raw.sources) {
     const requests = spawning.requests.filter(request => source.requests.includes(request.id));
     const input = snapshotStartupProject({ ...source,project: { ...source.project,spawning: { ...spawning,requests,cash: sourceCash } },homeSink: sink });
-    return { id: source.id,input,motion: prepareStartupProjectMotion(input) };
-  });
+    sources.push({ id: source.id,input,motion: prepareStartupProjectMotion(input) });
+    yield;
+  }
   const bookedSink = sources.flatMap(source => source.motion.openings ?? []).reduce((sum,opening) => sum+(opening.sinkBooking?.amount ?? 0),0);
   if (bookedSink > sink.freeCapacity) throw new Error('Home sink bookings exceed opening space');
   const openingAssets = sources.reduce((sum,source) => sum+startupOpeningEnergy(source.input),0);

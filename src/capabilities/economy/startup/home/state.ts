@@ -10,9 +10,18 @@ import type { prepareStartupHomeProject } from './input';
 import type { StartupHomeCheckpoint } from './checkpoint-model';
 import type { StartupProjectReceipt } from '../checkpoints/project-model';
 import type { StartupCourierTrip } from '../courier-trips/model';
-export function startupHomeSources(input: ReturnType<typeof prepareStartupHomeProject>) {
-  return input.sources.map(source => ({ ...source,state: new StartupProjectSource(source.input),
-    workers: startupProjectCouriers(source.input,[]),trips: [] as StartupCourierTrip[],settled: [] as StartupProjectReceipt[] }));
+export function createStartupHomeSource(source: ReturnType<typeof prepareStartupHomeProject>['sources'][number]) {
+  return { ...source,state: new StartupProjectSource(source.input),
+    workers: startupProjectCouriers(source.input,[]),trips: [] as StartupCourierTrip[],settled: [] as StartupProjectReceipt[] };
+}
+
+function* openStartupHomeSources(input: ReturnType<typeof prepareStartupHomeProject>) {
+  const sources: ReturnType<typeof createStartupHomeSource>[] = [];
+  for (const source of input.sources) {
+    sources.push(createStartupHomeSource(source));
+    yield;
+  }
+  return sources;
 }
 export function startupHomeDue(saved: StartupHomeCheckpoint | undefined) {
   const due = new Map<number,{ source: string; receipt: StartupProjectReceipt }[]>();
@@ -28,6 +37,7 @@ export function* openStartupHomeState(input: ReturnType<typeof prepareStartupHom
   const timeline = restored?.timeline ?? createStartupProjectTimeline(startupHomeTimelineInput(input));
   const sink = restored?.sink ?? createStartupSink(input.sink,input.spawning.cash),births: StartupScheduledBirth[] = [...(saved?.timeline.births ?? [])];
   const outside = createHomeOutsideMotion(input.outsideMotion,saved?.outside);
-  const sources = restored?.sources ?? startupHomeSources(input),due = startupHomeDue(saved);
+  if (!restored) yield;
+  const sources = restored?.sources ?? (yield* openStartupHomeSources(input)),due = startupHomeDue(saved);
   return { saved,timeline,sink,births,outside,sources,due };
 }
