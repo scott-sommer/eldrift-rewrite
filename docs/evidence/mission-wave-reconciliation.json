@@ -1,0 +1,32 @@
+{
+  "issue": "ED-44",
+  "scope": "Native wave reconciliation identifies a spawn in progress plus a queued request, retires the queue, and releases the spawned creep while retaining launch history",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 10,
+    "tooling": 5,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "legacy-mission-rollback-fired",
+      "nativeSource": "4d72bf22aa7d41e94b0434a4eec0debe74528e55",
+      "expectedStatus": "passed",
+      "bundleSha256": "73673e0c200c3a984fd7dd19e3a6329af5af2f5a1a1a0a60842532fcbea4d570",
+      "rawFile": "docs/evidence/mission-wave-reconciliation-fired.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6bdd8ca0bac72a4318316de99d9edbead9341dd9b038eb3b1d902a7f7cbe0371",
+      "uncompressedSha256": "03c22008736f291654d4fd251f4efdc0f945b08ca9edacb10cbb01c827d8ec8c"
+    },
+    {
+      "scenario": "legacy-mission-rollback-pending",
+      "nativeSource": "4d72bf22aa7d41e94b0434a4eec0debe74528e55",
+      "expectedStatus": "passed",
+      "bundleSha256": "73673e0c200c3a984fd7dd19e3a6329af5af2f5a1a1a0a60842532fcbea4d570",
+      "rawFile": "docs/evidence/mission-wave-reconciliation-pending.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4ba49004735f6ad7e327e2c17719ea7d5308b73d65922f864ecb3ed6a29a3955",
+      "uncompressedSha256": "67414acc4a94ee4526b2e29135e2dec6b02965d1bd421416bab64a2524ade3d0"
+    }
+  ]
+}
