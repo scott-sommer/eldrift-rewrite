@@ -1,0 +1,91 @@
+{
+  "scope": "Default-budget stamp completion without changing the tick deadline, canonical equality after five late resets, and native planning/defense regression controls",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 73,
+    "fullUnit": {
+      "tests": 2837,
+      "files": 672,
+      "seconds": 25.71
+    },
+    "lizardViolations": 0,
+    "packagedStartup": "passed",
+    "canonicalStampMatch": true,
+    "flowBatchEquivalence": {
+      "graphs": 400,
+      "batches": 19343
+    }
+  },
+  "native": [
+    {
+      "scenario": "road-cache-intermediate",
+      "nativeSource": "f0616891fe1f58e00d3fbc38ea469ab70dd596f3",
+      "expectedStatus": "failed",
+      "bundleSha256": "63051c3b22695606a5d23912b05661a37138d8f5fc0cbf8c92a392eaaa57167b",
+      "ticks": 1600,
+      "rawFile": "docs/evidence/stamp-performance-road-cache-intermediate.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "75d3efc186e6c88d64812c62c385cfee5d2d950a4edaabe1e51d1384898557f5",
+      "uncompressedSha256": "408455556a6e2514447e687c8b378c9af9d299725b80e2e6b5faeef76fcfaf3d"
+    },
+    {
+      "scenario": "score-cache-intermediate",
+      "nativeSource": "4d19bca0548b474bd7b039e9711251538698808a",
+      "expectedStatus": "failed",
+      "bundleSha256": "1804edb1f685f4b4724f39bdd0cb19d37f7c52a81ac87b77bd2c42d04d9d44ce",
+      "ticks": 1600,
+      "rawFile": "docs/evidence/stamp-performance-score-cache-intermediate.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "248a6a6c5024b53d83ad3f5574aba8635f68fcd6b3a00fdd8398c45c94472d6f",
+      "uncompressedSha256": "3bead1e5220eb74011cecc59c5489354302d94464175051f3765d264cff1a4a1"
+    },
+    {
+      "scenario": "stamp-budget",
+      "nativeSource": "1ddabff121358b6557cf670568e83cf1df382ee7",
+      "expectedStatus": "passed",
+      "bundleSha256": "3bb7106f1e6e6d8f480b0a0012bfdf97e8924e6a7b5779add316d566fb4d850c",
+      "ticks": 1600,
+      "rawFile": "docs/evidence/stamp-performance-stamp-budget.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ae04e3b8f2cbb05645772144d5d5cadc524ed6d80d377b2856c611b1c56fa9ed",
+      "uncompressedSha256": "4707d93704d402c861c9fba2b1686afa1d19b4746af95f78631dd38904f22152",
+      "completedAt": 1402,
+      "entries": 330
+    },
+    {
+      "scenario": "stamp-late-reset",
+      "nativeSource": "1ddabff121358b6557cf670568e83cf1df382ee7",
+      "expectedStatus": "passed",
+      "bundleSha256": "3bb7106f1e6e6d8f480b0a0012bfdf97e8924e6a7b5779add316d566fb4d850c",
+      "ticks": 1600,
+      "rawFile": "docs/evidence/stamp-performance-stamp-late-reset.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ce1dbc76f8edb78cac7e8473e33c5bad8e6287eef4933afd1436ff5ed987525a",
+      "uncompressedSha256": "c19e7583b8bc44c0c7cebc58bc962807f7eabe625a7de40914461000fd0ea7f9",
+      "completedAt": 1462,
+      "entries": 330
+    },
+    {
+      "scenario": "planning-room",
+      "nativeSource": "1ddabff121358b6557cf670568e83cf1df382ee7",
+      "expectedStatus": "passed",
+      "bundleSha256": "cf3da250e17640980b4f607d881563e6d3a4662127cee74dcf41373cde4c3868",
+      "ticks": 400,
+      "rawFile": "docs/evidence/stamp-performance-planning-room.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0e7eb081730c6322a3aae204cf52d9695358caa5d7154837161d056cf01fc26c",
+      "uncompressedSha256": "a2e1cca287e90d4ac1d340d7fe58461a96bd0264d4f77516a8057ae4d6c74de0"
+    },
+    {
+      "scenario": "defense-cut-reload",
+      "nativeSource": "1ddabff121358b6557cf670568e83cf1df382ee7",
+      "expectedStatus": "passed",
+      "bundleSha256": "4ad7f398a26715ff856245e92009100ac3c4a58aff6e2fc94f214332dc26d136",
+      "ticks": 500,
+      "rawFile": "docs/evidence/stamp-performance-defense-cut-reload.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ccce12eafff3ed67def99ef5a7c9b3cdaae3c1527c5882fcfef0230194b37cec",
+      "uncompressedSha256": "58a421c0ce2389ae978aa78c7a4cce89291b4ab6def8c17447a7c778ec1a1179"
+    }
+  ]
+}

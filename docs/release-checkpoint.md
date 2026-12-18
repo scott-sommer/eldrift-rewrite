@@ -35,3 +35,24 @@ The complete native registry, full legacy parity, broader feature-load soak,
 whole-colony migration and rollback remain release gates.
 
 [Source-qualified checkpoint evidence](evidence/release-checkpoint.json).
+
+## Default-budget stamp timing requalification
+
+The planning changes at `1ddabff1` remove repeated grid scans from
+placement, reuse static road and score preparation, retain bounded stamp
+ancestry, and use an explicit cursor for the same residual-flow search.
+Persisted checkpoints and deterministic search ordering are compatible
+with the previous implementation. A comparison over 400 generated graphs
+matched flow and scan outcomes for all 19,343 bounded batches.
+
+The original 1,600-tick gate now passes. The default run committed at
+tick 1,402. The late-reset run committed at tick 1,462 after reloads during
+composition, routing, defense search, defense evaluation, and scoring. The
+existing canonical comparison matched all 330 plan entries, scores, and
+physical object associations. Each run evaluated 36 candidates, rejected
+35, and created no construction sites during planning.
+[Stamp timing evidence](evidence/stamp-performance-requalification.json).
+
+This supersedes the stamp failure in the earlier checkpoint. It qualifies
+the default stamped fixture and its five reset phases. It does not replace
+the broader release gates listed above.
