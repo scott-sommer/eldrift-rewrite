@@ -1684,7 +1684,7 @@ server.on('error', error => { console.error(error); finish(1, error); });
   if (process.argv.includes('--retirement')) {
     assert.deepEqual(memory.retirementEvidence, { counts: [2, 1, 1], requested: 0 });
     assert.deepEqual(memory.eldrift.records['units/creeps'].data.units, []);
-    assert.deepEqual(memory.eldrift.records['tasks/action-worker'].data.queue, []);
+    assert.equal(memory.eldrift.records['tasks/action-worker'], undefined);
     assert.equal(memory.eldrift.records['reservations/empire'].data.claims[0].holder, 'unrelated');
   }
   if (process.argv.includes('--paths')) assert.deepEqual(memory.pathEvidence, { searches: [1, 1, 2], positions: [[20, 20], [21, 20], [21, 20]], statuses: ['complete', 'complete', 'complete'] });
