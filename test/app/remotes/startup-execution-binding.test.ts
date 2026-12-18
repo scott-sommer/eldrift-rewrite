@@ -26,10 +26,16 @@ test('equivalent property order is stable, missing room evidence refuses',() => 
   const reversed = Object.fromEntries(Object.entries(f.config).reverse()) as unknown as typeof f.config;
   expect(f.read(reversed)).toBe(f.read());
   expect(JSON.parse(f.read()!)[0]).toBe('startup-execution-v3');
-  expect(JSON.parse(f.read()!).at(-1)).toBe('planned-name-feasible-dependencies-v2');
+  expect(JSON.parse(f.read()!).at(-1)).toBe('planned-name-border-clearance-scout-v4');
   const encoded = JSON.parse(f.read()!)[2] as Record<string,Record<string,unknown>>;
   const restored = Object.fromEntries(Object.entries(encoded).flatMap(([prefix,group]) => Object.entries(group).map(([suffix,value]) => [prefix+suffix,value])));
-  expect(restored).toEqual(f.config);
+  const { remoteStartupJointForecast,workerStartupLaborEnabled,...mandatory } = f.config;
+  expect({ remoteStartupJointForecast,workerStartupLaborEnabled }).toEqual({
+    remoteStartupJointForecast: false,workerStartupLaborEnabled: false,
+  });
+  expect(restored).toEqual(mandatory);
+  expect(f.read({ ...f.config,remoteStartupJointForecast: true })).not.toBe(f.read());
+  expect(f.read({ ...f.config,workerStartupLaborEnabled: true })).not.toBe(f.read());
   expect(f.read({ ...f.config,allies: ['x'.repeat(8192)] })).toBeUndefined();
   expect(f.bind(f.plan,['W0N1'],f.config,f.policy)).toBeUndefined();
   delete Game.rooms.E0N1; expect(f.read()).toBeUndefined(); expect(f.root).toEqual({});

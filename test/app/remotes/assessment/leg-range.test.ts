@@ -11,8 +11,8 @@ vi.mock('../../../../src/adapters/screeps/path-search',() => ({ createNativePath
   controls.searches.push({ range: request.range,blockedCost: matrix('E0N1').get(5,24) });
   return { status: 'complete',path: [request.destination],cost: 12,operations: 30 };
 } }));
-beforeEach(() => { controls.searches.length = 0; });
-afterEach(() => vi.clearAllMocks());
+beforeEach(() => { controls.searches.length = 0; vi.stubGlobal('Game',{ time: 1 }); });
+afterEach(() => { vi.clearAllMocks(); vi.unstubAllGlobals(); });
 function measure(leg: Partial<RemoteLegRequest>) {
   const request: RemoteLegRequest = { origin: { room: 'W0N1',x: 46,y: 25 },destination: { room: 'E0N1',x: 4,y: 24 },body: ['carry','move'],load: 0,...leg };
   return measureRemoteLeg({ intel: vi.fn() },request,['W0N1','E0N1'],4000,{} as ReturnType<typeof createMatrixSnapshots>,() => true);

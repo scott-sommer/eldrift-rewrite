@@ -5,6 +5,8 @@ afterEach(() => vi.unstubAllGlobals());
 function setup() {
   for (const [index, name] of ['FIND_HOSTILE_STRUCTURES','FIND_MINERALS','FIND_SOURCES','FIND_STRUCTURES','FIND_CREEPS','FIND_POWER_CREEPS'].entries()) vi.stubGlobal(name,index);
   vi.stubGlobal('STRUCTURE_CONTROLLER','controller');
+  vi.stubGlobal('STRUCTURE_POWER_BANK','powerBank');
+  vi.stubGlobal('STRUCTURE_KEEPER_LAIR','keeperLair');
   const pos = (x: number, y: number) => ({ roomName: 'W1N1', x, y });
   const controller = { id: 'controller', pos: pos(20,20), structureType: 'controller', level: 0, my: false,
     reservation: { username: 'reserver', ticksToEnd: 100 } };
