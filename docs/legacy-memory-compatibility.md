@@ -187,3 +187,30 @@ up to eight runs and eight schedules per plan and a 65,536-character
 serialized manifest. The preview reports the serialized character count of
 the staged envelopes, including the receipt. The receipt records operator-supplied provenance and
 does not replace the original snapshot or the rollback package.
+
+### Native mission rollback rehearsal
+
+Run locally with the pinned legacy checkout and a fresh Windows build.
+
+```powershell
+npm.cmd run build
+node tools/engine/rehearse-legacy-mission-rollback.cjs 'E:/dev/personal/screeps/Eldrift-Directive'
+```
+
+The fixture bundles the legacy mission driver and its dependencies from the
+pinned Git revision. The legacy code creates the plan, run, and schedule on
+a disposable engine room. The harness captures the exact serialized Memory
+and legacy mission bundle, then instruments the rewrite bundle to issue the
+linked cutover command. After the rewrite adopts and moves the two original
+creeps, the harness restores the verified Memory and legacy bundle in place.
+
+The legacy squad keeps its identities, resumes movement, and advances beyond
+the captured Rally. Its world position and the engine clock retain progress
+made during the rewrite phase. The scheduled legacy wave is still pending
+during the rehearsal. [Native evidence](evidence/legacy-mission-rollback.json).
+
+The fixture exercises the legacy mission controller. Whole-colony restore,
+waves that became due during cutover, and irreversible world changes remain
+open. For this rehearsal, the rollback point ends before a wave fires or
+either controller loses an original actor. After that point, reconcile live
+actors and due work before attempting recovery.

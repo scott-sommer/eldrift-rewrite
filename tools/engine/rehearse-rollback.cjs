@@ -1,9 +1,9 @@
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
 const { mkdtempSync, readFileSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { ScreepsServer, TerrainMatrix } = require('screeps-server-mockup');
 const { provenance, sampleTick } = require('./report.cjs');
+const { replaceCode,packageCommand } = require('./rollback-io.cjs');
 
 const root = join(__dirname, '../..');
 const [oldSource, oldPath, currentPath = 'dist/main.js'] = process.argv.slice(2);
@@ -28,16 +28,6 @@ function finish(error) {
   console.log('ENGINE_EVIDENCE ' + join(directory, 'evidence.json'));
   if (error) console.error(error);
   process.exit(error ? 1 : 0);
-}
-
-async function replaceCode(storage, bot, code, timestamp) {
-  await storage.db['users.code'].update({ user: bot.id }, { $set: { modules: { main: code }, timestamp } });
-  await storage.env.del('scrScriptCachedData:' + bot.id);
-  assert.equal((await storage.db['users.code'].findOne({ user: bot.id })).modules.main, code);
-}
-
-function packageCommand(...args) {
-  return JSON.parse(execFileSync(process.execPath, [join(root, 'tools/memory/rollback-package.mjs'), ...args], { encoding: 'utf8' }));
 }
 
 async function run() {
