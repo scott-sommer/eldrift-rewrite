@@ -50,3 +50,14 @@ test('prefix restoration requires the same branch and returns detached validated
   prefix.draft.corridors[0]!.x = 0;
   expect(cache.readPrefix!('revision', [0, 3, 4])?.draft.corridors[0]!.x).toBe(20);
 });
+
+test('backtracking retains validated ancestors while dropping a superseded child', () => {
+  const cache = createStampReplayCache();
+  const draft = { entries: [],corridors: [{ x: 10,y: 10 }],claimed: [] };
+  cache.write('room',[0],draft);
+  cache.write('room',[0,2],{ ...draft,corridors: [{ x: 20,y: 20 }] });
+  expect(cache.readPrefix!('room',[0,3,1])).toEqual({ depth: 1,draft });
+  cache.write('room',[0,3],draft);
+  expect(cache.read('room',[0,2])).toBeUndefined();
+  expect(cache.read('room',[0])).toEqual(draft);
+});

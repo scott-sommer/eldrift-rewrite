@@ -39,8 +39,8 @@ export function composeStamps(
     if (!placed.ok) { checkpoint.lastReason = placed.reason; continue; }
     checkpoint.choices.push(ordinal); checkpoint.cursors.push(0);
     draft = placed.draft;
+    cache?.write(checkpoint.signature,checkpoint.choices,draft);
   }
-  if (draft && draft !== initial) cache?.write(checkpoint.signature, checkpoint.choices, draft);
   return compositionResult(input, checkpoint, draft, attempts);
 }
 function compositionResult(input: StampCompositionInput, checkpoint: StampCompositionCheckpoint, draft: Draft | undefined, attempts: number) {
@@ -69,21 +69,18 @@ function replay(input: StampCompositionInput, checkpoint: StampCompositionCheckp
   const start = prefix?.depth ?? 0;
   let draft: Draft = prefix?.draft ?? { entries: input.entries, corridors: input.corridors, claimed: input.claimed ?? [] };
   for (let depth = start; depth < choices.length; depth++) {
-    if (!guard()) {
-      if (depth > start) cache?.write(signature, choices.slice(0, depth), draft);
-      return undefined;
-    }
+    if (!guard()) return undefined;
     const placed = attempt(input, draft, depth, choices[depth]!);
     if (!placed.ok) throw new Error('Invalid stamp composition branch');
     draft = placed.draft;
+    cache?.write(signature,choices.slice(0,depth+1),draft);
   }
-  cache?.write(signature, choices, draft);
   return draft;
 }
 function restore(input: StampCompositionInput, saved: StampCompositionCheckpoint | undefined, budget: number, cache?: StampReplayCache) {
   if (!Number.isSafeInteger(budget) || budget < 0) throw new Error('Invalid composition budget');
   if (!input.revision || input.stamps.length > 64 || input.anchors.length > 2500) throw new Error('Invalid composition input');
-  validateAnchors(input);
+  validateAnchors(input,cache);
   const signature = compositionSignature(input, cache?.stringify);
   if (!saved) return { version: 2 as const, totalAttempts: 0, signature, choices: [], cursors: [0], exhausted: false };
   validateSaved(saved, signature, input.stamps.map((_, depth) => anchorsAt(input, depth).length * 8));
@@ -122,10 +119,14 @@ function validateTotal(saved: StampCompositionCheckpoint, limit: number): void {
 function anchorsAt(input: StampCompositionInput, depth: number): readonly Tile[] {
   return input.anchorsByStamp?.[depth] ?? input.anchors;
 }
-function validateAnchors(input: StampCompositionInput): void {
+function validateAnchors(input: StampCompositionInput,cache?: StampReplayCache): void {
   if (input.anchorsByStamp && input.anchorsByStamp.length !== input.stamps.length) throw new Error('Invalid stamp anchor lists');
   const lists = input.anchorsByStamp ?? [input.anchors];
-  if (lists.some(list => list.length > 2500 || !list.every(tile => insideRoom(tile)))) throw new Error('Invalid stamp anchors');
+  const validate = () => {
+    if (lists.some(list => list.length > 2500 || !list.every(tile => insideRoom(tile)))) throw new Error('Invalid stamp anchors');
+  };
+  if (cache?.validateAnchors) cache.validateAnchors(lists,validate);
+  else validate();
 }
 
 function compositionSignature(input: StampCompositionInput, stringify: (value: unknown) => string | undefined = JSON.stringify): string {
