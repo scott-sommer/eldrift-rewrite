@@ -8,6 +8,7 @@ import type { StatePort } from '../../persistence/versioned-state';
 import type { createNativeDispatch } from '../native-dispatch';
 import { settledAtHome } from '../defense/remote-actor';
 import type { EmpireFeature } from '../runtime-model';
+import { createMissionScheduler } from './schedule-runtime';
 import { createMissionBoostGate } from './boost-gate';
 import { reconcileMissionRecruitment } from './recruitment';
 import { runMissionStage } from './stages';
@@ -18,13 +19,14 @@ type BoostGate = ReturnType<ReturnType<typeof createMissionBoostGate>>;
 
 export function createNativeMissions(state: StatePort,getDispatch: () => Dispatch) {
   const runs = createMissionRunStore(state), boostGate = createMissionBoostGate(state);
-  const patrols = createPatrolRoutes(state);
+  const patrols = createPatrolRoutes(state), launchScheduled = createMissionScheduler(state);
   function findPatrol(home: string,name: string) {
     const matches = (route: { home: string; name: string }) => route.home === home && route.name === name;
     return patrols.read().find(matches) ?? readPatrolMarkers().find(item => matches(item.route))?.route;
   }
   let wanted = new Map<string,string>(),checked = -1;
   const feature: EmpireFeature = { id: 'mission-runs',scope: 'empire',urgency: 'urgent',interval: 1,run({ rooms }) {
+    launchScheduled();
     const pending = runs.read().filter(run => run.status === 'active');
     const units = missionCreeps();
     if (!pending.length && !units.size && !wanted.size && checked >= 0 && Game.time % 25 !== 0) return;

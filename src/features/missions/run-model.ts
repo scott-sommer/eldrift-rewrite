@@ -1,3 +1,4 @@
+import type { ScheduleOrigin } from './schedule-model';
 import type { HuntCursor } from './hunt-route';
 import { validMissionBoost } from './boost-policy';
 import type { MissionBoostPolicy } from './boost-policy';
@@ -17,7 +18,7 @@ export type RunStatus = 'active' | 'completed' | 'cancelled' | 'expired' | 'fail
 export interface EscortCursor { revision: string; index: number }
 export interface MissionRun {
   id: string; plan: MissionPlan; priority: number; roster: MissionMember[];
-  status: RunStatus; progress: ExecutionState; signText?: string; failure?: string; hunt?: HuntCursor; siege?: string; boost?: MissionBoostPolicy; escort?: EscortCursor;
+  status: RunStatus; progress: ExecutionState; signText?: string; failure?: string; hunt?: HuntCursor; siege?: string; boost?: MissionBoostPolicy; escort?: EscortCursor; origin?: ScheduleOrigin;
 }
 
 export function validMissionRun(run: MissionRun): boolean {
@@ -44,8 +45,13 @@ function validSiege(run: MissionRun): boolean {
 }
 
 function validRunMetadata(run: MissionRun): boolean {
-  return (run.boost === undefined || validMissionBoost(run.boost)) && (run.signText === undefined || validSignText(run.signText))
+  return validRunOrigin(run.origin) && (run.boost === undefined || validMissionBoost(run.boost)) && (run.signText === undefined || validSignText(run.signText))
     && (run.failure === undefined || typeof run.failure === 'string' && run.failure.length <= 128);
+}
+
+function validRunOrigin(origin: ScheduleOrigin | undefined): boolean {
+  return origin === undefined || validMissionId(origin.schedule) && Number.isSafeInteger(origin.generation) && origin.generation > 0
+    && Number.isSafeInteger(origin.wave) && origin.wave >= 0;
 }
 
 function validHuntCursor(run: MissionRun): boolean {

@@ -29,10 +29,11 @@ export const signing = createSignOperator(createMemoryPort(() => Memory));
 export const remotes = createNativeRemoteFlags(createMemoryPort(() => Memory));
 
 function installMissionCommand() {
-  const console = Game as Game & { createMissionPlan?: typeof missions.createMissionPlan; spawnMission?: typeof missions.spawnMission; spawnTnT?: typeof missions.spawnTnT };
+  const console = Game as Game & { createMissionPlan?: typeof missions.createMissionPlan; spawnMission?: typeof missions.spawnMission; spawnTnT?: typeof missions.spawnTnT; scheduleAttack?: typeof missions.scheduleAttack };
   console.createMissionPlan ??= missions.createMissionPlan;
   console.spawnMission ??= missions.spawnMission;
   console.spawnTnT ??= missions.spawnTnT;
+  console.scheduleAttack ??= missions.scheduleAttack;
 }
 
 function installVassalCommand() {
