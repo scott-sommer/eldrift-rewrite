@@ -1,0 +1,297 @@
+{
+  "scope": "Selected Windows release checkpoint with distinct verified pass and unresolved layout timing failure",
+  "localChecks": {
+    "smoke": 78,
+    "fullUnit": {
+      "tests": 2834,
+      "files": 671,
+      "seconds": 26.72,
+      "commit": "8fd22358"
+    },
+    "nativeTooling": 5,
+    "lizardViolations": 0,
+    "packagedStartup": "passed",
+    "reproducibleBuild": {
+      "commit": "c80e851d51a71084c29618792963fdf345151e2d",
+      "node": "v24.22.1",
+      "platform": "win32",
+      "architecture": "x64",
+      "esbuild": "0.28.2",
+      "packageLockSha256": "ab9314b4d3f254bf4488af51e146f4eb6d7aa0bdcc36e3b8c9c7d4b956889b11",
+      "outputs": {
+        "dist/main.js": "7296afb73da15b07a1f557bfc4e9d90c342a94b0aa70f5f0e4509d673ed272a5",
+        "dist/main.js.map": "4d71bbf1a40c24591bd88ac84bbbce4df3cb4ad5191df24f74b77955d8bc4708"
+      }
+    }
+  },
+  "stampBudgetTrace": [
+    {
+      "tick": 50,
+      "phase": "draft",
+      "attempts": 349,
+      "depth": 5
+    },
+    {
+      "tick": 100,
+      "phase": "draft",
+      "attempts": 998,
+      "depth": 8
+    },
+    {
+      "tick": 150,
+      "phase": "draft",
+      "attempts": 1244,
+      "depth": 9
+    },
+    {
+      "tick": 200,
+      "phase": "draft",
+      "attempts": 1843,
+      "depth": 11
+    },
+    {
+      "tick": 250,
+      "phase": "draft",
+      "attempts": 2325,
+      "depth": 12
+    },
+    {
+      "tick": 300,
+      "phase": "draft",
+      "attempts": 2700,
+      "depth": 13
+    },
+    {
+      "tick": 350,
+      "phase": "draft",
+      "attempts": 3059,
+      "depth": 14
+    },
+    {
+      "tick": 400,
+      "phase": "draft",
+      "attempts": 3478,
+      "depth": 15
+    },
+    {
+      "tick": 450,
+      "phase": "draft",
+      "attempts": 3919,
+      "depth": 17
+    },
+    {
+      "tick": 500,
+      "phase": "draft",
+      "attempts": 4425,
+      "depth": 18
+    },
+    {
+      "tick": 550,
+      "phase": "draft",
+      "attempts": 4856,
+      "depth": 19
+    },
+    {
+      "tick": 600,
+      "phase": "draft",
+      "attempts": 5317,
+      "depth": 20
+    },
+    {
+      "tick": 650,
+      "phase": "draft",
+      "attempts": 5791,
+      "depth": 21
+    },
+    {
+      "tick": 700,
+      "phase": "draft",
+      "attempts": 6331,
+      "depth": 22
+    },
+    {
+      "tick": 750,
+      "phase": "draft",
+      "attempts": 6691,
+      "depth": 22
+    },
+    {
+      "tick": 800,
+      "phase": "draft",
+      "attempts": 7151,
+      "depth": 23
+    },
+    {
+      "tick": 850,
+      "phase": "draft",
+      "attempts": 7587,
+      "depth": 24
+    },
+    {
+      "tick": 900,
+      "phase": "draft",
+      "attempts": 7955,
+      "depth": 24
+    },
+    {
+      "tick": 950,
+      "phase": "draft",
+      "attempts": 8316,
+      "depth": 25
+    },
+    {
+      "tick": 1000,
+      "phase": "draft",
+      "attempts": 8774,
+      "depth": 26
+    },
+    {
+      "tick": 1050,
+      "phase": "draft",
+      "attempts": 9131,
+      "depth": 27,
+      "roads": 0
+    },
+    {
+      "tick": 1100,
+      "phase": "draft",
+      "attempts": 9131,
+      "depth": 27,
+      "roads": 9
+    },
+    {
+      "tick": 1150,
+      "phase": "draft",
+      "attempts": 9131,
+      "depth": 27,
+      "roads": 22
+    },
+    {
+      "tick": 1200,
+      "phase": "draft",
+      "attempts": 9131,
+      "depth": 27,
+      "roads": 35
+    },
+    {
+      "tick": 1250,
+      "phase": "draft",
+      "attempts": 9131,
+      "depth": 27,
+      "roads": 48
+    },
+    {
+      "tick": 1300,
+      "phase": "draft",
+      "attempts": 9131,
+      "depth": 27,
+      "roads": 51
+    },
+    {
+      "tick": 1350,
+      "phase": "draft",
+      "attempts": 9131,
+      "depth": 27,
+      "roads": 60
+    },
+    {
+      "tick": 1400,
+      "phase": "draft",
+      "attempts": 9131,
+      "depth": 27,
+      "roads": 83
+    },
+    {
+      "tick": 1450,
+      "phase": "defense",
+      "defense": 0,
+      "flow": 0
+    },
+    {
+      "tick": 1500,
+      "phase": "defense",
+      "defense": 0,
+      "flow": 6
+    },
+    {
+      "tick": 1550,
+      "phase": "defense",
+      "defense": 0,
+      "flow": 17
+    },
+    {
+      "tick": 1600,
+      "phase": "defense",
+      "defense": 0,
+      "flow": 28
+    }
+  ],
+  "native": [
+    {
+      "scenario": "planning-room",
+      "nativeSource": "20b8e03d7299c116096893118c57f7c58009423b",
+      "expectedStatus": "passed",
+      "bundleSha256": "ec763df8eaf53c0e52b76e751197a06daa2cf88dd1aa0bf05abb7822c0988fb9",
+      "ticks": 400,
+      "rawFile": "docs/evidence/release-checkpoint-planning-room.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "9467124ffb059ab529f134a77daae5d027b68b0d9a1e427b51dd1690de494ae2",
+      "uncompressedSha256": "20387b5c9b13d8d4b7d4eb9646f9585668a0056b9ea919ecd5e799eaa711aa5f"
+    },
+    {
+      "scenario": "lab-empire",
+      "nativeSource": "8fd22358e9d29a69c57553a9e3677b85158ccdf6",
+      "expectedStatus": "passed",
+      "bundleSha256": "f5e7f9db1694f4117d6cd8a4f41354cb04b6cdf09b7718cccd5d0142bf6c3e7f",
+      "ticks": 640,
+      "rawFile": "docs/evidence/release-checkpoint-lab-empire.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "8dd00cb2eb51bf633b370808aa2bcb557300d7ce349314d379e55f71a130c13d",
+      "uncompressedSha256": "0719852a60de34b42da7286422dd73e37c3a4221fceb00f4428c6afdcb286dc2"
+    },
+    {
+      "scenario": "upgrade-room",
+      "nativeSource": "8fd22358e9d29a69c57553a9e3677b85158ccdf6",
+      "expectedStatus": "passed",
+      "bundleSha256": "a52663ee97ccce3ce445b40d8ebe7c52c07199a62f9eb6f5de586ddb43ceb783",
+      "ticks": 24,
+      "rawFile": "docs/evidence/release-checkpoint-upgrade-room.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ca20b15d33a8a7e3d4dfbdffec3fb3741e3af4aaca206db06b913dddab9041d2",
+      "uncompressedSha256": "0348148a370e9b69b32ce7203901abcfb80a6749ce4d53b88635253dab71b649"
+    },
+    {
+      "scenario": "remote-pipeline",
+      "nativeSource": "8fd22358e9d29a69c57553a9e3677b85158ccdf6",
+      "expectedStatus": "passed",
+      "bundleSha256": "f63135b033204b3650a55033a42398a4f2214142d198c80f6432353dd4046ab1",
+      "ticks": 1000,
+      "rawFile": "docs/evidence/release-checkpoint-remote-pipeline.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "1a4724e8f255ebe48822e21bff941ff1543b263665bec3fdc1c7841414f3c72c",
+      "uncompressedSha256": "154237dbc18f6f2580d5ce316a2aed8086b692fe6ea8330d8e0c431d46dfbc60"
+    },
+    {
+      "scenario": "stamp-budget",
+      "nativeSource": "c80e851d51a71084c29618792963fdf345151e2d",
+      "expectedStatus": "failed",
+      "bundleSha256": "a5e84f923ef89671bba5715efab637c1b6e0459d59d81a35aaf1e57150c27a6b",
+      "ticks": 1600,
+      "rawFile": "docs/evidence/release-checkpoint-stamp-budget.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "739c88c3df0aa4f37438c41ebde73b05b03c3a02086076f2600fd1700d181842",
+      "uncompressedSha256": "d71f17bb16e4b93f44d559235e8d10464d1fc8d05d7b3f0d4830862b6b3b5d28"
+    },
+    {
+      "scenario": "power-bank-processing",
+      "nativeSource": "c80e851d51a71084c29618792963fdf345151e2d",
+      "expectedStatus": "passed",
+      "bundleSha256": "0f52039551d8e85d35863710ee25618b648b74bf25a1b3c190498003049b556b",
+      "ticks": 2450,
+      "rawFile": "docs/evidence/release-checkpoint-power-bank-processing.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "647e92370a76594c774c14de280d3f0a417bc799df4effd476e5b16188165827",
+      "uncompressedSha256": "0b866e2ff8f69df84ccfe2e1f208ea102fb8a1d3eb595ac37ac3fee9f53aa478"
+    }
+  ]
+}
