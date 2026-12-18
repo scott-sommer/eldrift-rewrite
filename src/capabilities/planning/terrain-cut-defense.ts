@@ -5,7 +5,7 @@ import { createTerrainCutNetwork } from './terrain-cut-network';
 import { defenseEntryTiles } from './defense-separation';
 import { barrierCost } from './barrier-cost';
 import type { BarrierCostInput } from './barrier-cost';
-import { placementFailures } from './placement-validation';
+import { createPlacementValidator } from './placement-validation';
 import type { StagedTile } from './template';
 export interface TerrainCutDefenseInput extends Omit<BarrierCostInput, 'barriers'> {
   protectedTiles: readonly Tile[]; rcl: number;
@@ -37,12 +37,13 @@ function createLegalCosts(input: TerrainCutDefenseInput) {
   const forbidden = new Set(input.observation.constraints.filter(item => item.kind !== 'locked')
     .map(item => tileIndex(item.position)));
   const costs: (number | null)[] = [];
+  const conflicts = createPlacementValidator(input.observation);
   return (maximum: number, guard: () => boolean) => {
     if (!Number.isSafeInteger(maximum) || maximum < 0) throw new Error('Invalid flow scan budget');
     let scans = 0;
     while (costs.length < 2500 && scans < maximum && guard()) {
       const index = costs.length, barrier = { type: 'rampart', position: tileAt(index) };
-      costs.push(forbidden.has(index) || placementFailures([barrier], input.observation).length ? null : 1);
+      costs.push(forbidden.has(index) || conflicts([barrier]).length ? null : 1);
       scans++;
     }
     return { done: costs.length === 2500, costs, scans };

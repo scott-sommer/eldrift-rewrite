@@ -50,7 +50,8 @@ export function createNativePlanningWork(state: StatePort, room: string, readPol
         const create = () => createScoreInputCache(policy.prepareScore(admitted.request.observation));
         score ??= cache.score
           ? cache.score(framedIdentity([admitted.observationIdentity, admitted.policyIdentity]), create) : create();
-        return score(candidate, entries);
+        const input = score(candidate,entries);
+        return cache.scoreRoutes ? { ...input,prepareBatchRoutes: cache.scoreRoutes } : input;
       },
     });
     const base = admitted.stores.requests.read().request!.basePlan;

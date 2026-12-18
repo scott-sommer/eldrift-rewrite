@@ -1,7 +1,5 @@
-import { framedIdentity } from '../../core/framed-identity';
-import { prepareRouteCosts } from './draft-route-costs';
+import { prepareDraftRouteStep } from './draft-route-cache';
 import type { DraftRouteCostsInput } from './draft-route-costs';
-import { draftRevision } from './draft-revision';
 import { measureRouteBatch } from './route-cost-batch';
 import type { RouteCheckpoint } from './route-checkpoint';
 export interface DraftRouteCheckpoint { version: 1; hauling: RouteCheckpoint; service?: RouteCheckpoint }
@@ -11,8 +9,8 @@ export function draftRouteBatch(
   maximumSearches: number, canContinue: () => boolean = () => true,
 ) {
   if (previous && previous.version !== 1) throw new Error('Invalid draft route checkpoint');
-  const prepared = prepareRouteCosts(input);
-  const revision = framedIdentity(['draft-route-v2', draftRevision(input, searchRevision, prepared.costs), JSON.stringify([input.serviceWeights, input.hauling])]);
+  const prepared = (input.prepareBatchRoutes ?? prepareDraftRouteStep)(input,searchRevision);
+  const { revision } = prepared;
   const hauling = measureRouteBatch({ ...prepared.context, targets: input.hauling },
     revision, previous?.hauling, maximumSearches, canContinue);
   if (!hauling.ok) return { ...hauling, phase: 'hauling' as const };

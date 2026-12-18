@@ -1,3 +1,4 @@
+import type { DraftRouteProvider } from './draft-route-cache';
 import { assessRoom } from './assessment';
 import { planningRoadCosts } from './road-costs';
 import { measureRouteCost } from './route-cost';
@@ -5,6 +6,7 @@ import type { WeightedDestination } from './route-cost';
 import type { FinishDraftInput } from './finish-draft';
 import { tileIndex } from '../../core/geometry/local-grid';
 export type DraftRouteCostsInput = Omit<FinishDraftInput, 'anchors'> & {
+  prepareBatchRoutes?: DraftRouteProvider;
   hauling: readonly WeightedDestination[];
   serviceWeights: Readonly<Record<string, number>>;
 };

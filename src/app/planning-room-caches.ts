@@ -1,3 +1,4 @@
+import { createDraftRouteCache } from '../capabilities/planning/draft-route-cache';
 import { createDraftRoadCache } from '../capabilities/planning/draft-road-cache';
 import { createPlanningDefenseCache } from './planning-defense-cache';
 import { createPlanningScoreCache } from './planning-score-cache';
@@ -13,6 +14,7 @@ export interface PlanningRoomCache {
   prepare: ReturnType<typeof createStampPreparationCache>;
   attach: ReturnType<typeof createInfrastructureCache>;
   prepareRoad: ReturnType<typeof createDraftRoadCache>;
+  scoreRoutes: ReturnType<typeof createDraftRouteCache>;
   replay: ReturnType<typeof createStampReplayCache>;
   assess: ReturnType<typeof createAssessmentCache>;
 }
@@ -23,7 +25,7 @@ export function createPlanningRoomCaches(limit = 32) {
   return (room: string): PlanningRoomCache => {
     const cache = rooms.get(room) ?? {
       defense: createPlanningDefenseCache(), score: createPlanningScoreCache(), evaluate: createEvaluationCache(),
-      prepare: createStampPreparationCache(), attach: createInfrastructureCache(),prepareRoad: createDraftRoadCache(),
+      prepare: createStampPreparationCache(), attach: createInfrastructureCache(),prepareRoad: createDraftRoadCache(),scoreRoutes: createDraftRouteCache(),
       replay: createStampReplayCache(), assess: createAssessmentCache(),
     };
     rooms.delete(room);

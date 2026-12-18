@@ -4,7 +4,7 @@ interface ResidualEdge { to: number; reverse: number; capacity: number }
 export function createResidualNetwork(size: number, edges: readonly CapacityEdge[], source: number, sink: number) {
   const construction = buildNetwork(size, edges, source, sink), graph = construction.graph;
   let flow = 0, done = false, reachable: number[] = [];
-  let pending: ReturnType<typeof searchPath> | undefined;
+  let pending: PathSearch | undefined;
   return { advance(maximumAugmentations: number, guard: () => boolean = () => true, maximumScans = Number.MAX_SAFE_INTEGER) {
     validateAugmentationBudget(maximumAugmentations);
     validateScanBudget(maximumScans);
@@ -12,10 +12,12 @@ export function createResidualNetwork(size: number, edges: readonly CapacityEdge
     let augmentations = 0, scans = prepared.scans;
     if (!prepared.done) return { done, flow, augmentations, scans };
     while (!done && augmentations < maximumAugmentations && scans < maximumScans && guard()) {
-      pending ??= searchPath(graph, source, sink);
-      const step = pending.next(); scans++;
-      if (!step.done) continue;
-      const search = step.value; pending = undefined;
+      pending ??= new PathSearch(graph,source,sink);
+      const complete = pending.step();
+      scans++;
+      if (!complete) continue;
+      const search = pending;
+      pending = undefined;
       if (search.parents[sink] === undefined) {
         done = true; reachable = search.queue.sort((a, b) => a - b); break;
       }
@@ -30,22 +32,43 @@ function addEdge(graph: ResidualEdge[][], edge: CapacityEdge): void {
   graph[edge.from]!.push({ to: edge.to, reverse: graph[edge.to]!.length, capacity: edge.capacity });
   graph[edge.to]!.push({ to: edge.from, reverse: graph[edge.from]!.length - 1, capacity: 0 });
 }
-function* searchPath(graph: ResidualEdge[][], source: number, sink: number) {
-  const parents: ({ from: number; edge: number } | undefined)[] = Array(graph.length);
-  const seen = new Uint8Array(graph.length), queue = [source];
-  seen[source] = 1;
-  for (let cursor = 0; cursor < queue.length; cursor++) {
-    const from = queue[cursor]!;
-    for (let edge = 0; edge < graph[from]!.length; edge++) {
-      yield;
-      const next = graph[from]![edge]!;
-      if (next.capacity === 0 || seen[next.to] === 1) continue;
-      seen[next.to] = 1; parents[next.to] = { from, edge }; queue.push(next.to);
-      if (next.to === sink) return { parents, queue };
-    }
+/** Retain the BFS cursor between slices without allocating a generator result for each edge. */
+class PathSearch {
+  readonly parents: ({ from: number; edge: number } | undefined)[];
+  readonly queue: number[];
+  private readonly seen: Uint8Array;
+  private cursor = 0;
+  private edge = 0;
+  private pendingEdge = false;
+
+  constructor(private readonly graph: ResidualEdge[][],source: number,private readonly sink: number) {
+    this.parents = Array(graph.length);
+    this.seen = new Uint8Array(graph.length);
+    this.seen[source] = 1;
+    this.queue = [source];
   }
-  return { parents, queue };
+
+  step(): boolean {
+    if (this.pendingEdge && this.visitEdge()) return true;
+    while (this.cursor < this.queue.length && this.edge >= this.graph[this.queue[this.cursor]!]!.length) {
+      this.cursor++;
+      this.edge = 0;
+    }
+    this.pendingEdge = this.cursor < this.queue.length;
+    return !this.pendingEdge;
+  }
+
+  private visitEdge(): boolean {
+    const from = this.queue[this.cursor]!, edge = this.edge++;
+    const next = this.graph[from]![edge]!;
+    if (next.capacity === 0 || this.seen[next.to] === 1) return false;
+    this.seen[next.to] = 1;
+    this.parents[next.to] = { from,edge };
+    this.queue.push(next.to);
+    return next.to === this.sink;
+  }
 }
+
 function augment(graph: ResidualEdge[][], parents: ({ from: number; edge: number } | undefined)[], source: number, sink: number): number {
   let amount = Number.MAX_SAFE_INTEGER;
   for (let node = sink; node !== source;) {

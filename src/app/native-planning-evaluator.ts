@@ -29,7 +29,7 @@ export function createNativePlanningEvaluator(options: NativePlanningEvaluatorOp
     observation: options.observationIdentity, policy: options.policyIdentity, searchRevision: options.searchRevision,
     operatorEntries: options.operatorEntries, maximumSearches: options.maximumSearches,
     canContinue: options.canContinue, tick: () => Game.time,
-    prepare: createEvaluationCache(options.prepare ?? prepareEvaluation),
+    prepare: options.prepare ?? createEvaluationCache(prepareEvaluation),
     strategies: createLayoutStrategies({
       observation: options.observation, limits, assess: options.assess ?? createAssessmentCache(),
       blocksMovement: type => (OBSTACLE_OBJECT_TYPES as readonly string[]).includes(type),
