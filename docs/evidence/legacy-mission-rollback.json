@@ -1,0 +1,31 @@
+{
+  "issue": "ED-44",
+  "scope": "Pinned legacy mission controller to rewrite cutover and exact pair restore, preserved world movement, resumed legacy stage progression, and generic rollback control",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 9,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "rehearse-legacy-mission-rollback",
+      "nativeSource": "5033d04ccebaf0a2a7f6a9ec9f1da256f7465a13",
+      "expectedStatus": "passed",
+      "bundleSha256": "f070d398456f13d97c9abac1a2996f9b77ae0a6865f1131943925af631b96fa6",
+      "rawFile": "docs/evidence/legacy-mission-rollback-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e2ffcabb8bd015eb885ca3f0686a8d01d975d92cb021384bbcc1e18a92679612",
+      "uncompressedSha256": "8224131f485e6967084cbc1f7533fed597159cfde2262f1b52b8824b0b452620"
+    },
+    {
+      "scenario": "rehearse-rollback",
+      "nativeSource": "5033d04ccebaf0a2a7f6a9ec9f1da256f7465a13",
+      "expectedStatus": "passed",
+      "bundleSha256": "f070d398456f13d97c9abac1a2996f9b77ae0a6865f1131943925af631b96fa6",
+      "rawFile": "docs/evidence/legacy-mission-rollback-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6f5664478d53047aa701fed3a0dd664dc9dd73954b0e8637694463b17734e817",
+      "uncompressedSha256": "4b11ad122ab3f50a3bd249b7b5daedc006b7ca16becf33a21318c38baf16efdc"
+    }
+  ]
+}
