@@ -11,6 +11,8 @@ import type { Cardinal,MissionStage } from '../../features/missions/plan';
 import type { createNativeDispatch } from '../native-dispatch';
 import { claimMissionController,defaultMissionSign,signMissionController } from './controller-stages';
 import type { HuntCursor } from '../../features/missions/hunt-route';
+import { runSiegeStage } from './siege-stage';
+import type { SiegeStage } from './siege-stage';
 import { runHuntStage } from './hunt-stage';
 import { runPortalStage } from './portal-stage';
 import { runTrainStage } from './train';
@@ -23,19 +25,28 @@ type Form = Extract<MissionStage,{ kind: 'Form' }>;
 const rotations: Readonly<Record<Cardinal,TransformIndex>> = { 1: 0,3: 1,5: 2,7: 3 };
 
 export function runMissionStage(dispatch: Dispatch,run: MissionRun,members: readonly Member[],allies: readonly string[]) {
-  let hunt: HuntCursor | undefined;
+  let hunt: HuntCursor | undefined, siege: string | undefined;
   const handlers = Object.fromEntries(run.plan.stages.map((stage,index) => [String(index),() => {
     if (stage.kind === 'Hunt' && members.length === run.roster.length) {
       const step = runHuntStage(dispatch,run,stage,members.map(member => member.unit),allies);
       hunt = step.hunt;
       return step.outcome;
     }
-    const result = stageOutcome(dispatch,stage,members,run);
+    const assemble = () => stageOutcome(dispatch,stage,members,run);
+    const step = isSiege(stage,members,run)
+      ? runSiegeStage(dispatch,stage,members.map(member => member.unit),'mission-stage:' + run.id,allies,run.siege === String(index),assemble)
+      : undefined;
+    if (step?.engaged) siege = String(index);
+    const result = step?.outcome ?? assemble();
     if (result.status !== 'done' || index+1 === run.plan.stages.length) return result;
     return { status: 'transition' as const,phase: String(index+1) };
   }]));
   const result = execute(run.progress,handlers,undefined,Game.time,1);
-  return { ...result,hunt };
+  return { ...result,hunt,siege };
+}
+
+function isSiege(stage: MissionStage,members: readonly Member[],run: MissionRun): stage is SiegeStage {
+  return members.length === run.roster.length && (stage.kind === 'Form' || stage.kind === 'Train') && stage.targets.length > 0;
 }
 
 function stageOutcome(dispatch: Dispatch,stage: MissionStage,members: readonly Member[],run: MissionRun): Outcome {
@@ -72,7 +83,6 @@ function rally(dispatch: Dispatch,position: MissionStage['position'],members: re
 }
 
 function form(dispatch: Dispatch,stage: Form,members: readonly Member[],owner: string): Outcome {
-  if (stage.targets.length) return { status: 'failed',reason: 'unsupported-targets' };
   const formation = missionFormation(stage.formation);
   if (!formation) return { status: 'failed',reason: 'unknown-formation' };
   const moves = formationMoves(stage,formation,members);

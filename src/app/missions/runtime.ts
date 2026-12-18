@@ -33,8 +33,8 @@ export function createNativeMissions(state: StatePort,getDispatch: () => Dispatc
     });
     const allies = [...new Set(run.roster.flatMap(member => rooms.get(member.home)?.values.allies ?? []))];
     const result = runMissionStage(dispatch,run,members,allies), status = nextStatus(result.outcome);
-    if (status !== 'active' || result.state.phase !== run.progress.phase || result.hunt) {
-      runs.checkpoint(run.id,run.progress.phase,result.state,status,result.outcome.status === 'failed' ? result.outcome.reason : undefined,result.hunt);
+    if (status !== 'active' || result.state.phase !== run.progress.phase || result.hunt || result.siege !== undefined) {
+      runs.checkpoint(run.id,run.progress.phase,result.state,status,result.outcome.status === 'failed' ? result.outcome.reason : undefined,result.hunt,result.siege);
     }
     return status === 'active';
   }

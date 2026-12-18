@@ -24,8 +24,8 @@ export function createMissionRunStore(state: StatePort) {
         return { result: 'started',data: [...current,run] };
       });
     },
-    checkpoint(id: string,expected: string,progress: ExecutionState,status: RunStatus,failure?: string,hunt?: HuntCursor) {
-      return change(id,item => item.progress.phase === expected ? { ...item,progress,status,...(failure ? { failure } : {}),...(hunt ? { hunt } : {}) } : item);
+    checkpoint(id: string,expected: string,progress: ExecutionState,status: RunStatus,failure?: string,hunt?: HuntCursor,siege?: string) {
+      return change(id,item => item.progress.phase === expected ? { ...item,progress,status,...(failure ? { failure } : {}),...(hunt ? { hunt } : {}),...(siege === undefined ? {} : { siege }) } : item);
     },
     cancel(id: string) { return change(id,item => ({ ...item,status: 'cancelled' })); },
     forget(id: string) {

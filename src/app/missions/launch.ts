@@ -62,7 +62,7 @@ function formationRoster(stages: readonly MissionPlan['stages'][number][]): read
 }
 
 function runnableFormation(stage: MissionPlan['stages'][number]) {
-  return (stage.kind === 'Form' || stage.kind === 'Train') && !stage.targets.length ? missionFormation(stage.formation) : undefined;
+  return stage.kind === 'Form' || stage.kind === 'Train' ? missionFormation(stage.formation) : undefined;
 }
 
 function roleSignature(roles: readonly MissionRole[]) { return [...roles].sort().join(''); }

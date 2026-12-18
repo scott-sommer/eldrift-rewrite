@@ -7,9 +7,9 @@ import type { createNativeDispatch } from '../native-dispatch';
 import { missionMovement } from './movement';
 
 type Dispatch = ReturnType<typeof createNativeDispatch>;
-export type HuntTarget = Creep | Structure;
+export type MissionContact = Creep | Structure;
 
-export function fightHuntContact(dispatch: Dispatch,unit: Creep,owner: string,targets: readonly HuntTarget[]) {
+export function fightMissionContact(dispatch: Dispatch,unit: Creep,owner: string,targets: readonly MissionContact[]) {
   const target = closestCombatTarget(unit,targets);
   if (!target) return;
   const attack = weapon(unit,target);
@@ -20,20 +20,20 @@ export function fightHuntContact(dispatch: Dispatch,unit: Creep,owner: string,ta
   if (range > attack.range) dispatch.movement.move(unit,{ owner,destination: movementPosition(target.pos),range: attack.range,policy: missionMovement });
 }
 
-type Weapon = { range: number; act: (dispatch: Dispatch,unit: Creep,owner: string,target: HuntTarget) => unknown };
+type Weapon = { range: number; act: (dispatch: Dispatch,unit: Creep,owner: string,target: MissionContact) => unknown };
 const ranged: Weapon = { range: 3,act: (dispatch,unit,owner,target) => combatAttack(dispatch,unit,owner,target,true) };
 const melee: Weapon = { range: 1,act: (dispatch,unit,owner,target) => combatAttack(dispatch,unit,owner,target,false) };
 const dismantle: Weapon = { range: 1,act: (dispatch,unit,owner,target) =>
   createCreepActions(unit,owner,dispatch.arbiter).dismantle(target as Structure) };
 
-function weapon(unit: Creep,target: HuntTarget): Weapon | undefined {
+function weapon(unit: Creep,target: MissionContact): Weapon | undefined {
   if (unit.getActiveBodyparts(RANGED_ATTACK)) return ranged;
   if (unit.getActiveBodyparts(ATTACK)) return melee;
   if ('structureType' in target && unit.getActiveBodyparts(WORK)) return dismantle;
   return undefined;
 }
 
-function kite(dispatch: Dispatch,unit: Creep,owner: string,targets: readonly HuntTarget[]): boolean {
+function kite(dispatch: Dispatch,unit: Creep,owner: string,targets: readonly MissionContact[]): boolean {
   const threats = targets.filter((target): target is Creep => 'body' in target && target.getActiveBodyparts(ATTACK) > 0);
   if (!threats.length || threats.every(target => unit.pos.getRangeTo(target) > 2)) return false;
   const { matrix } = observeCostMatrix(unit.room.name,{ roadCost: 1,avoidUnits: true,ignoreUnitId: unit.id });
@@ -47,7 +47,7 @@ function kite(dispatch: Dispatch,unit: Creep,owner: string,targets: readonly Hun
   return true;
 }
 
-export function healHuntRoster(dispatch: Dispatch,unit: Creep,owner: string,roster: readonly Creep[]) {
+export function healMissionRoster(dispatch: Dispatch,unit: Creep,owner: string,roster: readonly Creep[]) {
   if (!unit.getActiveBodyparts(HEAL)) return;
   const target = roster.filter(member => member.hits < member.hitsMax && unit.pos.inRangeTo(member,3))
     .sort((a,b) => a.hits/a.hitsMax-b.hits/b.hitsMax || a.name.localeCompare(b.name))[0];

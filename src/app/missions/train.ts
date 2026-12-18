@@ -16,7 +16,6 @@ type Member = { unit: Creep; role: MissionRole };
 interface TrainUnit { unit: Creep; position: Position }
 
 export function runTrainStage(dispatch: Dispatch,stage: Train,members: readonly Member[],owner: string): Outcome {
-  if (stage.targets.length) return { status: 'failed',reason: 'unsupported-targets' };
   if (isRoomBorder(stage.position)) return { status: 'failed',reason: 'invalid-train-destination' };
   const train = orderedTrain(stage.formation,members);
   if (!train?.length) return { status: 'failed',reason: 'invalid-train-roster' };

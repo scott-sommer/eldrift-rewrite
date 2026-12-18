@@ -6,8 +6,8 @@ import type { HuntCursor } from '../../features/missions/hunt-route';
 import type { MissionRun } from '../../features/missions/run-model';
 import type { MissionStage } from '../../features/missions/plan';
 import type { createNativeDispatch } from '../native-dispatch';
-import { fightHuntContact,healHuntRoster } from './hunt-combat';
-import type { HuntTarget } from './hunt-combat';
+import { fightMissionContact,healMissionRoster } from './mission-combat';
+import type { MissionContact } from './mission-combat';
 import { missionMovement } from './movement';
 
 type Dispatch = ReturnType<typeof createNativeDispatch>;
@@ -30,7 +30,7 @@ export function runHuntStage(dispatch: Dispatch,run: MissionRun,stage: Hunt,unit
   return { outcome: { status: 'running' } };
 }
 
-function huntTargets(view: Room,allies: readonly string[]): HuntTarget[] {
+function huntTargets(view: Room,allies: readonly string[]): MissionContact[] {
   const enemies = view.find(FIND_HOSTILE_CREEPS).filter(creep => creep.owner.username !== 'Source Keeper' && !allies.includes(creep.owner.username));
   if (enemies.length) return enemies;
   if (allies.includes('Invader')) return [];
@@ -38,11 +38,11 @@ function huntTargets(view: Room,allies: readonly string[]): HuntTarget[] {
     && item.structureType !== STRUCTURE_KEEPER_LAIR && (item.structureType !== STRUCTURE_INVADER_CORE || !(item as StructureInvaderCore).ticksToDeploy));
 }
 
-function drive(dispatch: Dispatch,units: readonly Creep[],targets: readonly HuntTarget[],destination: MissionStage['position'],owner: string) {
+function drive(dispatch: Dispatch,units: readonly Creep[],targets: readonly MissionContact[],destination: MissionStage['position'],owner: string) {
   for (const unit of units) {
-    healHuntRoster(dispatch,unit,owner,units);
+    healMissionRoster(dispatch,unit,owner,units);
     if (unit.room.name === destination.room && targets.length) {
-      fightHuntContact(dispatch,unit,owner,targets);
+      fightMissionContact(dispatch,unit,owner,targets);
     } else dispatch.movement.move(unit,{ owner,destination,range: 20,policy: missionMovement });
   }
 }

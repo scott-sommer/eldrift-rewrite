@@ -14,13 +14,20 @@ export interface MissionMember { home: string; role: MissionRole }
 export type RunStatus = 'active' | 'completed' | 'cancelled' | 'expired' | 'failed';
 export interface MissionRun {
   id: string; plan: MissionPlan; priority: number; roster: MissionMember[];
-  status: RunStatus; progress: ExecutionState; signText?: string; failure?: string; hunt?: HuntCursor;
+  status: RunStatus; progress: ExecutionState; signText?: string; failure?: string; hunt?: HuntCursor; siege?: string;
 }
 
 export function validMissionRun(run: MissionRun): boolean {
   if (!run || !validMissionId(run.id) || !validMissionPlan(run.plan)) return false;
   return Number.isSafeInteger(run.priority) && validRoster(run.roster) && validProgress(run.progress,run.plan.stages.length)
-    && validRunMetadata(run) && validHuntCursor(run) && ['active','completed','cancelled','expired','failed'].includes(run.status);
+    && validRunMetadata(run) && validHuntCursor(run) && validSiege(run) && ['active','completed','cancelled','expired','failed'].includes(run.status);
+}
+
+function validSiege(run: MissionRun): boolean {
+  if (run.siege === undefined) return true;
+  const stage = run.plan.stages[Number(run.siege)];
+  return String(Number(run.siege)) === run.siege && Number(run.siege) <= Number(run.progress.phase)
+    && (stage?.kind === 'Form' || stage?.kind === 'Train') && stage.targets.length > 0;
 }
 
 function validRunMetadata(run: MissionRun): boolean {
