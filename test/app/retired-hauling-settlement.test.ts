@@ -14,9 +14,9 @@ function fixture() {
   let memory = {}, roster = [{ name: 'courier',id: 'old' }];
   const base = createMemoryPort(() => memory);
   let failReceipt = false;
-  const state = { ...base,write(key: string,value: Envelope) {
+  const state = { ...base,writeValidated(key: string,value: Envelope,validate: (snapshot: Envelope) => void) {
     if (failReceipt && key === 'logistics-requests/home') { failReceipt = false; throw new Error('interrupted receipt'); }
-    base.write(key,value);
+    base.writeValidated!(key,value,validate);
   } };
   const request = { id: 'delivery',owner: 'room',source: 'source',sink: 'sink',resource: 'energy',quantity: 30,priority: 0,expiresAt: 2 };
   const maintain = (tick: number,events = true) => createCreepMaintenance(state,() => roster,definitions,createLogisticsRetirement(state),unit =>

@@ -1,3 +1,4 @@
+import { createNativeCreepRecordRetirement } from './native-creep-record-retirement';
 import { createNativeMissions } from './missions/runtime';
 import { createLegacyBoxFormation } from './formation/legacy-box';
 import { createNativeControllerPressure } from './controller-pressure/runtime';
@@ -147,7 +148,7 @@ export function createNativeBot(options: NativeBotOptions = {}) {
   const remoteWorkers = createNativeRemoteWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit,options.remoteBirths ?? createNativeEconomicStartup(state,dispatch.structures,options.remoteStartupProbe,jointRoutes.publish,dispatch.movement,options.remoteServiceMovement ? undefined : jointRoutes.approvedOpening,refillCalendar.read),serviceMovement,options.observeRemoteActorSlice);
   const constructionWorkers = createNativeRemoteConstructionWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit);
   const reservationWorkers = createNativeReservationWorkers(state,dispatch,runtimeConfig,taskDefinitions,startup.permit);
-  const maintainCreeps = createCreepMaintenance(state, ownedCreepRoster, taskDefinitions, withScoutRetirement(state, createLogisticsRetirement(state), () => Game.time), withLaborReceiptRetirement(unit => settleHaulingTask(state,taskDefinitions,unit,observeTransfer)));
+  const maintainCreeps = createCreepMaintenance(state, ownedCreepRoster, taskDefinitions, withScoutRetirement(state, createLogisticsRetirement(state), () => Game.time), withLaborReceiptRetirement(unit => settleHaulingTask(state,taskDefinitions,unit,observeTransfer)),createNativeCreepRecordRetirement(state));
   const admitTick = createTickAdmission(state,createMigrationGate(state,[],ports),() => ports.clock().tick,maintainCreeps);
   const buildFlags = createNativeBuildFlags(state);
   const beforeTick = boosts.before(() => { if (!admitTick()) return false; keeperPatrols.claim(); keeperRecruitment.claim(); keeperExtraction.claim(); powerRecruitment.claim(); powerExpeditions.claim(); serviceMovement?.before?.(); dispatch.prepare(); return true; });

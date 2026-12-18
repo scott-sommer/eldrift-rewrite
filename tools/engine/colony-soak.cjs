@@ -54,6 +54,10 @@ async function examine(storage,bot,tick) {
   const memory = JSON.parse(await bot.memory);
   assert.deepEqual(memory.eldrift.records['operator/config'].data.empire,settings);
   const live = await storage.db['rooms.objects'].find({ type: 'creep',user: bot.id });
+  const names = new Set(live.map(unit => unit.name));
+  const keys = Object.keys(memory.eldrift.records);
+  const generated = /^ed-[WE][0-9]+[NS][0-9]+-[1-9][0-9]*$/;
+  const isRetired = name => generated.test(name) && !names.has(name);
   const rooms = homes.map(home => {
     const units = live.filter(unit => !unit.spawning && memory.creeps?.[unit.name]?.population?.home === home);
     const owned = units.map(unit => ({ name: unit.name,owner: memory.creeps[unit.name].population.owner }));
@@ -64,7 +68,9 @@ async function examine(storage,bot,tick) {
       couriers: owned.filter(unit => unit.owner === 'logistics:' + JSON.stringify(home)).map(unit => unit.name).sort(),
       queued: queue.length,confirmed };
   });
-  return { tick,rooms,recordCount: Object.keys(memory.eldrift.records).length,registeredCreeps: Object.keys(memory.creeps ?? {}).length,
+  return { tick,rooms,recordCount: keys.length,registeredCreeps: Object.keys(memory.creeps ?? {}).length,
+    retiredTaskRecords: keys.filter(key => key.startsWith('tasks/') && isRetired(key.slice(6))).sort(),
+    retiredSpawnMemory: Object.keys(memory.creeps ?? {}).filter(isRetired).sort(),
     reloadWitness: memory.soakReload ?? null };
 }
 
@@ -83,6 +89,8 @@ function verify(inspections) {
     assert.ok(recent.some(sample => sample.rooms.find(room => room.home === initial.home).confirmed
       .some(id => !previous.has(id))),'No new observed delivery receipts in ' + initial.home);
   }
+  assert.deepEqual(final.retiredTaskRecords,[],'Dead generated creeps retain task envelopes');
+  assert.deepEqual(final.retiredSpawnMemory,[],'Dead generated creeps retain birth Memory');
   assert.ok(final.recordCount <= baseline.recordCount + 12,'Durable key count exceeds the bounded two-room fixture allowance');
   assert.ok(final.registeredCreeps <= baseline.registeredCreeps + 12,'Creep Memory retains too many expired identities');
 }
