@@ -1,4 +1,6 @@
 import type { HuntCursor } from './hunt-route';
+import { validMissionBoost } from './boost-policy';
+import type { MissionBoostPolicy } from './boost-policy';
 import { validSignText } from '../operator/controller-signs';
 import { validExecution } from '../../core/execution/validation';
 import type { ExecutionState } from '../../core/execution/model';
@@ -14,7 +16,7 @@ export interface MissionMember { home: string; role: MissionRole }
 export type RunStatus = 'active' | 'completed' | 'cancelled' | 'expired' | 'failed';
 export interface MissionRun {
   id: string; plan: MissionPlan; priority: number; roster: MissionMember[];
-  status: RunStatus; progress: ExecutionState; signText?: string; failure?: string; hunt?: HuntCursor; siege?: string;
+  status: RunStatus; progress: ExecutionState; signText?: string; failure?: string; hunt?: HuntCursor; siege?: string; boost?: MissionBoostPolicy;
 }
 
 export function validMissionRun(run: MissionRun): boolean {
@@ -31,7 +33,7 @@ function validSiege(run: MissionRun): boolean {
 }
 
 function validRunMetadata(run: MissionRun): boolean {
-  return (run.signText === undefined || validSignText(run.signText))
+  return (run.boost === undefined || validMissionBoost(run.boost)) && (run.signText === undefined || validSignText(run.signText))
     && (run.failure === undefined || typeof run.failure === 'string' && run.failure.length <= 128);
 }
 

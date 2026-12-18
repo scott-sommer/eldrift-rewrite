@@ -4,9 +4,11 @@ import type { MissionPlan } from '../../features/missions/plan';
 import { missionFormation } from '../../features/missions/formations';
 import type { MissionRole } from '../../features/missions/formations';
 import type { MissionMember, MissionRun } from '../../features/missions/run-model';
+import type { MissionBoostPolicy } from '../../features/missions/boost-policy';
+import { validMissionBoost } from '../../features/missions/boost-policy';
 import { missionBody } from './recruitment';
 
-export interface MissionSpawnOptions { rooms: string[]; priority?: number; boostLevel?: number; lifetime?: number; signText?: string }
+export interface MissionSpawnOptions { rooms: string[]; priority?: number; boostLevel?: number; lifetime?: number; signText?: string; boostTier?: 1 | 2 | 3; boostRequired?: boolean; boostTimeout?: number }
 type Launch = { status: 'ready'; run: MissionRun } | { status: 'invalid' | 'unsupported-stage' | 'unavailable-roster' };
 
 export function prepareMissionRun(plan: MissionPlan,id: string,options: MissionSpawnOptions): Launch {
@@ -15,7 +17,7 @@ export function prepareMissionRun(plan: MissionPlan,id: string,options: MissionS
   if (!roles) return { status: 'unsupported-stage' };
   const roster = placeRoster(roles,options.rooms);
   if (!roster) return { status: 'unavailable-roster' };
-  return { status: 'ready',run: { id,plan,priority: options.priority ?? 20,roster,status: 'active',...(options.signText === undefined ? {} : { signText: options.signText }),
+  return { status: 'ready',run: { id,plan,priority: options.priority ?? 20,roster,status: 'active',...runOptions(options),
     progress: { phase: '0',retries: 0,wakeAt: Game.time,expiresAt: Game.time + (options.lifetime ?? 1500) } } };
 }
 
@@ -26,8 +28,18 @@ function validOptions(options: MissionSpawnOptions): boolean {
 }
 
 function validControllerOptions(options: MissionSpawnOptions): boolean {
-  return (options.boostLevel === undefined || options.boostLevel === 0)
+  const level = options.boostLevel ?? 0;
+  return Number.isSafeInteger(level) && level >= 0 && level <= 6 && validMissionBoost(boostPolicy(options))
     && (options.signText === undefined || validSignText(options.signText));
+}
+
+function boostPolicy(options: MissionSpawnOptions): MissionBoostPolicy {
+  return { tier: options.boostTier ?? 3,required: options.boostRequired ?? false,timeout: options.boostTimeout ?? 75 };
+}
+
+function runOptions(options: MissionSpawnOptions) {
+  return { ...(options.signText === undefined ? {} : { signText: options.signText }),
+    ...(options.boostLevel ? { boost: boostPolicy(options) } : {}) };
 }
 
 function validTiming(options: MissionSpawnOptions): boolean {

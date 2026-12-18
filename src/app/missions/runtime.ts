@@ -6,33 +6,43 @@ import type { StatePort } from '../../persistence/versioned-state';
 import type { createNativeDispatch } from '../native-dispatch';
 import { settledAtHome } from '../defense/remote-actor';
 import type { EmpireFeature } from '../runtime-model';
+import { createMissionBoostGate } from './boost-gate';
 import { reconcileMissionRecruitment } from './recruitment';
 import { runMissionStage } from './stages';
 import { missionMovement } from './movement';
 
 type Dispatch = ReturnType<typeof createNativeDispatch>;
+type BoostGate = ReturnType<ReturnType<typeof createMissionBoostGate>>;
 
 export function createNativeMissions(state: StatePort,getDispatch: () => Dispatch) {
-  const runs = createMissionRunStore(state);
+  const runs = createMissionRunStore(state), boostGate = createMissionBoostGate(state);
   let wanted = new Map<string,string>(),checked = -1;
   const feature: EmpireFeature = { id: 'mission-runs',scope: 'empire',urgency: 'urgent',interval: 1,run({ rooms }) {
     const pending = runs.read().filter(run => run.status === 'active');
     const units = missionCreeps();
     if (!pending.length && !units.size && !wanted.size && checked >= 0 && Game.time % 25 !== 0) return;
     const dispatch = getDispatch();
-    const current = pending.filter(run => advance(run,units,dispatch,rooms));
+    const boosts = boostGate(units);
+    const current = pending.filter(run => advance(run,units,dispatch,rooms,boosts));
     wanted = reconcileMissionRecruitment(state,current,rooms.keys());
     checked = Game.time;
     if (wanted.size) dispatch.activate();
-    releaseRetired(dispatch,units,activeOwners(current));
+    const active = activeOwners(current);
+    boosts.settle(active);
+    releaseRetired(dispatch,units,active,boosts);
   } };
-  function advance(run: MissionRun,units: ReadonlyMap<string,Creep>,dispatch: Dispatch,rooms: Parameters<EmpireFeature['run']>[0]['rooms']): boolean {
+  function advance(run: MissionRun,units: ReadonlyMap<string,Creep>,dispatch: Dispatch,rooms: Parameters<EmpireFeature['run']>[0]['rooms'],boosts: BoostGate): boolean {
     const members = run.roster.flatMap(({ role },index) => {
       const unit = units.get(missionUnitOwner(run.id,index));
       return unit && !unit.spawning ? [{ unit,role }] : [];
     });
+    if (members.some(({ unit }) => boosts.failed(unit))) {
+      runs.checkpoint(run.id,run.progress.phase,run.progress,'failed','required-boost-failed');
+      return false;
+    }
+    const ready = members.filter(({ unit }) => !boosts.waiting(unit));
     const allies = [...new Set(run.roster.flatMap(member => rooms.get(member.home)?.values.allies ?? []))];
-    const result = runMissionStage(dispatch,run,members,allies), status = nextStatus(result.outcome);
+    const result = runMissionStage(dispatch,run,ready,allies), status = nextStatus(result.outcome);
     if (status !== 'active' || result.state.phase !== run.progress.phase || result.hunt || result.siege !== undefined) {
       runs.checkpoint(run.id,run.progress.phase,result.state,status,result.outcome.status === 'failed' ? result.outcome.reason : undefined,result.hunt,result.siege);
     }
@@ -63,9 +73,9 @@ function nextStatus(outcome: ReturnType<typeof runMissionStage>['outcome']): Run
   return 'active';
 }
 
-function releaseRetired(dispatch: Dispatch,units: ReadonlyMap<string,Creep>,active: ReadonlySet<string>) {
+function releaseRetired(dispatch: Dispatch,units: ReadonlyMap<string,Creep>,active: ReadonlySet<string>,boosts: BoostGate) {
   for (const [owner,unit] of units) {
-    if (unit.spawning || active.has(owner)) continue;
+    if (unit.spawning || active.has(owner) || boosts.waiting(unit)) continue;
     const home = unit.memory.population!.home;
     if (!Game.rooms[home]?.controller?.my || settledAtHome(unit,home)) {
       delete unit.memory.population;
