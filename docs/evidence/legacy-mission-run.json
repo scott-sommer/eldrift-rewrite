@@ -1,0 +1,21 @@
+{
+  "scope": "Active legacy attack squad adoption at the saved formation phase with unchanged creep identities across engine reload",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 11,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "mission-run",
+      "nativeSource": "8175c29db659208d97c56072697c88b3d06d0ff6",
+      "expectedStatus": "passed",
+      "bundleSha256": "f0bd594f6036fa84381af4be844b1e54ff3850a863c1e965da54f26473d725af",
+      "rawFile": "docs/evidence/legacy-mission-run-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "a3941279644a97b3618f50639bf9db561b9d9acaca54a5f1cb4c378972a0d5fb",
+      "uncompressedSha256": "fc54d48cbb0176394c33a49733c4013cac230c33ba9ee4359ff20dc41ae6a363"
+    }
+  ]
+}
