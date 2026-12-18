@@ -1,0 +1,44 @@
+{
+  "issue": "ED-34",
+  "scope": "Native truck/trailer launch, exact rally and healing, patrol waypoint persistence and combat, solo patrol exclusion while the pair owns the route, and cancellation recall",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 631,
+    "targeted": 19,
+    "targetedMilliseconds": 365,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "escort",
+      "nativeSource": "44655b290b5e5e0f9c59c1dfad2dfc683ef8cbbc",
+      "expectedStatus": "passed",
+      "bundleSha256": "d426b66e463782d0f41dd9f7ad942f3b1f66f364f495317a27ff27fb83e0b5ca",
+      "rawFile": "docs/evidence/escort-escort-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "7770cd3bf9fc4428b8442ff94779be476eacf180382342c389d3e9a1c9f80eb6",
+      "uncompressedSha256": "42e93da52328d9461c0969417de5a93201b5d8c6a9603bf93dd5b84d1bbdf04b"
+    },
+    {
+      "scenario": "named-patrol",
+      "nativeSource": "44655b290b5e5e0f9c59c1dfad2dfc683ef8cbbc",
+      "expectedStatus": "passed",
+      "bundleSha256": "263a5200ea61121713541b6bc01d4718b1cfd0621bef6b56cb1eacdf79491f53",
+      "rawFile": "docs/evidence/named-patrol-escort-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "53c4b577f702b3542a8fa7897252de1ea8a23598f614ed9a65c8f1ab284b3f8a",
+      "uncompressedSha256": "46c093ad2ceaa1af297386335be2acd0c2b8a3bb13170e3aef1b96ba9ddb783c"
+    },
+    {
+      "scenario": "mission-train",
+      "nativeSource": "44655b290b5e5e0f9c59c1dfad2dfc683ef8cbbc",
+      "expectedStatus": "passed",
+      "bundleSha256": "07db9853acbc141dc2e3facc15824b605edf2933a294a016a4a65b6768f8c013",
+      "rawFile": "docs/evidence/mission-train-escort-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "deae0d172178391c798437ddd644762c14b0b4105f7b9a900c72beebd1f9bb27",
+      "uncompressedSha256": "c5b507d60f57699abebc44a52f3413760fd699f433a2ebf9910b5e7013dda263"
+    }
+  ]
+}
