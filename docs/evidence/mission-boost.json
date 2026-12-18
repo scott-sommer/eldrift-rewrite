@@ -1,0 +1,44 @@
+{
+  "issue": "ED-33",
+  "scope": "Native mission boost readiness across reload, confirmed funded deployment, required shortage failure with cleanup, optional shortage continuation, and siege/defense controls",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 591,
+    "targeted": 14,
+    "targetedMilliseconds": 639,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "mission-boost",
+      "nativeSource": "95b31714c5fc0a9c8930c05953042f2847a2f1dd",
+      "expectedStatus": "passed",
+      "bundleSha256": "9755189e77f3c426838e486b4f5582206c1f7f5972d40ce8193e153c2e50f073",
+      "rawFile": "docs/evidence/mission-boost-mission-boost-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "c29783443df51132ee0369183c43239ac08c33066de801dfaa30381f53905106",
+      "uncompressedSha256": "6cd79c954744ec61eb4cf0e16f972e8a86d806898b03d6d0a7e6ab0d47eb0d45"
+    },
+    {
+      "scenario": "mission-siege",
+      "nativeSource": "95b31714c5fc0a9c8930c05953042f2847a2f1dd",
+      "expectedStatus": "passed",
+      "bundleSha256": "643c86464d00a4b7da5c56efae76865f19cd377b4555277afb3d634c4e47cb65",
+      "rawFile": "docs/evidence/mission-siege-mission-boost-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "000020b57ec74acefd9e724cc1ca5fb89f7437cf0fc1b20a7b532fd84764097d",
+      "uncompressedSha256": "492094b37572eab4a63e514b2d43cb09fef1c096e6364d17ac3b5c5ad2d803da"
+    },
+    {
+      "scenario": "home-defense-boost",
+      "nativeSource": "95b31714c5fc0a9c8930c05953042f2847a2f1dd",
+      "expectedStatus": "passed",
+      "bundleSha256": "986f05c0e530b753c64723a9ce24c2cd8d8a9b2ee5b3032f4e7e4dd85b30097e",
+      "rawFile": "docs/evidence/home-defense-boost-mission-boost-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "dda626cdb192249669f0bda7154bb6cebe5b586ecf996d9162627224347efa62",
+      "uncompressedSha256": "ab9a05e9a0f6af062044af04240f9cd92385d30bf96fae93f315a9fb8a3e21bf"
+    }
+  ]
+}
