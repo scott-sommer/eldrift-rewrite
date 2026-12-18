@@ -34,34 +34,47 @@ function admitStamp(entries: StagedTile[], roads: Tile[], claimed: string[], inp
   if (failures.length) return rejected(failures[0]!);
   const violations = stampConstraints(entries, input.observation);
   if (violations.length) return rejected(violations[0]!.id + ':' + violations[0]!.reason);
-  if (!validPorts(roads, entries, input)) return rejected('blocked-port');
-  if (input.corridors.some(position => blocked(position, entries, input))) return rejected('blocked-corridor');
-  return { ok: true as const, entries, ports: roads, claimed };
+  const walkable = stampWalkability(entries,input);
+  if (!roads.every(position => walkable.road(position) && !walkable.blocked(position))) return rejected('blocked-port');
+  if (input.corridors.some(walkable.blocked)) return rejected('blocked-corridor');
+  return { ok: true as const,entries: entries.map(entry => ({ ...entry,position: { ...entry.position } })),ports: roads,claimed };
 }
-function mergeStampEntries(existing: readonly StagedTile[], tiles: readonly StagedTile[]) {
-  const entries = existing.map(entry => ({ ...entry, position: { ...entry.position } }));
+
+function mergeStampEntries(existing: readonly StagedTile[],tiles: readonly StagedTile[]) {
+  const entries = [...existing];
+  const occupied = new Set(existing.map(entry => placementKey(entry)));
   const seen = new Set<string>();
   for (const tile of tiles) {
-    const key = tile.type + ':' + tileIndex(tile.position);
+    const key = placementKey(tile);
     if (seen.has(key)) return undefined;
     seen.add(key);
-    const previous = entries.find(entry => entry.type === tile.type && tileIndex(entry.position) === tileIndex(tile.position));
-    if (!previous) entries.push(tile);
-
+    if (!occupied.has(key)) entries.push(tile);
   }
   return entries;
 }
-function validPorts(ports: readonly Tile[], entries: readonly StagedTile[], input: StampPlacementInput): boolean {
-  return ports.every(position => entries.some(entry => entry.type === 'road' && tileIndex(entry.position) === tileIndex(position))
-    && !blocked(position, entries, input));
+
+function placementKey(tile: StagedTile): string {
+  return tile.type + ':' + tileIndex(tile.position);
 }
-function blocked(position: Tile, entries: readonly StagedTile[], input: StampPlacementInput): boolean {
-  const index = tileIndex(position);
-  return input.observation.terrain[index] === 'wall'
-    || entries.some(entry => tileIndex(entry.position) === index && input.blocksMovement(entry.type))
-    || input.observation.infrastructure.some(entry => tileIndex(entry.position) === index && !entry.walkable)
-    || input.observation.objects.some(entry => tileIndex(entry.position) === index);
+
+function stampWalkability(entries: readonly StagedTile[],input: StampPlacementInput) {
+  const roads = new Set<number>(), blocked = new Set<number>();
+  for (const entry of entries) {
+    const index = tileIndex(entry.position);
+    if (entry.type === 'road') roads.add(index);
+    if (input.blocksMovement(entry.type)) blocked.add(index);
+  }
+  for (const entry of input.observation.infrastructure) if (!entry.walkable) blocked.add(tileIndex(entry.position));
+  for (const entry of input.observation.objects) blocked.add(tileIndex(entry.position));
+  return {
+    road: (position: Tile) => roads.has(tileIndex(position)),
+    blocked(position: Tile) {
+      const index = tileIndex(position);
+      return input.observation.terrain[index] === 'wall' || blocked.has(index);
+    },
+  };
 }
+
 function rejected(reason: string) { return { ok: false as const, reason }; }
 
 function stampTiles(stamp: LayoutStamp, anchor: Tile, transform: TransformIndex) {

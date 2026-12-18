@@ -1,3 +1,4 @@
+import type { DraftRoadProvider } from './draft-road-cache';
 import type { StampReplayCache } from './stamp-replay-cache';
 import { composeStamps } from './stamp-composition';
 import type { StampCompositionInput, StampCompositionCheckpoint } from './stamp-composition';
@@ -7,6 +8,7 @@ import type { FinishDraftInput } from './finish-draft';
 import type { RoadCheckpoint } from './road-checkpoint';
 export interface StampDraftInput extends Omit<FinishDraftInput, 'entries' | 'anchors'> {
   attach?: typeof attachInfrastructure;
+  prepareRoad?: DraftRoadProvider;
   composition: Pick<StampCompositionInput, 'stamps' | 'anchors' | 'anchorsByStamp' | 'entries' | 'corridors' | 'claimed' | 'maximumTotalAttempts'>;
 }
 export interface StampDraftCheckpoint { version: 1; composition: StampCompositionCheckpoint; roads?: RoadCheckpoint }
@@ -33,7 +35,7 @@ export function stampDraftBatch(
   if (attached.missing.length) return { ok: false as const, phase: 'infrastructure' as const, reason: attached.missing.join(',') };
   const anchors = attached.entries.filter(entry => entry.type !== 'road').map(entry => entry.position);
   const result = finishDraftBatch({ ...input, entries: attached.entries, anchors },
-    revision, previous?.roads, maximumSearches, guard);
+    revision, previous?.roads, maximumSearches, guard,input.prepareRoad);
   if (!result.ok) return result;
   checkpoint.roads = result.checkpoint;
   return { ...result, checkpoint };

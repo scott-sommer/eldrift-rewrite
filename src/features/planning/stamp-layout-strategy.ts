@@ -1,3 +1,4 @@
+import type { DraftRoadProvider } from '../../capabilities/planning/draft-road-cache';
 import type { StampPreparationProvider } from '../../capabilities/planning/stamp-preparation-cache';
 import type { InfrastructureProvider } from '../../capabilities/planning/infrastructure-cache';
 import type { StampReplayCache } from '../../capabilities/planning/stamp-replay-cache';
@@ -9,7 +10,7 @@ import type { LayoutStrategy } from './layout-strategies';
 import type { PlanEntry } from './plan-model';
 export interface StampStrategyOptions { anchorLimit: number; attemptsPerStep: number; totalAttempts: number }
 export interface StampStrategyServices {
-  prepare?: StampPreparationProvider; replay?: StampReplayCache; attach?: InfrastructureProvider;
+  prepare?: StampPreparationProvider; replay?: StampReplayCache; attach?: InfrastructureProvider; prepareRoad?: DraftRoadProvider;
 }
 /** Adapter only: common evaluator retains hard validation, scoring and proposal ownership. */
 export function createStampLayoutStrategy(
@@ -25,7 +26,7 @@ export function createStampLayoutStrategy(
       return { status: 'rejected', reason: 'stamp-hub-conflicts-with-locked-storage' };
     }
     const composition = (services.prepare ?? prepareStampComposition)(candidate.anchor, input.observation, input.limits, options.anchorLimit, entries);
-    const result = stampDraftBatch({ ...input, ...(services.attach ? { attach: services.attach } : {}), storage: candidate.anchor,
+    const result = stampDraftBatch({ ...input, ...(services.attach ? { attach: services.attach } : {}), ...(services.prepareRoad ? { prepareRoad: services.prepareRoad } : {}),storage: candidate.anchor,
       composition: { ...composition, maximumTotalAttempts: options.totalAttempts } },
     revision, checkpoint as StampDraftCheckpoint | undefined, options.attemptsPerStep, searches, guard, services.replay);
     if (!result.ok) return { status: 'rejected', reason: JSON.stringify(result) };

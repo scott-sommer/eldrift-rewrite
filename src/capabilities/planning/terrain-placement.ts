@@ -18,5 +18,6 @@ export function terrainPlacementFailure(
   return undefined;
 }
 function touchesExit(entry: PlacedTile, terrain: AssessmentInput['terrain']): boolean {
+  if (insideRoom(entry.position,2)) return false;
   return adjacentTiles(entry.position).some(tile => !insideRoom(tile, 1) && terrain[tileIndex(tile)] !== 'wall');
 }

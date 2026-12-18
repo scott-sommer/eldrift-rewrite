@@ -7,7 +7,7 @@ import type { RoadConnectionsInput, RoadConnectionsResult } from './road-connect
 import { assessRoom } from './assessment';
 import { planningRoadCosts } from './road-costs';
 import { connectRoads } from './road-connections';
-import { placementFailures } from './placement-validation';
+import { createPlacementValidator,placementFailures } from './placement-validation';
 import { validateDraft } from './draft-validation';
 export interface FinishDraftInput {
   amendDraft?: (entries: readonly StagedTile[], anchors: readonly Tile[]) => { entries: readonly StagedTile[]; anchors: readonly Tile[] };
@@ -29,11 +29,12 @@ export function prepareDraftRoads(input: FinishDraftInput) {
   const existingRoads = input.observation.infrastructure.filter(entry => entry.type === 'road').map(entry => entry.position);
   const costs = planningRoadCosts(assessment, input.entries, existingRoads, input.blocksMovement);
   const roads = input.entries.filter(entry => entry.type === 'road').map(entry => entry.position);
+  const conflicts = createPlacementValidator(input.observation);
   const connections: RoadConnectionsInput = {
     start: input.storage, targets: input.anchors.map((position, index) => ({ id: String(index), position })),
     roads, search: input.search(costs),
     traversable: position => costs[tileIndex(position)]! < 255,
-    buildable: position => placementFailures([{ type: 'road', position }], input.observation).length === 0,
+    buildable: position => conflicts([{ type: 'road', position }]).length === 0,
   };
   return { assessment, costs, roads: connections };
 }

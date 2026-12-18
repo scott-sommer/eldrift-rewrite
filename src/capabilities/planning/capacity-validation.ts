@@ -32,8 +32,11 @@ function typeFailures(type: string, entries: readonly StagedTile[], limits: Stru
   if (!capacity) return [{ reason: 'unknown-type', type }];
   validateLimits(capacity);
   const failures: CapacityFailure[] = [];
+  const counts = Array<number>(9).fill(0);
+  for (const entry of entries) counts[entry.rcl] = counts[entry.rcl]!+1;
+  let actual = 0;
   for (let rcl = 1; rcl <= 8; rcl++) {
-    const actual = entries.filter(entry => entry.rcl <= rcl).length;
+    actual += counts[rcl]!;
     if (actual > capacity[rcl]!) failures.push({ reason: 'capacity', type, rcl, actual, limit: capacity[rcl]! });
   }
   return failures;
