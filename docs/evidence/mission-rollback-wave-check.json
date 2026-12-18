@@ -1,0 +1,33 @@
+{
+  "issue": "ED-44",
+  "scope": "Mission rollback preflight flags a fired wave for reconciliation without restoring; pending control restores exact Memory",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 7,
+    "tooling": 4,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "legacy-mission-rollback-fired",
+      "nativeSource": "be57dbc5259f0b8c4935cddaead698ae42489a4c",
+      "expectedStatus": "passed",
+      "bundleSha256": "73673e0c200c3a984fd7dd19e3a6329af5af2f5a1a1a0a60842532fcbea4d570",
+      "rawFile": "docs/evidence/mission-rollback-wave-fired.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3896ff480fb2558b7cdc8687f018cac52c7eae9ef487ec7ac61251835cfaaeb8",
+      "uncompressedSha256": "24e2cf0d1327561b2028ffdec1d4ec2e78cb482e287b51ffcb6bcef07b3c001e"
+    },
+    {
+      "scenario": "legacy-mission-rollback-pending",
+      "nativeSource": "be57dbc5259f0b8c4935cddaead698ae42489a4c",
+      "expectedStatus": "passed",
+      "bundleSha256": "73673e0c200c3a984fd7dd19e3a6329af5af2f5a1a1a0a60842532fcbea4d570",
+      "rawFile": "docs/evidence/mission-rollback-wave-pending.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "f9896fac9dc5a7a89765848514fa2f0c9a0c9b0d5bb215834c3f6239c1450a77",
+      "uncompressedSha256": "454a680341efb6f7cb4299c9f69a048cfe2b19f1bb3d3b40670a902e344dfef5"
+    }
+  ]
+}
