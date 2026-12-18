@@ -1,0 +1,21 @@
+{
+  "scope": "Atomic linked mission import, refusal and replay, active adoption over reload, and retained future wave",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 23,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "mission-run",
+      "nativeSource": "fd5a83b94b394b4398f8752d534b14c1dae9dc78",
+      "expectedStatus": "passed",
+      "bundleSha256": "baf883e7ba30d202fe696d3fc596bdeff285f5052cdefdc73a236d07dc88b08b",
+      "rawFile": "docs/evidence/legacy-mission-cutover-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "4587712dff4e80684261c1785023f6da0fe2db41b28005f400c01f385abc0660",
+      "uncompressedSha256": "3c091ac8b7b8ca1473337c10bde5f985dffb49d6057cc800a8103d765cd45b31"
+    }
+  ]
+}
