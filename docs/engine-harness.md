@@ -122,3 +122,14 @@ within the fixture's bounds.
 The scenario covers a two-room owned economy. Remote campaigns, reactions,
 power harvesting, expansion and production-shard CPU budgets require their
 own qualification. This measurement contributes evidence to ED-43.
+
+The first source-qualified run at `7c50645c` exposed task and birth
+records retained after creep death. It ended with 41 durable records and
+24 creep Memory entries. After native retirement began deleting settled
+task envelopes and generated birth-only Memory, the run at `a4cc3653`
+ended with 29 durable records and 12 creep entries, all belonging to live
+creeps. Both colonies confirmed new deliveries in the final 120 ticks.
+The Windows engine reported 22 ms p95 CPU in the early steady window and
+20 ms p95 late. The two reload windows peaked at 132 ms. End-of-run Memory
+was 31,019 bytes. These CPU values describe this private engine and host.
+[Source-qualified soak and lifecycle evidence](evidence/colony-soak.json).
