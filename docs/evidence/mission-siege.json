@@ -1,0 +1,44 @@
+{
+  "issue": "ED-33",
+  "scope": "Native targeted Form and Train, observed wall clearance, survivor and replacement progression after reload, owned-target refusal and unrelated wall preservation",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 603,
+    "targeted": 11,
+    "targetedMilliseconds": 1670,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "mission-siege",
+      "nativeSource": "01ef71799c6c827466ef4c7d49b9917069541996",
+      "expectedStatus": "passed",
+      "bundleSha256": "4c5304973b288b01bfff874adc041fc2a3951cfe49d13126673a77c026f56f2d",
+      "rawFile": "docs/evidence/mission-siege-siege-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ad069939206b66de6ebdda478d5b4cedab6d4aa97deaeb4c2ee70f99bcf1e994",
+      "uncompressedSha256": "fda7c96960f2c71f69ba4ffe47f35666eadf0c84151e92d5414a46c3d9e67cd7"
+    },
+    {
+      "scenario": "mission-hunt",
+      "nativeSource": "01ef71799c6c827466ef4c7d49b9917069541996",
+      "expectedStatus": "passed",
+      "bundleSha256": "f1f773d713638e5b6f66b4c2c31a8473c199207e6bbf99861fd5215201808465",
+      "rawFile": "docs/evidence/mission-hunt-siege-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "73155a44de9e941f10e387e53eaafd9208d92aa8415ae17d9ec4a893fcc05436",
+      "uncompressedSha256": "6901285e17233207dd91958fd317a0ce85da9cd2a512ffa998f98e10a7a165f6"
+    },
+    {
+      "scenario": "mission-train",
+      "nativeSource": "01ef71799c6c827466ef4c7d49b9917069541996",
+      "expectedStatus": "passed",
+      "bundleSha256": "4a992c8926876446b2b7c2f1c3614fb85a5b0a8af993f19895b96cc37ae72b70",
+      "rawFile": "docs/evidence/mission-train-siege-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ee42d5bde26128e3345cfc5182eaf8ef9e4a959e141afd3cc9972f63d02c0169",
+      "uncompressedSha256": "eed44f3cf0521497e5fa923eaaaa4be6ade9cc59125d22737d72d6ff252375c9"
+    }
+  ]
+}
