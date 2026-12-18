@@ -83,7 +83,10 @@ function candidateWithImport(snapshot) {
   };
   const code = candidate + '\nconst exercise = module.exports; module.exports = { ...exercise,loop() {' +
     'if (Memory.__cutoverResult === undefined) Memory.__cutoverResult = module.exports.missions.importLegacyCutover(' +
-    JSON.stringify(manifest) + ').status; exercise.loop(); } };\n';
+    JSON.stringify(manifest) + ').status; ' +
+    'if (Memory.__requestWaveQuiesce && !Memory.__waveQuiesced) Memory.__waveQuiesced = {' +
+    'schedule: exercise.missions.cancelMissionSchedule("rollback-wave"),' +
+    'run: exercise.missions.cancelMission("rollback-wave_0") }; exercise.loop(); } };\n';
   report.instrumentedCandidateSha256 = provenance(root,code).bundleSha256;
   return code;
 }
@@ -137,9 +140,15 @@ async function run() {
     String(await server.world.gameTime),'rollback-check');
   if (waveFired) {
     assert.equal(report.waveCheck.status,'reconciliation-required');
-    assert.deepEqual(report.waveCheck.schedules,[{ id: 'rollback-wave',status: 'wave-launched',
-      runs: ['rollback-wave_0'],lastRun: 'rollback-wave_0',currentWave: 1,currentDue: snapshot.missionSchedules['rollback-wave'].targetTime+50 }]);
-    report.observed = { before,after,cutoverResult: forward.__cutoverResult,restoreAttempted: false };
+    const [wave] = report.waveCheck.schedules;
+    assert.equal(wave.id,'rollback-wave');
+    assert.equal(wave.status,'wave-launched');
+    assert.deepEqual(wave.runs,['rollback-wave_0']);
+    assert.equal(wave.lastRun,'rollback-wave_0');
+    assert.equal(wave.currentWave,1);
+    assert.equal(wave.currentDue,snapshot.missionSchedules['rollback-wave'].targetTime+50);
+    const quiesced = await quiesceFiredWave(storage,bot,captured,forward,wave,tick);
+    report.observed = { before,after,quiesced,cutoverResult: forward.__cutoverResult,restoreAttempted: false };
     return;
   }
   assert.equal(report.waveCheck.status,'pending-waves-only');
@@ -161,6 +170,31 @@ async function run() {
   assert.ok(stage === 1 || stage === undefined,'The restored controller must advance beyond the captured Rally');
   report.observed = { before,after,last,legacyTicksResumed: final.rollbackFixture.legacyTicks.slice(snapshot.rollbackFixture.legacyTicks.length),
     cutoverResult: forward.__cutoverResult,restoredStage: stage ?? "completed",rollbackMemoryByteExact: true,worldRewound: false };
+}
+
+async function quiesceFiredWave(storage,bot,captured,forward,wave,tick) {
+  assert.equal(wave.recordedCreeps.length,1);
+  assert.equal(wave.spawnRequests.length,1);
+  const name = wave.recordedCreeps[0].name;
+  const objects = storage.db['rooms.objects'];
+  const before = await objects.findOne({ type: 'creep',name,user: bot.id });
+  assert.ok(before?.spawning,'Expected an engine-owned spawn already in progress');
+  await storage.env.set(storage.env.keys.MEMORY + bot.id,JSON.stringify({ ...forward,__requestWaveQuiesce: true }));
+  await tick('quiescing',20);
+  const raw = await bot.memory;
+  const memory = JSON.parse(raw);
+  assert.deepEqual(memory.__waveQuiesced,{ schedule: true,run: true });
+  const path = join(directory,'quiesced-Memory.json');
+  writeFileSync(path,raw);
+  const check = packageCommand('inspect-missions',captured,path,String(await server.world.gameTime),'rollback-check');
+  assert.equal(check.status,'reconciliation-required');
+  assert.deepEqual(check.schedules[0].recordedCreeps,[]);
+  assert.deepEqual(check.schedules[0].spawnRequests,[]);
+  const after = await objects.findOne({ type: 'creep',name,user: bot.id });
+  assert.equal(after?._id,before._id);
+  assert.equal(after.spawning,false);
+  assert.ok(!await objects.findOne({ type: 'creep',name: wave.spawnRequests[0].name,user: bot.id }));
+  return { releasedCreep: name,cancelledRequest: wave.spawnRequests[0].name,check };
 }
 
 function assertForward(forward,snapshot) {

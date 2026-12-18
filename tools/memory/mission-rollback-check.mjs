@@ -5,6 +5,7 @@ export function assessMissionRollback(capture,snapshot,current,tick,id) {
   assert.match(id,/^[A-Za-z0-9_-]{1,48}$/,'Expected a cutover ID');
   assert.equal(current.eldrift?.format,1,'Unknown current Memory format');
   const records = current.eldrift.records;
+  const nativeCreeps = current.creeps ?? {};
   const receipt = records?.['missions/cutover-' + id];
   assert.ok(receipt?.owner === 'missions' && receipt.version === 2,'Expected a cutover receipt with schedule identities');
   const manifest = JSON.parse(receipt.data.manifest);
@@ -22,7 +23,9 @@ export function assessMissionRollback(capture,snapshot,current,tick,id) {
     const checkpoint = expected.find(item => item.id === entry.id);
     assert.ok(validCheckpoint(entry,checkpoint),'Invalid schedule identity: ' + entry.id);
     const current = schedules.find(schedule => schedule.id === entry.id);
-    return checkSchedule(entry,checkpoint,current,runs,tick);
+    const outcome = checkSchedule(entry,checkpoint,current,runs,tick);
+    if (outcome.status !== 'wave-launched') return outcome;
+    return { ...outcome,...waveOwnership(entry.id,checkpoint,outcome,current,records,nativeCreeps) };
   });
   return { status: checks.every(row => row.status === 'pending') ? 'pending-waves-only' : 'reconciliation-required',
     id,tick,schedules: checks };
@@ -56,6 +59,44 @@ function checkSchedule(entry,checkpoint,current,runs,tick) {
   assert.ok(Number.isSafeInteger(originalDue) && originalDue >= 0,'Invalid captured due tick: ' + entry.id);
   if (originalDue <= tick || current.nextAt <= tick) return { id: entry.id,status: 'wave-now-due',originalDue,nextAt: current.nextAt };
   return { id: entry.id,status: 'pending',originalDue,nextAt: current.nextAt };
+}
+
+function waveOwnership(id,checkpoint,outcome,schedule,records,creeps) {
+  const sameSchedule = schedule?.generation === checkpoint.generation;
+  const belongs = owner => {
+    if (typeof owner !== 'string') return false;
+    const parsed = /^mission-run:([A-Za-z0-9_-]{1,48}):(?:[0-9]|1[0-5])$/.exec(owner);
+    const run = parsed?.[1];
+    if (!run) return false;
+    if (outcome.runs.includes(run) || (sameSchedule && outcome.lastRun === run)) return true;
+    return sameSchedule && withinSettledWaves(id,run,checkpoint,schedule);
+  };
+  return { recordedCreeps: Object.entries(creeps).flatMap(([name,entry]) => belongs(entry?.population?.owner)
+    ? [{ name,owner: entry.population.owner,home: entry.population.home }] : []).sort(byName),
+    spawnRequests: pendingRequests(records,belongs) };
+}
+
+function withinSettledWaves(id,run,checkpoint,schedule) {
+  if (!checkpoint.interval || !run.startsWith(id + '_')) return false;
+  const token = run.slice(id.length+1), wave = Number(token);
+  return Number.isSafeInteger(wave) && String(wave) === token && wave >= checkpoint.wave && wave < schedule.wave;
+}
+
+function pendingRequests(records,belongs) {
+  const requests = [];
+  for (const [key,envelope] of Object.entries(records)) {
+    if (!/^spawning\/[WE][0-9]+[NS][0-9]+$/.test(key)) continue;
+    assert.ok(envelope.owner === 'population' && [1,2,3,4,5].includes(envelope.version) && Array.isArray(envelope.data?.requests),
+      'Unknown spawn queue envelope: ' + key);
+    for (const request of envelope.data.requests) {
+      if (belongs(request?.owner)) requests.push({ id: request.id,name: request.name,owner: request.owner,room: request.room });
+    }
+  }
+  return requests.sort(byName);
+}
+
+function byName(a,b) {
+  return a.name.localeCompare(b.name);
 }
 
 function settled(schedule,checkpoint) {

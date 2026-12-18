@@ -27,7 +27,7 @@ test('an explicitly delayed rewrite wave cannot hide the earlier due tick in the
 test('a run origin exposes a launch even if checkpointing the schedule has not caught up',() => {
   const { inspect,current } = fixture();
   current.eldrift.records['missions/runs'].data.push({ id: 'repeat_3',origin: { schedule: 'repeat',generation: 9,wave: 3 } });
-  assert.deepEqual(inspect(99).schedules,[{ id: 'repeat',status: 'wave-launched',runs: ['repeat_3'],lastRun: null,currentWave: 3,currentDue: 120 }]);
+  assert.deepEqual(inspect(99).schedules,[{ id: 'repeat',status: 'wave-launched',runs: ['repeat_3'],lastRun: null,currentWave: 3,currentDue: 120,recordedCreeps: [],spawnRequests: [] }]);
 });
 
 test('a new generation or a missing schedule needs reconciliation',() => {
@@ -46,4 +46,24 @@ test('an unrelated capture or edited source schedule is refused',() => {
   capture.artifacts.memory.sha256 = hash;
   snapshot.missionSchedules.repeat.targetTime++;
   assert.throws(() => inspect(99),/Selected schedule differs/);
+});
+
+
+test('associates only the recorded identities and queued requests belonging to the fired waves',() => {
+  const { inspect,current,schedule } = fixture();
+  schedule.wave = 6;
+  schedule.lastRun = 'repeat_5';
+  const owners = {
+    retired: { owner: 'mission-run:repeat_3:0',home: 'W1N1' },
+    future: { owner: 'mission-run:repeat_6:0',home: 'W1N1' },
+    unrelated: { owner: 'mission-run:other:0',home: 'W1N1' },
+  };
+  current.creeps = Object.fromEntries(Object.entries(owners).map(([name,population]) => [name,{ population }]));
+  current.eldrift.records['spawning/W1N1'] = { owner: 'population',version: 5,data: { requests: [
+    { id: 'a',name: 'waiting-creep',owner: 'mission-run:repeat_5:1',room: 'W1N1' },
+    { id: 'b',name: 'other-creep',owner: 'mission-run:repeat_6:0',room: 'W1N1' },
+  ] } };
+  const [report] = inspect(130).schedules;
+  assert.deepEqual(report.recordedCreeps,[{ name: 'retired',...owners.retired }]);
+  assert.deepEqual(report.spawnRequests,[{ id: 'a',name: 'waiting-creep',owner: 'mission-run:repeat_5:1',room: 'W1N1' }]);
 });

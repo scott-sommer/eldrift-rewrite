@@ -239,3 +239,17 @@ and other changes since capture. If a wave launched, use its reported run ID
 to reconcile spawned actors and queued work before resuming legacy scheduling.
 The rollback package is kept intact for this review. The inspection writes
 no files and leaves the world untouched.
+
+The fired-wave rows include `recordedCreeps` and `spawnRequests` for the
+matched run owners. Verify the listed names against the live world. A Memory
+entry can outlive its creep.
+
+To stop work under the rewrite before reconciliation, review the affected
+schedule and call `require('main').missions.cancelMissionSchedule(id)`.
+Then call `require('main').missions.cancelMission(runId)` for each active
+wave selected for retirement. The mission runtime removes its unused spawn
+requests and releases existing creeps when they settle at home. A spawn
+already in progress can finish. Re-export Memory and inspect again after
+release. A previous launch remains visible after its creep ownership and
+queue are empty, so the resumed legacy schedule still needs a reviewed
+wave number and due tick.
