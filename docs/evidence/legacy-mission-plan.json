@@ -1,0 +1,21 @@
+{
+  "scope": "Reviewed legacy plan import persists across native engine reload alongside flag-compiled plans",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 8,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "mission-plan",
+      "nativeSource": "22cda384cfa12f7d3ea70e9534df29373274a7ea",
+      "expectedStatus": "passed",
+      "bundleSha256": "d76cb976e8b47bcbf6218f63e26d0e49290af676940372aeaabd701d8158575a",
+      "rawFile": "docs/evidence/legacy-mission-plan-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "ad427da10e55e667920385062e0bb0a9e63bdcff73b9ff2eae5c3ffc98a973fc",
+      "uncompressedSha256": "8e4813311ee5be5101230a7a9ff4006ea97781c8256b76e53b81d20e6437249c"
+    }
+  ]
+}
