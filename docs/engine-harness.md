@@ -101,3 +101,24 @@ Latest clean a376519 passes all 222 native cases in 1358.47s. Reservation popula
 Latest clean39722c0 passes223 cases in 1487.75s. --remote-pipeline exercises1000 ticks of ordinary scouting/discovery/extraction/delivery/reservation and loaded withdrawal without seeded remote workers/leases. Evidence: remote-pipeline-qualification.md and evidence/remote-pipeline-native.json. The fixture supplies a developed home and prebuilt remote container; it is not full infrastructure payback or ED-43 performance evidence.
 
 --reservation-vision adds550 ticks of genuine sensor departure/re-entry, stale restart refusal, hostile observation and fresh-generation recovery. Five clean focused native regressions pass at83c0112; see evidence/reservation-vision-native.json. Registry224 was not rerun in full for this harness-only increment; production source matches the full223-case39722c0 baseline.
+
+## Bounded two-room production soak
+
+Build locally and run `node tools/engine/colony-soak.cjs` from the rewrite
+checkout. It runs 1,800 native ticks on two owned rooms using the production
+bundle, with mining, hauling, and energy-request configuration set once by
+the host. The fixture seeds energy and terrain at the start. It leaves
+production, deliveries, and replacements to the engine after that.
+
+The harness reloads code around ticks 600 and 1,200. Each reload writes a
+single Memory witness. All telemetry history stays on the host. The report
+records native CPU, host wall time, and serialized Memory on every tick,
+with bootstrap, early, late, and reload window summaries. It samples the
+live roster and confirmed delivery identities every 25 ticks. The run also
+checks that both rooms replace their initial miners and couriers, continue
+delivering after turnover, and keep durable key and creep-record counts
+within the fixture's bounds.
+
+The scenario covers a two-room owned economy. Remote campaigns, reactions,
+power harvesting, expansion and production-shard CPU budgets require their
+own qualification. This measurement contributes evidence to ED-43.
