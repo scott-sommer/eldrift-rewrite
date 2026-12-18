@@ -214,3 +214,28 @@ waves that became due during cutover, and irreversible world changes remain
 open. For this rehearsal, the rollback point ends before a wave fires or
 either controller loses an original actor. After that point, reconcile live
 actors and due work before attempting recovery.
+
+### Rollback after a wave may have fired
+
+Pause dispatch and export current Memory from the same world before inspecting
+the rollback package. Use the current absolute engine tick and the original
+cutover ID.
+
+```powershell
+node tools/memory/rollback-package.mjs inspect-missions artifacts/capture current-Memory.json 120 rollback-check
+```
+
+The inspection verifies the package hashes and matches the cutover receipt
+to the captured schedule records. It checks whether a wave launched, whether
+the captured or current due tick has arrived, and whether the current
+schedule still has its imported identity. A launched wave reports its run
+IDs where available. A changed or missing schedule, a due wave, or a launch
+returns `reconciliation-required`. A version-one receipt lacks schedule
+identities and requires manual review.
+
+Use `pending-waves-only` as evidence about the selected schedules. Before
+restoring, independently reconcile live actors, spawns, resource transfers,
+and other changes since capture. If a wave launched, use its reported run ID
+to reconcile spawned actors and queued work before resuming legacy scheduling.
+The rollback package is kept intact for this review. The inspection writes
+no files and leaves the world untouched.

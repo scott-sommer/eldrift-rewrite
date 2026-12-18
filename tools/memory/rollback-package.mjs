@@ -1,3 +1,4 @@
+import { assessMissionRollback } from './mission-rollback-check.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -41,6 +42,14 @@ function writePair(directory, contents, report) {
   writeFileSync(join(directory, 'rollback.json'), JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
 }
 
+function readCapture(directory) {
+  const expected = JSON.parse(readBounded(join(directory,'rollback.json'),4096).toString('utf8'));
+  const contents = readPair(files.map(([,name]) => join(directory,name)));
+  const report = manifest(expected.source,contents);
+  assert.deepEqual(report,expected,'Rollback snapshot or code differs from the capture manifest');
+  return { contents,report };
+}
+
 function main(args) {
   const [operation, a, b, c, d] = args;
   if (operation === 'capture' && args.length === 5) {
@@ -50,14 +59,17 @@ function main(args) {
     return report;
   }
   if (operation === 'restore' && args.length === 3) {
-    const expected = JSON.parse(readBounded(join(a, 'rollback.json'), 4096).toString('utf8'));
-    const contents = readPair(files.map(([, name]) => join(a, name)));
-    const report = manifest(expected.source, contents);
-    assert.deepEqual(report, expected, 'Rollback snapshot or code differs from the capture manifest');
+    const { contents,report } = readCapture(a);
     writePair(b, contents, report);
     return report;
   }
-  throw new Error('Usage: capture <source-sha> <Memory.json> <main.js> <new-directory> | restore <capture-directory> <new-directory>');
+  if (operation === 'inspect-missions' && args.length === 5) {
+    const { contents,report } = readCapture(a);
+    const current = JSON.parse(readBounded(b,10 * 1024 * 1024).toString('utf8'));
+    assert.match(c,/^(?:0|[1-9][0-9]*)$/,'Expected an absolute engine tick');
+    return assessMissionRollback(report,JSON.parse(contents.memory.toString("utf8")),current,Number(c),d);
+  }
+  throw new Error('Usage: capture <source-sha> <Memory.json> <main.js> <new-directory> | restore <capture-directory> <new-directory> | inspect-missions <capture-directory> <current-Memory.json> <tick> <cutover-id>');
 }
 
 try { console.log(JSON.stringify(main(process.argv.slice(2)), null, 2)); }

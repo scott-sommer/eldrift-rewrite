@@ -24,7 +24,7 @@ module.exports.loop = function () {
     commands.setUp();
     Game.createMissionPlan(route);
     Game.spawnMission(route,squad,{ rooms: [home],priority: 20,boostLevel: 0 });
-    Game.scheduleAttack(100,route,'rollback-wave',20,[home],0,50);
+    Game.scheduleAttack(__ROLLBACK_WAVE_DELAY__,route,'rollback-wave',20,[home],0,50);
     Memory.__rollbackSentinel = { preserve: ['legacy',0,false] };
   }
   mission.runMissions();

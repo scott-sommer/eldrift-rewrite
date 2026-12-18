@@ -31,7 +31,8 @@ export function createLegacyMissionCutover(state: StatePort) {
     };
     const result = stagePlanFamily(staged,input);
     if (result.status !== 'ready') return result;
-    entries.set(key,{ owner: 'missions',version: 1,data: manifest });
+    entries.set(key,{ owner: 'missions',version: 2,data: { manifest,
+      schedules: result.schedules.map(({ id,generation,wave,nextAt,interval }) => ({ id,generation,wave,nextAt,interval })) } });
     return { ...result,entries,stagedCharacters: JSON.stringify(Object.fromEntries(entries)).length };
   }
 
@@ -142,5 +143,8 @@ function validEntries(entries: { id: string }[]): boolean {
 
 function matchesReceipt(value: unknown,manifest: string): boolean {
   const receipt = value as Envelope | undefined;
-  return !!receipt && receipt.owner === 'missions' && receipt.version === 1 && receipt.data === manifest;
+  if (receipt?.owner !== 'missions') return false;
+  if (receipt.version === 1) return receipt.data === manifest;
+  const data = receipt.data as { manifest?: unknown } | undefined;
+  return receipt.version === 2 && data?.manifest === manifest;
 }

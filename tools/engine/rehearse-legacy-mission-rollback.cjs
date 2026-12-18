@@ -8,9 +8,11 @@ const { provenance,sampleTick } = require('./report.cjs');
 const { replaceCode,packageCommand } = require('./rollback-io.cjs');
 
 const root = join(__dirname,'../..');
-const [legacyPath,bundlePath = 'dist/main.js'] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const waveFired = args.includes('--wave-fired');
+const [legacyPath,bundlePath = 'dist/main.js'] = args.filter(arg => arg !== '--wave-fired');
 const oldSource = 'f2bbf7e8c44addc7c426abb5458e393c9502ff5f';
-assert.ok(legacyPath,'Usage: rehearse-legacy-mission-rollback.cjs <legacy-checkout> [candidate-bundle]');
+assert.ok(legacyPath,'Usage: rehearse-legacy-mission-rollback.cjs <legacy-checkout> [candidate-bundle] [--wave-fired]');
 const candidate = readFileSync(resolve(bundlePath),'utf8');
 const directory = mkdtempSync(join(root,'artifacts/legacy-mission-rollback-'));
 const server = new ScreepsServer({ path: directory,logdir: join(directory,'logs'),port: 32147 });
@@ -40,7 +42,8 @@ async function legacyBundle() {
     },
   };
   const result = await build({ entryPoints: [join(__dirname,'legacy-mission-rollback-driver.cjs')],
-    bundle: true,format: 'cjs',platform: 'neutral',target: 'es2022',write: false,plugins: [pinnedModules] });
+    bundle: true,format: 'cjs',platform: 'neutral',target: 'es2022',write: false,plugins: [pinnedModules],
+    define: { __ROLLBACK_WAVE_DELAY__: waveFired ? '6' : '100' } });
   return result.outputFiles[0].text;
 }
 
@@ -121,12 +124,25 @@ async function run() {
   const captured = capture(serialized,originalPath);
   const timestamp = Date.now();
   await replaceCode(storage,bot,candidateWithImport(snapshot),timestamp);
-  await tick('rewrite',5);
-  const forward = JSON.parse(await bot.memory);
+  await tick('rewrite',waveFired ? 10 : 5);
+  const currentMemory = await bot.memory;
+  const forward = JSON.parse(currentMemory);
   assertForward(forward,snapshot);
   const after = await squad(storage,bot);
   assertWorldIdentity(after,before);
   assert.ok(after.every((unit,index) => unit.x > before[index].x));
+  const currentPath = join(directory,'current-Memory.json');
+  writeFileSync(currentPath,currentMemory);
+  report.waveCheck = packageCommand('inspect-missions',captured,currentPath,
+    String(await server.world.gameTime),'rollback-check');
+  if (waveFired) {
+    assert.equal(report.waveCheck.status,'reconciliation-required');
+    assert.deepEqual(report.waveCheck.schedules,[{ id: 'rollback-wave',status: 'wave-launched',
+      runs: ['rollback-wave_0'],lastRun: 'rollback-wave_0',currentWave: 1,currentDue: snapshot.missionSchedules['rollback-wave'].targetTime+50 }]);
+    report.observed = { before,after,cutoverResult: forward.__cutoverResult,restoreAttempted: false };
+    return;
+  }
+  assert.equal(report.waveCheck.status,'pending-waves-only');
   const recovered = join(directory,'restore');
   assert.deepEqual(packageCommand('restore',captured,recovered),report.package);
   const recoveredMemory = readFileSync(join(recovered,'Memory.json'),'utf8');
@@ -152,7 +168,11 @@ function assertForward(forward,snapshot) {
   const records = forward.eldrift.records;
   assert.equal(records['missions/runs'].data[0].progress.phase,'0');
   assert.deepEqual(records['missions/runs'].data[0].roster.map(member => member.legacyUnit.name).sort(),['rollback-demolition','rollback-healer']);
-  assert.equal(records['missions/schedules'].data.items[0].nextAt,snapshot.missionSchedules['rollback-wave'].targetTime);
+  const schedule = records['missions/schedules'].data.items[0];
+  if (waveFired) {
+    assert.equal(schedule.wave,1);
+    assert.equal(schedule.lastRun,'rollback-wave_0');
+  } else assert.equal(schedule.nextAt,snapshot.missionSchedules['rollback-wave'].targetTime);
   assert.equal(forward.creeps['rollback-demolition'].population.owner,'mission-run:rollback-squad:0');
   assert.deepEqual(forward.missions,snapshot.missions);
   assert.deepEqual(forward.missionSchedules,snapshot.missionSchedules);
