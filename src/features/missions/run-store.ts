@@ -27,6 +27,14 @@ export function createMissionRunStore(state: StatePort) {
     checkpoint(id: string,expected: string,progress: ExecutionState,status: RunStatus,failure?: string,hunt?: HuntCursor,siege?: string,escort?: EscortCursor) {
       return change(id,item => item.progress.phase === expected ? { ...item,progress,status,...(failure ? { failure } : {}),...(hunt ? { hunt } : {}),...(siege === undefined ? {} : { siege }),...(escort ? { escort } : {}) } : item);
     },
+    settleLegacyAdoption(id: string,adopted: boolean) {
+      return change(id,item => {
+        if (!item.legacyPending) return item;
+        const next = { ...item };
+        delete next.legacyPending;
+        return adopted ? next : { ...next,status: 'failed',failure: 'legacy-roster-changed' };
+      });
+    },
     cancel(id: string) { return change(id,item => ({ ...item,status: 'cancelled' })); },
     forget(id: string) {
       return updateState(state,key,schema,current => {

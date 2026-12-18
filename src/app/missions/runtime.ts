@@ -1,3 +1,4 @@
+import { adoptLegacyMissionUnits } from './legacy-roster';
 import { createPatrolRoutes } from '../../features/defense/patrol-routes';
 import { readPatrolMarkers } from '../defense/patrol-operator';
 import type { SpawnRequest } from '../../capabilities/spawning/request';
@@ -27,8 +28,8 @@ export function createNativeMissions(state: StatePort,getDispatch: () => Dispatc
   let wanted = new Map<string,string>(),checked = -1;
   const feature: EmpireFeature = { id: 'mission-runs',scope: 'empire',urgency: 'urgent',interval: 1,run({ rooms }) {
     launchScheduled();
-    const pending = runs.read().filter(run => run.status === 'active');
     const units = missionCreeps();
+    const pending = runs.read().filter(run => run.status === 'active' && reconcileAdoption(run,units));
     if (!pending.length && !units.size && !wanted.size && checked >= 0 && Game.time % 25 !== 0) return;
     const dispatch = getDispatch();
     const boosts = boostGate(units);
@@ -40,6 +41,12 @@ export function createNativeMissions(state: StatePort,getDispatch: () => Dispatc
     boosts.settle(active);
     releaseRetired(dispatch,units,active,boosts);
   } };
+  function reconcileAdoption(run: MissionRun,units: Map<string,Creep>): boolean {
+    if (!run.legacyPending) return true;
+    const adopted = adoptLegacyMissionUnits(run,units);
+    return runs.settleLegacyAdoption(run.id,adopted) && adopted;
+  }
+
   function advance(run: MissionRun,units: ReadonlyMap<string,Creep>,dispatch: Dispatch,rooms: Parameters<EmpireFeature['run']>[0]['rooms'],boosts: BoostGate): boolean {
     const members = run.roster.flatMap(({ role },index) => {
       const unit = units.get(missionUnitOwner(run.id,index));

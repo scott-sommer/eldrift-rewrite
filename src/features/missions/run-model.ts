@@ -13,11 +13,12 @@ import type { MissionRole } from './formations';
 export const missionPrefix = 'mission-run:';
 export const missionUnitOwner = (id: string,index: number) => missionPrefix + id + ':' + index;
 
-export interface MissionMember { home: string; role: MissionRole }
+export interface MissionMember { home: string; role: MissionRole; legacyUnit?: { name: string; id: string } }
 export type RunStatus = 'active' | 'completed' | 'cancelled' | 'expired' | 'failed';
 export interface EscortCursor { revision: string; index: number }
 export interface MissionRun {
   id: string; plan: MissionPlan; priority: number; roster: MissionMember[];
+  legacyPending?: true;
   status: RunStatus; progress: ExecutionState; signText?: string; failure?: string; hunt?: HuntCursor; siege?: string; boost?: MissionBoostPolicy; escort?: EscortCursor; origin?: ScheduleOrigin;
 }
 
@@ -45,8 +46,12 @@ function validSiege(run: MissionRun): boolean {
 }
 
 function validRunMetadata(run: MissionRun): boolean {
-  return validRunOrigin(run.origin) && (run.boost === undefined || validMissionBoost(run.boost)) && (run.signText === undefined || validSignText(run.signText))
+  return validPendingAdoption(run) && validRunOrigin(run.origin) && (run.boost === undefined || validMissionBoost(run.boost)) && (run.signText === undefined || validSignText(run.signText))
     && (run.failure === undefined || typeof run.failure === 'string' && run.failure.length <= 128);
+}
+
+function validPendingAdoption(run: MissionRun): boolean {
+  return run.legacyPending === undefined || run.legacyPending === true && run.roster.every(member => !!member.legacyUnit);
 }
 
 function validRunOrigin(origin: ScheduleOrigin | undefined): boolean {
@@ -63,7 +68,21 @@ function validHuntCursor(run: MissionRun): boolean {
 
 function validRoster(roster: MissionMember[]): boolean {
   return Array.isArray(roster) && roster.length > 0 && roster.length <= 16
-    && roster.every(member => member && room(member.home) && ['D','H','M','R','S','C','K','T','L'].includes(member.role));
+    && roster.every(validMember) && uniqueLegacyUnits(roster);
+}
+
+function validMember(member: MissionMember): boolean {
+  return !!member && room(member.home) && ['D','H','M','R','S','C','K','T','L'].includes(member.role)
+    && (member.legacyUnit === undefined || validLegacyUnit(member.legacyUnit));
+}
+
+function validLegacyUnit(unit: NonNullable<MissionMember['legacyUnit']>): boolean {
+  return !!unit && [unit.id,unit.name].every(value => typeof value === 'string' && value.length > 0 && value.length <= 100);
+}
+
+function uniqueLegacyUnits(roster: MissionMember[]): boolean {
+  const units = roster.flatMap(member => member.legacyUnit ? [member.legacyUnit] : []);
+  return new Set(units.map(unit => unit.name)).size === units.length && new Set(units.map(unit => unit.id)).size === units.length;
 }
 
 function validProgress(progress: ExecutionState,length: number): boolean {

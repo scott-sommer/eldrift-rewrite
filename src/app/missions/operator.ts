@@ -1,3 +1,4 @@
+import { createLegacyRunImport } from './legacy-run';
 import { convertLegacyMissionPlan } from '../../features/missions/legacy-plan';
 import { createMissionScheduleOperator } from './schedule-operator';
 import { createEscortOperator } from './escort-operator';
@@ -14,6 +15,7 @@ export function createMissionOperator(state: StatePort) {
   const plans = createMissionPlanStore(state), runs = createMissionRunStore(state);
   return {
     ...createMissionScheduleOperator(state),
+    ...createLegacyRunImport(state),
     inspectPlans: plans.read,
     previewLegacyPlan: convertLegacyMissionPlan,
     importLegacyPlan(id: string,value: unknown) {

@@ -7,6 +7,12 @@ async function seedMissionRun(server,bot) {
     await server.world.addRoomObject('W0N1','extension',x,31,{ user: bot.id,
       store: { energy: 50 },storeCapacityResource: { energy: 50 },hits: 1000,hitsMax: 1000 });
   }
+  for (const [index,part] of ['work','heal'].entries()) {
+    await server.world.addRoomObject('W0N1','creep',12,22+index,{
+      user: bot.id,name: 'legacy-member-' + index,body: [part,'move'].map(type => ({ type,hits: 100 })),
+      store: {},storeCapacity: 0,hits: 200,hitsMax: 200,spawning: false,fatigue: 0,ageTime: 1500,
+    });
+  }
   await server.driver.activateRoom(['W0N1','E0N1']);
 }
 
@@ -30,6 +36,14 @@ function verifyMissionRun(memory,evidence) {
   }
   assert.ok(rows.some(row => row.units.some(unit => unit.owner === 'mission-run:alpha:0' && unit.room === 'E0N1' && unit.x === 10 && unit.y === 24)
     && row.units.some(unit => unit.owner === 'mission-run:alpha:1' && unit.room === 'E0N1' && unit.x === 10 && unit.y === 25)));
+  assert.deepEqual(run.adoption,['review-roster','started','duplicate-id']);
+  const adopted = rows.filter(row => row.adopted);
+  assert.ok(adopted.length > 0 && adopted.every(row => row.adopted.phase === '1'));
+  for (const tick of [3,evidence.missionRunReload+1]) {
+    const row = rows.find(item => item.tick === tick);
+    assert.deepEqual(row.adoptedUnits,['legacy-member-0','legacy-member-1']);
+  }
+  assert.equal(last.adopted.status,'completed');
   assert.equal(run.beta,'started');
   assert.equal(run.cancelled,true);
   assert.deepEqual(last.runs,[{ id: 'alpha',status: 'completed',phase: '1' },{ id: 'beta',status: 'cancelled',phase: '1' }]);

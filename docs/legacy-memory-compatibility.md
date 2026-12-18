@@ -142,3 +142,27 @@ one-shots. Zero or missing recurrence needs review because the legacy
 scheduler would keep trying the same run ID. Preserve the original backup
 and perform cutover with the legacy scheduler stopped. Active mission
 migration remains separate.
+
+### Active legacy runs
+
+Stop the legacy scheduler and retain the original Memory backup. From the
+same snapshot, pass the mission key, its Memory.missions record and the
+referenced Memory.missionPlans record to
+`require('main').missions.previewLegacyRun(id, record, plan, options)`.
+The options object can specify the rewritten priority, lifetime, and boost
+policy for future replacements. The active record did not persist those
+options. Review the saved phase and each creep's assigned roster slot.
+
+Use `require('main').missions.importLegacyRun(id, record, plan, options)`
+to publish the run. The mission runtime adopts the original creep identities
+before recruiting, using their live IDs, legacy mission tags, roles and homes.
+Compare both schedulers' wave IDs before resuming saved schedules.
+
+The importer requires a complete live, unclaimed roster and an in-progress
+attack run. Rally, Portal and untargeted Form can resume directly. Missing
+creeps, unfinished boost work, custom run criteria, and stages with
+unmapped train, hunt, or siege progress require review. The original backup
+remains the source for those records and for rollback.
+
+If the live roster changes before adoption, the imported run fails with
+`legacy-roster-changed` before the runtime recruits replacements.
