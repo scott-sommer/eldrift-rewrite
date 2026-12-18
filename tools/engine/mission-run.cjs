@@ -36,7 +36,11 @@ function verifyMissionRun(memory,evidence) {
   }
   assert.ok(rows.some(row => row.units.some(unit => unit.owner === 'mission-run:alpha:0' && unit.room === 'E0N1' && unit.x === 10 && unit.y === 24)
     && row.units.some(unit => unit.owner === 'mission-run:alpha:1' && unit.room === 'E0N1' && unit.x === 10 && unit.y === 25)));
-  assert.deepEqual(run.adoption,['review-roster','started','duplicate-id']);
+  assert.deepEqual(run.adoption,['review','no-partial-plan','ready','imported','existing']);
+  assert.equal(run.cutover.id,'legacy-wave');
+  assert.equal(run.cutover.status,'waiting');
+  assert.equal(run.cutover.wave,4);
+  assert.equal(run.cutover.nextAt,500);
   const adopted = rows.filter(row => row.adopted);
   assert.ok(adopted.length > 0 && adopted.every(row => row.adopted.phase === '1'));
   for (const tick of [3,evidence.missionRunReload+1]) {

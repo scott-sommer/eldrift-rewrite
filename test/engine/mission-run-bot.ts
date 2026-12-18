@@ -1,7 +1,7 @@
 import { loop as botLoop,missions } from '../../src/main';
 
 const legacyNames = ['legacy-member-0','legacy-member-1'];
-interface Report { adoption?: string[]; intake?: string[]; beta?: string; cancelled?: boolean; rows: unknown[] }
+interface Report { adoption?: string[]; cutover?: unknown; intake?: string[]; beta?: string; cancelled?: boolean; rows: unknown[] }
 
 export function loop() {
   const memory = Memory as Memory & { missionRunReport?: Report };
@@ -16,6 +16,7 @@ export function loop() {
   if (Game.time === 1) seedLegacyTags();
   botLoop();
   if (Game.time === 2) report.adoption = importLegacy();
+  report.cutover = missions.inspectMissionSchedules().find(schedule => schedule.id === 'legacy-wave');
   const console = Game as Game & { spawnMission: typeof missions.spawnMission };
   const options = { rooms: ['W0N1'],lifetime: 1000 };
   if (Game.time === 2) report.intake = [
@@ -58,9 +59,18 @@ function importLegacy() {
     { type: 1,options: { pos: form,formationIndex: 0 },passCriteria: { type: 2,options: { pos: form } } },
   ] };
   const source = { id: 'legacy-run',missionPlanId: 'legacy-plan',state: 1,type: 1,stageIndex: 1,spawnRooms: ['W0N1'],creepIds: legacyNames };
+  const manifest = {
+    id: 'legacy-family',source: 'f2bbf7e8c44addc7c426abb5458e393c9502ff5f',memorySha256: 'a'.repeat(64),
+    plan: { id: 'legacy-plan',record: plan },
+    runs: [{ id: source.id,record: source,options: {} }],
+    schedules: [{ id: 'legacy-wave',record: { missionPlan: 'legacy-plan',targetTime: 500,recurring: 25,wave: 4,
+      options: { rooms: ['W0N1'] } } }],
+  };
   return [
-    missions.importLegacyRun(source.id,{ ...source,creepIds: [legacyNames[0]] },plan,{}).status,
-    missions.importLegacyRun(source.id,source,plan,{}).status,
-    missions.importLegacyRun(source.id,source,plan,{}).status,
+    missions.importLegacyCutover({ ...manifest,schedules: [{ id: 'legacy-wave',record: {} }] }).status,
+    missions.inspectPlans().some(item => item.id === 'legacy-plan') ? 'partial-plan' : 'no-partial-plan',
+    missions.previewLegacyCutover(manifest).status,
+    missions.importLegacyCutover(manifest).status,
+    missions.importLegacyCutover(manifest).status,
   ];
 }

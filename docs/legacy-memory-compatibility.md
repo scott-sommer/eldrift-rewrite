@@ -166,3 +166,24 @@ remains the source for those records and for rollback.
 
 If the live roster changes before adoption, the imported run fails with
 `legacy-roster-changed` before the runtime recruits replacements.
+
+### Linked cutover
+
+Use `require('main').missions.previewLegacyCutover(manifest)` to validate a
+saved plan and its associated runs and schedules together. The manifest
+contains an operator-selected `id`, the exact legacy commit in `source`,
+the captured Memory SHA-256 in `memorySha256`, one `plan` with its
+`id` and raw `record`, and arrays of selected `runs` and `schedules`.
+Run entries use `id`, `record` and `options`; schedule entries use
+`id`, `record` and an optional reviewed `confirmedTick`. Prepare the
+manifest from the saved snapshot and verify its hashes outside the game.
+
+Use `require('main').missions.importLegacyCutover(manifest)` to revalidate
+and publish the approved selection. The plan, run records, schedules and
+receipt become visible together. Refusing any record leaves the entire
+selection unpublished. An identical JSON manifest replays as existing.
+Changing the manifest under the same ID is a conflict. The command accepts
+up to eight runs and eight schedules per plan and a 65,536-character
+serialized manifest. The preview reports the serialized character count of
+the staged envelopes, including the receipt. The receipt records operator-supplied provenance and
+does not replace the original snapshot or the rollback package.

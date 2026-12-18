@@ -37,6 +37,16 @@ export function createMemoryPort(memory: () => MemoryRoot): RemovableStatePort {
       if (!record || typeof record !== 'object' || !('owner' in record) || record.owner !== owner) throw new Error('State deletion owner mismatch');
       delete records[key];
     },
+    writeBatch(entries) {
+      if (!entries.size) return;
+      const root = memory();
+      const next = { ...existingStore(root)?.records };
+      for (const [key,envelope] of entries) {
+        validKey(key);
+        next[key] = copyPlain(envelope);
+      }
+      root.eldrift = { format: 1,records: next };
+    },
     write: writeValidated,
     writeValidated,
   };

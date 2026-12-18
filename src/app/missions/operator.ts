@@ -1,3 +1,4 @@
+import { createLegacyMissionCutover } from './legacy-cutover';
 import { createLegacyRunImport } from './legacy-run';
 import { convertLegacyMissionPlan } from '../../features/missions/legacy-plan';
 import { createMissionScheduleOperator } from './schedule-operator';
@@ -16,6 +17,7 @@ export function createMissionOperator(state: StatePort) {
   return {
     ...createMissionScheduleOperator(state),
     ...createLegacyRunImport(state),
+    ...createLegacyMissionCutover(state),
     inspectPlans: plans.read,
     previewLegacyPlan: convertLegacyMissionPlan,
     importLegacyPlan(id: string,value: unknown) {

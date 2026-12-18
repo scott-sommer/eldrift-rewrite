@@ -16,6 +16,8 @@ export interface StatePort {
   readonly detachedReads?: true;
   read(key: string): unknown;
   write(key: string, value: Envelope): void;
+  /** Commit all validated envelopes with one publication, or leave the port unchanged. */
+  writeBatch?(entries: ReadonlyMap<string,Envelope>): void;
   /** Detach and validate the snapshot before publishing it. A validation error must perform no write. */
   writeValidated?(key: string,value: Envelope,validate: (snapshot: Envelope) => void): void;
 }
