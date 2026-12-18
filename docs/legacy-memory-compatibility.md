@@ -122,3 +122,23 @@ stage by zero-based index. Custom ranges or criteria, opaque object IDs,
 unknown formations and missing stage records require operator review.
 Importing a plan leaves active runs and schedules untouched. Legacy runs and
 scheduled waves still require a separate migration and cutover rehearsal.
+
+### Saved mission schedules
+
+After reconciling the corresponding saved plan and any active legacy waves,
+pass the schedule record and its original key to
+`require('main').missions.previewLegacySchedule(id, record)`. Review the
+plan snapshot, roster, absolute due tick, interval and next wave number.
+Save the reviewed schedule with
+`require('main').missions.importLegacySchedule(id, record)`. The scheduler
+will launch an imported schedule when it is due. A schedule ID already
+present in the rewrite must be reconciled before import.
+
+An overdue or currently due record returns `review-due-tick`. After
+confirming that the wave is still needed, pass an explicit future absolute
+tick as the third argument to both commands. Import keeps the next wave
+number and recurring interval. Negative legacy recurrence values become
+one-shots. Zero or missing recurrence needs review because the legacy
+scheduler would keep trying the same run ID. Preserve the original backup
+and perform cutover with the legacy scheduler stopped. Active mission
+migration remains separate.

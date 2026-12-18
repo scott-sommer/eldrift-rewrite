@@ -1,3 +1,4 @@
+import { createLegacyScheduleImport } from './legacy-schedule';
 import type { StatePort } from '../../persistence/versioned-state';
 import { validMissionId } from '../../features/missions/plan';
 import { createMissionPlanStore } from '../../features/missions/plan-store';
@@ -16,6 +17,7 @@ export function createMissionScheduleOperator(state: StatePort) {
     return schedules.add({ id,nextAt: Game.time+delay,interval,template: launch.run });
   }
   return {
+    ...createLegacyScheduleImport(state),
     scheduleMission,
     scheduleAttack(delay: number,planId: string,id: string,priority: number,rooms: string[],boostLevel = 0,recurring = -1) {
       return scheduleMission(delay,planId,id,{ priority,rooms,boostLevel },recurring === -1 ? 0 : recurring);

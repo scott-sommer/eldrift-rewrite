@@ -20,10 +20,10 @@ const schema: StateSchema<ScheduleState> = {
 export function createMissionScheduleStore(state: StatePort) {
   return {
     read: () => peekState(state,key,schema)?.items ?? [],
-    add(draft: ScheduleDraft) {
+    add(draft: ScheduleDraft,wave = 0) {
       return updateState(state,key,schema,current => {
         if (current.items.some(item => item.id === draft.id)) return { result: 'duplicate-id' };
-        const schedule: MissionSchedule = { ...draft,generation: current.generation+1,wave: 0,retryAt: 0,status: 'waiting' };
+        const schedule: MissionSchedule = { ...draft,generation: current.generation+1,wave,retryAt: 0,status: 'waiting' };
         if (!validSchedule(schedule)) return { result: 'invalid' };
         if (current.items.length >= 32) return { result: 'capacity' };
         return { result: 'scheduled',data: { generation: schedule.generation,items: [...current.items,schedule] } };

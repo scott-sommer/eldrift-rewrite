@@ -1,3 +1,5 @@
+import { createMissionScheduleOperator } from '../../src/app/missions/schedule-operator';
+import { createMissionPlanStore } from '../../src/features/missions/plan-store';
 import { afterEach,expect,test,vi } from 'vitest';
 import { createMissionScheduler } from '../../src/app/missions/schedule-runtime';
 import { createMemoryPort } from '../../src/adapters/screeps/memory';
@@ -61,4 +63,24 @@ test('capacity pressure removes only an older released recurring wave', () => {
   expect(runs.read().some(run => run.id === 'routine_0')).toBe(false);
   expect(runs.read().some(run => run.id === 'routine_1')).toBe(true);
   expect(runs.read().some(run => run.id === 'routine_2')).toBe(true);
+});
+
+test('a past legacy schedule needs a reviewed future tick and keeps its one-shot identity', () => {
+  const { game,port,runs,schedules,template } = fixture();
+  createMissionPlanStore(port).save(template.plan);
+  const operator = createMissionScheduleOperator(port);
+  const legacy = { missionPlan: template.plan.id,targetTime: 9,options: { rooms: ['W0N1'],priority: 40 },recurring: -1 };
+  expect(operator.importLegacySchedule('saved',legacy)).toEqual({ status: 'review-due-tick',originalTick: 9 });
+  expect(operator.importLegacySchedule('saved',{ ...legacy,recurring: 0 },12).status).toBe('invalid-legacy-schedule');
+  expect(operator.previewLegacySchedule('saved',legacy,12)).toMatchObject({
+    status: 'ready',originalTick: 9,wave: 0,draft: { nextAt: 12,interval: 0 },
+  });
+  expect(schedules.read()).toHaveLength(1);
+  expect(operator.importLegacySchedule('saved',legacy,12).status).toBe('scheduled');
+  createMissionScheduler(port)();
+  expect(runs.read().some(run => run.id === 'saved')).toBe(false);
+  game.time = 12;
+  createMissionScheduler(port)();
+  expect(runs.read().find(run => run.id === 'saved')).toMatchObject({ priority: 40,origin: { wave: 0 } });
+  expect(schedules.read().find(schedule => schedule.id === 'saved')).toMatchObject({ status: 'launched',lastRun: 'saved' });
 });
