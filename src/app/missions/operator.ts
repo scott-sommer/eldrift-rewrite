@@ -1,3 +1,4 @@
+import { convertLegacyMissionPlan } from '../../features/missions/legacy-plan';
 import { createMissionScheduleOperator } from './schedule-operator';
 import { createEscortOperator } from './escort-operator';
 import { movementPosition } from '../../adapters/screeps/movement-traffic';
@@ -14,6 +15,12 @@ export function createMissionOperator(state: StatePort) {
   return {
     ...createMissionScheduleOperator(state),
     inspectPlans: plans.read,
+    previewLegacyPlan: convertLegacyMissionPlan,
+    importLegacyPlan(id: string,value: unknown) {
+      const result = convertLegacyMissionPlan(id,value);
+      if (result.status !== 'ready') return result;
+      return { status: plans.save(result.plan,false),plan: result.plan };
+    },
     spawnTnT: createEscortOperator(state),
     inspectRuns: runs.read,
     cancelMission: runs.cancel,

@@ -105,3 +105,20 @@ The preview is read-only. Application checks the same flag names and positions a
 The 24-tick private scenario on 66deb53 kept the empire default disabled and enabled the specialist runtime only through the migrated room override. It recorded 6,846 controller progress, renewal and 42 boosted WORK parts with reloads at ticks 7 and 15. The ordinary Upgrade Room control also passed. [Native evidence](evidence/legacy-upgrade-flag.json).
 
 The [terminal send import](terminal-sends.md#legacy-console-and-queued-sends) keeps legacy Memory unchanged and records a durable import marker. The private fixture verifies a changed snapshot refusal and idempotence through reload, completion and order removal.
+
+### Saved mission plans
+
+Keep the original Memory backup. From the Screeps console, pass a saved
+record from that backup to
+`require('main').missions.previewLegacyPlan(id, record)`. A ready result
+includes the rewritten plan for inspection. Use
+`require('main').missions.importLegacyPlan(id, record)` to save it after
+review. Repeat imports return an existing result for identical plans or a
+conflict for a different plan using the same ID.
+
+The converter understands the six persisted stage types in the baseline and
+checks their completion criteria. Review results identify the first affected
+stage by zero-based index. Custom ranges or criteria, opaque object IDs,
+unknown formations and missing stage records require operator review.
+Importing a plan leaves active runs and schedules untouched. Legacy runs and
+scheduled waves still require a separate migration and cutover rehearsal.

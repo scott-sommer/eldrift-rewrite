@@ -7,8 +7,12 @@ function verifyMissionPlan(memory,evidence) {
   assert.ok(evidence.missionPlanReload);
   assert.deepEqual(run.results,['saved','existing','invalid']);
   assert.deepEqual(run.flags,[]);
-  assert.equal(run.plans.length,1);
-  const plan = run.plans[0];
+  assert.equal(run.imported,'saved');
+  assert.equal(run.plans.length,2);
+  assert.deepEqual(run.plans.find(plan => plan.id === 'imported'),{
+    id: 'imported',stages: [{ kind: 'Rally',position: { room: 'W0N1',x: 20,y: 22 } }],
+  });
+  const plan = run.plans.find(plan => plan.id === 'local');
   assert.equal(plan.id,'local');
   assert.deepEqual(plan.stages.map(stage => stage.kind),['Rally','Form','Train','Portal','Claim','Hunt','Sign']);
   assert.equal(plan.stages[1].formation,'dh');
