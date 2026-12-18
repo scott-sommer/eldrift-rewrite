@@ -29,7 +29,7 @@ function verifyCargoDeath(memory) {
   assert.equal(incident.tick, incident.attempt.tick + 2);
   assert.equal(incident.cargo, null);
   assert.equal(records['logistics-attempts/' + retired[0].unit], undefined);
-  assert.deepEqual(records['tasks/a-hauler'].data.queue, []);
+  assert.equal(records['tasks/a-hauler'], undefined);
   assert.deepEqual(records['tasks/z-hauler'].data.queue, []);
   assert.deepEqual(records['quantity-reservations/empire'].data.claims, []);
 }

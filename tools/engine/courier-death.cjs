@@ -12,7 +12,7 @@ async function courierDeathWorld(server, bot) {
 function verifyCourierDeath(memory) {
   assert.deepEqual(memory.courierDeath, [[50, 0, 0, 1], [50, 0, 0, 0], [0, 50, 0, 0], [0, 0, 50, 0]]);
   const records = memory.eldrift.records;
-  assert.deepEqual(records['tasks/a-hauler'].data.queue, []);
+  assert.equal(records['tasks/a-hauler'], undefined);
   assert.deepEqual(records['tasks/z-hauler'].data.queue, []);
   assert.deepEqual(records['quantity-reservations/empire'].data.claims, []);
   assert.equal(records['logistics-requests/W0N1'].data.records.length, 1);
