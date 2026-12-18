@@ -1,0 +1,21 @@
+{
+  "scope": "Legacy recurring schedule import, duplicate and overdue refusal, preserved waves 7 through 10 across native engine reload",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 6,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "mission-schedule",
+      "nativeSource": "7486610aa58f65e0fe00e73cf1f695ef24a1186e",
+      "expectedStatus": "passed",
+      "bundleSha256": "a52ccae6b013bc08bf3ecec914efc76d894f8b857a5754645453e314e963f7aa",
+      "rawFile": "docs/evidence/legacy-mission-schedule-native.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "db12f4eb7530862addd0462041003ab2c5c35cc9b606b351ae6b415ba3494380",
+      "uncompressedSha256": "c9339198e71b9189dc9731cffb0c061ff43723214db709e169031f63708dd085"
+    }
+  ]
+}
