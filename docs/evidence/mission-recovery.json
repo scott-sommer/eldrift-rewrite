@@ -1,0 +1,32 @@
+{
+  "issue": "ED-44",
+  "scope": "Retire a fired rewrite wave, load a derived legacy recovery package, and observe only the next due wave under the actual legacy scheduler; exact pending rollback control",
+  "localChecks": {
+    "smoke": 78,
+    "targeted": 10,
+    "tooling": 9,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "legacy-mission-recovery-fired",
+      "nativeSource": "47ea33d683bad7b997df467cfdade6c087a9a959",
+      "expectedStatus": "passed",
+      "bundleSha256": "73673e0c200c3a984fd7dd19e3a6329af5af2f5a1a1a0a60842532fcbea4d570",
+      "rawFile": "docs/evidence/mission-recovery-fired.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "3fdda5c0d42491b73dfce70850ca2a6bb6a665ec76de9963371e3ec6ff4ef065",
+      "uncompressedSha256": "caea2b6702850b2f335df9ca06cb915cb7bd1b88b486d9bbec187daa70264708"
+    },
+    {
+      "scenario": "legacy-mission-recovery-pending",
+      "nativeSource": "47ea33d683bad7b997df467cfdade6c087a9a959",
+      "expectedStatus": "passed",
+      "bundleSha256": "73673e0c200c3a984fd7dd19e3a6329af5af2f5a1a1a0a60842532fcbea4d570",
+      "rawFile": "docs/evidence/mission-recovery-pending.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "6167c4d1f45a6e439fd8aebc2d48ae6ea4d8349311985f64561583811e87200f",
+      "uncompressedSha256": "e2ad39db5025d4d50c9eedc24f95f2e5bc1b8bb92e815ac07391ee95c1758ecd"
+    }
+  ]
+}
