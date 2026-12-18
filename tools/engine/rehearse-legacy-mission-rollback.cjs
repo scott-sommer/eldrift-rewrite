@@ -38,13 +38,18 @@ async function legacyBundle() {
     setup(plugin) {
       plugin.onResolve({ filter: /^[\w.]+$/ },args => tree.includes(args.path + '.js')
         ? { path: args.path + '.js',namespace: 'legacy' } : undefined);
-      plugin.onLoad({ filter: /\.js$/,namespace: 'legacy' },args => ({ contents: git('show',oldSource + ':' + args.path),loader: 'js' }));
+      plugin.onLoad({ filter: /\.js$/,namespace: 'legacy' },args => ({ contents: legacyModule(args.path),loader: 'js' }));
     },
   };
   const result = await build({ entryPoints: [join(__dirname,'legacy-mission-rollback-driver.cjs')],
     bundle: true,format: 'cjs',platform: 'neutral',target: 'es2022',write: false,plugins: [pinnedModules],
     define: { __ROLLBACK_WAVE_DELAY__: waveFired ? '6' : '100' } });
   return result.outputFiles[0].text;
+}
+
+function legacyModule(path) {
+  const contents = git('show',oldSource + ':' + path);
+  return path === 'controller.js' ? contents + '\nmodule.exports.evaluateScheduledAttacksForRehearsal = evaluateScheduledAttacks;\n' : contents;
 }
 
 function git(...args) {
@@ -148,7 +153,8 @@ async function run() {
     assert.equal(wave.currentWave,1);
     assert.equal(wave.currentDue,snapshot.missionSchedules['rollback-wave'].targetTime+50);
     const quiesced = await quiesceFiredWave(storage,bot,captured,forward,wave,tick);
-    report.observed = { before,after,quiesced,cutoverResult: forward.__cutoverResult,restoreAttempted: false };
+    const recovery = await resumeLegacyAfterWave(storage,bot,captured,quiesced,wave,timestamp,tick);
+    report.observed = { before,after,quiesced,recovery,cutoverResult: forward.__cutoverResult,rawRestoreAttempted: false };
     return;
   }
   assert.equal(report.waveCheck.status,'pending-waves-only');
@@ -195,6 +201,38 @@ async function quiesceFiredWave(storage,bot,captured,forward,wave,tick) {
   assert.equal(after.spawning,false);
   assert.ok(!await objects.findOne({ type: 'creep',name: wave.spawnRequests[0].name,user: bot.id }));
   return { releasedCreep: name,cancelledRequest: wave.spawnRequests[0].name,check };
+}
+
+async function resumeLegacyAfterWave(storage,bot,captured,quiesced,wave,timestamp,tick) {
+  const currentTick = Number(await server.world.gameTime);
+  const directoryPath = join(directory,'reconciled');
+  const recovery = packageCommand('prepare-mission-recovery',captured,join(directory,'quiesced-Memory.json'),
+    String(currentTick),'rollback-check',directoryPath);
+  assert.deepEqual(recovery.changes,[{ id: wave.id,action: 'advance-recurring',lastRun: wave.lastRun,
+    wave: wave.currentWave,targetTime: wave.currentDue }]);
+  const bytes = readFileSync(join(directoryPath,'Memory.json'),'utf8');
+  const memory = JSON.parse(bytes);
+  assert.equal(memory.missionSchedules[wave.id].wave,1);
+  assert.equal(memory.eldrift,undefined);
+  const objects = storage.db['rooms.objects'];
+  const retired = await objects.findOne({ type: 'creep',name: quiesced.releasedCreep,user: bot.id });
+  assert.ok(retired && !retired.spawning);
+  await storage.env.set(storage.env.keys.MEMORY + bot.id,bytes);
+  assert.equal(await bot.memory,bytes);
+  await replaceCode(storage,bot,readFileSync(join(directoryPath,'main.js'),'utf8'),timestamp+1);
+  await tick('recovered-before-due',wave.currentDue-currentTick);
+  const waiting = JSON.parse(await bot.memory);
+  assert.equal(waiting.missionSchedules[wave.id].wave,1);
+  assert.ok(!waiting.missions['rollback-wave_0'] && !waiting.missions['rollback-wave_1']);
+  await tick('recovered-due',2);
+  const resumed = JSON.parse(await bot.memory);
+  const launched = resumed.spawnTasks.filter(task => task.memory?.missionId?.startsWith('rollback-wave_'));
+  assert.deepEqual(launched.map(task => task.memory.missionId),['rollback-wave_1','rollback-wave_1']);
+  assert.equal(resumed.missionSchedules[wave.id].wave,2);
+  assert.equal(resumed.missionSchedules[wave.id].targetTime,wave.currentDue+50);
+  assert.equal((await objects.findOne({ type: 'creep',name: quiesced.releasedCreep,user: bot.id }))?._id,retired._id);
+  return { package: recovery,queuedMissionIds: launched.map(task => task.memory.missionId),
+    resumedWave: resumed.missionSchedules[wave.id].wave,resumedDue: resumed.missionSchedules[wave.id].targetTime };
 }
 
 function assertForward(forward,snapshot) {

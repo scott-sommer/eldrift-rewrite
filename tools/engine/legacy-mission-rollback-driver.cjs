@@ -27,6 +27,7 @@ module.exports.loop = function () {
     Game.scheduleAttack(__ROLLBACK_WAVE_DELAY__,route,'rollback-wave',20,[home],0,50);
     Memory.__rollbackSentinel = { preserve: ['legacy',0,false] };
   }
+  if (Memory.missionSchedules['rollback-wave'].wave > 0) require('controller').evaluateScheduledAttacksForRehearsal();
   mission.runMissions();
   Memory.rollbackFixture.legacyTicks.push(Game.time);
 };

@@ -253,3 +253,28 @@ already in progress can finish. Re-export Memory and inspect again after
 release. A previous launch remains visible after its creep ownership and
 queue are empty, so the resumed legacy schedule still needs a reviewed
 wave number and due tick.
+
+### Prepare a recovery package after a fired wave
+
+After retiring the rewrite wave and reconciling live actors and other world
+changes, export current Memory again. Review `inspect-missions` and use
+the current absolute tick to prepare a separate recovery directory.
+
+```powershell
+node tools/memory/rollback-package.mjs prepare-mission-recovery artifacts/capture current-Memory.json 40 rollback-check artifacts/reconciled
+```
+
+The tool retains the captured legacy bundle and unrelated Memory. It only
+changes selected, confirmed schedule cursors. A retired recurring schedule
+carries the next wave number and future due tick back into legacy Memory.
+A confirmed fired one-shot is removed. The tool refuses outstanding
+ownership, active runs, changed schedule generations, and a recurring wave
+that is already due. Review `recovery.json` for the source and output hashes
+and the exact schedule changes. Keep the original capture and this derived
+package separately. Check the due tick again before loading the derived pair.
+
+The local rehearsal invokes the actual pinned legacy scheduler after loading
+the derived pair. It verifies that the previously fired wave is skipped and
+the next wave is queued at its intended tick. The fixture verifies scheduler
+handoff and retirement of a rewrite creep. Whole-colony reconciliation and
+events involving irreversible world changes remain separate release gates.

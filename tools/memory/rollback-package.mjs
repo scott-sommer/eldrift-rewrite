@@ -1,3 +1,4 @@
+import { prepareMissionRecovery } from './mission-recovery.mjs';
 import { assessMissionRollback } from './mission-rollback-check.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -36,10 +37,10 @@ function manifest(source, contents) {
   };
 }
 
-function writePair(directory, contents, report) {
+function writePair(directory, contents, report, reportName = 'rollback.json') {
   mkdirSync(directory);
   for (const [kind, name] of files) writeFileSync(join(directory, name), contents[kind], { flag: 'wx' });
-  writeFileSync(join(directory, 'rollback.json'), JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
+  writeFileSync(join(directory, reportName), JSON.stringify(report, null, 2) + '\n', { flag: 'wx' });
 }
 
 function readCapture(directory) {
@@ -64,12 +65,29 @@ function main(args) {
     return report;
   }
   if (operation === 'inspect-missions' && args.length === 5) {
-    const { contents,report } = readCapture(a);
-    const current = JSON.parse(readBounded(b,10 * 1024 * 1024).toString('utf8'));
-    assert.match(c,/^(?:0|[1-9][0-9]*)$/,'Expected an absolute engine tick');
-    return assessMissionRollback(report,JSON.parse(contents.memory.toString("utf8")),current,Number(c),d);
+    const review = readMissionInputs(a,b,c);
+    return assessMissionRollback(review.report,review.snapshot,review.current,review.tick,d);
   }
-  throw new Error('Usage: capture <source-sha> <Memory.json> <main.js> <new-directory> | restore <capture-directory> <new-directory> | inspect-missions <capture-directory> <current-Memory.json> <tick> <cutover-id>');
+  if (operation === 'prepare-mission-recovery' && args.length === 6) {
+    const review = readMissionInputs(a,b,c);
+    const result = prepareMissionRecovery(review.report,review.snapshot,review.current,review.tick,d);
+    const memory = Buffer.from(JSON.stringify(result.memory),'utf8');
+    const contents = { ...review.contents,memory };
+    const report = { ...manifest(review.report.source,contents),kind: 'mission-recovery',
+      cutoverId: d,tick: review.tick,currentMemorySha256: review.currentHash,
+      capture: review.report.artifacts,changes: result.changes };
+    writePair(args[5],contents,report,'recovery.json');
+    return report;
+  }
+  throw new Error('Usage: capture <source-sha> <Memory.json> <main.js> <new-directory> | restore <capture-directory> <new-directory> | inspect-missions <capture-directory> <current-Memory.json> <tick> <cutover-id> | prepare-mission-recovery <capture-directory> <current-Memory.json> <tick> <cutover-id> <new-directory>');
+}
+
+function readMissionInputs(directory,currentPath,tickText) {
+  const { contents,report } = readCapture(directory);
+  const current = readBounded(currentPath,10 * 1024 * 1024);
+  assert.match(tickText,/^(?:0|[1-9][0-9]*)$/,'Expected an absolute engine tick');
+  return { contents,report,snapshot: JSON.parse(contents.memory.toString('utf8')),
+    current: JSON.parse(current.toString('utf8')),currentHash: hash(current),tick: Number(tickText) };
 }
 
 try { console.log(JSON.stringify(main(process.argv.slice(2)), null, 2)); }
