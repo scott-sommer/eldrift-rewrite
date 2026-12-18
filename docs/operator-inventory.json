@@ -748,10 +748,10 @@
     "handler": "scheduleAttack",
     "source": "consoleCommands.js",
     "line": 738,
-    "status": "registered operator entrypoint; effect characterization pending",
+    "status": "ported; native one-shot and recurring launches qualified",
     "targetIssue": "ED-39",
     "proposedOwner": "features/missions",
-    "disposition": "preserve operation through typed adapter; characterize handler before port",
+    "disposition": "Game.scheduleAttack routes to durable mission schedules; see docs/evidence/mission-schedule.json",
     "requiredTests": [
       "valid operation and observable effect",
       "invalid or missing targets",

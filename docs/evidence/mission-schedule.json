@@ -1,0 +1,44 @@
+{
+  "issue": "ED-39",
+  "scope": "Native legacy scheduleAttack, one-shot and recurring due ticks, reload, immutable plan scope, cancellation and manual run collision, with mission and escort controls",
+  "localChecks": {
+    "smoke": 78,
+    "smokeMilliseconds": 810,
+    "targeted": 21,
+    "targetedMilliseconds": 612,
+    "lizardViolations": 0,
+    "packagedStartup": "passed"
+  },
+  "native": [
+    {
+      "scenario": "mission-schedule",
+      "nativeSource": "f2cb316028419024718e399e5dc983064fcead06",
+      "expectedStatus": "passed",
+      "bundleSha256": "b6ebdf5bf2451ef6ca3efb4f7a6f2c8b4605275b66858572ac14165681a3686a",
+      "rawFile": "docs/evidence/mission-schedule-schedule-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "d7cf94e0dba76a32323dee7717b4c52f106ababe5334fba9311212dfba3f9d3e",
+      "uncompressedSha256": "8eac3cfd145ad80168e858c15c1f50ef4e2a6267b4ea223f5fbd277649cad276"
+    },
+    {
+      "scenario": "mission-run",
+      "nativeSource": "f2cb316028419024718e399e5dc983064fcead06",
+      "expectedStatus": "passed",
+      "bundleSha256": "6e9e915d1dfbdd1559a787a6d4e3c7386406ce52eaa4f8f32300a2e923706511",
+      "rawFile": "docs/evidence/mission-run-schedule-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "e7e7ba7ecdeab992af8e4072b382fdcec0b19a8c48d3227175402d0b6b77ff94",
+      "uncompressedSha256": "19d5768b2bb41645307fb52b0fe78e26fc74f44ec747080397fcd628535cc38f"
+    },
+    {
+      "scenario": "escort",
+      "nativeSource": "f2cb316028419024718e399e5dc983064fcead06",
+      "expectedStatus": "passed",
+      "bundleSha256": "396fc383d84321c8814cbbd5a9d8123b61949c9bd7d9065a133cb83ce2f87011",
+      "rawFile": "docs/evidence/escort-schedule-control.json.gz",
+      "rawEncoding": "gzip",
+      "rawSha256": "0a942784a2ba7f41750011ffee4caf5f2cff3a0e4209d93da18b7013af936f1b",
+      "uncompressedSha256": "7019e94dcd6e8e4fd050132fb3eeb5540cba3c7fc5ea68e039f011f2a5d90052"
+    }
+  ]
+}
