@@ -1,3 +1,4 @@
+import { createEscortOperator } from './escort-operator';
 import { movementPosition } from '../../adapters/screeps/movement-traffic';
 import { compileMissionMarkers } from '../../features/missions/marker-plan';
 import { createMissionPlanStore } from '../../features/missions/plan-store';
@@ -13,6 +14,7 @@ export function createMissionOperator(state: StatePort) {
   const plans = createMissionPlanStore(state), runs = createMissionRunStore(state);
   return {
     inspectPlans: plans.read,
+    spawnTnT: createEscortOperator(state),
     inspectRuns: runs.read,
     cancelMission: runs.cancel,
     forgetMission(id: string) {

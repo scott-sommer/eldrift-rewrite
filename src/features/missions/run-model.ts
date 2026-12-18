@@ -14,15 +14,26 @@ export const missionUnitOwner = (id: string,index: number) => missionPrefix + id
 
 export interface MissionMember { home: string; role: MissionRole }
 export type RunStatus = 'active' | 'completed' | 'cancelled' | 'expired' | 'failed';
+export interface EscortCursor { revision: string; index: number }
 export interface MissionRun {
   id: string; plan: MissionPlan; priority: number; roster: MissionMember[];
-  status: RunStatus; progress: ExecutionState; signText?: string; failure?: string; hunt?: HuntCursor; siege?: string; boost?: MissionBoostPolicy;
+  status: RunStatus; progress: ExecutionState; signText?: string; failure?: string; hunt?: HuntCursor; siege?: string; boost?: MissionBoostPolicy; escort?: EscortCursor;
 }
 
 export function validMissionRun(run: MissionRun): boolean {
   if (!run || !validMissionId(run.id) || !validMissionPlan(run.plan)) return false;
   return Number.isSafeInteger(run.priority) && validRoster(run.roster) && validProgress(run.progress,run.plan.stages.length)
-    && validRunMetadata(run) && validHuntCursor(run) && validSiege(run) && ['active','completed','cancelled','expired','failed'].includes(run.status);
+    && validRunMetadata(run) && validStageProgress(run) && ['active','completed','cancelled','expired','failed'].includes(run.status);
+}
+
+function validStageProgress(run: MissionRun): boolean {
+  return validHuntCursor(run) && validSiege(run) && validEscortCursor(run);
+}
+
+function validEscortCursor(run: MissionRun): boolean {
+  if (run.escort === undefined) return true;
+  return run.plan.stages[Number(run.progress.phase)]?.kind === 'Escort' && typeof run.escort.revision === 'string'
+    && run.escort.revision.length <= 1024 && Number.isSafeInteger(run.escort.index) && run.escort.index >= 0 && run.escort.index < 32;
 }
 
 function validSiege(run: MissionRun): boolean {
@@ -46,7 +57,7 @@ function validHuntCursor(run: MissionRun): boolean {
 
 function validRoster(roster: MissionMember[]): boolean {
   return Array.isArray(roster) && roster.length > 0 && roster.length <= 16
-    && roster.every(member => member && room(member.home) && ['D','H','M','R','S','C','K'].includes(member.role));
+    && roster.every(member => member && room(member.home) && ['D','H','M','R','S','C','K','T','L'].includes(member.role));
 }
 
 function validProgress(progress: ExecutionState,length: number): boolean {

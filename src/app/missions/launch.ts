@@ -13,11 +13,11 @@ type Launch = { status: 'ready'; run: MissionRun } | { status: 'invalid' | 'unsu
 
 export function prepareMissionRun(plan: MissionPlan,id: string,options: MissionSpawnOptions): Launch {
   if (!validMissionId(id) || !validOptions(options)) return { status: 'invalid' };
-  const roles = readRoles(plan);
+  const roles = escortRoles(plan) ?? readRoles(plan);
   if (!roles) return { status: 'unsupported-stage' };
   const roster = placeRoster(roles,options.rooms);
   if (!roster) return { status: 'unavailable-roster' };
-  return { status: 'ready',run: { id,plan,priority: options.priority ?? 20,roster,status: 'active',...runOptions(options),
+  return { status: 'ready',run: { id,plan,roster,status: 'active',...runOptions(options),
     progress: { phase: '0',retries: 0,wakeAt: Game.time,expiresAt: Game.time + (options.lifetime ?? 1500) } } };
 }
 
@@ -38,7 +38,7 @@ function boostPolicy(options: MissionSpawnOptions): MissionBoostPolicy {
 }
 
 function runOptions(options: MissionSpawnOptions) {
-  return { ...(options.signText === undefined ? {} : { signText: options.signText }),
+  return { priority: options.priority ?? 20,...(options.signText === undefined ? {} : { signText: options.signText }),
     ...(options.boostLevel ? { boost: boostPolicy(options) } : {}) };
 }
 
@@ -46,6 +46,10 @@ function validTiming(options: MissionSpawnOptions): boolean {
   const priority = options.priority ?? 20,lifetime = options.lifetime ?? 1500;
   return Number.isSafeInteger(priority) && priority >= 0 && priority <= 100
     && Number.isSafeInteger(lifetime) && lifetime >= 20 && lifetime <= 10000;
+}
+
+function escortRoles(plan: MissionPlan): MissionRole[] | undefined {
+  return plan.stages.length === 1 && plan.stages[0]?.kind === 'Escort' ? ['T','L'] : undefined;
 }
 
 function readRoles(plan: MissionPlan): readonly MissionRole[] | undefined {

@@ -10,7 +10,7 @@ import { missionPrefix,missionUnitOwner } from '../../features/missions/run-mode
 import type { MissionRun } from '../../features/missions/run-model';
 import type { StatePort } from '../../persistence/versioned-state';
 
-const recipe: Record<MissionRole,BodyPart[]> = { S: ['move'],K: ['ranged_attack','heal','move','move'],C: ['claim','move'],D: ['work','move'],M: ['attack','move'],H: ['heal','move'],R: ['ranged_attack','move'] };
+const recipe: Record<MissionRole,BodyPart[]> = { S: ['move'],T: ['attack','ranged_attack','move','move'],L: ['heal','ranged_attack','move','move'],K: ['ranged_attack','heal','move','move'],C: ['claim','move'],D: ['work','move'],M: ['attack','move'],H: ['heal','move'],R: ['ranged_attack','move'] };
 
 export function missionBody(home: Room,role: MissionRole): BodyPart[] {
   return missionEquipment(home,role).body;
@@ -19,8 +19,15 @@ export function missionBody(home: Room,role: MissionRole): BodyPart[] {
 function missionEquipment(home: Room,role: MissionRole,policy?: MissionBoostPolicy) {
   const cap = role === 'S' ? 50 : 900;
   const budget = Math.min(home.energyCapacityAvailable,cap);
-  const pattern = role === 'K' && budget < 500 ? recipe.R : recipe[role];
+  const pattern = recruitPattern(role,budget);
   return missionArmoredEquipment(role,repeatedBody(pattern,budget),pattern,budget,policy);
+}
+
+function recruitPattern(role: MissionRole,budget: number): BodyPart[] {
+  if (role === 'T' && budget < 330) return recipe.M;
+  if (role === 'L' && budget < 500) return recipe.H;
+  if (role === 'K' && budget < 500) return recipe.R;
+  return recipe[role];
 }
 
 export function reconcileMissionRecruitment(state: StatePort,runs: readonly MissionRun[],homes: Iterable<string>) {

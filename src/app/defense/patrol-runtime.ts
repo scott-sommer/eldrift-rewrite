@@ -1,3 +1,4 @@
+import { createMissionRunStore } from '../../features/missions/run-store';
 import { observePopulation } from '../../adapters/screeps/population';
 import { repeatedBody } from '../../capabilities/spawning/body';
 import type { SpawnRequest } from '../../capabilities/spawning/request';
@@ -14,10 +15,11 @@ import { readPatrolMarkers } from './patrol-operator';
 type Dispatch = ReturnType<typeof createNativeDispatch>;
 
 export function createNativePatrols(state: StatePort,getDispatch: () => Dispatch) {
-  const saved = createPatrolRoutes(state);
+  const saved = createPatrolRoutes(state), missions = createMissionRunStore(state);
   let authorized = new Set<string>(), checked = -1;
   const feature: EmpireFeature = { id: 'named-patrol',scope: 'empire',urgency: 'urgent',interval: 1,run({ rooms }) {
     const routes = activeRoutes(saved.read());
+    dropPairedRoutes(routes,missions.read);
     const units = routes.size ? observePopulation() : [];
     const clean = routes.size > 0 || authorized.size > 0 || checked < 0;
     authorized = new Set();
@@ -36,6 +38,14 @@ export function createNativePatrols(state: StatePort,getDispatch: () => Dispatch
     return checked === Game.time && authorized.has(request.owner) && request.home === request.room
       && request.owner.startsWith('patrol:' + request.room + ':') && Game.rooms[request.room]?.controller?.my === true;
   } };
+}
+
+function dropPairedRoutes(routes: Map<string,PatrolRoute>,read: ReturnType<typeof createMissionRunStore>['read']) {
+  if (!routes.size) return;
+  for (const run of read()) {
+    const stage = run.plan.stages[0];
+    if (run.status === 'active' && stage?.kind === 'Escort' && stage.mode === 'patrol') routes.delete(patrolOwner(stage.position.room,stage.squad));
+  }
 }
 
 function activeRoutes(durable: readonly PatrolRoute[]) {

@@ -6,7 +6,7 @@ import { execute } from '../../core/execution/execute';
 import type { Outcome } from '../../core/execution/model';
 import { missionFormation } from '../../features/missions/formations';
 import type { MissionRole } from '../../features/missions/formations';
-import type { MissionRun } from '../../features/missions/run-model';
+import type { EscortCursor,MissionRun } from '../../features/missions/run-model';
 import type { Cardinal,MissionStage } from '../../features/missions/plan';
 import type { createNativeDispatch } from '../native-dispatch';
 import { claimMissionController,defaultMissionSign,signMissionController } from './controller-stages';
@@ -14,6 +14,8 @@ import type { HuntCursor } from '../../features/missions/hunt-route';
 import { runSiegeStage } from './siege-stage';
 import type { SiegeStage } from './siege-stage';
 import { runHuntStage } from './hunt-stage';
+import { runEscortStage } from './escort-stage';
+import type { EscortRoute } from './escort-stage';
 import { runPortalStage } from './portal-stage';
 import { runTrainStage } from './train';
 import { missionMovement } from './movement';
@@ -24,13 +26,14 @@ interface Member { unit: Creep; role: MissionRole }
 type Form = Extract<MissionStage,{ kind: 'Form' }>;
 const rotations: Readonly<Record<Cardinal,TransformIndex>> = { 1: 0,3: 1,5: 2,7: 3 };
 
-export function runMissionStage(dispatch: Dispatch,run: MissionRun,members: readonly Member[],allies: readonly string[]) {
-  let hunt: HuntCursor | undefined, siege: string | undefined;
+export function runMissionStage(dispatch: Dispatch,run: MissionRun,members: readonly Member[],allies: readonly string[],route: EscortRoute) {
+  let hunt: HuntCursor | undefined, siege: string | undefined, escort: EscortCursor | undefined;
   const handlers = Object.fromEntries(run.plan.stages.map((stage,index) => [String(index),() => {
-    if (stage.kind === 'Hunt' && members.length === run.roster.length) {
-      const step = runHuntStage(dispatch,run,stage,members.map(member => member.unit),allies);
-      hunt = step.hunt;
-      return step.outcome;
+    const patrol = patrolStep(dispatch,stage,members,run,allies,route);
+    if (patrol) {
+      hunt = patrol.hunt;
+      escort = patrol.escort;
+      return patrol.outcome;
     }
     const assemble = () => stageOutcome(dispatch,stage,members,run);
     const step = isSiege(stage,members,run)
@@ -42,7 +45,16 @@ export function runMissionStage(dispatch: Dispatch,run: MissionRun,members: read
     return { status: 'transition' as const,phase: String(index+1) };
   }]));
   const result = execute(run.progress,handlers,undefined,Game.time,1);
-  return { ...result,hunt,siege };
+  return { ...result,hunt,siege,escort };
+}
+
+function patrolStep(dispatch: Dispatch,stage: MissionStage,members: readonly Member[],run: MissionRun,
+  allies: readonly string[],route: EscortRoute): { outcome: Outcome; hunt?: HuntCursor; escort?: EscortCursor } | undefined {
+  if (members.length !== run.roster.length) return undefined;
+  if (stage.kind === 'Hunt') return runHuntStage(dispatch,run,stage,members.map(member => member.unit),allies);
+  if (stage.kind !== 'Escort') return undefined;
+  const escort = runEscortStage(dispatch,run,stage,members.map(member => member.unit),allies,route);
+  return { outcome: { status: 'running' },...(escort ? { escort } : {}) };
 }
 
 function isSiege(stage: MissionStage,members: readonly Member[],run: MissionRun): stage is SiegeStage {

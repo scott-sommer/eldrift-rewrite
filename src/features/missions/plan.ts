@@ -7,7 +7,8 @@ type PositionStage = { kind: 'Rally' | 'Portal' | 'Claim' | 'Sign'; position: Wo
 type FormStage = { kind: 'Form'; position: WorldPosition; formation: string; direction: Cardinal; lockPosition: boolean; targets: WorldPosition[] };
 type TrainStage = { kind: 'Train'; position: WorldPosition; formation: string; targets: WorldPosition[] };
 type HuntStage = { kind: 'Hunt'; position: WorldPosition; rooms: string[]; structures?: string };
-export type MissionStage = PositionStage | FormStage | TrainStage | HuntStage;
+type EscortStage = { kind: 'Escort'; position: WorldPosition; squad: string; mode: 'rally' | 'patrol' };
+export type MissionStage = PositionStage | FormStage | TrainStage | HuntStage | EscortStage;
 export interface MissionPlan { id: string; stages: MissionStage[] }
 
 export const missionStageLimit = 32;
@@ -32,8 +33,7 @@ function validStage(stage: MissionStage): boolean {
     case 'Rally': case 'Portal': case 'Claim': case 'Sign': return true;
     case 'Form': return validForm(stage);
     case 'Train': return validFormationStage(stage);
-    case 'Hunt': return validHunt(stage);
-    default: return false;
+    default: return validPatrolStage(stage);
   }
 }
 
@@ -48,6 +48,18 @@ function withinPlanBudget(stages: readonly MissionStage[]): boolean {
 function validFormationStage(stage: FormStage | TrainStage): boolean {
   return validMissionId(stage.formation) && Array.isArray(stage.targets) && stage.targets.length <= missionTargetLimit
     && stage.targets.every(position => validWorldPosition(position) && position.room === stage.position.room);
+}
+
+function validPatrolStage(stage: HuntStage | EscortStage): boolean {
+  switch (stage.kind) {
+    case 'Hunt': return validHunt(stage);
+    case 'Escort': return validEscort(stage);
+    default: return false;
+  }
+}
+
+function validEscort(stage: EscortStage): boolean {
+  return validMissionId(stage.squad) && (stage.mode === 'rally' || stage.mode === 'patrol');
 }
 
 function validHunt(stage: HuntStage): boolean {

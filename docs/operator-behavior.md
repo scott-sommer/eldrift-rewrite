@@ -108,7 +108,7 @@ Place `Patrol:<index>:<home>` or `PatrolName:<index>:<home>` flags at the route 
 
 One patroller cycles the ordered waypoints through the shared movement service. Nearby hostile contact pauses the route until it is clear. Configured allies are excluded from targeting. The patroller resumes its waypoint cursor after a runtime reload and recalls to the sponsor when both the saved route and markers are removed. Set `patrolBodyBudget` to bound recruitment. Use `require('main').defense.inspectPatrols()` and `defense.cancelPatrol(home, name)` for saved routes.
 
-The named patroller uses a single-creep roster. The legacy truck and trailer formation remains a separate squad capability.
+The named patroller uses a single-creep roster unless an active paired mission claims the same sponsor and route.
 
 ## Legacy Sign marker
 
@@ -181,3 +181,9 @@ For targeted Form and Train stages, the roster first reaches its formation or tr
 A legacy `boostLevel` from 1 through 6 enables boosts. Set `boostTier` to 1, 2, or 3 to select the exact compound tier. The default is 3. The body builder retains the rewrite's energy cap and adds TOUGH where the equipped recipe fits. Higher legacy boost levels do not select the old part ratios. Scout and claim specialists remain unboosted.
 
 The existing lab queue owns each boosted member until its body changes are confirmed or the request settles. The roster waits before it starts or resumes a stage. Set `boostRequired: true` to fail and recall the mission on an unavailable or expired request. The default optional policy continues with any confirmed boosts when the request expires. Set `boostTimeout` to the allowed post-spawn wait, from 1 through 1,500 ticks, with a default of 75. Cancelling or expiring a mission requests cleanup of its unfinished boost jobs.
+
+### Truck and trailer patrols
+
+Use `Game.spawnTnT(priority, squadName, home, mode, boostLevel)` with `rally` or `patrol` mode. Rally uses the flag whose name exactly matches the squad. Patrol uses the matching saved or marked Patrol route for its sponsor. The truck and healer use the same grouped movement as mission trains, wait for a missing partner to be replaced, and retain the patrol waypoint across reload. Nearby hostiles can interrupt travel and configured allies are excluded. Boosts follow normal mission readiness.
+
+Inspect the pair as mission `tnt-<squadName>` and cancel it through `require('main').missions.cancelMission(runId)`. The paired mission is renewable until cancellation or expiry. For legacy power-farming mode, use the existing power expedition launch workflow, which quotes the combat and hauling roster together. The old positional power-farming request is refused with `use-power-expedition`.

@@ -20,6 +20,13 @@ export function fightMissionContact(dispatch: Dispatch,unit: Creep,owner: string
   if (range > attack.range) dispatch.movement.move(unit,{ owner,destination: movementPosition(target.pos),range: attack.range,policy: missionMovement });
 }
 
+export function attackMissionContact(dispatch: Dispatch,unit: Creep,owner: string,targets: readonly MissionContact[]) {
+  const target = closestCombatTarget(unit,targets);
+  if (!target) return;
+  const attack = weapon(unit,target);
+  if (attack && unit.pos.inRangeTo(target,attack.range)) attack.act(dispatch,unit,owner,target);
+}
+
 type Weapon = { range: number; act: (dispatch: Dispatch,unit: Creep,owner: string,target: MissionContact) => unknown };
 const ranged: Weapon = { range: 3,act: (dispatch,unit,owner,target) => combatAttack(dispatch,unit,owner,target,true) };
 const melee: Weapon = { range: 1,act: (dispatch,unit,owner,target) => combatAttack(dispatch,unit,owner,target,false) };

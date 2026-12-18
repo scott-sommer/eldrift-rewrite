@@ -1,3 +1,5 @@
+import { createPatrolRoutes } from '../../features/defense/patrol-routes';
+import { readPatrolMarkers } from '../defense/patrol-operator';
 import type { SpawnRequest } from '../../capabilities/spawning/request';
 import { missionPrefix,missionUnitOwner } from '../../features/missions/run-model';
 import type { MissionRun,RunStatus } from '../../features/missions/run-model';
@@ -16,6 +18,11 @@ type BoostGate = ReturnType<ReturnType<typeof createMissionBoostGate>>;
 
 export function createNativeMissions(state: StatePort,getDispatch: () => Dispatch) {
   const runs = createMissionRunStore(state), boostGate = createMissionBoostGate(state);
+  const patrols = createPatrolRoutes(state);
+  function findPatrol(home: string,name: string) {
+    const matches = (route: { home: string; name: string }) => route.home === home && route.name === name;
+    return patrols.read().find(matches) ?? readPatrolMarkers().find(item => matches(item.route))?.route;
+  }
   let wanted = new Map<string,string>(),checked = -1;
   const feature: EmpireFeature = { id: 'mission-runs',scope: 'empire',urgency: 'urgent',interval: 1,run({ rooms }) {
     const pending = runs.read().filter(run => run.status === 'active');
@@ -42,9 +49,9 @@ export function createNativeMissions(state: StatePort,getDispatch: () => Dispatc
     }
     const ready = members.filter(({ unit }) => !boosts.waiting(unit));
     const allies = [...new Set(run.roster.flatMap(member => rooms.get(member.home)?.values.allies ?? []))];
-    const result = runMissionStage(dispatch,run,ready,allies), status = nextStatus(result.outcome);
-    if (status !== 'active' || result.state.phase !== run.progress.phase || result.hunt || result.siege !== undefined) {
-      runs.checkpoint(run.id,run.progress.phase,result.state,status,result.outcome.status === 'failed' ? result.outcome.reason : undefined,result.hunt,result.siege);
+    const result = runMissionStage(dispatch,run,ready,allies,findPatrol), status = nextStatus(result.outcome);
+    if (status !== 'active' || result.state.phase !== run.progress.phase || result.hunt || result.siege !== undefined || result.escort) {
+      runs.checkpoint(run.id,run.progress.phase,result.state,status,result.outcome.status === 'failed' ? result.outcome.reason : undefined,result.hunt,result.siege,result.escort);
     }
     return status === 'active';
   }
