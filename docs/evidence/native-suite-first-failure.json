@@ -1,0 +1,10 @@
+{
+  "completedBeforeFailure": 60,
+  "scenario": "mining-replacement",
+  "nativeSource": "e7a55068d378a1d023645fb37664d63e1e22a3bc",
+  "expectedStatus": "failed",
+  "rawFile": "docs/evidence/native-suite-mining-replacement.json.gz",
+  "rawEncoding": "gzip",
+  "rawSha256": "558ef5fd48f30b7b94d49a48a0b7f6cd6390872ed0ea01b7ab3a1e36b99d4b48",
+  "uncompressedSha256": "44a7df50b355e53264c418f7ea286e5b6013366c666129189c0e85689b966d54"
+}

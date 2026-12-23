@@ -56,3 +56,13 @@ physical object associations. Each run evaluated 36 candidates, rejected
 This supersedes the stamp failure in the earlier checkpoint. It qualifies
 the default stamped fixture and its five reset phases. It does not replace
 the broader release gates listed above.
+
+## Full native suite handover
+
+The Windows run at e7a55068 stopped after 60 passing scenarios in about
+10 minutes 46 seconds. The first failure was --mining-replacement.
+verifyMiningReplacement reads data on a missing tasks/incumbent envelope
+at tools/engine/mining-replacement.cjs line 20. Native retirement now removes
+settled task envelopes, so check the fixture's expectation against that
+contract and retain the replacement, harvesting, and claim assertions.
+The remaining suite was not run. [First failure evidence](evidence/native-suite-first-failure.json).
